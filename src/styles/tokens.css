@@ -1,0 +1,57 @@
+@theme {
+  --color-guinda: #7a1523;
+  --color-plomo: #6b7280;
+  --color-negro: #0b0b0c;
+  --color-panel: #18181b;
+  --color-acento: #ffabb4;
+}
+:root {
+  color-scheme: dark;
+}
+body {
+  background: var(--color-negro);
+  color: #fafafa;
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+}
+:focus-visible {
+  outline: 3px solid var(--color-acento);
+  outline-offset: 4px;
+}
+input,
+select,
+textarea {
+  color: #fafafa;
+  background: var(--color-panel);
+  border: 1px solid #777;
+  border-radius: 0.5rem;
+  padding: 0.7rem;
+  width: 100%;
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.5rem;
+  background: var(--color-guinda);
+  padding: 0.7rem 1rem;
+  font-weight: 700;
+}
+.btn:hover {
+  background: #982333;
+}
+.btn-outline {
+  background: transparent;
+  border: 1px solid #777;
+}
+.media-placeholder {
+  background: repeating-linear-gradient(
+    135deg,
+    #1c1c20,
+    #1c1c20 30px,
+    #202025 30px,
+    #202025 60px
+  );
+  color: #dadade;
+  display: grid;
+  place-items: center;
+}
