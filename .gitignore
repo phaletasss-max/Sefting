@@ -1,0 +1,17 @@
+node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+.env*
+!.env.example
+.vercel/
+legacy-data/
+appscripts/
+2026-11-30 16-08-51.txt
+*.csv
+*.tsv
+*.xls*
+*.zip
+*.log
+public/media/*
+!public/media/.gitkeep
