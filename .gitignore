@@ -22,3 +22,9 @@ public/media/*
 !public/media/productos/
 public/media/productos/*
 !public/media/productos/*.webp
+
+!public/media/hero/
+public/media/hero/*
+!public/media/hero/auto.svg
+!public/media/hero/auto.webp
+!public/media/hero/auto.avif
