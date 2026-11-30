@@ -26,3 +26,14 @@ El cruce con Stock dejó 526 repuestos publicables de 631 filas. Se excluyeron 9
 Para regenerar, coloca Productos.html y Stock.html en legacy-data/ y ejecuta npm run catalogo:export. npm test comprueba las claves permitidas del JSON. También pasaron typecheck, lint y build.
 
 Se verificaron los filtros combinados, la búsqueda con tildes, la página final del catálogo y los enlaces de WhatsApp en Chromium a 390 px y 1440 px. Lighthouse móvil en /repuestos obtuvo rendimiento 99, accesibilidad 100, buenas prácticas 100 y SEO 100.
+
+## Portada con auto interactivo
+
+La variante `/?v=auto` contiene seis puntos sobre una ilustración SVG original, un recorrido con scroll nativo y enlaces de servicio y WhatsApp. Se conservan la portada predeterminada y las variantes a y b. `AUTO-HERO.md` explica cómo sustituir la imagen y ajustar las coordenadas.
+
+- Chromium de escritorio con tamaños 1440 × 900, 1280 × 720, 1920 × 1080, 768 × 1024, 390 × 844 y 360 × 640. Se verificaron los seis botones, la recarga en un tramo, el enlace para saltar, el ancho y la visibilidad de las tarjetas.
+- Se probó el giro a 844 × 390 y el regreso a vertical, rueda lenta y rápida en ambos sentidos, Tab, Enter, flechas, Escape, movimiento reducido y navegación sin JavaScript.
+- Lighthouse móvil local en la variante auto. Rendimiento 96, accesibilidad 100, buenas prácticas 100 y SEO 100. Desplazamiento acumulado de diseño de 0. El SVG pesa aproximadamente 4 KB.
+- Pasaron typecheck, lint, build y npm test. La comprobación en Safari de un iPhone físico queda pendiente.
+
+[Ficha de la portada](AUTO-HERO.md) · [Captura de escritorio](capturas/auto-escritorio.jpg) · [Captura móvil](capturas/auto-movil.jpg)

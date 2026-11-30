@@ -7,3 +7,7 @@
 - Revisar las observaciones de calidad del catálogo en el sistema de origen.
 - Confirmar acceso administrativo de Vercel y configuración de previews. Configurar Turnstile y Supabase si se habilita almacenamiento. Revisar retención, derechos, privacidad y Libro de Reclamaciones.
 - Fase 2. Confirmar proveedor y credenciales de comprobantes SUNAT y método de envío de órdenes de trabajo.
+
+- Recibir la imagen final del auto para la portada interactiva. La especificación y las coordenadas están en AUTO-HERO.md.
+- Confirmar con el taller los textos breves de cada parada, en especial el alcance de grúa, planchado y tornería.
+- Verificar el recorrido en Safari de un iPhone físico.
