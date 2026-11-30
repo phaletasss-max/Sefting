@@ -15,3 +15,10 @@ appscripts/
 *.log
 public/media/*
 !public/media/.gitkeep
+
+!public/media/logo-sefting.webp
+!public/media/favicon-sefting.png
+!public/media/sefting-og.webp
+!public/media/productos/
+public/media/productos/*
+!public/media/productos/*.webp

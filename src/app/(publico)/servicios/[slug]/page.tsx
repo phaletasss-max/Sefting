@@ -1,3 +1,4 @@
+import { WhatsApp } from "@/components/whatsapp";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -40,6 +41,12 @@ export default async function ServicePage({ params }: Props) {
             <Link className="btn" href={`/cita?servicio=${slug}`}>
               Agendar cita
             </Link>
+            <WhatsApp
+              message={`Hola, quiero consultar sobre ${service.name}.`}
+              outline
+            >
+              Consultar por WhatsApp
+            </WhatsApp>
             {slug === "repuestos" && (
               <Link className="btn btn-outline" href="/repuestos">
                 Ver catálogo

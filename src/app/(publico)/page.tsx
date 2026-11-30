@@ -13,6 +13,17 @@ export default async function Home({
     "@type": "AutoRepair",
     name: site.name,
     url: site.url,
+    alternateName: site.commercialName,
+    telephone: site.phone,
+    email: site.email,
+    image: new URL(site.socialImage, site.url).href,
+    address: {
+      "@type": "PostalAddress",
+      streetAddress: site.street,
+      addressLocality: site.city,
+      postalCode: site.postalCode,
+      addressCountry: "PE",
+    },
     sameAs: site.networks.map((n) => n.url).filter(Boolean),
   };
   return (
@@ -33,10 +44,10 @@ export default async function Home({
         >
           <div className={alternate ? "md:order-2" : ""}>
             <p className="mb-4 font-bold uppercase tracking-widest text-acento">
-              Taller automotriz
+              {site.commercialName}
             </p>
             <h1 className="max-w-xl text-5xl font-black tracking-tight md:text-7xl">
-              {alternate ? site.alternateTitle : site.title}
+              {site.title}
             </h1>
             <p className="mt-5 text-lg text-zinc-200">{site.description}</p>
             <div className="mt-8 flex flex-wrap gap-3">
@@ -81,16 +92,25 @@ export default async function Home({
         </section>
         <section id="contacto" className="scroll-mt-28">
           <h2 className="mb-5 text-3xl font-black">Contacto</h2>
-          <p>{site.address}</p>
-          <p>{site.hours}</p>
-          {site.mapUrl ? (
-            <a className="underline" href={site.mapUrl}>
-              Ver mapa
-            </a>
-          ) : (
-            <p>Mapa pendiente de ubicación confirmada.</p>
-          )}
-          {!site.whatsapp && <p>WhatsApp pendiente de confirmación.</p>}
+          <address className="mb-5 space-y-2 not-italic">
+            <p>{site.address}</p>
+            <p>
+              <a
+                className="underline"
+                href={`tel:+${site.phone.replace(/\D/g, "")}`}
+              >
+                {site.phone}
+              </a>
+            </p>
+            <p>
+              <a className="underline" href={`mailto:${site.email}`}>
+                {site.email}
+              </a>
+            </p>
+          </address>
+          <a className="btn btn-outline" href={site.mapUrl}>
+            Cómo llegar
+          </a>
         </section>
       </div>
     </>

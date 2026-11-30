@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { site } from "@/content/site";
 import { WhatsApp } from "@/components/whatsapp";
@@ -14,8 +15,22 @@ export default function PublicLayout({
           aria-label="Navegación principal"
           className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 md:px-8"
         >
-          <Link href="/" className="text-xl font-black tracking-widest">
-            SEFTING<span className="text-acento">.</span>
+          <Link
+            href="/"
+            className="flex items-center gap-2 text-xl font-black tracking-widest"
+            aria-label="Inicio de Sefting"
+          >
+            <Image
+              src={site.logo}
+              alt=""
+              width={48}
+              height={48}
+              priority
+              className="rounded-md"
+            />
+            <span>
+              SEFTING<span className="text-acento">.</span>
+            </span>
           </Link>
           <WhatsApp message="Hola, quiero hacer una consulta." outline>
             WhatsApp
@@ -31,6 +46,7 @@ export default function PublicLayout({
       <footer className="border-t border-white/15">
         <div className="mx-auto flex max-w-7xl flex-wrap gap-5 px-4 py-8 text-sm md:px-8">
           <strong>{site.name}</strong>
+          <span>RUC {site.ruc}</span>
           {site.networks
             .filter((network) => network.url)
             .map((network) => (
