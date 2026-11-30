@@ -1,26 +1,29 @@
 import type { Metadata } from "next";
-import Image from "next/image";
+import { readdir } from "node:fs/promises";
+import { ProductImage } from "@/components/imagen-repuesto";
+import { MOSTRAR_PRECIOS } from "@/content/site";
 import Link from "next/link";
-import data from "@/content/catalogo.json";
+import data from "@/data/catalogo.public.json";
 import { WhatsApp } from "@/components/whatsapp";
 
 export const metadata: Metadata = {
   title: "Repuestos",
-  description: "Busca autopartes por categoría, marca y modelo.",
+  description: "Busca autopartes por categoría y marca.",
   alternates: { canonical: "/repuestos" },
 };
 type Product = {
   nombre: string;
   categoria: string;
   marca: string;
-  modelo: string;
-  imagen: string;
+  slug: string;
+  descripcion: string;
+  unidad: string;
+  precioMinorista?: number;
 };
 const products: Product[] = data;
 const fields = [
   ["categoria", "Categoría"],
   ["marca", "Marca"],
-  ["modelo", "Modelo"],
 ] as const;
 const normalize = (value: string) =>
   value
@@ -28,6 +31,15 @@ const normalize = (value: string) =>
     .replace(/\p{Diacritic}/gu, "")
     .toLowerCase();
 const pageSize = 12;
+const options = fields.map(([key]) =>
+  [...new Set(products.map((product) => product[key]))].sort((a, b) =>
+    a.localeCompare(b, "es-PE"),
+  ),
+);
+const peruSoles = new Intl.NumberFormat("es-PE", {
+  style: "currency",
+  currency: "PEN",
+});
 
 export default async function Catalog({
   searchParams,
@@ -38,14 +50,24 @@ export default async function Catalog({
   const value = (key: string) =>
     typeof params[key] === "string" ? params[key] : "";
   const query = value("q");
+  const searchTerm = normalize(query.trim());
+  const photos = new Set(
+    await readdir("public/media/productos").catch((error) => {
+      if (error.code === "ENOENT") return [];
+      throw error;
+    }),
+  );
   const matched = products.filter(
     (product) =>
       fields.every(([key]) => !value(key) || product[key] === value(key)) &&
       normalize(
-        [product.nombre, product.categoria, product.marca, product.modelo].join(
-          " ",
-        ),
-      ).includes(normalize(query.trim())),
+        [
+          product.nombre,
+          product.categoria,
+          product.marca,
+          product.descripcion,
+        ].join(" "),
+      ).includes(searchTerm),
   );
   const total = Math.max(1, Math.ceil(matched.length / pageSize));
   const requested = Number(value("pagina"));
@@ -64,7 +86,7 @@ export default async function Catalog({
       <h1 className="mb-7 text-4xl font-black md:text-6xl">Repuestos</h1>
       <form
         action="/repuestos"
-        className="mb-8 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-5"
+        className="mb-8 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-4"
       >
         <label>
           Buscar
@@ -74,20 +96,14 @@ export default async function Catalog({
             placeholder="Nombre del repuesto"
           />
         </label>
-        {fields.map(([key, label]) => (
+        {fields.map(([key, label], index) => (
           <label key={key}>
             {label}
             <select name={key} defaultValue={value(key)}>
               <option value="">Todos</option>
-              {[
-                ...new Set(
-                  products.map((product) => product[key]).filter(Boolean),
-                ),
-              ]
-                .sort((a, b) => a.localeCompare(b, "es-PE"))
-                .map((option) => (
-                  <option key={option}>{option}</option>
-                ))}
+              {options[index].map((option) => (
+                <option key={option}>{option}</option>
+              ))}
             </select>
           </label>
         ))}
@@ -108,32 +124,31 @@ export default async function Catalog({
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {matched
           .slice((page - 1) * pageSize, page * pageSize)
-          .map((product, index) => (
+          .map((product) => (
             <article
-              key={index}
+              key={product.slug}
               className="overflow-hidden rounded-xl border border-white/15 bg-panel"
             >
-              {product.imagen ? (
-                <Image
-                  src={product.imagen}
-                  alt={product.nombre}
-                  width={480}
-                  height={300}
-                  className="aspect-[8/5] w-full object-cover"
-                />
-              ) : (
-                <div className="media-placeholder aspect-[8/5]">
-                  Imagen pendiente
-                </div>
-              )}
+              <ProductImage
+                slug={product.slug}
+                name={product.nombre}
+                category={product.categoria}
+                hasPhoto={photos.has(product.slug + ".webp")}
+              />
               <div className="space-y-3 p-5">
                 <h2 className="text-lg font-bold">{product.nombre}</h2>
                 <p>
-                  {[product.categoria, product.marca, product.modelo]
-                    .filter(Boolean)
-                    .join(" · ")}
+                  {product.categoria} · {product.marca}
                 </p>
-                <WhatsApp message={`Hola, quiero cotizar ${product.nombre}.`}>
+                {product.descripcion && (
+                  <p className="text-sm text-zinc-300">{product.descripcion}</p>
+                )}
+                {MOSTRAR_PRECIOS && product.precioMinorista !== undefined && (
+                  <p>{peruSoles.format(product.precioMinorista)}</p>
+                )}
+                <WhatsApp
+                  message={`Hola, quiero cotizar: ${product.nombre}. Marca: ${product.marca}.`}
+                >
                   Cotizar por WhatsApp
                 </WhatsApp>
               </div>

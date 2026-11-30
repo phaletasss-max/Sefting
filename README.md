@@ -19,4 +19,6 @@ Para guardar citas, aplica la migración de `supabase/migrations` y configura `S
 
 ## Catálogo
 
-Extrae solo Productos.html del ZIP a `legacy-data/` y ejecuta `npm run catalogo`. Revisa `legacy-data/catalogo-revision.json`, incluidas las imágenes y los textos. Solo después de aprobar el contenido ejecuta `npm run catalogo -- --publicar` y revisa el diff. Las fotos del taller se gestionan aparte y requieren aprobación antes de publicar.
+Extrae Productos.html y Stock.html del ZIP a `legacy-data/` y ejecuta `npm run catalogo:export`. El comando actualiza `src/data/catalogo.public.json`, `docs/CATALOGO-REPORTE.md` y `docs/SERVICIOS-DETECTADOS.md`. Revisa el diff y ejecuta `npm test` antes de publicar. Ajusta los nombres de categoría en `scripts/catalogo-categorias.ts`.
+
+Las fotos autorizadas se guardan como `public/media/productos/<slug>.webp`. El catálogo muestra un ícono de la categoría mientras falte el archivo. `MOSTRAR_PRECIOS` está desactivado en `src/content/site.ts`.
