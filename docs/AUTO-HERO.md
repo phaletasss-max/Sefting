@@ -1,6 +1,6 @@
 # Portada interactiva
 
-Disponible en `/?v=auto`. El recorrido usa el desplazamiento de la página y un escenario fijo durante ocho tramos. Los botones de los puntos permiten ir directamente al servicio. Con movimiento reducido o JavaScript desactivado se conserva la ilustración y la lista de enlaces.
+La portada principal usa el recorrido del auto. También está disponible en `/?v=auto`. Las variantes anteriores se abren con `/?v=a` y `/?v=b`. El recorrido usa el desplazamiento de la página y un escenario fijo durante ocho tramos. Los botones de los puntos permiten ir directamente al servicio. Con movimiento reducido o JavaScript desactivado se conserva la ilustración y la lista de enlaces.
 
 ## Imagen
 

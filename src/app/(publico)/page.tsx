@@ -39,7 +39,7 @@ export default async function Home({
           __html: JSON.stringify(schema).replace(/</g, "\\u003c"),
         }}
       />
-      {v === "auto" ? (
+      {v !== "a" && v !== "b" ? (
         <CarShowcase
           image={carMedia()}
           numero={site.whatsapp}

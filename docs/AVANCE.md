@@ -50,3 +50,7 @@ La empresa y el catálogo se leen en el servidor desde las vistas de Supabase y 
 - La simulación contó 631 productos, 536 filas de existencias vinculadas y 20 filas sin producto asociado. La activación de un proyecto dedicado está en SUPABASE.md.
 
 [Antes en escritorio](capturas/profesional-antes-escritorio.jpg) · [Después en escritorio](capturas/profesional-despues-escritorio.jpg) · [Antes en móvil](capturas/profesional-antes-movil.jpg) · [Después en móvil](capturas/profesional-despues-movil.jpg)
+
+## Publicación de la portada
+
+La portada interactiva queda como entrada principal tras la aprobación de publicación. Las variantes a y b siguen disponibles. Mientras se crea el proyecto de Supabase, la web usa el catálogo y la ficha versionados.
