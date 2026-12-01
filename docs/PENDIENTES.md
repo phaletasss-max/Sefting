@@ -11,3 +11,9 @@
 - Recibir la imagen final del auto para la portada interactiva. La especificación y las coordenadas están en AUTO-HERO.md.
 - Confirmar con el taller los textos breves de cada parada, en especial el alcance de grúa, planchado y tornería.
 - Verificar el recorrido en Safari de un iPhone físico.
+
+## Activación de Supabase
+
+- Crear el proyecto dedicado a Sefting y aplicar las migraciones por orden.
+- Copiar a Vercel la URL y la clave anónima del proyecto correspondiente, para preview y producción. Mantener la clave de servicio en el importador y habilitarla en Vercel solo para registro de citas si corresponde.
+- Ejecutar el importador en simulación, revisar el reporte de las 20 filas de Stock sin producto asociado y confirmar la carga. El procedimiento está en SUPABASE.md.

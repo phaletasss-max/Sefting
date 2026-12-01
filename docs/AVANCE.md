@@ -37,3 +37,16 @@ La variante `/?v=auto` contiene seis puntos sobre una ilustración SVG original,
 - Pasaron typecheck, lint, build y npm test. La comprobación en Safari de un iPhone físico queda pendiente.
 
 [Ficha de la portada](AUTO-HERO.md) · [Captura de escritorio](capturas/auto-escritorio.jpg) · [Captura móvil](capturas/auto-movil.jpg)
+
+## Pulido profesional y Supabase
+
+Se ajustaron la jerarquía tipográfica, la cuadrícula, los controles, el encabezado y el pie. El auto usa una sombra de contacto y puntos de anillo fino que respetan la preferencia de movimiento reducido. Las fotos faltantes usan un marcador visual neutro.
+
+La empresa y el catálogo se leen en el servidor desde las vistas de Supabase y se revalidan cada hora. La ficha local y el catálogo versionado respaldan las lecturas. Los datos internos y las citas tienen permisos restringidos.
+
+- Pasaron typecheck, lint, build y npm test. Se probaron los seis tamaños de pantalla solicitados, la recarga, el giro, el teclado y la vista sin JavaScript.
+- Lighthouse móvil local. Portada interactiva 96/100/100/100 y catálogo 97/100/100/100, en orden de rendimiento, accesibilidad, buenas prácticas y SEO.
+- Se probó Next con una API local simulada para verificar las dos vistas, los enlaces de WhatsApp y el respaldo ante un fallo de red. También se aplicó el export dos veces en PostgreSQL local y se verificó que los 526 repuestos visibles coinciden con el JSON.
+- La simulación contó 631 productos, 536 filas de existencias vinculadas y 20 filas sin producto asociado. La activación de un proyecto dedicado está en SUPABASE.md.
+
+[Antes en escritorio](capturas/profesional-antes-escritorio.jpg) · [Después en escritorio](capturas/profesional-despues-escritorio.jpg) · [Antes en móvil](capturas/profesional-antes-movil.jpg) · [Después en móvil](capturas/profesional-despues-movil.jpg)

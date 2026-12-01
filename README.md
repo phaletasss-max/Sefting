@@ -22,3 +22,7 @@ Para guardar citas, aplica la migración de `supabase/migrations` y configura `S
 Extrae Productos.html y Stock.html del ZIP a `legacy-data/` y ejecuta `npm run catalogo:export`. El comando actualiza `src/data/catalogo.public.json`, `docs/CATALOGO-REPORTE.md` y `docs/SERVICIOS-DETECTADOS.md`. Revisa el diff y ejecuta `npm test` antes de publicar. Ajusta los nombres de categoría en `scripts/catalogo-categorias.ts`.
 
 Las fotos autorizadas se guardan como `public/media/productos/<slug>.webp`. El catálogo muestra un ícono de la categoría mientras falte el archivo. `MOSTRAR_PRECIOS` está desactivado en `src/content/site.ts`.
+
+## Datos de Supabase
+
+Los pasos para conectar un proyecto dedicado, validar la carga del ERP y verificar los permisos están en [Supabase de Sefting](docs/SUPABASE.md). El sitio usa la ficha y el catálogo versionados cuando falta configuración o la consulta falla.
