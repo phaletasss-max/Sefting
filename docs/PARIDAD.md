@@ -4,33 +4,33 @@ Orden y etiquetas de pantallas tomados de `VIEWS` en el Apps Script local. La ex
 
 ## Pantallas
 
-| Pantalla anterior       | Módulo nuevo     | Estado                                 |
-| ----------------------- | ---------------- | -------------------------------------- |
-| Dashboard               | Inicio           | pendiente (indicadores), base hecha    |
-| Punto de venta POS      | Ventas           | pendiente                              |
-| Venta detallada         | Ventas           | pendiente                              |
-| Ventas y cotizaciones   | Taller / Ventas  | pendiente                              |
-| Clientes y cobranzas    | Taller / Crédito | pendiente                              |
-| Taller y vehículos      | Taller           | pendiente                              |
-| Inventario y Kardex     | Inventario       | pendiente                              |
-| Productos y precios     | Catálogo         | en curso (búsqueda)                    |
-| Servicios               | Catálogo         | pendiente                              |
-| Delivery y devoluciones | Ventas           | pendiente                              |
-| Compras y proveedores   | Compras          | pendiente                              |
-| Cuentas por pagar       | Finanzas         | pendiente                              |
-| Caja y tesorería        | Caja             | pendiente                              |
-| Reportes                | Reportes         | pendiente                              |
-| Promociones             | Ventas           | pendiente                              |
-| Seguridad y auditoría   | Acceso           | hecho (usuarios y auditoría de acceso) |
-| Configuración           | Configuración    | pendiente                              |
+| Pantalla anterior       | Módulo nuevo     | Estado                                   |
+| ----------------------- | ---------------- | ---------------------------------------- |
+| Dashboard               | Inicio           | pendiente (indicadores), base hecha      |
+| Punto de venta POS      | Ventas           | pendiente                                |
+| Venta detallada         | Ventas           | pendiente                                |
+| Ventas y cotizaciones   | Taller / Ventas  | pendiente                                |
+| Clientes y cobranzas    | Taller / Crédito | pendiente                                |
+| Taller y vehículos      | Taller           | en curso (tablero, registro e historial) |
+| Inventario y Kardex     | Inventario       | pendiente                                |
+| Productos y precios     | Catálogo         | en curso (búsqueda)                      |
+| Servicios               | Catálogo         | pendiente                                |
+| Delivery y devoluciones | Ventas           | pendiente                                |
+| Compras y proveedores   | Compras          | pendiente                                |
+| Cuentas por pagar       | Finanzas         | pendiente                                |
+| Caja y tesorería        | Caja             | pendiente                                |
+| Reportes                | Reportes         | pendiente                                |
+| Promociones             | Ventas           | pendiente                                |
+| Seguridad y auditoría   | Acceso           | hecho (usuarios y auditoría de acceso)   |
+| Configuración           | Configuración    | pendiente                                |
 
 ## Tablas
 
 | Hoja anterior      | Módulo nuevo             | Estado                                        |
 | ------------------ | ------------------------ | --------------------------------------------- |
-| Clientes           | Taller                   | pendiente                                     |
-| Vehiculos          | Taller                   | pendiente                                     |
-| Cotizaciones       | Taller                   | pendiente                                     |
+| Clientes           | Taller                   | en curso (alta de propietario)                |
+| Vehiculos          | Taller                   | en curso (alta, búsqueda e historial)         |
+| Cotizaciones       | Taller                   | en curso (cotización de visita e IGV)         |
 | Mantenimientos     | Taller                   | pendiente                                     |
 | Ventas             | Ventas                   | pendiente                                     |
 | VentaItems         | Ventas                   | pendiente                                     |

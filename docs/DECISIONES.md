@@ -17,3 +17,6 @@
 - El acceso usa Supabase Auth a través del servidor y cookies httpOnly. RLS exige cambio de contraseña y nivel AAL2 a administradores. El script de alta recibe la identidad por variables locales y solo muestra la contraseña temporal en una terminal interactiva.
 - La primera fase limita la búsqueda a productos. La búsqueda por placa, propietario y documento depende de las tablas transaccionales del taller.
 - El esquema mantiene el acceso público al catálogo. Los roles internos no reciben acceso a costos ni a las tablas privadas del catálogo por sus credenciales de sesión.
+
+- El tramo inicial del taller separa la cotización comercial de las instrucciones de la orden de trabajo. Las descargas PDF consultan la sesión y usan el mismo RLS que las pantallas. Se eligió pdf-lib para generar estos documentos en el servidor.
+- La garantía del tramo actual se calcula desde la entrega en hora de Lima. El correlativo definitivo se habilitará tras conciliar con el ERP anterior. Los PDFs de esta fase muestran una referencia interna.

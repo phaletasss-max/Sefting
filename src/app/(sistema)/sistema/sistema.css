@@ -270,3 +270,27 @@
     overflow: visible;
   }
 }
+
+.erp textarea {
+  border-color: #808089;
+  background: var(--erp-panel);
+  color: var(--erp-ink);
+}
+.erp-kanban {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(10rem, 1fr);
+  gap: 0.65rem;
+  overflow: auto;
+}
+.erp-kanban-column {
+  border: 1px solid var(--erp-line);
+  border-radius: 8px;
+  padding: 0.7rem;
+  min-height: 5rem;
+}
+.erp-kanban-column h3 {
+  font-weight: 600;
+  font-size: 0.86rem;
+  margin-bottom: 0.45rem;
+}

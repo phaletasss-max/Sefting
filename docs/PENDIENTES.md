@@ -24,3 +24,7 @@
 - Configurar un entorno Auth de pruebas para verificar la entrega de correo y el enrolamiento TOTP con usuarios desechables.
 - Aplicar migraciones y crear la primera cuenta en producción solo tras aprobar la salida.
 - Validar permisos operativos reales, plantillas de documentos, recordatorios, fecha de corte y conciliación. La matriz de avance está en PARIDAD.md.
+
+- Completar fotos y firmas de actas en Storage privado, ítems de trabajo y repuestos, garantías por ítem, mantenimientos y recordatorios. La garantía actual es por orden.
+- Validar las plantillas finales, el envío autenticado por correo y los correlativos del sistema anterior antes de generar documentos definitivos.
+- Ejecutar en un entorno de pruebas la conciliación del flujo completo hasta venta, kardex y caja cuando se habilite la fase 3.

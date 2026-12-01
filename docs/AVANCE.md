@@ -62,3 +62,9 @@ Se implementó el acceso por Supabase Auth, cambio obligatorio de contraseña, M
 Las pruebas automatizadas de PostgreSQL validan permisos por rol, MFA, desactivación y auditoría. Chromium verificó el acceso simulado, la protección de rutas, cookies httpOnly, cambios de tema y cierre de sesión a 1440, 1280, 1024 y 390 px. La entrega de correos y el enrolamiento real de TOTP quedan pendientes de un entorno Auth de pruebas. La migración administrativa no se ha aplicado a producción.
 
 [Instalación del sistema](SISTEMA.md) · [Matriz de paridad](PARIDAD.md)
+
+## Sistema fase 2 en desarrollo
+
+El núcleo del taller registra propietarios y vehículos, genera el acta de ingreso, avanza por cotización, aprobación, orden asignada, listo y entrega, y conserva el historial por placa y la garantía de la orden. La base valida las transiciones bajo bloqueo. El mecánico solo consulta y finaliza órdenes asignadas. La orden y el PDF usan instrucciones técnicas separadas de la cotización.
+
+Se verificó el flujo SQL con datos ficticios, las denegaciones por rol, el IGV, el registro de salida y la descarga de PDF. En Chromium se probaron tablero y ficha con una API de prueba a 1440, 1280, 1024 y 390 px. Quedan pendientes fotos y firmas, líneas de repuestos, garantía por ítem, recordatorios, envío de documentos y conciliación de correlativos. La venta, stock, kardex y caja se trabajan en la fase 3.

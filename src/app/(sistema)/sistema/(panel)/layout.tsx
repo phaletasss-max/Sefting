@@ -67,7 +67,7 @@ export default async function Panel({
                 name="q"
                 minLength={2}
                 maxLength={80}
-                placeholder="Buscar productos"
+                placeholder="Placa, nombre, DNI/RUC o producto"
               />
             </form>
           )}

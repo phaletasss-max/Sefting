@@ -1,0 +1,149 @@
+import assert from "node:assert/strict";
+import { readFile, readdir } from "node:fs/promises";
+import { test } from "node:test";
+import { PGlite } from "@electric-sql/pglite";
+import { createAuthFixture } from "./sistema-auth-fixture.ts";
+
+test("flujo transaccional del taller y aislamiento del mecánico", async () => {
+  const db = await PGlite.create();
+  const ids = {
+    admin: "00000000-0000-4000-8000-000000000021",
+    mecanico: "00000000-0000-4000-8000-000000000022",
+    otro: "00000000-0000-4000-8000-000000000023",
+  };
+  try {
+    await db.exec(
+      "create role anon;create role authenticated;create role service_role bypassrls;",
+    );
+    await createAuthFixture(db);
+    for (const file of (await readdir("supabase/migrations"))
+      .filter((n) => n.endsWith(".sql"))
+      .sort())
+      await db.exec(await readFile("supabase/migrations/" + file, "utf8"));
+    for (const [rol, id] of Object.entries(ids)) {
+      await db.query("insert into auth.users(id) values ($1)", [id]);
+      await db.query(
+        "insert into public.perfiles(id,nombre,rol,debe_cambiar_password) values($1,'Usuario de prueba',$2,false)",
+        [id, rol === "admin" ? "admin" : "mecanico"],
+      );
+    }
+    async function as(id: string, aal = "aal2") {
+      await db.exec("reset role;set role authenticated");
+      await db.query(
+        "select set_config('request.jwt.claim.sub',$1,false),set_config('request.jwt.claims',$2,false)",
+        [id, JSON.stringify({ aal })],
+      );
+    }
+    async function rpc(name: string, p: object) {
+      const result = await db.query<{ id: string }>(
+        `select public.${name}($1::jsonb) as id`,
+        [JSON.stringify(p)],
+      );
+      return result.rows[0].id;
+    }
+    await as(ids.admin);
+    const vehiculo = await rpc("registrar_vehiculo", {
+      cliente_id: "",
+      nombre: "Cliente ficticio",
+      placa: "ZZZ-010",
+      marca: "Prueba",
+      modelo: "Demostración",
+      kilometraje: 100,
+    });
+    const visita = await rpc("ingresar_visita", {
+      vehiculo_id: vehiculo,
+      kilometraje: 120,
+      combustible: "1/2",
+    });
+    await assert.rejects(
+      rpc("ingresar_visita", { vehiculo_id: vehiculo, kilometraje: 123 }),
+      /duplicate key/,
+    );
+    await assert.rejects(
+      rpc("avanzar_visita", { id: visita, estado: "listo" }),
+      /Transición inválida/,
+    );
+    await rpc("avanzar_visita", {
+      id: visita,
+      estado: "cotizado",
+      descripcion: "Afinamiento",
+      subtotal: 50,
+    });
+    await rpc("avanzar_visita", { id: visita, estado: "aprobado" });
+    await rpc("avanzar_visita", {
+      id: visita,
+      estado: "en_proceso",
+      operador_id: ids.mecanico,
+      instrucciones: "Revisar y ajustar componentes",
+      garantia_dias: 30,
+    });
+    await as(ids.otro, "aal1");
+    assert.deepEqual(
+      (await db.query("select * from public.ordenes_trabajo")).rows,
+      [],
+    );
+    await assert.rejects(
+      rpc("avanzar_visita", { id: visita, estado: "listo" }),
+      /no autorizada/,
+    );
+    await as(ids.mecanico, "aal1");
+    const orders = (await db.query("select * from public.ordenes_trabajo"))
+      .rows;
+    assert.equal(orders.length, 1);
+    assert(
+      !Object.keys(orders[0] as object).some((key) =>
+        /precio|subtotal|costo|margen|total/.test(key),
+      ),
+    );
+    assert.deepEqual(
+      (await db.query("select * from public.cotizaciones")).rows,
+      [],
+    );
+    assert.deepEqual(
+      (await db.query("select * from public.clientes")).rows,
+      [],
+    );
+    await rpc("avanzar_visita", { id: visita, estado: "listo" });
+    await as(ids.admin);
+    await assert.rejects(
+      rpc("avanzar_visita", {
+        id: visita,
+        estado: "entregado",
+        kilometraje: 90,
+      }),
+      /Kilometraje inválido/,
+    );
+    assert.deepEqual((await db.query("select tipo from public.actas")).rows, [
+      { tipo: "ingreso" },
+    ]);
+    await rpc("avanzar_visita", {
+      id: visita,
+      estado: "entregado",
+      kilometraje: 132,
+      observaciones: "Entrega de prueba",
+    });
+    assert.deepEqual(
+      (await db.query("select estado from public.visitas")).rows,
+      [{ estado: "entregado" }],
+    );
+    assert.deepEqual(
+      (await db.query("select igv::text,total::text from public.cotizaciones"))
+        .rows,
+      [{ igv: "9.00", total: "59.00" }],
+    );
+    assert.deepEqual(
+      (await db.query("select tipo from public.actas order by tipo")).rows,
+      [{ tipo: "ingreso" }, { tipo: "salida" }],
+    );
+    assert.equal(
+      (
+        await db.query<{ dias: number }>(
+          "select (garantia_hasta - (now() at time zone 'America/Lima')::date)::int as dias from public.ordenes_trabajo",
+        )
+      ).rows[0].dias,
+      30,
+    );
+  } finally {
+    await db.close();
+  }
+});
