@@ -1,7 +1,10 @@
 import { CarShowcase } from "@/components/car-showcase";
 import { carMedia } from "@/lib/car-media";
+import { getCompany } from "@/lib/db/public";
+import { MediaPlaceholder } from "@/components/media-placeholder";
+import { ServiceIcon } from "@/components/service-icon";
 import Link from "next/link";
-import { site, services } from "@/content/site";
+import { services } from "@/content/site";
 import { WhatsApp } from "@/components/whatsapp";
 
 export default async function Home({
@@ -9,8 +12,7 @@ export default async function Home({
 }: {
   searchParams: Promise<{ v?: string }>;
 }) {
-  const { v } = await searchParams;
-  const alternate = v === "b";
+  const [{ v }, site] = await Promise.all([searchParams, getCompany()]);
   const schema = {
     "@context": "https://schema.org",
     "@type": "AutoRepair",
@@ -27,7 +29,7 @@ export default async function Home({
       postalCode: site.postalCode,
       addressCountry: "PE",
     },
-    sameAs: site.networks.map((n) => n.url).filter(Boolean),
+    sameAs: site.networks.map((network) => network.url).filter(Boolean),
   };
   return (
     <>
@@ -38,76 +40,72 @@ export default async function Home({
         }}
       />
       {v === "auto" ? (
-        <CarShowcase image={carMedia()} />
+        <CarShowcase
+          image={carMedia()}
+          numero={site.whatsapp}
+          ciudad={site.city}
+        />
       ) : (
-        <section
-          className={
-            alternate ? "bg-panel" : "bg-linear-to-br from-guinda to-negro"
-          }
-        >
-          <div
-            className={`mx-auto grid max-w-7xl items-center gap-8 px-4 py-14 md:grid-cols-2 md:px-8 md:py-24 ${alternate ? "text-center md:text-left" : ""}`}
-          >
-            <div className={alternate ? "md:order-2" : ""}>
-              <p className="mb-4 font-bold uppercase tracking-widest text-acento">
-                {site.commercialName}
-              </p>
-              <h1 className="max-w-xl text-5xl font-black tracking-tight md:text-7xl">
-                {site.title}
-              </h1>
-              <p className="mt-5 text-lg text-zinc-200">{site.description}</p>
-              <div className="mt-8 flex flex-wrap gap-3">
-                <Link href="/cita" className="btn">
+        <section className="border-b border-white/10 bg-neutral-950">
+          <div className="site-shell site-section grid items-center gap-9 md:grid-cols-2">
+            <div className={v === "b" ? "md:order-2" : ""}>
+              <p className="mb-3 text-sm text-zinc-300">{site.city}, Perú</p>
+              <h1 className="site-title">Taller automotriz</h1>
+              <p className="mt-4 text-zinc-300">{site.description}</p>
+              <div className="mt-6 flex flex-wrap gap-3">
+                <Link className="btn" href="/cita">
                   Agendar cita
                 </Link>
                 <WhatsApp
-                  message="Hola, quiero información sobre sus servicios."
+                  numero={site.whatsapp}
+                  message="Hola, quiero consultar por sus servicios."
                   outline
                 >
-                  Escribir por WhatsApp
+                  WhatsApp
                 </WhatsApp>
               </div>
             </div>
-            <div className="media-placeholder min-h-48 rounded-xl border border-white/15 md:min-h-80">
-              Foto del taller pendiente
-            </div>
+            <MediaPlaceholder className="aspect-video" />
           </div>
         </section>
       )}
-      <div className="mx-auto max-w-7xl space-y-16 px-4 py-14 md:px-8">
-        <section id="servicios" tabIndex={-1} className="scroll-mt-28">
-          <h2 className="mb-6 text-3xl font-black">Servicios</h2>
+      <div className="site-shell site-section space-y-16">
+        <section id="servicios" tabIndex={-1} className="scroll-mt-32">
+          <h2 className="site-subtitle mb-6">Servicios</h2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {services.map((service) => (
               <Link
-                id={`servicio-${service.slug}`}
                 key={service.slug}
+                id={`servicio-${service.slug}`}
                 href={`/servicios/${service.slug}`}
-                className="group scroll-mt-32 rounded-xl border border-white/15 bg-panel p-6 hover:border-acento"
+                className="site-card group flex scroll-mt-32 items-center gap-4 p-5 hover:border-zinc-400"
               >
-                <p className="text-sm text-acento">{service.label}</p>
-                <h3 className="my-3 text-xl font-bold">{service.name}</h3>
-                <span className="text-sm underline">Ver servicio</span>
+                <ServiceIcon
+                  name={service.slug}
+                  className="shrink-0 text-acento"
+                />
+                <div className="flex-1">
+                  <h3 className="text-lg font-semibold">{service.name}</h3>
+                  <p className="text-sm text-zinc-300">{service.label}</p>
+                </div>
+                <ServiceIcon
+                  name="arrow"
+                  className="size-4 shrink-0 text-zinc-400 group-hover:text-white"
+                />
               </Link>
             ))}
           </div>
+          <Link className="btn btn-outline mt-5" href="/repuestos">
+            Ver catálogo de repuestos
+          </Link>
         </section>
-        {v === "auto" && (
-          <section aria-label="Catálogo de repuestos">
-            <Link className="btn btn-outline" href="/repuestos">
-              Ver catálogo de repuestos
-            </Link>
-          </section>
-        )}
         <section>
-          <h2 className="mb-6 text-3xl font-black">Trabajos del taller</h2>
-          <div className="media-placeholder min-h-48 rounded-xl">
-            Fotos de trabajos pendientes
-          </div>
+          <h2 className="site-subtitle mb-6">Trabajos del taller</h2>
+          <MediaPlaceholder className="min-h-48" />
         </section>
-        <section id="contacto" className="scroll-mt-28">
-          <h2 className="mb-5 text-3xl font-black">Contacto</h2>
-          <address className="mb-5 space-y-2 not-italic">
+        <section id="contacto" className="scroll-mt-32">
+          <h2 className="site-subtitle mb-5">Contacto</h2>
+          <address className="mb-5 space-y-2 not-italic text-zinc-300">
             <p>{site.address}</p>
             <p>
               <a

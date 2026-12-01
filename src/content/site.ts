@@ -97,9 +97,9 @@ export const services = [
   },
 ];
 
-export function whatsapp(message: string) {
-  return /^\d{8,15}$/.test(site.whatsapp)
-    ? `https://wa.me/${site.whatsapp}?text=${encodeURIComponent(message)}`
+export function whatsapp(message: string, numero: string) {
+  return /^\d{8,15}$/.test(numero)
+    ? `https://wa.me/${numero}?text=${encodeURIComponent(message)}`
     : null;
 }
 
@@ -107,7 +107,6 @@ export const carStops = [
   {
     slug: "mecanica-general",
     short: "Mecánica",
-    icon: "⚙",
     hotspot: [77, 49],
     camara: { x: 64, y: 48, zoom: 1.35 },
     description:
@@ -121,7 +120,6 @@ export const carStops = [
   {
     slug: "conversion-a-glp",
     short: "GLP",
-    icon: "◈",
     hotspot: [16, 41],
     camara: { x: 31, y: 46, zoom: 1.45 },
     description:
@@ -135,7 +133,6 @@ export const carStops = [
   {
     slug: "planchado-y-pintura",
     short: "Pintura",
-    icon: "◒",
     hotspot: [52, 51],
     camara: { x: 52, y: 48, zoom: 1.48 },
     description: "Revisión y corrección del acabado de la carrocería.",
@@ -148,7 +145,6 @@ export const carStops = [
   {
     slug: "torneria",
     short: "Tornería",
-    icon: "◎",
     hotspot: [73, 82],
     camara: { x: 62, y: 65, zoom: 1.38 },
     description:
@@ -162,7 +158,6 @@ export const carStops = [
   {
     slug: "repuestos",
     short: "Repuestos",
-    icon: "▦",
     hotspot: [44, 83],
     camara: { x: 49, y: 64, zoom: 1.36 },
     description:
@@ -176,7 +171,6 @@ export const carStops = [
   {
     slug: "grua",
     short: "Grúa",
-    icon: "↪",
     hotspot: [91, 64],
     camara: { x: 71, y: 56, zoom: 1.35 },
     description: "Solicita una grúa y coordina el traslado del vehículo.",

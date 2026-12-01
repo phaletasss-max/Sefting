@@ -1,27 +1,31 @@
 import type { Metadata } from "next";
-import { site } from "@/content/site";
+import { getCompany } from "@/lib/db/public";
 
 export const metadata: Metadata = {
   title: "Privacidad",
-  description: "Información sobre los datos del formulario de cita.",
-  alternates: { canonical: "/privacidad" },
+  description: "Tratamiento de datos en el formulario de citas de Sefting.",
 };
-export default function Privacy() {
+
+export default async function Privacy() {
+  const site = await getCompany();
   return (
-    <section className="mx-auto max-w-3xl space-y-4 px-4 py-12 md:px-8">
-      <h1 className="text-4xl font-black">Privacidad</h1>
+    <section className="site-shell site-section max-w-prose space-y-4">
+      <h1 className="site-title">Privacidad</h1>
       <p>
         {site.name} usa los datos del formulario para gestionar tu solicitud de
-        cita. Al continuar, se abrirá WhatsApp con el mensaje preparado para que
-        lo envíes al taller.
+        cita. Al continuar, WhatsApp abrirá el mensaje para que lo envíes al
+        taller.
       </p>
       <p>
-        Con el almacenamiento habilitado, el sitio guarda la solicitud para que
-        el taller pueda hacerle seguimiento.
+        Si está habilitado el registro de citas, la solicitud se guarda para
+        facilitar su seguimiento.
       </p>
       <p>
-        Información de contacto para consultas sobre tus datos personales y
-        revisión de la política bajo la Ley N.º 29733 pendientes.
+        Para consultas sobre tus datos personales, escribe a{" "}
+        <a className="underline" href={`mailto:${site.email}`}>
+          {site.email}
+        </a>
+        .
       </p>
     </section>
   );

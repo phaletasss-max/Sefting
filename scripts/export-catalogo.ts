@@ -1,69 +1,15 @@
-import { createHash } from "node:crypto";
-import { access, mkdir, readFile, writeFile } from "node:fs/promises";
-import { load } from "cheerio";
+import {
+  category as mappedCategory,
+  compare,
+  fold,
+  normalizeCatalogRow,
+  productName,
+  table,
+  withSlugs,
+} from "./legacy-catalog.ts";
+import { access, mkdir, writeFile } from "node:fs/promises";
 import { categorias } from "./catalogo-categorias.ts";
 import { MOSTRAR_PRECIOS } from "../src/content/site.ts";
-
-const clean = (value: string) => value.replace(/\s+/g, " ").trim();
-const fold = (value: string) =>
-  value
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLowerCase();
-const compare = (a: string, b: string) =>
-  a.localeCompare(b, "es-PE") || (a < b ? -1 : Number(a > b));
-const title = (value: string) =>
-  value
-    .toLocaleLowerCase("es-PE")
-    .replace(/(^|\s)\p{L}/gu, (letter) => letter.toLocaleUpperCase("es-PE"));
-function productName(value: string) {
-  const name = clean(value);
-  if (name !== name.toLocaleUpperCase("es-PE")) return name;
-  return name
-    .split(" ")
-    .map((word, index) => {
-      if (
-        /\d|[^\p{L}]/u.test(word) ||
-        /^(GLP|GNV|ABS|OEM|ATF|SUV|CVT|DOT|LED|API|SAE|HD|STD|KIT)$/u.test(word)
-      )
-        return word;
-      if (index && /^(DE|DEL|LA|EL|Y|PARA|CON|SIN)$/u.test(word))
-        return word.toLowerCase();
-      return title(word);
-    })
-    .join(" ");
-}
-
-function publicText(value: string, barcode: string) {
-  if (!/^\d{8,14}$/.test(barcode)) return value;
-  return clean(
-    value.replace(new RegExp(`(?<!\\d)${barcode}(?!\\d)`, "g"), ""),
-  ).replace(/^[ /,;-]+|[ /,;-]+$/g, "");
-}
-
-async function table(name: string, required: string[]) {
-  const $ = load(await readFile(`legacy-data/${name}.html`, "utf8"));
-  const rows = $("tr")
-    .map((_, row) => [
-      $(row)
-        .children("td")
-        .map((_, cell) => clean($(cell).text()))
-        .get(),
-    ])
-    .get();
-  const index = rows.findIndex((row) =>
-    required.every((key) => row.includes(key)),
-  );
-  if (index < 0) throw new Error(`Cabecera inválida en ${name}`);
-  return rows
-    .slice(index + 1)
-    .filter((row) => row.some(Boolean))
-    .map((row) =>
-      Object.fromEntries(
-        rows[index].map((key, column) => [key, row[column] ?? ""]),
-      ),
-    );
-}
 
 const [products, stocks] = await Promise.all([
   table("Productos", [
@@ -91,7 +37,7 @@ const unlisted = new Set<string>();
 function category(value: string) {
   if (Object.hasOwn(categorias, value)) return categorias[value];
   unlisted.add(value || "(vacía)");
-  return value ? title(value) : "Sin categoría";
+  return mappedCategory(value);
 }
 const serviceGroups = new Map<string, string[]>();
 const counts = { servicios: 0, combos: 0, sinStock: 0, sinNombre: 0, otros: 0 };
@@ -118,17 +64,14 @@ for (const row of products) {
     counts.sinStock++;
     continue;
   }
-  const name = publicText(row.nombre, row.barcode ?? "");
-  if (!name) {
+  const item = normalizeCatalogRow(row);
+  if (!item.nombre) {
     counts.sinNombre++;
     continue;
   }
   const normalized = {
-    nombre: productName(name),
+    ...item,
     categoria: category(row.categoria),
-    marca: row.marca || "Sin marca",
-    descripcion: publicText(row.descripcion, row.barcode ?? ""),
-    unidad: row.unidad,
     disponible: true,
   };
   const price = Number(row.precioMinorista.replace(",", "."));
@@ -143,36 +86,9 @@ for (const row of products) {
   });
 }
 
-entries.sort(
-  (a, b) =>
-    compare(a.nombre, b.nombre) ||
-    compare(JSON.stringify(a), JSON.stringify(b)),
+const catalog = withSlugs(entries.map((product) => ({ public: product }))).map(
+  (row) => ({ slug: row.slug, ...row.public }),
 );
-const slugs = new Map<string, number>();
-const catalog = entries.map((product) => {
-  const name =
-    fold(product.nombre)
-      .replace(/[^a-z0-9]+/g, "-")
-      .slice(0, 100)
-      .replace(/^-|-$/g, "") || "repuesto";
-  const identity = [
-    product.nombre,
-    product.categoria,
-    product.marca,
-    product.unidad,
-  ];
-  const hash = createHash("sha256")
-    .update(JSON.stringify(identity))
-    .digest("hex")
-    .slice(0, 10);
-  const base = `${name}-${hash}`;
-  const occurrence = (slugs.get(base) ?? 0) + 1;
-  slugs.set(base, occurrence);
-  return {
-    slug: occurrence === 1 ? base : `${base}-${occurrence}`,
-    ...product,
-  };
-});
 
 const bullet = (value: string) =>
   "- " + value.replace(/[\\`*_\[\]<>]/g, "\\$&");

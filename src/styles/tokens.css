@@ -4,17 +4,124 @@
   --color-negro: #0b0b0c;
   --color-panel: #18181b;
   --color-acento: #ffabb4;
+  --font-weight-medium: 400;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 600;
+  --font-weight-black: 600;
 }
 :root {
   color-scheme: dark;
+  --site-width: 72rem;
+  --site-gutter: clamp(1rem, 3vw, 2rem);
+  --site-radius: 0.75rem;
+  --site-border: #444447;
+  --site-secondary: #d4d4d8;
+  --header-height: 6.5rem;
+}
+@media (min-width: 768px) {
+  :root {
+    --header-height: 4.625rem;
+  }
 }
 body {
   background: var(--color-negro);
   color: #fafafa;
-  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  font:
+    400 1rem/1.6 var(--font-geist-sans),
+    system-ui,
+    sans-serif;
+}
+.site-shell {
+  width: min(100%, var(--site-width));
+  margin-inline: auto;
+  padding-inline: var(--site-gutter);
+}
+.site-section {
+  padding-block: clamp(2.75rem, 7vw, 5.5rem);
+}
+.site-title {
+  font-size: clamp(2rem, 5vw, 3.65rem);
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+.site-subtitle {
+  font-size: clamp(1.5rem, 3vw, 2.15rem);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+}
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  border-bottom: 1px solid var(--site-border);
+  background: var(--color-negro);
+}
+@supports (animation-timeline: scroll()) {
+  .site-header {
+    animation: header-scroll linear both;
+    animation-timeline: scroll(root block);
+    animation-range: 0 100px;
+  }
+}
+@keyframes header-scroll {
+  to {
+    background: rgb(11 11 12 / 93%);
+  }
+}
+.site-nav {
+  min-height: calc(var(--header-height) - 1px);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-content: center;
+  align-items: center;
+  gap: 0.35rem 1rem;
+}
+.site-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: max-content;
+  font-weight: 600;
+  font-size: 1.12rem;
+  letter-spacing: 0.035em;
+}
+.site-nav-links {
+  grid-row: 2;
+  grid-column: 1/-1;
+  display: flex;
+  gap: clamp(1rem, 4vw, 2rem);
+  font-size: 0.9rem;
+  color: var(--site-secondary);
+}
+.site-nav-links a {
+  padding-block: 0.2rem;
+}
+.site-footer {
+  border-top: 1px solid var(--site-border);
+  color: var(--site-secondary);
+  font-size: 0.925rem;
+}
+.site-nav-links a:hover,
+.site-footer a:hover {
+  color: white;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+@media (min-width: 768px) {
+  .site-nav {
+    grid-template-columns: 1fr auto auto;
+    gap: clamp(1.75rem, 4vw, 3.5rem);
+  }
+  .site-nav-links {
+    grid-row: auto;
+    grid-column: auto;
+  }
 }
 :focus-visible {
-  outline: 3px solid var(--color-acento);
+  outline: 2px solid var(--color-acento);
   outline-offset: 4px;
 }
 input,
@@ -23,35 +130,54 @@ textarea {
   color: #fafafa;
   background: var(--color-panel);
   border: 1px solid #777;
-  border-radius: 0.5rem;
-  padding: 0.7rem;
+  border-radius: var(--site-radius);
+  padding: 0.62rem 0.75rem;
   width: 100%;
+  min-width: 0;
 }
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 0.5rem;
+  gap: 0.35rem;
+  min-height: 44px;
+  border: 1px solid transparent;
+  border-radius: var(--site-radius);
   background: var(--color-guinda);
-  padding: 0.7rem 1rem;
-  font-weight: 700;
+  padding: 0.56rem 0.95rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
 }
 .btn:hover {
-  background: #982333;
+  background: #a12035;
 }
 .btn-outline {
   background: transparent;
-  border: 1px solid #777;
+  border-color: #777;
+}
+.btn-outline:hover {
+  background: var(--color-panel);
+  border-color: #bbb;
+}
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.site-card {
+  background: var(--color-panel);
+  border: 1px solid var(--site-border);
+  border-radius: var(--site-radius);
 }
 .media-placeholder {
-  background: repeating-linear-gradient(
-    135deg,
-    #1c1c20,
-    #1c1c20 30px,
-    #202025 30px,
-    #202025 60px
-  );
-  color: #dadade;
+  background: radial-gradient(ellipse at 50% 36%, #29292b, #161618 72%);
   display: grid;
   place-items: center;
+  border: 1px solid var(--site-border);
+  border-radius: var(--site-radius);
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-header {
+    animation: none;
+  }
 }

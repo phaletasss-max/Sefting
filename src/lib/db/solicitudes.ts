@@ -1,21 +1,24 @@
+import "server-only";
+import { createClient } from "@supabase/supabase-js";
 import type { z } from "zod";
 import type { appointment } from "@/lib/cita";
 
 type RequestData = Omit<z.infer<typeof appointment>, "sitio" | "token">;
+
 export async function storeAppointment(data: RequestData) {
-  const url = process.env.SUPABASE_URL;
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) return true;
-  const response = await fetch(new URL("/rest/v1/solicitudes_cita", url), {
-    method: "POST",
-    headers: {
-      apikey: key,
-      Authorization: `Bearer ${key}`,
-      "Content-Type": "application/json",
-      Prefer: "return=minimal",
+  const database = createClient(url, key, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
     },
-    body: JSON.stringify(data),
-    signal: AbortSignal.timeout(5000),
   });
-  return response.ok;
+  const result = await database
+    .from("solicitudes_cita")
+    .insert(data)
+    .abortSignal(AbortSignal.timeout(5000));
+  return !result.error;
 }

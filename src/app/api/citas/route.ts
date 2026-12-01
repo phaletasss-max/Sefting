@@ -1,3 +1,4 @@
+import { getCompany } from "@/lib/db/public";
 import { appointment } from "@/lib/cita";
 import { services, whatsapp } from "@/content/site";
 import { storeAppointment } from "@/lib/db/solicitudes";
@@ -72,10 +73,11 @@ export async function POST(request: Request) {
     ]
       .filter(Boolean)
       .join("\n"),
+    (await getCompany()).whatsapp,
   );
   if (!url)
     return Response.json(
-      { error: "El número de WhatsApp está pendiente de confirmación." },
+      { error: "WhatsApp no está disponible en este momento." },
       { status: 503 },
     );
   const saved = await storeAppointment({

@@ -3,13 +3,22 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { carStops, site } from "@/content/site";
+import { carStops } from "@/content/site";
 import { WhatsApp } from "./whatsapp";
 import styles from "./car-showcase.module.css";
+import { ServiceIcon } from "./service-icon";
 
 const segments = carStops.length + 2;
 
-export function CarShowcase({ image }: { image: string }) {
+export function CarShowcase({
+  image,
+  numero,
+  ciudad,
+}: {
+  image: string;
+  numero: string;
+  ciudad: string;
+}) {
   const section = useRef<HTMLElement>(null);
   const scene = useRef<HTMLDivElement>(null);
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
@@ -174,13 +183,14 @@ export function CarShowcase({ image }: { image: string }) {
     >
       <div ref={scene} className={styles.scene} data-step={step}>
         <div className={styles.heading}>
-          <div className={styles.kicker}>Taller automotriz · {site.city}</div>
-          <h1>{site.title}</h1>
+          <div className={styles.kicker}>{ciudad}, Perú</div>
+          <h1>Taller automotriz</h1>
           <div className={styles.actions}>
             <Link href="/cita" className="btn">
               Agendar cita
             </Link>
             <WhatsApp
+              numero={numero}
               message="Hola, quiero consultar por los servicios de Sefting."
               outline
             >
@@ -236,7 +246,7 @@ export function CarShowcase({ image }: { image: string }) {
                 disabled={motion === null}
               >
                 <span className={styles.icon} aria-hidden="true">
-                  {item.icon}
+                  <span />
                 </span>
                 <span className={styles.label} aria-hidden="true">
                   {item.short}
@@ -265,6 +275,7 @@ export function CarShowcase({ image }: { image: string }) {
                   Ver servicio
                 </Link>
                 <WhatsApp
+                  numero={numero}
                   message={`Hola, quiero cotizar el servicio de ${stop.name.toLowerCase()}.`}
                   outline
                 >
@@ -276,7 +287,7 @@ export function CarShowcase({ image }: { image: string }) {
             <p className={styles.guide}>
               {motion && step === segments - 1
                 ? "Sigue bajando para ver todos los servicios."
-                : "Desliza o toca un punto para explorar."}
+                : "Explora los servicios en el auto."}
             </p>
           )}
         </div>
@@ -287,7 +298,7 @@ export function CarShowcase({ image }: { image: string }) {
             target.current = null;
           }}
         >
-          Saltar animación <span aria-hidden="true">↓</span>
+          Saltar animación <ServiceIcon name="down" className="size-4" />
         </a>
       </div>
     </section>

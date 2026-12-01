@@ -9,17 +9,21 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "catalogo:export": "node --experimental-strip-types scripts/export-catalogo.ts",
-    "test": "node --experimental-strip-types --test scripts/catalogo.test.ts"
+    "test": "node --experimental-strip-types --test scripts/catalogo.test.ts scripts/supabase.test.ts",
+    "import:legacy": "node --experimental-strip-types scripts/import-legacy.ts"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
     "cheerio": "^1.0.0",
     "geist": "^1.9.2",
     "next": "^16.0.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
+    "server-only": "^0.0.1",
     "zod": "^4.0.0"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1",
     "@tailwindcss/postcss": "^4.0.0",
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",

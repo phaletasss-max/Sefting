@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540">
  <defs>
-  <linearGradient id="paint" x2=".2" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#df5266"/><stop offset=".38" stop-color="#9d1d35"/><stop offset=".72" stop-color="#860f23"/><stop offset="1" stop-color="#3a0b17"/></linearGradient>
+  <linearGradient id="paint" x2=".2" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#b25360"/><stop offset=".38" stop-color="#8a2133"/><stop offset=".72" stop-color="#860f23"/><stop offset="1" stop-color="#3a0b17"/></linearGradient>
   <linearGradient id="glass" x2=".84" y2="1"><stop stop-color="#9da4a4"/><stop offset=".19" stop-color="#444b50"/><stop offset=".65" stop-color="#161b22"/><stop offset="1" stop-color="#080a0d"/></linearGradient>
   <linearGradient id="metal" x2="0" y2="1"><stop stop-color="#d9dbd8"/><stop offset=".51" stop-color="#6e6e66"/><stop offset="1" stop-color="#25272a"/></linearGradient>
   <radialGradient id="shadow"><stop stop-color="#000" stop-opacity=".9"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
@@ -16,13 +16,13 @@
    <circle r="12" fill="#777a79" stroke="#101217" stroke-width="3"/><circle r="4" fill="#25282a"/>
   </g>
  </defs>
- <ellipse cx="484" cy="423" rx="414" ry="33" fill="url(#shadow)"/>
+ <ellipse cx="484" cy="433" rx="414" ry="32" fill="url(#shadow)"/><ellipse cx="236" cy="438" rx="76" ry="12" fill="url(#shadow)"/><ellipse cx="735" cy="438" rx="76" ry="12" fill="url(#shadow)"/>
  <path d="M109 376 100 333 115 288 156 257 228 242 327 177Q361 153 422 150L528 155Q586 159 619 187L684 241 788 253Q839 258 865 291L891 324 890 364 857 380 114 380Z" fill="#13141a" stroke="#343439" stroke-width="4"/>
  <path d="M107 349 102 322 118 286 155 259 231 243 327 177Q365 151 422 151L528 157Q581 160 618 188L684 241 789 253Q840 260 865 292L887 322 884 350 854 367 812 371C810 320 780 291 734 291 690 291 660 326 659 372H312C312 326 282 293 238 293 192 293 159 324 157 369L120 365Z" fill="url(#paint)" stroke="#7a2034" stroke-width="3"/>
  <path d="M242 243 338 181Q369 161 423 161L515 165Q565 168 607 190L665 240 531 246 358 247Z" fill="url(#glass)" stroke="#ac626d" stroke-width="3"/>
  <path d="M272 237 352 183Q380 168 422 168L440 169 430 238Z" fill="#768084" opacity=".24"/>
  <path d="M444 164 429 247M531 170 551 245M350 181 328 247" fill="none" stroke="#14161c" stroke-width="8"/>
- <path d="M244 247 354 255 538 254 682 248 786 260" fill="none" stroke="#f3a1ab" stroke-width="2" opacity=".75"/>
+ <path d="M244 247 354 255 538 254 682 248 786 260" fill="none" stroke="#c17c85" stroke-width="2" opacity=".75"/>
  <path d="M108 314 152 298 173 299 160 325 106 331Z" fill="#5b0b1c" stroke="#ba5261" stroke-width="2"/>
  <path d="M109 316 157 304 150 312 107 322Z" fill="#ff6677"/>
  <path d="M817 268 843 273 862 292 831 288 802 275Z" fill="#edf1e9" stroke="#a5a7ab" stroke-width="2"/>

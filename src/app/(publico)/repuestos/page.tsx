@@ -1,9 +1,8 @@
+import { getCatalog, getCompany } from "@/lib/db/public";
 import type { Metadata } from "next";
 import { readdir } from "node:fs/promises";
 import { ProductImage } from "@/components/imagen-repuesto";
-import { MOSTRAR_PRECIOS } from "@/content/site";
 import Link from "next/link";
-import data from "@/data/catalogo.public.json";
 import { WhatsApp } from "@/components/whatsapp";
 
 export const metadata: Metadata = {
@@ -11,16 +10,6 @@ export const metadata: Metadata = {
   description: "Busca autopartes por categoría y marca.",
   alternates: { canonical: "/repuestos" },
 };
-type Product = {
-  nombre: string;
-  categoria: string;
-  marca: string;
-  slug: string;
-  descripcion: string;
-  unidad: string;
-  precioMinorista?: number;
-};
-const products: Product[] = data;
 const fields = [
   ["categoria", "Categoría"],
   ["marca", "Marca"],
@@ -31,22 +20,22 @@ const normalize = (value: string) =>
     .replace(/\p{Diacritic}/gu, "")
     .toLowerCase();
 const pageSize = 12;
-const options = fields.map(([key]) =>
-  [...new Set(products.map((product) => product[key]))].sort((a, b) =>
-    a.localeCompare(b, "es-PE"),
-  ),
-);
-const peruSoles = new Intl.NumberFormat("es-PE", {
-  style: "currency",
-  currency: "PEN",
-});
 
 export default async function Catalog({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const params = await searchParams;
+  const [params, products, company] = await Promise.all([
+    searchParams,
+    getCatalog(),
+    getCompany(),
+  ]);
+  const options = fields.map(([key]) =>
+    [...new Set(products.map((product) => product[key]))].sort((a, b) =>
+      a.localeCompare(b, "es-PE"),
+    ),
+  );
   const value = (key: string) =>
     typeof params[key] === "string" ? params[key] : "";
   const query = value("q");
@@ -82,8 +71,8 @@ export default async function Catalog({
     return `/repuestos?${search}`;
   };
   return (
-    <section className="mx-auto max-w-7xl px-4 py-12 md:px-8">
-      <h1 className="mb-7 text-4xl font-black md:text-6xl">Repuestos</h1>
+    <section className="site-shell site-section">
+      <h1 className="site-title mb-7">Repuestos</h1>
       <form
         action="/repuestos"
         className="mb-8 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-4"
@@ -114,9 +103,12 @@ export default async function Catalog({
           <p className="mb-4">
             {products.length
               ? "No hay resultados para esos filtros."
-              : "El catálogo está en preparación."}
+              : "Consulta por el repuesto que necesitas."}
           </p>
-          <WhatsApp message="Hola, quiero consultar por un repuesto.">
+          <WhatsApp
+            numero={company.whatsapp}
+            message="Hola, quiero consultar por un repuesto."
+          >
             Consultar repuestos
           </WhatsApp>
         </div>
@@ -125,14 +117,11 @@ export default async function Catalog({
         {matched
           .slice((page - 1) * pageSize, page * pageSize)
           .map((product) => (
-            <article
-              key={product.slug}
-              className="overflow-hidden rounded-xl border border-white/15 bg-panel"
-            >
+            <article key={product.slug} className="site-card overflow-hidden">
               <ProductImage
                 slug={product.slug}
                 name={product.nombre}
-                category={product.categoria}
+
                 hasPhoto={photos.has(product.slug + ".webp")}
               />
               <div className="space-y-3 p-5">
@@ -143,10 +132,8 @@ export default async function Catalog({
                 {product.descripcion && (
                   <p className="text-sm text-zinc-300">{product.descripcion}</p>
                 )}
-                {MOSTRAR_PRECIOS && product.precioMinorista !== undefined && (
-                  <p>{peruSoles.format(product.precioMinorista)}</p>
-                )}
                 <WhatsApp
+                  numero={company.whatsapp}
                   message={`Hola, quiero cotizar: ${product.nombre}. Marca: ${product.marca}.`}
                 >
                   Cotizar por WhatsApp
