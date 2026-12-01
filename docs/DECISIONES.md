@@ -11,3 +11,9 @@
 - Supabase de Sefting se configura como proyecto independiente por variables de entorno. La lectura del sitio usa la clave anónima en el servidor y proyecciones fijas. El RPC de importación está reservado al rol de servicio.
 - Las lecturas exitosas se revalidan cada hora. El respaldo es la ficha local y el catálogo auditado del repositorio. El importador usa las mismas reglas de normalización y los mismos slugs que el exportador.
 - El importador funciona en simulación por defecto. La carga explícita actualiza por identificador de origen dentro de una transacción. Las existencias huérfanas requieren autorización explícita para descartarlas en la importación. Las filas no se alteran en el ERP anterior.
+
+## Panel administrativo
+
+- El acceso usa Supabase Auth a través del servidor y cookies httpOnly. RLS exige cambio de contraseña y nivel AAL2 a administradores. El script de alta recibe la identidad por variables locales y solo muestra la contraseña temporal en una terminal interactiva.
+- La primera fase limita la búsqueda a productos. La búsqueda por placa, propietario y documento depende de las tablas transaccionales del taller.
+- El esquema mantiene el acceso público al catálogo. Los roles internos no reciben acceso a costos ni a las tablas privadas del catálogo por sus credenciales de sesión.

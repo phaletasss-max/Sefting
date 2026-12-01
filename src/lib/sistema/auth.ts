@@ -1,0 +1,72 @@
+import "server-only";
+import { createServerClient } from "@supabase/ssr";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { cache } from "react";
+import type { roles } from "./schema";
+
+export async function authClient() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!url || !key) return null;
+  const jar = await cookies();
+  return createServerClient(url, key, {
+    cookieOptions: {
+      name: "sefting-sistema",
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+    },
+    cookies: {
+      getAll: () => jar.getAll(),
+      setAll(items) {
+        try {
+          for (const item of items)
+            jar.set(item.name, item.value, { ...item.options, httpOnly: true });
+        } catch {
+          /* Proxy refreshes cookies during reads. */
+        }
+      },
+    },
+  });
+}
+export type Profile = {
+  id: string;
+  nombre: string;
+  rol: (typeof roles)[number];
+  activo: boolean;
+  debe_cambiar_password: boolean;
+  sede_id: string | null;
+  max_descuento: number;
+};
+export const session = cache(async () => {
+  const client = await authClient();
+  if (!client) return null;
+  const {
+    data: { user },
+  } = await client.auth.getUser();
+  if (!user) return null;
+  const { data } = await client
+    .from("perfiles")
+    .select("id,nombre,rol,activo,debe_cambiar_password,sede_id,max_descuento")
+    .eq("id", user.id)
+    .maybeSingle();
+  if (!data?.activo) return null;
+  const { data: assurance } =
+    await client.auth.mfa.getAuthenticatorAssuranceLevel();
+  return {
+    client,
+    user,
+    profile: data as Profile,
+    aal: assurance?.currentLevel,
+  };
+});
+export async function requireAccess(admin = false) {
+  const state = await session();
+  if (!state) redirect("/sistema/login");
+  if (state.profile.debe_cambiar_password) redirect("/sistema/contrasena");
+  if (state.profile.rol === "admin" && state.aal !== "aal2")
+    redirect("/sistema/mfa");
+  if (admin && state.profile.rol !== "admin") redirect("/sistema");
+  return state;
+}

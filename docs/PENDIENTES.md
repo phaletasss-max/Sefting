@@ -17,3 +17,10 @@
 - Crear el proyecto dedicado a Sefting y aplicar las migraciones por orden.
 - Copiar a Vercel la URL y la clave anónima del proyecto correspondiente, para preview y producción. Mantener la clave de servicio en el importador y habilitarla en Vercel solo para registro de citas si corresponde.
 - Ejecutar el importador en simulación, revisar el reporte de las 20 filas de Stock sin producto asociado y confirmar la carga. El procedimiento está en SUPABASE.md.
+
+## Sistema administrativo
+
+- Fase 1. Confirmar buzón de la administradora, SMTP y redirecciones de Supabase Auth en el entorno de pruebas.
+- Configurar un entorno Auth de pruebas para verificar la entrega de correo y el enrolamiento TOTP con usuarios desechables.
+- Aplicar migraciones y crear la primera cuenta en producción solo tras aprobar la salida.
+- Validar permisos operativos reales, plantillas de documentos, recordatorios, fecha de corte y conciliación. La matriz de avance está en PARIDAD.md.

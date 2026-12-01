@@ -9,6 +9,66 @@ import {
 import { companyContract } from "../src/lib/public-contract.ts";
 
 const flags = process.argv.slice(2);
+if (flags.includes("--sedes")) {
+  if (
+    flags.some((flag) => !["--sedes", "--dry-run", "--apply"].includes(flag)) ||
+    (flags.includes("--dry-run") && flags.includes("--apply"))
+  )
+    throw new Error("Usa --sedes con --dry-run o --apply.");
+  const rows = await table("Sedes", ["id", "nombre", "activo"]);
+  const ids = new Set<string>();
+  const rejected: number[] = [];
+  const sedes = rows.flatMap((row, index) => {
+    if (!row.id || !row.nombre || ids.has(row.id)) {
+      rejected.push(index + 1);
+      return [];
+    }
+    ids.add(row.id);
+    return [
+      {
+        legacy_id: row.id,
+        nombre: row.nombre,
+        activo: !/^(false|0|no|inactivo)$/i.test(row.activo),
+      },
+    ];
+  });
+  await writeFile(
+    "legacy-data/import-sedes-reporte.json",
+    JSON.stringify(
+      { sedes: sedes.length, filasRechazadas: rejected },
+      null,
+      2,
+    ) + "\n",
+  );
+  console.log(
+    `Sedes válidas: ${sedes.length}. Filas rechazadas: ${rejected.length}.`,
+  );
+  if (flags.includes("--apply")) {
+    if (rejected.length || !sedes.length)
+      throw new Error("Revisa el export de sedes.");
+    try {
+      process.loadEnvFile(".env.local");
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    }
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL,
+      key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (
+      !url ||
+      !key ||
+      !["localhost", "127.0.0.1", "[::1]"].includes(new URL(url).hostname)
+    )
+      throw new Error(
+        "Importación de sedes disponible solo con Supabase local.",
+      );
+    const client = createClient(url, key, { auth: { persistSession: false } });
+    const result = await client
+      .from("sedes")
+      .upsert(sedes, { onConflict: "legacy_id" });
+    if (result.error) throw new Error("No se pudo importar las sedes.");
+  }
+  process.exit(0);
+}
 if (
   flags.some(
     (flag) => !["--dry-run", "--apply", "--allow-orphan-stock"].includes(flag),

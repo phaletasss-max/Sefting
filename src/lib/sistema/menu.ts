@@ -1,0 +1,20 @@
+export const menu = [
+  ["dashboard", "Dashboard", "Operación"],
+  ["pos", "Punto de venta POS", "Operación"],
+  ["venta", "Venta detallada", "Operación"],
+  ["ventas", "Ventas y cotizaciones", "Operación"],
+  ["clientes", "Clientes y cobranzas", "Operación"],
+  ["taller", "Taller y vehículos", "Operación"],
+  ["inventario", "Inventario y Kardex", "Logística y stock"],
+  ["productos", "Productos y precios", "Logística y stock"],
+  ["servicios", "Servicios", "Logística y stock"],
+  ["delivery", "Delivery y devoluciones", "Logística y stock"],
+  ["compras", "Compras y proveedores", "Abastecimiento"],
+  ["cxp", "Cuentas por pagar", "Abastecimiento"],
+  ["caja", "Caja y tesorería", "Finanzas"],
+  ["reportes", "Reportes", "Finanzas"],
+  ["promociones", "Promociones", "Finanzas"],
+  ["seguridad", "Seguridad y auditoría", "Sistema"],
+  ["config", "Configuración", "Sistema"],
+] as const;
+export const pending = ["Vehículos", "Taller", "Actas"];

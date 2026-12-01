@@ -54,3 +54,11 @@ La empresa y el catálogo se leen en el servidor desde las vistas de Supabase y 
 ## Publicación de la portada
 
 La portada interactiva queda como entrada principal tras la aprobación de publicación. Las variantes a y b siguen disponibles. Mientras se crea el proyecto de Supabase, la web usa el catálogo y la ficha versionados.
+
+## Sistema fase 1
+
+Se implementó el acceso por Supabase Auth, cambio obligatorio de contraseña, MFA para administradores, menú en el orden del sistema anterior, temas, gestión de perfiles, auditoría y búsqueda de productos. Las pantallas todavía sin flujo están rotuladas dentro del panel. Las sedes se pueden simular desde el importador.
+
+Las pruebas automatizadas de PostgreSQL validan permisos por rol, MFA, desactivación y auditoría. Chromium verificó el acceso simulado, la protección de rutas, cookies httpOnly, cambios de tema y cierre de sesión a 1440, 1280, 1024 y 390 px. La entrega de correos y el enrolamiento real de TOTP quedan pendientes de un entorno Auth de pruebas. La migración administrativa no se ha aplicado a producción.
+
+[Instalación del sistema](SISTEMA.md) · [Matriz de paridad](PARIDAD.md)

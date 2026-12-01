@@ -1,0 +1,138 @@
+import { requireAccess, type Profile } from "@/lib/sistema/auth";
+import { roles } from "@/lib/sistema/schema";
+import { editProfile, inviteProfile } from "../../actions";
+
+type Site = { id: string; nombre: string };
+function Fields({ profile, sites }: { profile?: Profile; sites: Site[] }) {
+  return (
+    <>
+      <label>
+        Nombre
+        <input
+          name="nombre"
+          required
+          maxLength={120}
+          defaultValue={profile?.nombre}
+        />
+      </label>
+      <label>
+        Rol
+        <select name="rol" defaultValue={profile?.rol ?? "vendedor"}>
+          {roles.map((rol) => (
+            <option key={rol}>{rol}</option>
+          ))}
+        </select>
+      </label>
+      <label>
+        Sede
+        <select name="sede_id" defaultValue={profile?.sede_id ?? ""}>
+          <option value="">Sin asignar</option>
+          {sites.map((s) => (
+            <option value={s.id} key={s.id}>
+              {s.nombre}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        Descuento máximo (%)
+        <input
+          name="max_descuento"
+          type="number"
+          min={0}
+          max={100}
+          step=".01"
+          required
+          defaultValue={profile?.max_descuento ?? 0}
+        />
+      </label>
+      <label className="erp-check">
+        <input
+          name="activo"
+          type="checkbox"
+          defaultChecked={profile?.activo ?? true}
+        />{" "}
+        Cuenta activa
+      </label>
+    </>
+  );
+}
+export default async function Users({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
+  const { client, user } = await requireAccess(true);
+  const [profiles, sites, audit, params] = await Promise.all([
+    client.from("perfiles").select("*").order("nombre").limit(100),
+    client.from("sedes").select("id,nombre").order("nombre"),
+    client
+      .from("auditoria")
+      .select("id,tabla,operacion,fecha")
+      .order("fecha", { ascending: false })
+      .limit(20),
+    searchParams,
+  ]);
+  const date = new Intl.DateTimeFormat("es-PE", {
+    dateStyle: "short",
+    timeStyle: "short",
+    timeZone: "America/Lima",
+  });
+  return (
+    <>
+      <p className="erp-label">SISTEMA</p>
+      <h1>Seguridad y auditoría</h1>
+      {(params.error || profiles.error || sites.error || audit.error) && (
+        <p role="alert" className="erp-notice">
+          No se pudo completar la operación.
+        </p>
+      )}
+      <section className="erp-panel erp-card">
+        <h2>Invitar usuario</h2>
+        <form action={inviteProfile} className="erp-form erp-fields">
+          <label>
+            Correo electrónico
+            <input type="email" name="email" required />
+          </label>
+          <Fields sites={sites.data ?? []} />
+          <button className="btn">Enviar invitación</button>
+        </form>
+      </section>
+      <section className="erp-panel erp-card">
+        <h2>Usuarios</h2>
+        {(profiles.data ?? []).map((profile) => (
+          <details key={profile.id}>
+            <summary>
+              {profile.nombre} · {profile.rol} ·{" "}
+              {profile.activo ? "Activo" : "Inactivo"}
+            </summary>
+            {profile.id === user.id ? (
+              <p>Tu cuenta actual se mantiene activa.</p>
+            ) : (
+              <form className="erp-form erp-fields" action={editProfile}>
+                <input type="hidden" name="id" value={profile.id} />
+                <Fields profile={profile} sites={sites.data ?? []} />
+                <button className="btn">Guardar cambios</button>
+              </form>
+            )}
+          </details>
+        ))}
+      </section>
+      <section className="erp-panel erp-card">
+        <h2>Actividad reciente</h2>
+        {audit.data?.length ? (
+          <ul>
+            {audit.data.map((entry) => (
+              <li key={entry.id}>
+                {date.format(new Date(entry.fecha))} · {entry.tabla} ·{" "}
+                {entry.operacion}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p>Sin cambios registrados.</p>
+        )}
+      </section>
+    </>
+  );
+}

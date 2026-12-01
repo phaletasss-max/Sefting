@@ -1,3 +1,4 @@
+import { createAuthFixture } from "./sistema-auth-fixture.ts";
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import { test } from "node:test";
@@ -13,6 +14,7 @@ test("migraciones, importación idempotente y contrato público", async () => {
     await db.exec(
       "create role anon; create role authenticated; create role service_role bypassrls;",
     );
+    await createAuthFixture(db);
     for (const file of (await readdir("supabase/migrations"))
       .filter((name) => name.endsWith(".sql"))
       .sort()) {

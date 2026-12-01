@@ -9,16 +9,22 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "catalogo:export": "node --experimental-strip-types scripts/export-catalogo.ts",
-    "test": "node --experimental-strip-types --test scripts/catalogo.test.ts scripts/supabase.test.ts",
-    "import:legacy": "node --experimental-strip-types scripts/import-legacy.ts"
+    "test": "node --experimental-strip-types --test scripts/catalogo.test.ts scripts/supabase.test.ts scripts/sistema-acceso.test.ts",
+    "import:legacy": "node --experimental-strip-types scripts/import-legacy.ts",
+    "admin:crear": "node --experimental-strip-types scripts/crear-admin.ts"
   },
   "dependencies": {
+    "@hookform/resolvers": "^7.0.10",
+    "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",
+    "@tanstack/react-table": "^8.21.3",
     "cheerio": "^1.0.0",
     "geist": "^1.9.2",
+    "lucide-react": "^1.84.0",
     "next": "^16.0.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
+    "react-hook-form": "^7.92.0",
     "server-only": "^0.0.1",
     "zod": "^4.0.0"
   },
