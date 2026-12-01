@@ -25,3 +25,7 @@ Crea una clave de reemplazo en el proyecto, cámbiala en el importador y en los 
 ### Aplicar las migraciones con la CLI
 
 Si prefieres la CLI en lugar del editor SQL, autentícala con `npx supabase login`. Ejecuta `npx supabase init` si aún no existe `supabase/config.toml`. Vincula solo el proyecto nuevo de Sefting con `npx supabase link --project-ref TU_PROJECT_REF`. Revisa `npx supabase db push --dry-run` antes de ejecutar `npx supabase db push`. [Referencia de la CLI](https://supabase.com/docs/reference/cli/v1/supabase-init)
+
+## Estado del proyecto Sefting
+
+El proyecto `gbbresklybitqiirzrdn` ya tiene aplicadas las migraciones de citas y catálogo por MCP. Los nombres de archivo locales coinciden con las versiones registradas en Supabase. Se verificó el acceso a ambas vistas con la clave publicable y la denegación de acceso a las tablas base. La importación del catálogo y la configuración en Vercel quedan pendientes.
