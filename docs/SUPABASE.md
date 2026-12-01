@@ -21,3 +21,7 @@ Las lecturas correctas se revalidan cada hora. La alternativa local se usa si no
 ## Rotación
 
 Crea una clave de reemplazo en el proyecto, cámbiala en el importador y en los entornos de Vercel que la usan, vuelve a desplegar y verifica las dos vistas y el guardado de citas si está activo. Revoca la clave anterior cuando el reemplazo funcione. Evita rotar el secreto JWT heredado sin revisar primero otros clientes que lo utilicen. [Claves de API de Supabase](https://supabase.com/docs/guides/api/api-keys)
+
+### Aplicar las migraciones con la CLI
+
+Si prefieres la CLI en lugar del editor SQL, autentícala con `npx supabase login`. Ejecuta `npx supabase init` si aún no existe `supabase/config.toml`. Vincula solo el proyecto nuevo de Sefting con `npx supabase link --project-ref TU_PROJECT_REF`. Revisa `npx supabase db push --dry-run` antes de ejecutar `npx supabase db push`. [Referencia de la CLI](https://supabase.com/docs/reference/cli/v1/supabase-init)
