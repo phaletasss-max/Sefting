@@ -95,9 +95,6 @@ export default async function Home({
               </Link>
             ))}
           </div>
-          <Link className="btn btn-outline mt-5" href="/repuestos">
-            Ver catálogo de repuestos
-          </Link>
         </section>
         <section>
           <h2 className="site-subtitle mb-6">Trabajos del taller</h2>

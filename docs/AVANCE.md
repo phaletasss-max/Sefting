@@ -72,3 +72,5 @@ Se verificó el flujo SQL con datos ficticios, las denegaciones por rol, el IGV,
 ### Actas y mantenimiento preventivo
 
 El menú de taller enlaza la ficha de vehículos, el tablero y un listado de actas con descarga de PDF. Desde la ficha se puede programar un mantenimiento vinculado a una visita entregada y resolverlo como atendido o anulado. El panel avisa cuando se alcanza la fecha o el kilometraje. El envío externo y la carga histórica siguen pendientes.
+
+La landing presenta los servicios de Sefting y las citas. La ruta anterior de repuestos enlaza al servicio de cambio de piezas. El inventario queda en el panel interno y la nueva migración revoca el acceso público a su vista. El panel enlaza las cotizaciones a las visitas del taller.

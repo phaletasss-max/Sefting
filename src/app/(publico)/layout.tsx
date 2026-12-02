@@ -7,7 +7,6 @@ export const revalidate = 3600;
 
 const navigation = [
   { href: "/#servicios", label: "Servicios" },
-  { href: "/repuestos", label: "Repuestos" },
   { href: "/#contacto", label: "Contacto" },
 ];
 

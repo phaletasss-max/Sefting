@@ -134,9 +134,14 @@ test("migraciones, importación idempotente y contrato público", async () => {
       /permission denied/,
     );
     await db.exec("reset role; set role anon;");
-    const catalog = (await db.query("select * from public.catalogo_publico"))
-      .rows;
+    await assert.rejects(
+      db.query("select * from public.catalogo_publico"),
+      /permission denied/,
+    );
     const company = (await db.query("select * from public.empresa_publica"))
+      .rows;
+    await db.exec("reset role;");
+    const catalog = (await db.query("select * from public.catalogo_publico"))
       .rows;
     assert.equal(catalog.length, 1);
     assert.equal(productContract.parse(catalog[0]).slug, "filtro-prueba");
@@ -154,7 +159,7 @@ test("migraciones, importación idempotente y contrato público", async () => {
     await db.query("select public.importar_catalogo_legacy($1::jsonb)", [
       JSON.stringify(next),
     ]);
-    await db.exec("reset role; set role anon;");
+    await db.exec("reset role;");
     assert.deepEqual(
       (await db.query("select * from public.catalogo_publico")).rows,
       [],

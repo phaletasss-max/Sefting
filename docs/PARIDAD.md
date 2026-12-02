@@ -7,9 +7,9 @@ Orden y etiquetas de pantallas tomados de `VIEWS` en el Apps Script local. La ex
 | Pantalla anterior       | Módulo nuevo     | Estado                                   |
 | ----------------------- | ---------------- | ---------------------------------------- |
 | Dashboard               | Inicio           | pendiente (indicadores), base hecha      |
-| Punto de venta POS      | Ventas           | pendiente                                |
-| Venta detallada         | Ventas           | pendiente                                |
-| Ventas y cotizaciones   | Taller / Ventas  | pendiente                                |
+| Punto de venta POS      | Ventas           | fuera de alcance (mostrador)             |
+| Venta detallada         | Ventas           | fuera de alcance (mostrador)             |
+| Ventas y cotizaciones   | Taller / Ventas  | en curso (cotizaciones de servicio)      |
 | Clientes y cobranzas    | Taller / Crédito | pendiente                                |
 | Taller y vehículos      | Taller           | en curso (tablero, registro e historial) |
 | Inventario y Kardex     | Inventario       | pendiente                                |

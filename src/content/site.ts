@@ -18,7 +18,7 @@ export const site = {
   phone: "+51 948 484 655",
   email: "seftinge@gmail.com",
   title: "Todo para tu vehículo en un solo lugar",
-  description: "Servicios automotrices, mecánica y repuestos",
+  description: "Mecánica, mantenimiento y servicios automotrices",
   address,
   street: "Ricardo Palma 139",
   city: "Huancayo",
@@ -47,12 +47,12 @@ export const services = [
   },
   {
     slug: "repuestos",
-    name: "Repuestos",
-    label: "Autopartes",
+    name: "Cambio de repuestos",
+    label: "Servicio de taller",
     items: [
-      "Consulta de repuestos",
-      "Búsqueda por marca y modelo",
-      "Cotización de autopartes",
+      "Evaluación de la pieza",
+      "Revisión de compatibilidad",
+      "Cotización del cambio",
     ],
   },
   {
@@ -157,15 +157,15 @@ export const carStops = [
   },
   {
     slug: "repuestos",
-    short: "Repuestos",
+    short: "Cambio de piezas",
     hotspot: [44, 83],
     camara: { x: 49, y: 64, zoom: 1.36 },
     description:
-      "Encuentra autopartes por categoría o marca y consulta su disponibilidad.",
+      "Solicita una revisión y cotiza el cambio de las piezas que necesita tu vehículo.",
     includes: [
-      "Filtros de aire y de aceite",
-      "Pastillas y zapatas de freno",
-      "Piezas de suspensión y amortiguadores",
+      "Cambio de filtros",
+      "Cambio de pastillas y zapatas de freno",
+      "Revisión de suspensión y amortiguadores",
     ],
   },
   {

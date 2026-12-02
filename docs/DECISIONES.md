@@ -20,3 +20,9 @@
 
 - El tramo inicial del taller separa la cotización comercial de las instrucciones de la orden de trabajo. Las descargas PDF consultan la sesión y usan el mismo RLS que las pantallas. Se eligió pdf-lib para generar estos documentos en el servidor.
 - La garantía del tramo actual se calcula desde la entrega en hora de Lima. El correlativo definitivo se habilitará tras conciliar con el ERP anterior. Los PDFs de esta fase muestran una referencia interna.
+
+## Alcance operativo actualizado
+
+Sefting presta servicios automotrices. Apps Script sigue siendo la referencia de los módulos y flujos que el taller utiliza. El sitio público presenta los servicios y permite solicitar citas. Los repuestos e insumos se consultan desde el panel autenticado. El acceso anónimo a la vista de inventario se revoca mediante la siguiente migración aprobada.
+
+El menú interno conserva los flujos de taller, órdenes y cotizaciones de servicio. Los módulos históricos de venta de productos se registran para conciliación. El POS de mostrador y el catálogo comercial quedan fuera del alcance vigente.

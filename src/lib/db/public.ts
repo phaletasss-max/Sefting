@@ -2,16 +2,8 @@ import "server-only";
 import { createClient } from "@supabase/supabase-js";
 import { unstable_cache } from "next/cache";
 import { cache } from "react";
-import { z } from "zod";
 import { site } from "@/content/site";
-import fallback from "@/data/catalogo.public.json";
-import {
-  companyColumns,
-  companyContract,
-  productColumns,
-  productContract,
-  type PublicProduct,
-} from "@/lib/public-contract";
+import { companyColumns, companyContract } from "@/lib/public-contract";
 
 function client(url: string) {
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -41,41 +33,6 @@ const readCompany = unstable_cache(
   { revalidate: 3600 },
 );
 
-const readCatalog = unstable_cache(
-  async (url: string) => {
-    const supabase = client(url);
-    if (!supabase) throw new Error("Supabase sin configurar");
-    const products: PublicProduct[] = [];
-    const deadline = AbortSignal.timeout(3500);
-    let cursor = "";
-    while (!deadline.aborted) {
-      const query = supabase
-        .from("catalogo_publico")
-        .select(productColumns)
-        .order("slug")
-        .limit(500)
-        .abortSignal(deadline);
-      const result = await (cursor ? query.gt("slug", cursor) : query);
-      if (result.error) throw new Error("Lectura del catálogo no disponible");
-      const batch = z.array(productContract).parse(result.data);
-      if (!batch.length)
-        return products.sort(
-          (a, b) =>
-            a.nombre.localeCompare(b.nombre, "es-PE") ||
-            a.slug.localeCompare(b.slug, "es-PE"),
-        );
-      const last = batch.at(-1)!.slug;
-      if (last === cursor)
-        throw new Error("Paginación del catálogo no disponible");
-      products.push(...batch);
-      cursor = last;
-    }
-    throw new Error("Lectura del catálogo agotada");
-  },
-  ["sefting-catalogo-publico"],
-  { revalidate: 3600 },
-);
-
 const publicUrl = () =>
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
     ? process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -98,23 +55,11 @@ export const getCompany = cache(async () => {
       whatsapp: data.whatsapp,
       phone: data.telefono,
       email: data.email,
-      description: data.rubro,
       title: data.eslogan,
       postalCode,
       mapUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(data.direccion)}`,
     };
   } catch {
     return site;
-  }
-});
-
-const localCatalog = z.array(productContract).parse(fallback);
-export const getCatalog = cache(async () => {
-  const url = publicUrl();
-  if (!url) return localCatalog;
-  try {
-    return await readCatalog(url);
-  } catch {
-    return localCatalog;
   }
 });

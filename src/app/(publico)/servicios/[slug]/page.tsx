@@ -49,11 +49,6 @@ export default async function ServicePage({ params }: Props) {
             >
               Consultar por WhatsApp
             </WhatsApp>
-            {slug === "repuestos" && (
-              <Link className="btn btn-outline" href="/repuestos">
-                Ver catálogo
-              </Link>
-            )}
           </div>
         </div>
         <MediaPlaceholder className="min-h-56" />

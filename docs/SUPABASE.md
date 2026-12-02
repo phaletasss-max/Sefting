@@ -1,5 +1,7 @@
 # Supabase de Sefting
 
+Con el alcance actualizado, la landing solo consulta la ficha pública de la empresa. El inventario se consulta desde el panel autenticado. La migración inventario_interno revoca el permiso público de la vista que usaba el catálogo anterior. Las referencias a ese catálogo en el historial corresponden a la versión previa.
+
 Usa un proyecto dedicado a Sefting. Configura proyectos y claves separados para la vista previa y producción cuando ambos entornos deban conectarse a una base. El sitio usa el JSON y la ficha local cuando falta configuración o falla una lectura. Una vista de catálogo vacía cuenta como una respuesta válida.
 
 ## Preparación

@@ -14,9 +14,9 @@ export default async function Dashboard() {
         {profile.rol !== "mecanico" && (
           <Link className="erp-panel erp-card" href="/sistema/buscar">
             <Boxes size={21} />
-            <h2>Buscar productos</h2>
+            <h2>Consultar repuestos e insumos</h2>
             <p className="erp-muted">
-              Consulta el catálogo interno por nombre o marca.
+              Busca piezas del inventario del taller por nombre o marca.
             </p>
           </Link>
         )}
