@@ -130,7 +130,14 @@ test("costos privados, stock de apertura, descuentos, revisión e inmutabilidad"
   const o1=(await db.query<{id:string}>("select public.convertir_cotizacion_orden($1,$2,'Trabajo ficticio',30) as id",[review,ids.mecanico])).rows[0].id;
   const o2=(await db.query<{id:string}>("select public.convertir_cotizacion_orden($1,$2,'Doble solicitud',30) as id",[review,ids.mecanico])).rows[0].id;
   assert.equal(o1,o2);
+  await role(db,"admin");
+  await assert.rejects(db.query("select public.iniciar_orden_erp($1)",[o1]),/Cierra el acta de ingreso/);
+  await db.exec("reset role");
+  await db.query("insert into public.movimientos_kardex(existencia_id,producto_id,almacen_id,tipo,cantidad,saldo_antes,saldo_despues,motivo,orden_id) select e.id,p.id,a.id,'ajuste',0,e.fisico,e.fisico,'Fixture de referencia a orden',$1 from public.existencias e join public.productos p on p.legacy_id=e.producto_legacy_id join public.almacenes a on a.legacy_id=e.almacen_legacy_id where e.id=$2",[o1,balance]);
+  await role(db,"admin");
+  await assert.rejects(db.query("select public.cancelar_orden_erp($1,'Prueba de cancelación')",[o1]),/movimientos de stock/);
   await role(db,"mecanico");
+  await assert.rejects(db.query("select public.cancelar_orden_erp($1,'No autorizado')",[o1]),/Autorización/);
   assert.deepEqual((await db.query("select * from public.cotizaciones")).rows,[]);
   assert.deepEqual((await db.query("select * from public.cotizacion_items")).rows,[]);
   assert.deepEqual((await db.query("select * from public.listar_catalogo_erp()")).rows,[]);
@@ -138,11 +145,11 @@ test("costos privados, stock de apertura, descuentos, revisión e inmutabilidad"
   await assert.rejects(db.query("select precio_unitario from public.orden_trabajo_items"),/does not exist/);
   await db.exec("reset role");
   assert.equal(await count(db,"ordenes_trabajo"),1);
-  assert.equal(await count(db,"movimientos_kardex"),3);
+  assert.equal(await count(db,"movimientos_kardex"),4);
   assert.equal((await db.query<{n:number}>("select count(distinct correlativo)::int as n from public.cotizaciones")).rows[0].n,2);
   assert.equal((await db.query<{n:number}>("select count(*)::int as n from public.auditoria where tabla='movimientos_kardex' and actor_id=$1",[ids.admin])).rows[0].n,1);
   await assert.rejects(db.exec(await readFile("supabase/rollback/20261202050001_erp_apertura_stock.sql","utf8")),/Hay movimientos operativos/);
   await db.exec("rollback");
-  assert.equal(await count(db,"movimientos_kardex"),3);
+  assert.equal(await count(db,"movimientos_kardex"),4);
  }finally{await db.close();}
 });

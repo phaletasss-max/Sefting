@@ -110,10 +110,15 @@ await rpc(seller.c,"guardar_acta_erp",{documento:act.id,p:{condicion:"Condición
 await rpc(seller.c,"cerrar_acta_erp",{documento:act.id});
 await rpc(mechanic.c,"iniciar_orden_erp",{documento:orders[0]});
 console.log("PASS API: orden creada antes de cerrar acta, inicio bloqueado hasta cierre");
+const args2={documento:second.doc,mecanico:other.id,instrucciones:"Segunda orden ficticia",garantia:0};
+const order2=await rpc(admin.c,"convertir_cotizacion_orden",args2);
+await rpc(admin.c,"cancelar_orden_erp",{documento:order2,motivo:"Sin consumo, prueba de cancelación"});
+const cancelled=ok(await admin.c.from("ordenes_trabajo").select("cancelada_en,motivo_cancelacion").eq("id",order2).single(),"orden cancelada");assert.ok(cancelled.cancelada_en);
+console.log("PASS API: cancelación sin stock conserva la orden");
 denied(await rest(seller.c,"rpc/guardar_acta_erp","POST",{documento:act.id,p:{condicion:"Cambio",firmante:"Otro",conformidad:true,checklist:{carroceria:"conforme",interior:"conforme",accesorios:"no_aplica",documentacion:"conforme"}}}));
 const ownEvidence=await rest(mechanic.c,"acta_evidencias?select=id,acta_id");assert.equal(ownEvidence.status,200);assert.equal(ownEvidence.data.length,2);assert.ok(ownEvidence.data.every(e=>e.acta_id===act.id));
 denied(await rest(other.c,"acta_evidencias?select=*"));
-denied(await rest(other.c,"ordenes_trabajo?select=*"));
+denied(await rest(other.c,"ordenes_trabajo?select=*&id=eq."+orders[0]));
 assert.equal((await rest(mechanic.c,"ordenes_trabajo?select=id")).data.length,1);
 denied(await rest(seller.c,"cotizacion_items?cotizacion_id=eq."+first.doc,"PATCH",{cantidad:99}));
 denied(await rest(seller.c,"actas?id=eq."+act.id,"PATCH",{condicion:"Cambio directo"}));

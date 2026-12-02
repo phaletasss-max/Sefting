@@ -68,3 +68,17 @@ export async function advance(form: FormData) {
   const location = profile.rol === "mecanico" ? origin : origin + data.data.id;
   redirect(location + (result.error ? "?error=1" : ""));
 }
+
+export async function startOrder(form:FormData){
+ const {client}=await requireAccess();
+ const id=z.uuid().safeParse(form.get("id"));if(!id.success)redirect("/sistema/taller");
+ const r=await client.rpc("iniciar_orden_erp",{documento:id.data});
+ redirect("/sistema/taller/orden/"+id.data+(r.error?(r.error.message.includes("Cierra el acta")?"?error=acta":"?error=1"):""));
+}
+export async function cancelOrder(form:FormData){
+ const {client}=await requireAccess(true);
+ const p=z.object({id:z.uuid(),motivo:z.string().trim().min(2).max(500)}).safeParse(Object.fromEntries(form));
+ if(!p.success)redirect("/sistema/taller?error=1");
+ const r=await client.rpc("cancelar_orden_erp",{documento:p.data.id,motivo:p.data.motivo});
+ redirect("/sistema/taller/orden/"+p.data.id+(r.error?(r.error.message.includes("movimientos de stock")?"?error=stock":"?error=1"):""));
+}

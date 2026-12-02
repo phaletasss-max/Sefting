@@ -19,7 +19,7 @@ export default async function Taller({
   if (profile.rol === "mecanico") {
     const { data, error } = await client
       .from("ordenes_trabajo")
-      .select("id,visita_id,placa,descripcion,finalizada")
+      .select("id,visita_id,placa,descripcion,finalizada,iniciada_en,cancelada_en")
       .order("creada", { ascending: false })
       .limit(60);
     return (
@@ -42,7 +42,7 @@ export default async function Taller({
             >
               Descargar orden PDF
             </a>
-            {order.finalizada ? (
+            {order.cancelada_en ? (<p>Orden cancelada.</p>) : !order.iniciada_en ? (<p><Link className="btn" href={"/sistema/taller/orden/"+order.id}>Iniciar trabajo</Link></p>) : order.finalizada ? (
               <p>Trabajo finalizado</p>
             ) : (
               <form action={advance} className="mt-3">
