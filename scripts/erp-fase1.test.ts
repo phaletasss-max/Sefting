@@ -132,7 +132,7 @@ test("costos privados, stock de apertura, descuentos, revisión e inmutabilidad"
   assert.equal(o1,o2);
   await role(db,"admin");
   await assert.rejects(db.query("select public.iniciar_orden_erp($1)",[o1]),/Cierra el acta de ingreso/);
-  await db.exec("reset role");
+  await db.exec("reset role; select set_config('request.jwt.claim.sub','',false),set_config('request.jwt.claims','{}',false)");
   await db.query("insert into public.movimientos_kardex(existencia_id,producto_id,almacen_id,tipo,cantidad,saldo_antes,saldo_despues,motivo,orden_id) select e.id,p.id,a.id,'ajuste',0,e.fisico,e.fisico,'Fixture de referencia a orden',$1 from public.existencias e join public.productos p on p.legacy_id=e.producto_legacy_id join public.almacenes a on a.legacy_id=e.almacen_legacy_id where e.id=$2",[o1,balance]);
   await role(db,"admin");
   await assert.rejects(db.query("select public.cancelar_orden_erp($1,'Prueba de cancelación')",[o1]),/movimientos de stock/);
