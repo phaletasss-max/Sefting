@@ -1,7 +1,7 @@
 -- One-time opening, then append-only movements. Never overwrite a live balance with a legacy export.
-do $ begin
+do $$ begin
  if exists(select 1 from public.existencias where fisico<>round(fisico,4) or abs(fisico)>=1000000000000) then raise exception 'Conciliar precisión y rango del stock anterior antes de migrar'; end if;
-end $;
+end $$;
 create table public.almacenes (
  id uuid primary key default gen_random_uuid(), legacy_id text not null unique,
  nombre text not null, activo boolean not null default true, predeterminado boolean not null default false

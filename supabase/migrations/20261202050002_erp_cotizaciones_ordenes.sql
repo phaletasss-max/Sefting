@@ -171,7 +171,7 @@ grant select on public.cotizacion_anulaciones to authenticated;
 create policy cotizacion_anulaciones_lectura on public.cotizacion_anulaciones for select to authenticated using ((select privado.rol_sistema()) in ('admin','vendedor','caja'));
 create trigger auditoria_cotizacion_anulaciones after insert on public.cotizacion_anulaciones for each row execute function privado.registrar_auditoria();
 create function public.anular_cotizacion_erp(documento uuid,motivo text) returns void
-language plpgsql security definer set search_path='' as $
+language plpgsql security definer set search_path='' as $$
 declare c public.cotizaciones; v public.visitas;
 begin
  if coalesce(privado.rol_sistema(),'')<>'admin' or coalesce(length(trim(motivo)),0) not between 2 and 500 then raise exception 'Autorización y motivo requeridos'; end if;
@@ -180,17 +180,17 @@ begin
  if exists(select 1 from public.ordenes_trabajo where visita_id=v.id) then raise exception 'Orden existente: requiere futura reversión transaccional'; end if;
  insert into public.cotizacion_anulaciones(cotizacion_id,motivo,actor_id) values(documento,trim(motivo),auth.uid());
  insert into public.cotizacion_historial(cotizacion_id,estado_anterior,estado_nuevo,actor_id,motivo) values(documento,c.estado,'anulada',auth.uid(),trim(motivo));
-end $;
+end $$;
 revoke all on function public.anular_cotizacion_erp(uuid,text) from public,anon;
 grant execute on function public.anular_cotizacion_erp(uuid,text) to authenticated;
-create function privado.proteger_producto_erp() returns trigger language plpgsql set search_path='' as $
+create function privado.proteger_producto_erp() returns trigger language plpgsql set search_path='' as $$
 begin
  if tg_op='DELETE' then raise exception 'Inactivar el producto; no eliminar'; end if;
  if (old.tipo is distinct from new.tipo or old.controla_stock is distinct from new.controla_stock)
  and (exists(select 1 from public.movimientos_kardex where producto_id=old.id) or exists(select 1 from public.cotizacion_items where producto_id=old.id))
  then raise exception 'El tipo de un producto con historial es inmutable'; end if;
  return new;
-end $;
+end $$;
 create trigger proteger_producto_erp before update or delete on public.productos for each row execute function privado.proteger_producto_erp();
 revoke all on function privado.proteger_producto_erp() from public,anon,authenticated;
 
