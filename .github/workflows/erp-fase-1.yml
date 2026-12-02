@@ -36,6 +36,7 @@ jobs:
       - name: Initialize disposable Supabase
         run: |
           supabase init --force
+          if test -f supabase/config.jsonc || test -f supabase/config.json; then supabase config convert --to toml --reason ci; fi
           test -f supabase/config.toml
           python3 - <<'PY'
           from pathlib import Path
