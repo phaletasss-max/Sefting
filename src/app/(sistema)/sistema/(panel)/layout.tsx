@@ -1,7 +1,7 @@
 import { MobileNav } from "../mobile-nav";
 import Link from "next/link";
 import { FormEventTheme } from "../theme";
-import { menu, pending } from "@/lib/sistema/menu";
+import { menu } from "@/lib/sistema/menu";
 import { requireAccess } from "@/lib/sistema/auth";
 import { logout } from "../actions";
 import { Search, LogOut, ShieldCheck } from "lucide-react";
@@ -50,9 +50,13 @@ export default async function Panel({
             })}
             <section>
               <h2>Nuevos módulos</h2>
-              {pending.map((label) => (
-                <p key={label}>{label}</p>
-              ))}
+              {profile.rol !== "mecanico" && (
+                <Link href="/sistema/taller#vehiculos">Vehículos</Link>
+              )}
+              <Link href="/sistema/taller#tablero">Taller</Link>
+              {profile.rol !== "mecanico" && (
+                <Link href="/sistema/actas">Actas</Link>
+              )}
             </section>
           </nav>
         </MobileNav>

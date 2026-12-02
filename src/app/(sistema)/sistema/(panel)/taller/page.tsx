@@ -89,7 +89,7 @@ export default async function Taller({
           No se pudo completar la operación. Revisa los datos.
         </p>
       )}
-      <section className="erp-panel erp-card">
+      <section id="vehiculos" className="erp-panel erp-card">
         <h2>Vehículos</h2>
         <form className="erp-form erp-fields" action="/sistema/taller">
           <label>
@@ -187,7 +187,7 @@ export default async function Taller({
           </form>
         </details>
       )}
-      <section className="erp-panel erp-card">
+      <section id="tablero" className="erp-panel erp-card">
         <h2>Tablero del taller</h2>
         <div className="erp-kanban">
           {states.map((state) => (

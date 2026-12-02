@@ -39,6 +39,12 @@ export default async function Vehicle({
         Taller y vehículos
       </Link>
       <h1>{item.placa}</h1>
+      <Link
+        className="btn btn-outline mb-3"
+        href={"/sistema/taller/vehiculo/" + item.id + "/mantenimiento"}
+      >
+        Mantenimientos
+      </Link>
       <p>
         {item.marca} {item.modelo} · {item.kilometraje.toLocaleString("es-PE")}{" "}
         km

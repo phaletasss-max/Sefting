@@ -68,3 +68,7 @@ Las pruebas automatizadas de PostgreSQL validan permisos por rol, MFA, desactiva
 El núcleo del taller registra propietarios y vehículos, genera el acta de ingreso, avanza por cotización, aprobación, orden asignada, listo y entrega, y conserva el historial por placa y la garantía de la orden. La base valida las transiciones bajo bloqueo. El mecánico solo consulta y finaliza órdenes asignadas. La orden y el PDF usan instrucciones técnicas separadas de la cotización.
 
 Se verificó el flujo SQL con datos ficticios, las denegaciones por rol, el IGV, el registro de salida y la descarga de PDF. En Chromium se probaron tablero y ficha con una API de prueba a 1440, 1280, 1024 y 390 px. Quedan pendientes fotos y firmas, líneas de repuestos, garantía por ítem, recordatorios, envío de documentos y conciliación de correlativos. La venta, stock, kardex y caja se trabajan en la fase 3.
+
+### Actas y mantenimiento preventivo
+
+El menú de taller enlaza la ficha de vehículos, el tablero y un listado de actas con descarga de PDF. Desde la ficha se puede programar un mantenimiento vinculado a una visita entregada y resolverlo como atendido o anulado. El panel avisa cuando se alcanza la fecha o el kilometraje. El envío externo y la carga histórica siguen pendientes.

@@ -17,4 +17,3 @@ export const menu = [
   ["seguridad", "Seguridad y auditoría", "Sistema"],
   ["config", "Configuración", "Sistema"],
 ] as const;
-export const pending = ["Vehículos", "Taller", "Actas"];

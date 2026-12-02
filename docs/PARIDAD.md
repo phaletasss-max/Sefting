@@ -31,13 +31,13 @@ Orden y etiquetas de pantallas tomados de `VIEWS` en el Apps Script local. La ex
 | Clientes           | Taller                   | en curso (alta de propietario)                |
 | Vehiculos          | Taller                   | en curso (alta, búsqueda e historial)         |
 | Cotizaciones       | Taller                   | en curso (cotización de visita e IGV)         |
-| Mantenimientos     | Taller                   | pendiente                                     |
+| Mantenimientos     | Taller                   | en curso (programación y avisos internos)     |
 | Ventas             | Ventas                   | pendiente                                     |
 | VentaItems         | Ventas                   | pendiente                                     |
 | Suspendidas        | Ventas                   | pendiente                                     |
 | Promociones        | Ventas                   | pendiente                                     |
 | Deliveries         | Ventas                   | pendiente                                     |
-| Devolucion         | Ventas                   | pendiente                                     |
+| Devoluciones       | Ventas                   | pendiente                                     |
 | DevolucionItems    | Ventas                   | pendiente                                     |
 | Stock              | Inventario               | en curso (respaldo público)                   |
 | Kardex             | Inventario               | pendiente                                     |

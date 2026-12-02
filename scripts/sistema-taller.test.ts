@@ -143,6 +143,36 @@ test("flujo transaccional del taller y aislamiento del mecánico", async () => {
       ).rows[0].dias,
       30,
     );
+    const schedule =
+      "select public.programar_mantenimiento($1,'Cambio de aceite', $2, null) as id";
+    await assert.rejects(
+      db.query(schedule, [visita, 132]),
+      /debe ser posterior/,
+    );
+    const reminder = await db.query<{ id: string }>(schedule, [visita, 5000]);
+    const record = reminder.rows[0].id;
+    await as(ids.mecanico, "aal1");
+    assert.deepEqual(
+      (await db.query("select * from public.mantenimientos")).rows,
+      [],
+    );
+    await assert.rejects(
+      db.query("select public.resolver_mantenimiento($1,'atendido')", [record]),
+      /no autorizada/,
+    );
+    await as(ids.admin);
+    await db.query("select public.resolver_mantenimiento($1,'atendido')", [
+      record,
+    ]);
+    assert.deepEqual(
+      (await db.query("select estado,proximo_km from public.mantenimientos"))
+        .rows,
+      [{ estado: "atendido", proximo_km: 5000 }],
+    );
+    await assert.rejects(
+      db.query("select public.resolver_mantenimiento($1,'anulado')", [record]),
+      /no disponible/,
+    );
   } finally {
     await db.close();
   }
