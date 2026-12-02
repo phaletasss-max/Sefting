@@ -35,6 +35,7 @@ export default async function Taller({
           <article className="erp-panel erp-card" key={order.id}>
             <h2>{order.placa}</h2>
             <p>{order.descripcion}</p>
+            <Link className="underline mr-3" href={"/sistema/taller/orden/" + order.id}>Detalle técnico y materiales</Link>
             <a
               className="underline"
               href={"/sistema/documento/orden/" + order.visita_id}

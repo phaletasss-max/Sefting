@@ -3,82 +3,44 @@ import { readFile } from "node:fs/promises";
 import { requireAccess } from "@/lib/sistema/auth";
 import { documentPdf } from "@/lib/sistema/pdf";
 import { dateTime, sol } from "@/lib/sistema/taller";
-
-const path = z.object({
-  id: z.uuid(),
-  tipo: z.enum(["ingreso", "salida", "cotizacion", "orden"]),
-});
-export async function GET(
-  _request: Request,
-  { params }: { params: Promise<{ tipo: string; id: string }> },
-) {
-  const parsed = path.safeParse(await params);
-  if (!parsed.success) return new Response(null, { status: 404 });
-  const { client, profile } = await requireAccess();
-  const { tipo, id } = parsed.data;
-  if (profile.rol === "mecanico" && tipo !== "orden")
-    return new Response(null, { status: 404 });
-  let lines: string[], title: string;
-  if (tipo === "orden") {
-    const { data } = await client
-      .from("ordenes_trabajo")
-      .select("placa,descripcion,creada,garantia_dias,garantia_hasta")
-      .eq("visita_id", id)
-      .maybeSingle();
-    if (!data) return new Response(null, { status: 404 });
-    title = "Orden de trabajo";
-    lines = [
-      `Placa: ${data.placa}`,
-      `Fecha: ${dateTime.format(new Date(data.creada))}`,
-      data.descripcion,
-    ];
-    if (data.garantia_dias) lines.push(`Garantía: ${data.garantia_dias} días`);
-    if (data.garantia_hasta)
-      lines.push(`Vigencia hasta: ${data.garantia_hasta}`);
-  } else if (tipo === "cotizacion") {
-    const { data } = await client
-      .from("cotizaciones")
-      .select("descripcion,creada,subtotal,igv,total")
-      .eq("visita_id", id)
-      .maybeSingle();
-    if (!data) return new Response(null, { status: 404 });
-    title = "Cotización";
-    lines = [
-      dateTime.format(new Date(data.creada)),
-      data.descripcion,
-      `Subtotal: ${sol.format(data.subtotal)}`,
-      `IGV: ${sol.format(data.igv)}`,
-      `Total: ${sol.format(data.total)}`,
-    ];
-  } else {
-    const { data } = await client
-      .from("actas")
-      .select("registrada,kilometraje,combustible,observaciones")
-      .eq("visita_id", id)
-      .eq("tipo", tipo)
-      .maybeSingle();
-    if (!data) return new Response(null, { status: 404 });
-    title = "Acta de " + tipo;
-    lines = [
-      dateTime.format(new Date(data.registrada)),
-      `Kilometraje: ${data.kilometraje} km`,
-    ];
-    if (data.combustible) lines.push("Combustible: " + data.combustible);
-    if (data.observaciones) lines.push(data.observaciones);
-  }
-  const logo = await readFile("public/media/favicon-sefting.png").catch(
-    () => undefined,
-  );
-  const pdf = await documentPdf(
-    title,
-    [...lines, "Referencia interna: " + id],
-    logo,
-  );
-  return new Response(Buffer.from(pdf), {
-    headers: {
-      "Content-Type": "application/pdf",
-      "Content-Disposition": `attachment; filename="${tipo}-${id.slice(0, 8)}.pdf"`,
-      "Cache-Control": "private, no-store",
-    },
-  });
+const path=z.object({id:z.uuid(),tipo:z.enum(["ingreso","salida","cotizacion","orden"])});
+export async function GET(_request:Request,{params}:{params:Promise<{tipo:string;id:string}>}){
+ const parsed=path.safeParse(await params);if(!parsed.success)return new Response(null,{status:404});
+ const {client,profile}=await requireAccess();const {tipo,id}=parsed.data;
+ if(profile.rol==="mecanico"&&tipo!=="orden")return new Response(null,{status:404});
+ let lines:string[],title:string,reference=id;
+ if(tipo==="orden"){
+  const {data:o}=await client.from("ordenes_trabajo").select("id,placa,descripcion,creada,garantia_dias,garantia_hasta,correlativo").eq("visita_id",id).maybeSingle();
+  if(!o)return new Response(null,{status:404});
+  const items=await client.from("orden_trabajo_items").select("nombre,cantidad,unidad,material").eq("orden_id",o.id);
+  if(items.error)return new Response(null,{status:500});
+  title="Orden de trabajo";reference=o.correlativo??o.id;
+  lines=[`Placa: ${o.placa}`,`Fecha: ${dateTime.format(new Date(o.creada))}`,o.descripcion,...(items.data??[]).map(i=>`${i.material?"Material":"Actividad"}: ${i.nombre} · ${i.cantidad} ${i.unidad}`)];
+  if(o.garantia_dias)lines.push(`Garantía: ${o.garantia_dias} días`);
+  if(o.garantia_hasta)lines.push(`Vigencia hasta: ${o.garantia_hasta}`);
+ }else if(tipo==="cotizacion"){
+  const fields="id,descripcion,creada,subtotal,igv,total,tasa_igv,descuento_total,correlativo,revision,estado,vigente_hasta,cliente_id,vehiculo_id";
+  let q=await client.from("cotizaciones").select(fields).eq("id",id).maybeSingle();
+  if(!q.data&&!q.error)q=await client.from("cotizaciones").select(fields).eq("visita_id",id).order("revision",{ascending:false}).limit(1).maybeSingle();
+  const o=q.data;if(!o)return new Response(null,{status:404});
+  const [items,owner,vehicle]=await Promise.all([client.from("cotizacion_items").select("nombre,cantidad,unidad,precio_unitario,descuento_pct,igv,total").eq("cotizacion_id",o.id),client.from("clientes").select("nombre,documento").eq("id",o.cliente_id).maybeSingle(),client.from("vehiculos").select("placa,marca,modelo").eq("id",o.vehiculo_id).maybeSingle()]);
+  if(items.error||owner.error||vehicle.error)return new Response(null,{status:500});
+  title="Cotización";reference=o.correlativo??o.id;
+  lines=[`Estado: ${o.estado} · revisión ${o.revision}`,`Vigente hasta: ${o.vigente_hasta??"Sin fecha"}`,dateTime.format(new Date(o.creada)),`Cliente: ${owner.data?.nombre??""} · ${owner.data?.documento??""}`,`Vehículo: ${vehicle.data?.placa??""} · ${vehicle.data?.marca??""} ${vehicle.data?.modelo??""}`,o.descripcion,
+  ...(items.data??[]).map(i=>`${i.nombre} · ${i.cantidad} ${i.unidad} × ${sol.format(Number(i.precio_unitario))} · Desc. ${i.descuento_pct}% · IGV ${sol.format(Number(i.igv))} · Total ${sol.format(Number(i.total))}`),
+  `Descuentos: ${sol.format(Number(o.descuento_total))}`,`Subtotal: ${sol.format(Number(o.subtotal))}`,`IGV (${o.tasa_igv}%): ${sol.format(Number(o.igv))}`,`Total: ${sol.format(Number(o.total))}`];
+  if(o.estado==="borrador")lines.unshift("BORRADOR · Documento no emitido");
+ }else{
+  const {data:a}=await client.from("actas").select("registrada,kilometraje,combustible,observaciones,vehiculo_id,cliente_id").eq("visita_id",id).eq("tipo",tipo).maybeSingle();
+  if(!a)return new Response(null,{status:404});
+  title="Acta de "+tipo;lines=[dateTime.format(new Date(a.registrada)),`Kilometraje: ${a.kilometraje} km`];
+  const [v,c]=await Promise.all([client.from("vehiculos").select("placa,marca,modelo").eq("id",a.vehiculo_id).maybeSingle(),client.from("clientes").select("nombre,documento").eq("id",a.cliente_id).maybeSingle()]);
+  if(v.error||c.error)return new Response(null,{status:500});
+  if(v.data)lines.push(`Vehículo: ${v.data.placa} · ${v.data.marca} ${v.data.modelo}`);
+  if(c.data)lines.push(`Propietario: ${c.data.nombre} · ${c.data.documento??""}`);
+  if(a.combustible)lines.push("Combustible: "+a.combustible);if(a.observaciones)lines.push(a.observaciones);
+ }
+ const logo=await readFile("public/media/favicon-sefting.png").catch(()=>undefined);
+ const buffer=await documentPdf(title,[...lines,"Referencia interna: "+reference],logo);
+ return new Response(Buffer.from(buffer),{headers:{"Content-Type":"application/pdf","Content-Disposition":`attachment; filename="${tipo}-${id.slice(0,8)}.pdf"`,"Cache-Control":"private, no-store"}});
 }

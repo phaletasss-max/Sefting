@@ -33,20 +33,6 @@ const ingress = z.object({
 });
 const id = z.uuid();
 const transition = z.discriminatedUnion("estado", [
-  z.object({
-    id,
-    estado: z.literal("cotizado"),
-    descripcion: z.string().trim().min(2).max(1000),
-    subtotal: z.string().regex(/^\d{1,9}(?:\.\d{1,2})?$/),
-  }),
-  z.object({ id, estado: z.literal("aprobado") }),
-  z.object({
-    id,
-    estado: z.literal("en_proceso"),
-    operador_id: id,
-    instrucciones: z.string().trim().min(2).max(1000),
-    garantia_dias: z.coerce.number().int().min(0).max(3650),
-  }),
   z.object({ id, estado: z.literal("listo") }),
   z.object({
     id,
