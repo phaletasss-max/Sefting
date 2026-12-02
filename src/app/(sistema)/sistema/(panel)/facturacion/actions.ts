@@ -3,7 +3,8 @@ import {z} from "zod";
 import {redirect} from "next/navigation";
 import {requireAccess} from "@/lib/sistema/auth";
 import {createClient} from "@supabase/supabase-js";
-import {demoConfig,requestDemo,queryPayload} from "@/lib/sistema/cpe-demo";
+import {createHash} from "node:crypto";
+import {demoConfig,requestDemo,queryPayload,matchingDemoAcceptance,fetchDemoArtifact,demoFileSpecs,type DemoFileKind} from "@/lib/sistema/cpe-demo";
 const base="/sistema/facturacion";
 const messages=["Datos de preparación inválidos","Documento receptor inválido","Orden inexistente","Orden cancelada","Ya existe una preparación activa","Cotización aprobada con detalle requerida","Caso tributario requiere conciliación","Importes no conciliados","Forma de pago o vencimiento inválidos","Completar datos fiscales del emisor","Solicitud reutilizada con datos distintos"];
 export async function prepare(form:FormData){
@@ -47,5 +48,24 @@ export async function emitDemo(form:FormData){
  const response=await requestDemo(config,payload);
  const saved=await service.rpc("registrar_respuesta_cpe_demo_erp",{p_emision:id,p_operacion:payload.operacion,p_http:response.status,p_respuesta:response.body});
  if(saved.error)redirect(target+"?error=demo_persistencia");
+ if(matchingDemoAcceptance(payload,response.body,response.status)){
+  const existing=await client.from("archivos_cpe_demo").select("clase").eq("emision_id",id);
+  const recorded=new Set((existing.data??[]).map(x=>x.clase));
+  const result=await Promise.all((Object.keys(demoFileSpecs) as DemoFileKind[]).filter(k=>!recorded.has(k)).map(async kind=>{
+   const file=await fetchDemoArtifact(config,kind,response.body[demoFileSpecs[kind].field]);
+   if(!file)return false;
+   const hash=createHash("sha256").update(file.bytes).digest("hex");
+   const object=id+"/"+kind+"-"+hash+"."+file.extension;
+   const bucket=service.storage.from("cpe-demo-privado");
+   const uploaded=await bucket.upload(object,file.bytes,{contentType:file.mime,upsert:false});
+   if(uploaded.error){
+    const old=await bucket.download(object);
+    if(old.error||!old.data||old.data.size!==file.bytes.length||createHash("sha256").update(Buffer.from(await old.data.arrayBuffer())).digest("hex")!==hash)return false;
+   }
+   const r=await service.rpc("registrar_archivo_cpe_demo_erp",{p_emision:id,p_clase:kind,p_sha256:hash,p_bytes:file.bytes.length});
+   return !r.error;
+  }));
+  if(existing.error||result.some(x=>!x))redirect(target+"?demo=archivos_pendientes");
+ }
  redirect(target+"?demo=1");
 }

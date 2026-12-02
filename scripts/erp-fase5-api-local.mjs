@@ -1,6 +1,6 @@
 // Integration test: only disposable Supabase on localhost. No real client data.
 import assert from "node:assert/strict";
-import { createHmac, randomUUID } from "node:crypto";
+import { createHmac, randomUUID, createHash } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { importFixture } from "./erp-fixture.ts";
 const url=process.env.ERP_TEST_SUPABASE_URL;
@@ -117,3 +117,22 @@ assert.deepEqual([boletaDemo.payload.tipo_de_comprobante,boletaDemo.payload.seri
 explicit(await rest(a,"rpc/reservar_emision_demo_erp","POST",{p_preparacion:b,p_serie:"B001",p_ruc:"20000000001"}),/descuento requiere homologación/);
 explicit(await rest(a,"rpc/reservar_emision_demo_erp","POST",{p_preparacion:cid,p_serie:"F001",p_ruc:"20000000001"}),/limitada a contado/);
 console.log("PASS F5 DEMO local: correlativos concurrentes, payload, identidad de respuesta, permisos, consulta sin reenvío. Proveedor simulado, sin red externa.");
+
+explicit(await rest(a,"rpc/descartar_preparacion_cpe_erp","POST",{p_id:demoPrep,p_motivo:"No descartar emisión"}),/emisión reservada/);
+const contents={pdf:{bytes:Buffer.from("%PDF-1.4\nfixture"),mime:"application/pdf",ext:"pdf"},xml:{bytes:Buffer.from("<?xml version='1.0'?><Invoice/>"),mime:"application/xml",ext:"xml"},cdr:{bytes:Buffer.from([80,75,3,4,0,0,0,0]),mime:"application/zip",ext:"zip"}};
+for(const [kind,f] of Object.entries(contents)){
+ const sha=createHash("sha256").update(f.bytes).digest("hex");
+ const name=first.id+"/"+kind+"-"+sha+"."+f.ext;
+ const params={p_emision:first.id,p_clase:kind,p_sha256:sha,p_bytes:f.bytes.length};
+ explicit(await rest(a,"rpc/registrar_archivo_cpe_demo_erp","POST",params));
+ ok(await service.storage.from("cpe-demo-privado").upload(name,f.bytes,{contentType:f.mime,upsert:false}),"subir archivo sintético");
+ const registered=await rpc(service,"registrar_archivo_cpe_demo_erp",params);
+ assert.equal(await rpc(service,"registrar_archivo_cpe_demo_erp",params),registered);
+ const signed=ok(await a.storage.from("cpe-demo-privado").createSignedUrl(name,60),"URL admin");
+ assert.ok(signed.signedUrl);assert.ok((await mechanic.c.storage.from("cpe-demo-privado").createSignedUrl(name,60)).error);
+ assert.ok((await seller.c.storage.from("cpe-demo-privado").download(name)).error);
+ assert.ok((await a.storage.from("cpe-demo-privado").upload(name,f.bytes,{upsert:true,contentType:f.mime})).error);
+}
+assert.equal(ok(await a.from("archivos_cpe_demo").select("id").eq("emision_id",first.id),"archivos").length,3);
+denied(await rest(seller.c,"archivos_cpe_demo?select=*"));
+console.log("PASS F5 DEMO local: archivo privado, metadatos idempotentes, acceso admin, no sobrescritura y descarte bloqueado");
