@@ -6,7 +6,7 @@ do $$ begin
   if exists(select 1 from storage.objects where bucket_id='actas-privadas') then raise exception 'Bucket no vacío'; end if;
   execute 'drop policy if exists sefting_actas_select on storage.objects';
   execute 'drop policy if exists sefting_actas_insert on storage.objects';
-  delete from storage.buckets where id='actas-privadas';
+  raise notice 'Bucket vacío conservado: eliminar mediante Storage API después de confirmar la reversión SQL';
  end if;
 end $$;
 drop trigger validar_kardex_orden on public.movimientos_kardex;
