@@ -54,7 +54,7 @@ test("migraciones aditivas: conteos, preservación del histórico y reversión a
   assert.equal(await count(db,"movimientos_kardex"),before[1]);
   assert.equal(await count(db,"cotizacion_historial"),before[6]);
   assert.deepEqual((await db.query("select tasa_igv::text,igv::text,total::text,estado,heredada from public.cotizaciones")).rows,[{tasa_igv:"18.00",igv:"18.00",total:"118.00",estado:"aprobada",heredada:true}]);
-  assert.equal((await db.query("select count(*)::int as n from public.actas where orden_id is not null")).rows[0].n,1);
+  assert.equal((await db.query<{n:number}>("select count(*)::int as n from public.actas where orden_id is not null")).rows[0].n,1);
   for(const f of (await readdir("supabase/rollback")).filter(x=>x.startsWith("202612020500")).sort().reverse())await db.exec(await readFile("supabase/rollback/"+f,"utf8"));
   assert.deepEqual(await Promise.all(tables.map(t=>count(db,t))),before);
   assert.deepEqual((await db.query("select costo::text from public.productos")).rows,[{costo:"12.0000"}]);
@@ -126,7 +126,7 @@ test("costos privados, stock de apertura, descuentos, revisión e inmutabilidad"
   await db.exec("reset role");
   assert.equal(await count(db,"ordenes_trabajo"),1);
   assert.equal(await count(db,"movimientos_kardex"),3);
-  assert.equal((await db.query("select count(distinct correlativo)::int as n from public.cotizaciones")).rows[0].n,2);
-  assert.equal((await db.query("select count(*)::int as n from public.auditoria where tabla='movimientos_kardex' and actor_id=$1",[ids.admin])).rows[0].n,1);
+  assert.equal((await db.query<{n:number}>("select count(distinct correlativo)::int as n from public.cotizaciones")).rows[0].n,2);
+  assert.equal((await db.query<{n:number}>("select count(*)::int as n from public.auditoria where tabla='movimientos_kardex' and actor_id=$1",[ids.admin])).rows[0].n,1);
  }finally{await db.close();}
 });
