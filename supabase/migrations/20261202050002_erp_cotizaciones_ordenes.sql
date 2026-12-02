@@ -2,6 +2,7 @@
 alter table public.cotizaciones drop constraint cotizaciones_visita_id_key;
 alter table public.cotizaciones alter column igv drop expression;
 alter table public.cotizaciones alter column total drop expression;
+alter table public.cotizaciones add column precio_incluye_igv boolean not null default false;
 alter table public.cotizaciones add column tasa_igv numeric(5,2) not null default 18 check(tasa_igv between 0 and 100);
 alter table public.cotizaciones add column estado text not null default 'borrador' check(estado in ('borrador','enviada','aprobada','rechazada','vencida','anulada'));
 alter table public.cotizaciones add column revision integer not null default 1 check(revision>0);
@@ -133,7 +134,7 @@ begin
  if nullif(p->>'id','') is not null then
  select * into strict c from public.cotizaciones where id=(p->>'id')::uuid and visita_id=v.id and estado='borrador' for update;
  doc:=c.id;
- update public.cotizaciones set descripcion=trim(p->>'descripcion'),vigente_hasta=fecha,tasa_igv=cfg.tasa_igv,autor_id=auth.uid(),descuento_autorizado_por=null where id=doc;
+ update public.cotizaciones set descripcion=trim(p->>'descripcion'),vigente_hasta=fecha,tasa_igv=cfg.tasa_igv,precio_incluye_igv=cfg.precio_incluye_igv,autor_id=auth.uid(),descuento_autorizado_por=null where id=doc;
  delete from public.cotizacion_items where cotizacion_id=doc;
  else
  select coalesce(max(revision),0)+1 into rev from public.cotizaciones where visita_id=v.id;
@@ -142,15 +143,17 @@ begin
  if exists(select 1 from public.cotizaciones where id=padre and estado='borrador') then raise exception 'Editar el borrador existente'; end if;
  if nullif(p->>'padre_id','')::uuid is distinct from padre then raise exception 'La revisión debe partir de la última cotización'; end if;
  end if;
- insert into public.cotizaciones(visita_id,vehiculo_id,cliente_id,descripcion,subtotal,igv,total,tasa_igv,revision,cotizacion_padre_id,vigente_hasta,autor_id)
- values(v.id,v.vehiculo_id,v.cliente_id,trim(p->>'descripcion'),0,0,0,cfg.tasa_igv,rev,padre,fecha,auth.uid()) returning id into doc;
+ insert into public.cotizaciones(visita_id,vehiculo_id,cliente_id,descripcion,subtotal,igv,total,tasa_igv,precio_incluye_igv,revision,cotizacion_padre_id,vigente_hasta,autor_id)
+ values(v.id,v.vehiculo_id,v.cliente_id,trim(p->>'descripcion'),0,0,0,cfg.tasa_igv,cfg.precio_incluye_igv,rev,padre,fecha,auth.uid()) returning id into doc;
  end if;
  for item in select value from jsonb_array_elements(p->'items') loop
  select * into strict pr from public.productos where id=(item->>'producto_id')::uuid and activo;
  qty:=(item->>'cantidad')::numeric; pct:=coalesce((item->>'descuento_pct')::numeric,0);
  if pr.precio_minorista is null or qty is null or qty<=0 or qty<>round(qty,4) or pct not between 0 and 100 or pct<>round(pct,2) then raise exception 'Ítem inválido'; end if;
  bruto:=round(qty*pr.precio_minorista,2); rebaja:=round(bruto*pct/100,2); neto:=bruto-rebaja;
- impuesto:=case when pr.afecto_igv then round(neto*cfg.tasa_igv/100,2) else 0 end;
+ if pr.afecto_igv and cfg.precio_incluye_igv then
+  impuesto:=neto-round(neto/(1+cfg.tasa_igv/100),2); neto:=neto-impuesto;
+ else impuesto:=case when pr.afecto_igv then round(neto*cfg.tasa_igv/100,2) else 0 end; end if;
  insert into public.cotizacion_items(cotizacion_id,producto_id,nombre,unidad,cantidad,precio_unitario,descuento_pct,afecto_igv,material,subtotal,descuento,igv,total)
  values(doc,pr.id,pr.nombre,pr.unidad,qty,pr.precio_minorista,pct,pr.afecto_igv,pr.controla_stock,neto,rebaja,impuesto,neto+impuesto);
  s:=s+neto;d:=d+rebaja;i:=i+impuesto;maxpct:=greatest(maxpct,pct);

@@ -19,7 +19,7 @@ drop table public.orden_trabajo_items,public.cotizacion_items,public.cotizacion_
 drop function privado.historial_cotizacion(),privado.proteger_cotizacion(),privado.proteger_cotizacion_item(),privado.siguiente_correlativo(text);
 drop table public.correlativos_internos;
 alter table public.ordenes_trabajo drop column cotizacion_id,drop column correlativo;
-alter table public.cotizaciones drop column tasa_igv,drop column estado,drop column revision,drop column cotizacion_padre_id,drop column vigente_hasta,drop column correlativo,drop column autor_id,drop column requiere_admin,drop column descuento_autorizado_por,drop column heredada,drop column descuento_total;
+alter table public.cotizaciones drop column precio_incluye_igv,drop column tasa_igv,drop column estado,drop column revision,drop column cotizacion_padre_id,drop column vigente_hasta,drop column correlativo,drop column autor_id,drop column requiere_admin,drop column descuento_autorizado_por,drop column heredada,drop column descuento_total;
 alter table public.cotizaciones add unique(visita_id);
 alter table public.cotizaciones drop column igv,drop column total;
 alter table public.cotizaciones add column igv numeric(12,2) generated always as (round(subtotal*0.18,2)) stored,add column total numeric(12,2) generated always as (round(subtotal*1.18,2)) stored;

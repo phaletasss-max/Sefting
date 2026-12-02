@@ -1,6 +1,6 @@
 -- Revert only before operational adjustments; retain initial stock and costs.
 begin;
-do $$ begin if exists(select 1 from public.movimientos_kardex where tipo<>'apertura') or exists(select 1 from public.auditoria where tabla in ('productos','producto_costos','configuracion_erp','almacenes','existencias','movimientos_kardex') and actor_id is not null) then raise exception 'Hay movimientos operativos; revertir mediante backup conciliado o migración correctiva'; end if; end $$;
+do $$ begin if exists(select 1 from public.movimientos_kardex where tipo<>'apertura') or exists(select 1 from public.auditoria where tabla in ('productos','producto_costos','configuracion_erp','categorias_catalogo','almacenes','existencias','movimientos_kardex') and actor_id is not null) then raise exception 'Hay movimientos operativos; revertir mediante backup conciliado o migración correctiva'; end if; end $$;
 drop function public.importar_catalogo_legacy(jsonb);
 alter table public.productos add column costo numeric;
 update public.productos p set costo=c.costo from public.producto_costos c where c.id=p.id;

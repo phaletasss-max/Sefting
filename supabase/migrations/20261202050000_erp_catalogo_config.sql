@@ -36,7 +36,8 @@ create table public.configuracion_erp (
  tasa_igv numeric(5,2) not null default 18 check(tasa_igv between 0 and 100),
  max_descuento_vendedor numeric(5,2) not null default 0 check(max_descuento_vendedor between 0 and 100),
  vigencia_dias integer not null default 15 check(vigencia_dias between 1 and 365),
- stock_negativo boolean not null default false
+ stock_negativo boolean not null default false,
+ precio_incluye_igv boolean not null default false
 );
 insert into public.configuracion_erp default values;
 alter table public.configuracion_erp enable row level security;
@@ -75,6 +76,39 @@ language sql stable security definer set search_path='' as $$
  p.precio_minorista,p.afecto_igv,p.controla_stock,p.stock_minimo,p.publicar_web
  from public.productos p where p.id=producto and privado.rol_sistema() in ('admin','vendedor','caja')
 $$;
+create table public.categorias_catalogo (
+ id uuid primary key default gen_random_uuid(), nombre text not null unique, activo boolean not null default true
+);
+insert into public.categorias_catalogo(nombre) select distinct categoria from public.productos;
+alter table public.productos add constraint productos_categoria_fk foreign key(categoria) references public.categorias_catalogo(nombre) on update cascade;
+alter table public.categorias_catalogo enable row level security;
+revoke all on public.categorias_catalogo from public,anon,authenticated,service_role;
+grant select on public.categorias_catalogo to authenticated;
+create policy categorias_admin on public.categorias_catalogo for select to authenticated using ((select privado.rol_sistema())='admin');
+create trigger auditoria_categorias after insert or update or delete on public.categorias_catalogo for each row execute function privado.registrar_auditoria();
+create function public.guardar_categoria_erp(p_id uuid,p_nombre text,p_activo boolean) returns uuid
+language plpgsql security definer set search_path='' as $cat$
+declare resultado uuid;
+begin
+ if coalesce(privado.rol_sistema(),'')<>'admin' then raise exception 'Operación no autorizada'; end if;
+ if coalesce(length(trim(p_nombre)),0) not between 1 and 100 or p_activo is null then raise exception 'Categoría inválida'; end if;
+ if p_id is null then
+ insert into public.categorias_catalogo(nombre,activo) values(trim(p_nombre),p_activo) returning id into resultado;
+ else
+ update public.categorias_catalogo set nombre=trim(p_nombre),activo=p_activo where id=p_id returning id into resultado;
+ if not found then raise exception 'Categoría inexistente'; end if;
+ end if;
+ return resultado;
+end $cat$;
+create function public.eliminar_categoria_erp(p_id uuid) returns void language plpgsql security definer set search_path='' as $cat$
+begin
+ if coalesce(privado.rol_sistema(),'')<>'admin' then raise exception 'Operación no autorizada'; end if;
+ if exists(select 1 from public.productos p join public.categorias_catalogo c on c.nombre=p.categoria where c.id=p_id) then raise exception 'Categoría con productos: inactivar'; end if;
+ delete from public.categorias_catalogo where id=p_id;
+ if not found then raise exception 'Categoría inexistente'; end if;
+end $cat$;
+revoke all on function public.guardar_categoria_erp(uuid,text,boolean),public.eliminar_categoria_erp(uuid) from public,anon;
+grant execute on function public.guardar_categoria_erp(uuid,text,boolean),public.eliminar_categoria_erp(uuid) to authenticated;
 create function public.guardar_catalogo_erp(p jsonb) returns uuid
 language plpgsql security definer set search_path='' as $$
 declare resultado uuid; clave uuid; tipo_producto text; precio numeric; costo_producto numeric;
@@ -93,6 +127,7 @@ begin
  or precio is null or precio<0 or precio<>round(precio,2)
  or (costo_producto is not null and (costo_producto<0 or costo_producto<>round(costo_producto,4)))
  then raise exception 'Datos de catálogo inválidos'; end if;
+ if not exists(select 1 from public.categorias_catalogo where nombre=trim(p->>'categoria') and activo) and not exists(select 1 from public.productos where id=clave and categoria=trim(p->>'categoria')) then raise exception 'Categoría no activa'; end if;
  if clave is null then
  insert into public.productos(legacy_id,codigo,nombre,categoria,marca,descripcion,unidad,tipo,activo,precio_minorista,afecto_igv,controla_stock,stock_minimo,publicar_web)
  values('erp-'||gen_random_uuid(),upper(trim(p->>'codigo')),trim(p->>'nombre'),trim(p->>'categoria'),coalesce(trim(p->>'marca'),''),
@@ -112,16 +147,16 @@ begin
  on conflict(id) do update set costo=excluded.costo,actualizado=now();
  return resultado;
 end $$;
-create function public.guardar_configuracion_erp(igv numeric, descuento numeric, vigencia integer, negativo boolean)
+create function public.guardar_configuracion_erp(igv numeric, descuento numeric, vigencia integer, negativo boolean, incluye_igv boolean default false)
 returns void language plpgsql security definer set search_path='' as $$
 begin
  if coalesce(privado.rol_sistema(),'')<>'admin' then raise exception 'Operación no autorizada'; end if;
  if igv is null or igv<>round(igv,2) or descuento is null or descuento<>round(descuento,2) then raise exception 'Precisión inválida'; end if;
- update public.configuracion_erp set tasa_igv=igv,max_descuento_vendedor=descuento,vigencia_dias=vigencia,stock_negativo=negativo where clave='principal';
+ update public.configuracion_erp set tasa_igv=igv,max_descuento_vendedor=descuento,vigencia_dias=vigencia,stock_negativo=negativo,precio_incluye_igv=incluye_igv where clave='principal';
 end $$;
 revoke all on function public.listar_catalogo_erp(text,text,integer),public.detalle_catalogo_erp(uuid),
- public.guardar_catalogo_erp(jsonb),public.guardar_configuracion_erp(numeric,numeric,integer,boolean) from public,anon;
+ public.guardar_catalogo_erp(jsonb),public.guardar_configuracion_erp(numeric,numeric,integer,boolean,boolean) from public,anon;
 grant execute on function public.listar_catalogo_erp(text,text,integer),public.detalle_catalogo_erp(uuid),
- public.guardar_catalogo_erp(jsonb),public.guardar_configuracion_erp(numeric,numeric,integer,boolean) to authenticated;
+ public.guardar_catalogo_erp(jsonb),public.guardar_configuracion_erp(numeric,numeric,integer,boolean,boolean) to authenticated;
 create trigger auditoria_productos_erp after insert or update on public.productos
  for each row execute function privado.registrar_auditoria();

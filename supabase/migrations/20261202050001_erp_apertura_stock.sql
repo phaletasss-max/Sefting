@@ -100,6 +100,7 @@ begin
  direccion=excluded.direccion,ciudad=excluded.ciudad,telefono=excluded.telefono,whatsapp=excluded.whatsapp,email=excluded.email,rubro=excluded.rubro,eslogan=excluded.eslogan;
  for item in select value from jsonb_array_elements(datos->'productos') loop
   p_id:=null;
+  if not exists(select 1 from public.productos where legacy_id=item->>'legacy_id') then insert into public.categorias_catalogo(nombre) values(item->>'categoria') on conflict do nothing; end if;
   insert into public.productos(legacy_id,codigo,slug,nombre,categoria,marca,descripcion,unidad,tipo,activo,precio_minorista,proveedor_legacy_id,controla_stock,publicar_web)
   values(item->>'legacy_id','LEG-'||upper(md5(item->>'legacy_id')),item->>'slug',item->>'nombre',item->>'categoria',item->>'marca',
   item->>'descripcion',item->>'unidad',item->>'tipo',(item->>'activo')::boolean,(item->>'precio_minorista')::numeric,item->>'proveedor_legacy_id',
