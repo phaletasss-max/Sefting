@@ -40,6 +40,7 @@ export default async function Acts() {
                     <td>{item.kilometraje} km</td>
                     <td>
                       <div className="flex flex-wrap gap-2">
+                        <Link className="underline" href={"/sistema/actas/" + item.id}>Detalle y evidencias</Link>
                         <Link
                           className="underline"
                           href={"/sistema/taller/visita/" + item.visita_id}

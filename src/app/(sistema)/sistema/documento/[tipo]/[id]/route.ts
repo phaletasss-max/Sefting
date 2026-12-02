@@ -31,14 +31,17 @@ export async function GET(_request:Request,{params}:{params:Promise<{tipo:string
   `Descuentos: ${sol.format(Number(o.descuento_total))}`,`Subtotal: ${sol.format(Number(o.subtotal))}`,`IGV (${o.tasa_igv}%): ${sol.format(Number(o.igv))}`,`Total: ${sol.format(Number(o.total))}`];
   if(o.estado==="borrador")lines.unshift("BORRADOR · Documento no emitido");
  }else{
-  const {data:a}=await client.from("actas").select("registrada,kilometraje,combustible,observaciones,vehiculo_id,cliente_id").eq("visita_id",id).eq("tipo",tipo).maybeSingle();
+  const {data:a}=await client.from("actas").select("id,registrada,kilometraje,combustible,observaciones,vehiculo_id,cliente_id,correlativo,checklist,condicion,firmante,conformidad,cerrada_en,orden_id").eq("visita_id",id).eq("tipo",tipo).maybeSingle();
   if(!a)return new Response(null,{status:404});
-  title="Acta de "+tipo;lines=[dateTime.format(new Date(a.registrada)),`Kilometraje: ${a.kilometraje} km`];
+  title="Acta de "+tipo;reference=a.correlativo??a.id;lines=[dateTime.format(new Date(a.registrada)),`Kilometraje: ${a.kilometraje} km`];
   const [v,c]=await Promise.all([client.from("vehiculos").select("placa,marca,modelo").eq("id",a.vehiculo_id).maybeSingle(),client.from("clientes").select("nombre,documento").eq("id",a.cliente_id).maybeSingle()]);
   if(v.error||c.error)return new Response(null,{status:500});
   if(v.data)lines.push(`Vehículo: ${v.data.placa} · ${v.data.marca} ${v.data.modelo}`);
   if(c.data)lines.push(`Propietario: ${c.data.nombre} · ${c.data.documento??""}`);
   if(a.combustible)lines.push("Combustible: "+a.combustible);if(a.observaciones)lines.push(a.observaciones);
+  if(!a.cerrada_en)lines.unshift("BORRADOR · Acta no cerrada");
+  for(const [k,v] of Object.entries(a.checklist??{}))lines.push(k+": "+String(v));
+  if(a.condicion)lines.push("Condición: "+a.condicion);if(a.firmante)lines.push("Firmante: "+a.firmante);lines.push("Conformidad: "+(a.conformidad?"Sí":"No"));if(a.orden_id)lines.push("Orden vinculada: "+a.orden_id);
  }
  const logo=await readFile("public/media/favicon-sefting.png").catch(()=>undefined);
  const buffer=await documentPdf(title,[...lines,"Referencia interna: "+reference],logo);
