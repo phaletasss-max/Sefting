@@ -2,7 +2,7 @@
 
 ## Preparación en desarrollo
 
-Usa un proyecto de pruebas o Supabase local. Aplica las migraciones del repositorio en orden. Configura la URL y las claves en un archivo local ignorado, con `SISTEMA_ORIGIN` igual al origen de Next.js. No se ha aplicado la migración interna a producción.
+Usa un proyecto de pruebas o Supabase local. Aplica las migraciones del repositorio en orden. Configura la URL y las claves en un archivo local ignorado, con `SISTEMA_ORIGIN` igual al origen de Next.js. Las pruebas locales usan una base separada.
 
 Ejecuta `npm run admin:crear` en una terminal privada. Para preparar la cuenta solicitada, define `SEFTING_ADMIN_EMAIL` y `SEFTING_ADMIN_NOMBRE` con el correo y el nombre de la administradora. Un destino remoto exige `--confirmar-destino`. `--rotar` restablece una cuenta administrativa existente. Guarda la contraseña temporal directamente en un gestor seguro. La cuenta pide cambiarla y enlazar TOTP al entrar.
 
@@ -15,3 +15,7 @@ En Supabase Auth, desactiva los registros abiertos y configura la longitud míni
 El despliegue actual de Sefting está destinado al sistema interno. El modo predeterminado abre `/sistema` desde la raíz, rechaza las rutas públicas y excluye el dominio administrativo de indexación. El modo `SEFTING_MODO_SITIO=landing` se reserva para un futuro despliegue en el dominio público y deja el sistema fuera de esa superficie.
 
 Antes de publicar el panel en `sefting.vercel.app`, aplica las migraciones administrativas aprobadas a su proyecto Supabase, configura `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` y `SISTEMA_ORIGIN` para Production, y crea y verifica la primera cuenta. Prueba el acceso, el cambio de contraseña y TOTP en un entorno aprobado antes de reemplazar el sitio en vivo.
+
+## Estado en producción
+
+El panel ya está desplegado en sefting.vercel.app y el formulario está conectado al proyecto Supabase de Sefting. Las migraciones administrativas ya están aplicadas y sus nombres locales coinciden con el historial del proyecto. El acceso inicial requiere una cuenta creada en Supabase Auth, su perfil administrativo y el flujo de cambio de contraseña y TOTP.
