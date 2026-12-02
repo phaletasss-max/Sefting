@@ -140,7 +140,8 @@ begin
  or jsonb_typeof(p->'items') is distinct from 'array' or jsonb_array_length(p->'items') not between 1 and 100
  then raise exception 'Cotización inválida'; end if;
  if nullif(p->>'id','') is not null then
- select * into strict c from public.cotizaciones where id=(p->>'id')::uuid and visita_id=v.id and estado='borrador' for update;
+ select * into c from public.cotizaciones where id=(p->>'id')::uuid and visita_id=v.id for update;
+    if not found or c.estado<>'borrador' then raise exception 'Documento inmutable: crear revisión' using errcode='P0001'; end if;
  doc:=c.id;
  update public.cotizaciones set descripcion=trim(p->>'descripcion'),vigente_hasta=fecha,tasa_igv=cfg.tasa_igv,precio_incluye_igv=cfg.precio_incluye_igv,autor_id=auth.uid(),descuento_autorizado_por=null where id=doc;
  delete from public.cotizacion_items where cotizacion_id=doc;

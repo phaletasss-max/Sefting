@@ -119,7 +119,7 @@ test("costos privados, stock de apertura, descuentos, revisión e inmutabilidad"
   await role(db,"vendedor");
   await db.query("select public.estado_cotizacion_erp($1,'enviar')",[quote]);
   await db.query("select public.estado_cotizacion_erp($1,'aprobar')",[quote]);
-  await assert.rejects(rpc(db,"guardar_cotizacion_erp",{id:quote,visita_id:v,descripcion:"Cambio indebido",items:[{producto_id:product,cantidad:1,descuento_pct:0}]}),/no rows|query returned/);
+  await assert.rejects(rpc(db,"guardar_cotizacion_erp",{id:quote,visita_id:v,descripcion:"Cambio indebido",items:[{producto_id:product,cantidad:1,descuento_pct:0}]}),/Documento inmutable/);
   await db.exec("reset role");
   await assert.rejects(db.query("update public.cotizaciones set descripcion='Cambio' where id=$1",[quote]),/Documento inmutable/);
   await assert.rejects(db.query("update public.cotizacion_items set cantidad=3 where cotizacion_id=$1",[quote]),/Ítems inmutables/);

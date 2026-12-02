@@ -86,3 +86,9 @@ El acceso admite configurar TOTP por QR con descarga y conserva la clave manual 
 ### Directorio de clientes
 
 La versión administrativa muestra un directorio con búsqueda, resultados paginados, estados y acceso a vehículos. La acción de registro abre el formulario de taller. El inicio enlaza los módulos activos y el menú destaca la sección actual. La migración de consulta de existencias ya se aplicó en Supabase y coincide con el historial local. Los registros reales de clientes e inventario siguen pendientes de carga.
+
+## ERP · estabilización de fase 1 (2026-12-02)
+
+Rama `feat/erp-fase-1-catalogo-cotizaciones`. Se completaron categorías administrativas, cancelación bloqueada si la orden tiene kardex, separación de asignación e inicio, acta cerrada configurable e interpretación configurable del IGV. Se reforzaron las políticas de evidencias por mecánico asignado y el ensayo de reversión.
+
+[CI 46931384474](https://github.com/phaletasss-max/Sefting/actions/runs/46931384474): instalación, lint, typecheck, 9 pruebas y build verdes; Supabase local limpio, migración sintética y reversión con costos y stock conservados. MFA real, costos y reimportación aprobaron. La prueba REST detectó HTTP 500 P0002 al editar una cotización aprobada; se corrigió a un rechazo explícito y se requiere repetir CI. Estado: pendiente de cierre completo, sin cambios de producción ni inicio de fase 2. Ver [validación](ERP-FASE-1-VALIDACION.md).
