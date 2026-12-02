@@ -2,6 +2,8 @@
 import {z} from "zod";
 import {redirect} from "next/navigation";
 import {requireAccess} from "@/lib/sistema/auth";
+import {createClient} from "@supabase/supabase-js";
+import {demoConfig,requestDemo,queryPayload} from "@/lib/sistema/cpe-demo";
 const base="/sistema/facturacion";
 const messages=["Datos de preparación inválidos","Documento receptor inválido","Orden inexistente","Orden cancelada","Ya existe una preparación activa","Cotización aprobada con detalle requerida","Caso tributario requiere conciliación","Importes no conciliados","Forma de pago o vencimiento inválidos","Completar datos fiscales del emisor","Solicitud reutilizada con datos distintos"];
 export async function prepare(form:FormData){
@@ -19,4 +21,31 @@ export async function discard(form:FormData){
  if(!p.success)redirect(base+"?error=Datos+inválidos");
  const r=await client.rpc("descartar_preparacion_cpe_erp",{p_id:p.data.id,p_motivo:p.data.motivo});
  redirect(base+"/"+p.data.id+(r.error?"?error=1":""));
+}
+
+export async function emitDemo(form:FormData){
+ const {client}=await requireAccess(true);
+ const p=z.object({id:z.uuid(),confirmacion:z.literal("EMITIR DEMO"),operacion:z.enum(["emitir","consultar"])}).safeParse(Object.fromEntries(form));
+ if(!p.success)redirect(base+"?error=Confirmación+demo+requerida");
+ const target=base+"/"+p.data.id;
+ const config=demoConfig(process.env);
+ if(!config)redirect(target+"?error=demo_config");
+ const d=await client.from("preparaciones_cpe").select("id,tipo,emisor_ruc,receptor_documento").eq("id",p.data.id).maybeSingle();
+ if(d.error||!d.data||d.data.emisor_ruc!==config.ruc||!config.allowed.includes(d.data.receptor_documento))redirect(target+"?error=demo_datos");
+ let id:string,payload:Record<string,unknown>;
+ if(p.data.operacion==="emitir"){
+  const r=await client.rpc("reservar_emision_demo_erp",{p_preparacion:p.data.id,p_serie:d.data.tipo==="01"?config.invoice:config.receipt,p_ruc:config.ruc});
+  if(r.error||!r.data)redirect(target+"?error=demo_reserva");
+  if(!r.data.nueva)redirect(target+"?error=demo_duplicado");
+  id=r.data.id;payload=r.data.payload;
+ }else{
+  const r=await client.from("emisiones_cpe_demo").select("id,payload").eq("preparacion_id",p.data.id).maybeSingle();
+  if(r.error||!r.data)redirect(target+"?error=demo_reserva");
+  id=r.data.id;payload=queryPayload(r.data.payload);
+ }
+ const service=createClient(config.database,config.service,{auth:{persistSession:false,autoRefreshToken:false}});
+ const response=await requestDemo(config,payload);
+ const saved=await service.rpc("registrar_respuesta_cpe_demo_erp",{p_emision:id,p_operacion:payload.operacion,p_http:response.status,p_respuesta:response.body});
+ if(saved.error)redirect(target+"?error=demo_persistencia");
+ redirect(target+"?demo=1");
 }
