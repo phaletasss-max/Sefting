@@ -11,7 +11,8 @@
     "catalogo:export": "node --experimental-strip-types scripts/export-catalogo.ts",
     "test": "node --experimental-strip-types --test scripts/catalogo.test.ts scripts/supabase.test.ts scripts/sistema-acceso.test.ts scripts/sistema-taller.test.ts scripts/sistema-surface.test.ts scripts/erp-fase1.test.ts",
     "import:legacy": "node --experimental-strip-types scripts/import-legacy.ts",
-    "admin:crear": "node --experimental-strip-types scripts/crear-admin.ts"
+    "admin:crear": "node --experimental-strip-types scripts/crear-admin.ts",
+    "test:erp-api": "node --experimental-strip-types scripts/erp-api-local.test.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.10",
