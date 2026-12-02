@@ -9,6 +9,7 @@ export const menu = [
   ["compras", "Compras y proveedores", "Abastecimiento"],
   ["cxp", "Cuentas por pagar", "Abastecimiento"],
   ["caja", "Caja y tesorería", "Finanzas"],
+  ["facturacion", "Facturación electrónica", "Finanzas"],
   ["reportes", "Reporte del taller", "Gestión"],
   ["promociones", "Promociones", "Finanzas"],
   ["seguridad", "Seguridad y auditoría", "Sistema"],
@@ -18,6 +19,7 @@ export const menu = [
 export const modulosHabilitados = new Set<string>([
   "dashboard",
   "cotizaciones",
+  "facturacion",
   "clientes",
   "taller",
   "inventario",
