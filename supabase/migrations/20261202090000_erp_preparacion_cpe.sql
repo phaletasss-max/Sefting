@@ -72,7 +72,7 @@ begin
  if exists(select 1 from public.preparaciones_cpe where orden_id=o.id and estado='preparado') then raise exception 'Ya existe una preparación activa'; end if;
  select * into q from public.cotizaciones where id=o.cotizacion_id and estado='aprobada' and not heredada;
  if not found or exists(select 1 from public.cotizacion_anulaciones where cotizacion_id=q.id) then raise exception 'Cotización aprobada con detalle requerida'; end if;
- if q.tasa_igv<>18 or exists(select 1 from public.cotizacion_items where cotizacion_id=q.id and (not afecto_igv or subtotal<=0 or igv<>round(subtotal*0.18,2))) then raise exception 'Caso tributario requiere conciliación: solo gravado 18% sin diferencias por redondeo'; end if;
+ if q.tasa_igv<>18 or exists(select 1 from public.cotizacion_items where cotizacion_id=q.id and (not afecto_igv or subtotal<=0 or igv<>round(subtotal*0.18,2))) then raise exception using message='Caso tributario requiere conciliación: solo gravado 18% sin diferencias por redondeo'; end if;
  select count(*),sum(subtotal),sum(igv),sum(total) into n,s,i,t from public.cotizacion_items where cotizacion_id=q.id;
  if n=0 or s is distinct from q.subtotal or i is distinct from q.igv or t is distinct from q.total or t<=0 then raise exception 'Importes no conciliados'; end if;
  if (p_forma='contado' and (p_pendiente<>0 or p_vencimiento is not null)) or (p_forma='credito' and (p_tipo<>'01' or p_pendiente<=0 or p_pendiente>t or p_vencimiento is null or p_vencimiento<=(now() at time zone 'America/Lima')::date)) then raise exception 'Forma de pago o vencimiento inválidos'; end if;
