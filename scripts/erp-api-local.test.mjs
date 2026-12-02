@@ -133,3 +133,6 @@ assert.equal((await rest(mechanic.c,"ordenes_trabajo?select=id")).data.length,1)
 denied(await rest(seller.c,"cotizacion_items?cotizacion_id=eq."+first.doc,"PATCH",{cantidad:99}));
 denied(await rest(seller.c,"actas?id=eq."+act.id,"PATCH",{condicion:"Cambio directo"}));
 console.log("PASS API: Storage privado, URL firmada, acta inmutable");
+
+const {acceptance}=await import("./erp-acceptance-local.mjs");
+await acceptance({admin,seller,cashier,mechanic,other,service,client,rpc,rest,ok,denied,product,png});
