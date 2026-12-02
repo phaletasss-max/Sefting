@@ -255,5 +255,6 @@ if (apply) {
     throw new Error(
       `Importación revertida o sin confirmación. Código: ${result.error.code || "red"}.`,
     );
-  console.log("Importación confirmada");
+  await writeFile("legacy-data/import-diferencias-stock.json", JSON.stringify(result.data, null, 2) + "\n");
+  console.log("Importación confirmada. Revisa import-diferencias-stock.json; el stock solo se abre una vez.");
 }
