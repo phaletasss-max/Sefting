@@ -1,7 +1,28 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { siteSurface, surfaceRoute } from "@/lib/sistema/surface";
 
 export async function proxy(req: NextRequest) {
+  const mode = siteSurface(process.env.SEFTING_MODO_SITIO);
+  const path = req.nextUrl.pathname;
+  const route = surfaceRoute(mode, path);
+  const headers = { "X-Robots-Tag": "noindex, nofollow" };
+  if (route === "not-found")
+    return new NextResponse(null, { status: 404, headers });
+  if (route === "robots")
+    return new NextResponse("User-agent: *\nDisallow: /\n", {
+      headers: { ...headers, "Content-Type": "text/plain; charset=utf-8" },
+    });
+  if (route === "panel")
+    return NextResponse.redirect(new URL("/sistema", req.url), {
+      status: 307,
+      headers,
+    });
+  if (
+    mode === "landing" ||
+    !(path === "/sistema" || path.startsWith("/sistema/"))
+  )
+    return NextResponse.next();
   let response = NextResponse.next({ request: req });
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -32,4 +53,4 @@ export async function proxy(req: NextRequest) {
     await client.auth.getUser();
   return response;
 }
-export const config = { matcher: ["/sistema/:path*"] };
+export const config = { matcher: ["/((?!_next/).*)"] };

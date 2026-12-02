@@ -40,9 +40,6 @@ export default async function Login({
         <LoginForm disabled={!configured} />
         <Link href="/sistema/recuperar">Recuperar contraseña</Link>
       </section>
-      <Link href="/" className="erp-muted">
-        Volver al sitio de Sefting
-      </Link>
     </main>
   );
 }

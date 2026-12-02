@@ -9,3 +9,9 @@ Ejecuta `npm run admin:crear` en una terminal privada. Para preparar la cuenta s
 En Supabase Auth, desactiva los registros abiertos y configura la longitud mínima del proveedor en 14 caracteres. Activa su control de contraseñas filtradas si el plan lo permite. La acción de Sefting consulta por prefijo hash a Pwned Passwords y no acepta cambios si el servicio no responde. Configura SMTP y añade el origen a la lista de redirecciones autorizadas. Usa plantillas de recuperación e invitación con `{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=recovery` y `type=invite`, respectivamente.
 
 `npm test` aplica las migraciones en PostgreSQL embebido y simula los roles de Supabase para verificar sus permisos. El login, la entrega de correo y el enrolamiento TOTP completos requieren un entorno Auth de pruebas y credenciales desechables.
+
+## Dominio administrativo
+
+El despliegue actual de Sefting está destinado al sistema interno. El modo predeterminado abre `/sistema` desde la raíz, rechaza las rutas públicas y excluye el dominio administrativo de indexación. El modo `SEFTING_MODO_SITIO=landing` se reserva para un futuro despliegue en el dominio público y deja el sistema fuera de esa superficie.
+
+Antes de publicar el panel en `sefting.vercel.app`, aplica las migraciones administrativas aprobadas a su proyecto Supabase, configura `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` y `SISTEMA_ORIGIN` para Production, y crea y verifica la primera cuenta. Prueba el acceso, el cambio de contraseña y TOTP en un entorno aprobado antes de reemplazar el sitio en vivo.

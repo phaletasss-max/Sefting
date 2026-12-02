@@ -91,11 +91,6 @@ export default async function PublicLayout({
             </Link>
           </div>
         </div>
-        <div className="site-shell pb-6">
-          <Link className="text-xs text-zinc-400" href="/sistema">
-            Acceso interno
-          </Link>
-        </div>
       </footer>
     </>
   );
