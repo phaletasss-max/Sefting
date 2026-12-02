@@ -77,3 +77,34 @@ for(const u of [seller,mechanic,cashier]){
 explicit(await rest(a,"documentos_stock?id=eq."+doc,"PATCH",{motivo:"Alterado"}));
 explicit(await rest(a,"movimientos_kardex?documento_stock_id=eq."+doc,"PATCH",{cantidad:99}));
 console.log("PASS F2 API: transferencia y reversión concurrentes, atomicidad, permisos e inmutabilidad");
+
+const originWarehouse=warehouses.find(x=>x.legacy_id==="almacen1").id;
+const product=ok(await a.rpc("listar_catalogo_erp",{termino:"Filtro",clase:"producto",pagina:1}),"producto")[0];
+await rpc(a,"configurar_consumo_orden_erp",{p_activo:true,p_almacen:originWarehouse});
+await rpc(a,"guardar_configuracion_erp",{igv:18,descuento:0,vigencia:15,negativo:false,incluye_igv:false,exigir_acta:false});
+async function order(plate,qty){
+ const vehicle=await rpc(seller.c,"registrar_vehiculo",{p:{cliente_id:"",nombre:"Prueba consumo",placa:plate,marca:"Demo",modelo:"Demo",kilometraje:0}});
+ const visit=await rpc(seller.c,"ingresar_visita",{p:{vehiculo_id:vehicle,kilometraje:1,combustible:"1/2"}});
+ const quote=await rpc(seller.c,"guardar_cotizacion_erp",{p:{visita_id:visit,descripcion:"Consumo prueba",items:[{producto_id:product.id,cantidad:qty,descuento_pct:0},{producto_id:product.id,cantidad:qty,descuento_pct:0}]}});
+ await rpc(seller.c,"estado_cotizacion_erp",{documento:quote,accion:"enviar"});
+ await rpc(seller.c,"estado_cotizacion_erp",{documento:quote,accion:"aprobar"});
+ const id=await rpc(seller.c,"convertir_cotizacion_orden",{documento:quote,mecanico:mechanic.id,instrucciones:"Consumo prueba",garantia:0});
+ return {id,visit};
+}
+const excessive=await order("F2TEST01",2);
+explicit(await rest(mechanic.c,"rpc/iniciar_orden_erp","POST",{documento:excessive.id}),/Stock insuficiente/);
+assert.equal(ok(await a.from("visitas").select("estado").eq("id",excessive.visit).single(),"visita").estado,"asignado");
+assert.deepEqual(await rpc(a,"listar_saldos_erp",{termino:"Filtro"}),initial);
+const good=await order("F2TEST02",1);
+await Promise.all([rpc(mechanic.c,"iniciar_orden_erp",{documento:good.id}),rpc(mechanic.c,"iniciar_orden_erp",{documento:good.id})]);
+const used=ok(await a.from("movimientos_kardex").select("cantidad,tipo,valor_movimiento").eq("orden_id",good.id),"consumo");
+assert.equal(used.length,1);assert.equal(Number(used[0].cantidad),-2);assert.equal(Number(used[0].valor_movimiento),-24);
+assert.equal(ok(await a.from("visitas").select("estado").eq("id",good.visit).single(),"visita").estado,"en_proceso");
+explicit(await rest(a,"rpc/cancelar_orden_erp","POST",{documento:good.id,motivo:"Cancelación ordinaria"}),/movimientos de stock/);
+explicit(await rest(mechanic.c,"rpc/revertir_y_cancelar_orden_erp","POST",{p_orden:good.id,p_motivo:"No autorizado"}),/no autorizada/);
+const reverseOrder={p_orden:good.id,p_motivo:"Devolución y cancelación explícita"};
+const cancelled=await Promise.all([rpc(a,"revertir_y_cancelar_orden_erp",reverseOrder),rpc(a,"revertir_y_cancelar_orden_erp",reverseOrder)]);
+assert.equal(cancelled[0],cancelled[1]);assert.deepEqual(await rpc(a,"listar_saldos_erp",{termino:"Filtro"}),initial);
+assert.equal(ok(await a.from("visitas").select("estado").eq("id",good.visit).single(),"visita").estado,"cancelado");
+assert.equal(ok(await a.from("movimientos_kardex").select("id").eq("orden_id",good.id),"kardex consumo").length,2);
+console.log("PASS F2 API: consumo agrupado, stock insuficiente sin avance, inicio concurrente y reversión explícita");

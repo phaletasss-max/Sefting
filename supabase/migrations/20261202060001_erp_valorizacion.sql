@@ -38,7 +38,11 @@ begin
  end if;
  if new.documento_stock_id is not null then select * into strict d from public.documentos_stock where id=new.documento_stock_id; end if;
  new.valor_antes:=v.valor;
- if new.tipo='reversion' and d.revierte_id is not null then
+ if new.tipo='reversion_consumo' then
+  select * into strict original from public.movimientos_kardex where orden_id=new.orden_id and existencia_id=new.existencia_id and tipo='consumo_orden';
+  if v.ultimo_movimiento is distinct from original.id then raise exception 'Reversión valorizada: existen movimientos posteriores; conciliación requerida'; end if;
+  delta:=-original.valor_movimiento;c:=original.costo_unitario_stock;
+ elsif new.tipo='reversion' and d.revierte_id is not null then
   select * into strict original from public.movimientos_kardex where documento_stock_id=d.revierte_id and existencia_id=new.existencia_id;
   if v.ultimo_movimiento is distinct from original.id then raise exception 'Reversión valorizada: existen movimientos posteriores; conciliación requerida'; end if;
   delta:=-original.valor_movimiento;c:=original.costo_unitario_stock;
@@ -53,6 +57,10 @@ begin
  else
   c:=case when new.saldo_antes>0 then v.valor/new.saldo_antes else v.costo_promedio end;
   delta:=case when new.saldo_despues=0 and new.cantidad<0 then -v.valor else round(new.cantidad*c,8) end;
+ end if;
+ if (new.documento_stock_id is not null or new.tipo in ('consumo_orden','reversion_consumo')) and
+ (new.saldo_antes<0 or new.saldo_despues<0 or (v.valor is null and new.saldo_antes<>0) or delta is null) then
+ raise exception 'Saldo sin costo conciliado o negativo: conciliación requerida';
  end if;
  if not controla or new.saldo_antes<0 or new.saldo_despues<0 or (v.valor is null and new.saldo_antes<>0) or delta is null then
   nuevo:=null;promedio:=null;delta:=null;c:=null;origen:='sin_conciliar';
