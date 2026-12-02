@@ -7,7 +7,7 @@ export async function saveConfig(form:FormData){
  const {client}=await requireAccess(true);
  const p=z.object({igv:percent,descuento:percent,vigencia:z.coerce.number().int().min(1).max(365)}).safeParse(Object.fromEntries(form));
  if(!p.success)redirect("/sistema/config?error=1");
- const r=await client.rpc("guardar_configuracion_erp",{...p.data,negativo:form.has("negativo")});
+ const r=await client.rpc("guardar_configuracion_erp",{...p.data,negativo:form.has("negativo"),incluye_igv:form.has("incluye_igv")});
  redirect("/sistema/config?"+(r.error?"error=1":"ok=1"));
 }
 export async function saveSeries(form:FormData){
