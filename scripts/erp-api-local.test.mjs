@@ -41,7 +41,7 @@ async function rest(c,path,method="GET",body){
  const text=await response.text();let data;try{data=JSON.parse(text);}catch{data=text;}
  return {status:response.status,data};
 }
-const denied=r=>assert.ok(r.status>=400||Array.isArray(r.data)&&r.data.length===0,"Acceso inesperado: "+JSON.stringify(r));
+const denied=r=>assert.ok([400,401,403,404,409,422].includes(r.status)||r.status===200&&Array.isArray(r.data)&&r.data.length===0,"Acceso inesperado: "+JSON.stringify(r));
 const admin=await account("admin"),seller=await account("vendedor"),mechanic=await account("mecanico"),cashier=await account("caja"),other=await account("mecanico");
 await rpc(service,"importar_catalogo_legacy",{datos:importFixture});
 const catalog=await rpc(admin.c,"listar_catalogo_erp",{termino:"Filtro",clase:"producto",pagina:1});
@@ -58,9 +58,11 @@ const balances=await rpc(admin.c,"listar_saldos_erp",{termino:"Filtro"});const s
 assert.ok(saldo?.id);
 await rpc(admin.c,"ajustar_stock_erp",{existencia:saldo.id,delta:1,razon:"Ajuste de prueba"});
 const after=await rpc(admin.c,"listar_saldos_erp",{termino:"Filtro"});
+const movementCount=ok(await admin.c.from("movimientos_kardex").select("id"),"movimientos antes").length;
 const reimport=await rpc(service,"importar_catalogo_legacy",{datos:{...importFixture,existencias:importFixture.existencias.map(e=>({...e,fisico:999}))}});
 assert.equal(reimport.apertura_previamente_cerrada,true);assert.equal(reimport.diferencias.length,2);
 assert.deepEqual(await rpc(admin.c,"listar_saldos_erp",{termino:"Filtro"}),after);
+assert.equal(ok(await admin.c.from("movimientos_kardex").select("id"),"movimientos después").length,movementCount);
 denied(await rest(seller.c,"existencias?select=*","PATCH",{fisico:999}));
 console.log("PASS API: costos, catálogo y reimportación sin alterar stock");
 async function quote(placa){
@@ -96,6 +98,10 @@ console.log("PASS API: correlativos concurrentes, doble conversión, cotizacione
 const act=ok(await seller.c.from("actas").select("id").eq("visita_id",first.visit).eq("tipo","ingreso").single(),"acta");
 const png=Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR6sAAAAASUVORK5CYII=","base64");
 const bucket=ok(await service.storage.getBucket("actas-privadas"),"bucket");assert.equal(bucket.public,false);
+for(const bad of [{p_mime:"text/html",p_bytes:100},{p_mime:"image/png",p_bytes:3145729}]){
+ const invalid=await seller.c.rpc("reservar_evidencia_acta",{documento:act.id,p_clase:"foto",...bad});assert.match(invalid.error?.message??"",/Archivo inválido/);
+}
+const notWriter=await mechanic.c.rpc("reservar_evidencia_acta",{documento:act.id,p_clase:"foto",p_mime:"image/png",p_bytes:png.length});assert.match(notWriter.error?.message??"",/no autorizada/);
 for(const kind of ["foto","firma"]){
  const object=await rpc(seller.c,"reservar_evidencia_acta",{documento:act.id,p_clase:kind,p_mime:"image/png",p_bytes:png.length});
  ok(await seller.c.storage.from("actas-privadas").upload(object,png,{contentType:"image/png",upsert:false}),"subir evidencia");
@@ -105,6 +111,10 @@ for(const kind of ["foto","firma"]){
  assert.ok((await other.c.storage.from("actas-privadas").createSignedUrl(object,300)).error);
  assert.ok((await other.c.storage.from("actas-privadas").download(object)).error);
  assert.ok((await client().storage.from("actas-privadas").download(object)).error);
+ if(kind==="foto"){
+  const short=ok(await seller.c.storage.from("actas-privadas").createSignedUrl(object,1),"URL de prueba corta");
+  await new Promise(resolve=>setTimeout(resolve,2200));assert.ok(!(await fetch(short.signedUrl)).ok,"URL vencida no debe servir evidencia");
+ }
 }
 await rpc(seller.c,"guardar_acta_erp",{documento:act.id,p:{condicion:"Condición ficticia",firmante:"Firma ficticia",conformidad:true,checklist:{carroceria:"conforme",interior:"conforme",accesorios:"no_aplica",documentacion:"conforme"}}});
 await rpc(seller.c,"cerrar_acta_erp",{documento:act.id});

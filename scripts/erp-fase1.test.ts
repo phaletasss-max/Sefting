@@ -92,17 +92,19 @@ test("costos privados, stock de apertura, descuentos, revisión e inmutabilidad"
   await assert.rejects(db.query("select public.ajustar_stock_erp($1,-10,'Salida excesiva')",[balance]),/Stock negativo/);
   const category=(await db.query<{id:string}>("select public.guardar_categoria_erp(null,'Mecánica',true) as id")).rows[0].id;
   const baseProduct={codigo:"SERV-1",nombre:"Servicio de prueba",categoria:"Mecánica",marca:"",descripcion:"",unidad:"UND",tipo:"servicio",precio:"50",costo:"10",activo:true,afecto_igv:true,controla_stock:false,stock_minimo:"0",publicar_web:false};
-  await rpc(db,"guardar_catalogo_erp",baseProduct);
+  const servicio=await rpc(db,"guardar_catalogo_erp",baseProduct);
+  await rpc(db,"guardar_catalogo_erp",{...baseProduct,id:servicio,activo:false,publicar_web:true});
+  assert.deepEqual((await db.query("select activo,publicar_web,controla_stock from public.detalle_catalogo_erp($1)",[servicio])).rows,[{activo:false,publicar_web:true,controla_stock:false}]);
   await assert.rejects(db.query("select public.eliminar_categoria_erp($1)",[category]),/Categoría con productos/);
   const temp=(await db.query<{id:string}>("select public.guardar_categoria_erp(null,'Temporal',true) as id")).rows[0].id;
   await db.query("select public.guardar_categoria_erp($1,'Temporal editada',false)",[temp]);
   await db.query("select public.eliminar_categoria_erp($1)",[temp]);
   await assert.rejects(rpc(db,"guardar_catalogo_erp",baseProduct),/duplicate key/);
   await assert.rejects(rpc(db,"guardar_catalogo_erp",{...baseProduct,codigo:"SERV-2",controla_stock:true}),/check constraint/);
-  await db.query("select public.guardar_configuracion_erp(18,10,15,false,true)");
+  await db.query("select public.guardar_configuracion_erp(10,10,15,false,true)");
   const priceVisit=await visit(db,"ZZZ003");
   const priceDoc=await rpc(db,"guardar_cotizacion_erp",{visita_id:priceVisit,descripcion:"Precio con IGV",items:[{producto_id:product,cantidad:1,descuento_pct:0}]});
-  assert.deepEqual((await db.query("select precio_incluye_igv,subtotal::text,igv::text,total::text from public.cotizaciones where id=$1",[priceDoc])).rows,[{precio_incluye_igv:true,subtotal:"42.37",igv:"7.63",total:"50.00"}]);
+  assert.deepEqual((await db.query("select precio_incluye_igv,subtotal::text,igv::text,total::text from public.cotizaciones where id=$1",[priceDoc])).rows,[{precio_incluye_igv:true,subtotal:"45.45",igv:"4.55",total:"50.00"}]);
   await db.query("select public.guardar_configuracion_erp(18,10,15,false,false)");
   const v=await visit(db,"ZZZ002");
   await role(db,"vendedor");
@@ -151,5 +153,31 @@ test("costos privados, stock de apertura, descuentos, revisión e inmutabilidad"
   await assert.rejects(db.exec(await readFile("supabase/rollback/20261202050001_erp_apertura_stock.sql","utf8")),/Hay movimientos operativos/);
   await db.exec("rollback");
   assert.equal(await count(db,"movimientos_kardex"),4);
+ }finally{await db.close();}
+});
+
+test("ninguna lectura activa usa la antigua columna productos.costo",async()=>{
+ const db=await PGlite.create();
+ try{
+  await setup(db);await migrations(db,"phase1");
+  assert.equal((await db.query<{n:number}>("select count(*)::int as n from information_schema.columns where table_schema='public' and table_name='productos' and column_name='costo'")).rows[0].n,0);
+  const definitions=(await db.query<{def:string}>("select pg_get_functiondef(p.oid) as def from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','privado') and p.prokind='f'")).rows;
+  const views=(await db.query<{def:string}>("select definition as def from pg_views where schemaname in ('public','privado')")).rows;
+  const forbidden=/\bproductos\s*\.\s*costo\b|\bselect\s+costo\s+from\s+public\.productos\b/i;
+  for(const {def} of [...definitions,...views]){
+   assert.ok(!forbidden.test(def),"Referencia activa a productos.costo");
+   assert.ok(!(/\bpublic\.productos\s+p\b/i.test(def)&&/\bp\.costo\b/i.test(def)),"Referencia activa a p.costo");
+  }
+  async function scan(dir:string){
+   for(const f of await readdir(dir,{withFileTypes:true})){
+    const path=dir+"/"+f.name;
+    if(f.isDirectory()){await scan(path);continue;}
+    if(!/\.(tsx?|mjs)$/.test(path)||/\.test\./.test(path))continue;
+    const source=await readFile(path,"utf8");
+    assert.ok(!forbidden.test(source),path);
+    assert.ok(!/\.from\(["']productos["']\)\s*\.select\(["'][^"']*\bcosto\b/i.test(source),path);
+   }
+  }
+  await scan("src");await scan("scripts");
  }finally{await db.close();}
 });

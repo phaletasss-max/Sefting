@@ -70,6 +70,13 @@ jobs:
           npm run test:erp-api
           db=$(docker ps --filter 'name=^/supabase_db_' --format '{{.Names}}')
           docker exec -i "$db" psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < scripts/ci/erp-closed-act-check.sql
+          rollbacklog=$(mktemp)
+          if docker exec -i "$db" psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/rollback/20261202050001_erp_apertura_stock.sql >"$rollbacklog" 2>&1; then
+            echo "ERROR: rollback permitió operaciones nuevas"; exit 1
+          fi
+          grep -F "Hay movimientos operativos" "$rollbacklog"
+          echo "PASS PostgreSQL real: rollback bloqueado después de ajustes"
+          rm -f "$rollbacklog"
       - name: Stop disposable Supabase
         if: always()
         run: if command -v supabase >/dev/null; then supabase stop --no-backup; fi
