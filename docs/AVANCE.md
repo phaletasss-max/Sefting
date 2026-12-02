@@ -116,3 +116,7 @@ Rama independiente `feat/erp-fase-2-inventario-kardex`, a partir del commit de F
 ### ERP Fase 2 · valorización y consumo
 
 Se añadieron promedio ponderado por saldo, costo de entrada obligatorio, valor histórico por movimiento y transferencia conservando valor; saldos desconocidos quedan sin conciliar. Consumo al inicio de orden configurable (desactivado por defecto) y devolución/cancelación explícita administrativa. UI de valorización y configuración de consumo, pruebas de concurrencia. La ejecución 46959378836 detectó dos errores SQL (FK diferida pendiente en DDL, auditoría requiere id); corregidos en la rama. CI final pendiente, no se declara cierre. Fase 3 no iniciada; producción intacta.
+
+## ERP · inventario técnicamente aprobado
+
+[CI 46961445861](https://github.com/phaletasss-max/Sefting/actions/runs/46961445861) SUCCESS en code y api-local, commit `1f8863224855e7fbbda5770d2c37dafb792aec2c`. 13/13 pruebas Node y 13/13 casos API de regresión, más aceptaciones reales de transferencias, consumo, valorización y conciliación. Pendientes visual, conciliación con datos reales y autorización de activación del consumo. Prioridad siguiente: facturación electrónica en rama separada; se posponen compras, caja, cuentas, reportes y migración final. No fusionar ni tocar producción.
