@@ -90,6 +90,16 @@ jobs:
           supabase migration up --local
           db=$(docker ps --filter 'name=^/supabase_db_' --format '{{.Names}}')
           docker exec -i "$db" psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 -c "select count(*) from public.documentos_stock;"
+      - name: Phase 2 concurrent real API acceptance
+        run: |
+          set -euo pipefail
+          supabase db reset --local
+          envfile=$(mktemp)
+          supabase status -o env > "$envfile"
+          source "$envfile"
+          rm -f "$envfile"
+          export ERP_TEST_SUPABASE_URL="$API_URL" ERP_TEST_SUPABASE_ANON_KEY="$ANON_KEY" ERP_TEST_SUPABASE_SERVICE_KEY="$SERVICE_ROLE_KEY" ERP_TEST_CONFIRM=DISPOSABLE_LOCAL
+          node --experimental-strip-types scripts/erp-fase2-api-local.mjs
       - name: Stop disposable Supabase
         if: always()
         run: if command -v supabase >/dev/null; then supabase stop --no-backup; fi
