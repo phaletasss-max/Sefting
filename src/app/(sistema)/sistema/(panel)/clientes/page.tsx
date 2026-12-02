@@ -99,7 +99,7 @@ export default async function Clients({
                   <th scope="col">Propietario</th>
                   <th scope="col">Documento</th>
                   <th scope="col">Estado</th>
-                  <th scope="col">Vehículos</th>
+                  <th scope="col">Consultas</th>
                 </tr>
               </thead>
               <tbody>
@@ -121,6 +121,12 @@ export default async function Clients({
                       >
                         Ver vehículos{" "}
                         <ArrowRight size={15} aria-hidden="true" />
+                      </Link>
+                      <Link
+                        className="erp-row-link"
+                        href={"/sistema/historial-erp?cliente=" + row.id}
+                      >
+                        Historial de cotizaciones y ventas
                       </Link>
                     </td>
                   </tr>

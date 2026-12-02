@@ -71,13 +71,15 @@ if (flags.includes("--sedes")) {
 }
 if (
   flags.some(
-    (flag) => !["--dry-run", "--apply", "--allow-orphan-stock"].includes(flag),
+    (flag) => !["--dry-run", "--apply", "--allow-orphan-stock", "--preparar-catalogo"].includes(flag),
   ) ||
   (flags.includes("--dry-run") && flags.includes("--apply"))
 ) {
-  throw new Error("Usa --dry-run o --apply");
+  throw new Error("Usa --dry-run, --preparar-catalogo o --apply");
 }
 const apply = flags.includes("--apply");
+const prepareCatalog = flags.includes("--preparar-catalogo");
+if (apply && prepareCatalog) throw new Error("Separa la preparación de la carga.");
 const [source, inventory, config] = await Promise.all([
   table("Productos", [
     "id",
@@ -226,6 +228,15 @@ await writeFile(
 console.log(
   `${report.modo}: 1 empresa, ${productos.length} productos, ${existencias.length} existencias, ${inStock.length} visibles, ${rejected.length} rechazadas. Reporte: legacy-data/import-reporte.json`,
 );
+if (prepareCatalog) {
+  if (!productos.length || rejected.some((row) => row.motivo !== "Producto ausente del export")) {
+    throw new Error("Revisa las filas rechazadas antes de preparar el catálogo.");
+  }
+  await writeFile(
+    "legacy-data/catalogo-payload.json",
+    JSON.stringify({ empresa, productos, existencias: [] }) + "\n",
+  );
+}
 if (apply) {
   const blocking = rejected.filter(
     (row) =>

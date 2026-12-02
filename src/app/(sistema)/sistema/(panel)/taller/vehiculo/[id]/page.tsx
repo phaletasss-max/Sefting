@@ -46,6 +46,14 @@ export default async function Vehicle({
         Mantenimientos
       </Link>
       <p>
+        <Link
+          href={"/sistema/historial-erp?vehiculo=" + item.id}
+          className="underline"
+        >
+          Cotizaciones y ventas del ERP anterior
+        </Link>
+      </p>
+      <p>
         {item.marca} {item.modelo} · {item.kilometraje.toLocaleString("es-PE")}{" "}
         km
       </p>

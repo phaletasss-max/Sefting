@@ -1,5 +1,15 @@
 # Paridad del sistema administrativo
 
+## Prioridad de migración para la demo
+
+El ZIP del ERP 360 Pro, los archivos de Apps Script y la transcripción de la llamada son referencias privadas. Se conservaron en la copia local. Los datos de usuarios, credenciales, auditoría y archivos originales quedan fuera del repositorio.
+
+El sistema debe seguir por propietario y por placa las visitas, cotizaciones pendientes o aprobadas, órdenes para mecánicos sin precios, actas de ingreso y salida, operador, garantía y comprobantes. La operación incluye servicios de taller y venta de repuestos o accesorios. El registro de ventas, caja y ajustes de inventario debe quedar vinculado en el panel para evitar correcciones en una hoja externa.
+
+Se cargaron la empresa, 631 entradas de catálogo (91 servicios, 537 almacenables y 3 combos), 24 clientes, 29 vehículos, 24 cabeceras de cotización y 15 cabeceras de venta. Las cabeceras se consultan desde el historial general, el cliente o la placa cuando existe evidencia del vínculo. Se conservaron códigos, fechas de Lima, estados e importes históricos. Se excluyó un cliente sin nombre válido y su vehículo. Doce cotizaciones tienen vínculo comprobado con placa. Tres cotizaciones convertidas tuvieron un cliente distinto al de la venta relacionada y quedaron sin vínculo por placa.
+
+La apertura de inventario se dejó pendiente porque 20 filas con saldo apuntan a productos ausentes del export. Queda pendiente conciliar esas referencias, el detalle de ventas, pagos, mantenimientos y documentos PDF; los totales históricos no generan movimientos nuevos de caja, inventario ni SUNAT.
+
 Orden y etiquetas de pantallas tomados de `VIEWS` en el Apps Script local. La exportación de Usuarios contiene el rol admin. Las cuentas antiguas y los hashes quedan fuera de la migración. Vendedor, mecánico y caja se habilitan según el alcance solicitado. La configuración de permisos por equipo queda por validar con el taller.
 
 ## Pantallas
