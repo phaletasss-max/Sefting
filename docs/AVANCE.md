@@ -82,3 +82,7 @@ Sefting.vercel.app queda reservado al sistema administrativo. El cambio está pr
 ## QR y módulos de consulta
 
 El acceso admite configurar TOTP por QR con descarga y conserva la clave manual como alternativa. Se habilitaron las consultas de propietarios, servicios, repuestos, existencias y visitas por estado. El menú omite los módulos que todavía carecen de flujo operativo. La prueba de inventario valida sus campos y denegación a mecánicos.
+
+### Directorio de clientes
+
+La versión administrativa muestra un directorio con búsqueda, resultados paginados, estados y acceso a vehículos. La acción de registro abre el formulario de taller. El inicio enlaza los módulos activos y el menú destaca la sección actual. La migración de consulta de existencias ya se aplicó en Supabase y coincide con el historial local. Los registros reales de clientes e inventario siguen pendientes de carga.

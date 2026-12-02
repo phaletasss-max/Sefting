@@ -1,3 +1,4 @@
+import { PanelLink } from "./panel-link";
 import { MobileNav } from "../mobile-nav";
 import Link from "next/link";
 import { FormEventTheme } from "../theme";
@@ -36,14 +37,14 @@ export default async function Panel({
                   <section key={group}>
                     <h2>{group}</h2>
                     {items.map(([id, label]) => (
-                      <Link
+                      <PanelLink
                         key={id}
                         href={
                           id === "dashboard" ? "/sistema" : "/sistema/" + id
                         }
                       >
                         {label}
-                      </Link>
+                      </PanelLink>
                     ))}
                   </section>
                 )
@@ -72,7 +73,7 @@ export default async function Panel({
                 name="q"
                 minLength={2}
                 maxLength={80}
-                placeholder="Placa, nombre, DNI/RUC o producto"
+                placeholder="Placa, cliente o repuesto"
               />
             </form>
           )}

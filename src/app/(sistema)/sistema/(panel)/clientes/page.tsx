@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ArrowRight, Search, UserPlus, UsersRound } from "lucide-react";
 import { z } from "zod";
 import { requireAccess } from "@/lib/sistema/auth";
 
@@ -20,6 +21,7 @@ export default async function Clients({
     .catch(1)
     .parse(params.pagina);
   const size = 25;
+  const canRegister = profile.rol !== "caja";
   let query = client
     .from("clientes")
     .select("id,nombre,documento,activo", { count: "exact" })
@@ -35,23 +37,62 @@ export default async function Clients({
     "/sistema/clientes?" + new URLSearchParams({ q, pagina: String(n) });
   return (
     <>
-      <p className="erp-label">OPERACIÓN</p>
-      <h1>Clientes</h1>
-      <p>Consulta propietarios y sus vehículos registrados.</p>
-      <section className="erp-panel erp-card">
-        <form action="/sistema/clientes" className="erp-form erp-fields">
-          <label>
-            Nombre o documento
-            <input name="q" type="search" maxLength={80} defaultValue={q} />
-          </label>
-          <button className="btn">Buscar</button>
-        </form>
+      <header className="erp-section-header">
+        <div>
+          <p className="erp-label">OPERACIÓN</p>
+          <h1>Clientes</h1>
+          <p className="erp-muted">
+            Consulta a los propietarios y sus vehículos registrados en el
+            taller.
+          </p>
+        </div>
+        {canRegister && (
+          <Link
+            href="/sistema/taller?registro=1#registro-vehiculo"
+            className="btn"
+          >
+            <UserPlus size={17} aria-hidden="true" /> Registrar propietario y
+            vehículo
+          </Link>
+        )}
+      </header>
+      <section className="erp-panel erp-directory">
+        <div className="erp-directory-head">
+          <div>
+            <h2>Directorio de propietarios</h2>
+            {result.count !== null && (
+              <p className="erp-muted text-sm">
+                {result.count} {result.count === 1 ? "resultado" : "resultados"}
+              </p>
+            )}
+          </div>
+          <form action="/sistema/clientes" className="erp-directory-search">
+            <label>
+              <span className="sr-only">Nombre o documento</span>
+              <input
+                name="q"
+                type="search"
+                maxLength={80}
+                defaultValue={q}
+                placeholder="Nombre o DNI/RUC"
+              />
+            </label>
+            <button className="btn btn-outline">
+              <Search size={16} aria-hidden="true" /> Buscar
+            </button>
+            {q && (
+              <Link className="text-sm underline" href="/sistema/clientes">
+                Limpiar
+              </Link>
+            )}
+          </form>
+        </div>
         {result.error ? (
-          <p className="erp-notice mt-3" role="alert">
+          <p className="erp-notice m-4" role="alert">
             No se pudo consultar a los clientes.
           </p>
         ) : result.data.length ? (
-          <div className="erp-table-wrap mt-4">
+          <div className="erp-table-wrap">
             <table className="erp-table">
               <thead>
                 <tr>
@@ -64,15 +105,22 @@ export default async function Clients({
               <tbody>
                 {result.data.map((row) => (
                   <tr key={row.id}>
-                    <td>{row.nombre}</td>
+                    <th scope="row" className="font-semibold">
+                      {row.nombre}
+                    </th>
                     <td>{row.documento ?? "Sin documento"}</td>
-                    <td>{row.activo ? "Activo" : "Inactivo"}</td>
+                    <td>
+                      <span className="erp-status" data-active={row.activo}>
+                        {row.activo ? "Activo" : "Inactivo"}
+                      </span>
+                    </td>
                     <td>
                       <Link
-                        className="underline"
+                        className="erp-row-link"
                         href={"/sistema/taller?cliente=" + row.id}
                       >
-                        Ver vehículos
+                        Ver vehículos{" "}
+                        <ArrowRight size={15} aria-hidden="true" />
                       </Link>
                     </td>
                   </tr>
@@ -81,32 +129,46 @@ export default async function Clients({
             </table>
           </div>
         ) : (
-          <p className="mt-3">Sin resultados.</p>
+          <div className="erp-directory-empty">
+            <span className="erp-feature-icon">
+              <UsersRound size={25} aria-hidden="true" />
+            </span>
+            <h3>
+              {q || page > 1
+                ? "No se encontraron propietarios"
+                : "Aún no hay propietarios registrados"}
+            </h3>
+            <p className="erp-muted">
+              {q || page > 1
+                ? "Cambia la búsqueda o vuelve a la primera página."
+                : "El propietario aparecerá aquí al registrar su primer vehículo."}
+            </p>
+            {(q || page > 1) && (
+              <Link className="btn btn-outline" href="/sistema/clientes">
+                Ver todos
+              </Link>
+            )}
+          </div>
         )}
-        <nav
-          aria-label="Páginas de clientes"
-          className="flex flex-wrap gap-3 mt-4"
-        >
-          {page > 1 && (
-            <Link href={pageUrl(page - 1)} className="btn btn-outline">
-              Anterior
-            </Link>
-          )}
-          {page * size < (result.count ?? 0) && page < 1000 && (
-            <Link href={pageUrl(page + 1)} className="btn btn-outline">
-              Siguiente
-            </Link>
-          )}
-        </nav>
+        {(page > 1 || page * size < (result.count ?? 0)) && (
+          <nav
+            aria-label="Páginas de clientes"
+            className="erp-directory-pagination"
+          >
+            {page > 1 && (
+              <Link href={pageUrl(page - 1)} className="btn btn-outline">
+                Anterior
+              </Link>
+            )}
+            <span>Página {page}</span>
+            {page * size < (result.count ?? 0) && page < 1000 && (
+              <Link href={pageUrl(page + 1)} className="btn btn-outline">
+                Siguiente
+              </Link>
+            )}
+          </nav>
+        )}
       </section>
-      {profile.rol !== "caja" && (
-        <Link
-          href="/sistema/taller#registro-vehiculo"
-          className="btn btn-outline mt-4"
-        >
-          Registrar propietario y vehículo
-        </Link>
-      )}
     </>
   );
 }

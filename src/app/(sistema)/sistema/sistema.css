@@ -294,3 +294,147 @@
   font-size: 0.86rem;
   margin-bottom: 0.45rem;
 }
+
+.erp-section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.4rem;
+}
+.erp-section-header > div {
+  max-width: 44rem;
+}
+.erp-directory {
+  overflow: hidden;
+}
+.erp-directory-head {
+  padding: 1.1rem 1.2rem;
+  border-bottom: 1px solid var(--erp-line);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.erp-directory-head h2 {
+  margin: 0 0 0.2rem;
+}
+.erp-directory-search {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+.erp-directory-search label {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+.erp-directory-search input {
+  width: 100%;
+}
+.erp-directory-empty {
+  text-align: center;
+  padding: 3rem 1.25rem;
+  display: grid;
+  justify-items: center;
+  gap: 0.7rem;
+}
+.erp-directory-empty h3 {
+  font-weight: 600;
+  font-size: 1.1rem;
+}
+.erp-directory .erp-table :is(th, td) {
+  padding: 0.85rem 1.15rem;
+}
+.erp-directory .erp-table thead {
+  background: var(--erp-bg);
+}
+.erp-directory .erp-table tbody th[scope="row"] {
+  text-align: left;
+}
+.erp-directory .erp-table tbody tr:last-child :is(th, td) {
+  border-bottom: 0;
+}
+.erp-directory-pagination {
+  padding: 0.8rem 1.15rem;
+  border-top: 1px solid var(--erp-line);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.6rem;
+}
+.erp-status {
+  display: inline-flex;
+  padding: 0.12rem 0.55rem;
+  background: var(--erp-bg);
+  border: 1px solid var(--erp-line);
+  border-radius: 999px;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+.erp-status[data-active="true"] {
+  background: var(--erp-tint);
+  border-color: transparent;
+  color: var(--erp-ink);
+}
+.erp-row-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  white-space: nowrap;
+}
+.erp-workspace-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 1rem;
+}
+.erp-workspace-link {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 1.15rem;
+  transition: border-color 0.15s ease;
+}
+.erp-feature-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 10px;
+  background: var(--erp-tint);
+  color: var(--erp-ink);
+}
+.erp-workspace-link:hover {
+  border-color: #a01839;
+}
+.erp-workspace-link h2 {
+  margin-bottom: 0.25rem;
+}
+.erp-workspace-arrow {
+  color: var(--erp-muted);
+}
+.erp-sidebar nav a[aria-current="page"] {
+  font-weight: 600;
+  background: var(--erp-tint);
+  color: var(--erp-ink);
+}
+@media (max-width: 540px) {
+  .erp-directory-search {
+    width: 100%;
+  }
+  .erp-directory .erp-table :is(th, td) {
+    padding: 0.65rem 0.7rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .erp-workspace-link {
+    transition: none;
+  }
+}

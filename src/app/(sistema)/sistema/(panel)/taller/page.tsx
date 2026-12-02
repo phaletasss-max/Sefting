@@ -7,7 +7,12 @@ import { states, labels } from "@/lib/sistema/taller";
 export default async function Taller({
   searchParams,
 }: {
-  searchParams: Promise<{ placa?: string; cliente?: string; error?: string }>;
+  searchParams: Promise<{
+    placa?: string;
+    cliente?: string;
+    error?: string;
+    registro?: string;
+  }>;
 }) {
   const { client, profile } = await requireAccess();
   const params = await searchParams;
@@ -129,7 +134,11 @@ export default async function Taller({
         )}
       </section>
       {writable && (
-        <details className="erp-panel erp-card" id="registro-vehiculo">
+        <details
+          className="erp-panel erp-card"
+          id="registro-vehiculo"
+          open={params.registro === "1" || undefined}
+        >
           <summary>Registrar vehículo</summary>
           <form action={register} className="erp-form erp-fields">
             <label>
