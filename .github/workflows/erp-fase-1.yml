@@ -1,0 +1,56 @@
+name: ERP Phase 1 validation
+on:
+  push:
+    branches: [feat/erp-fase-1-catalogo-cotizaciones]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  code:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+  api-local:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Initialize disposable Supabase
+        run: |
+          supabase init
+          supabase start
+          supabase db reset --local
+      - name: Exercise real local REST, Storage and parallel requests
+        shell: bash
+        run: |
+          set -euo pipefail
+          envfile=$(mktemp)
+          supabase status -o env > "$envfile"
+          source "$envfile"
+          rm -f "$envfile"
+          export ERP_TEST_SUPABASE_URL="$API_URL"
+          export ERP_TEST_SUPABASE_ANON_KEY="$ANON_KEY"
+          export ERP_TEST_SUPABASE_SERVICE_KEY="$SERVICE_ROLE_KEY"
+          export ERP_TEST_CONFIRM=DISPOSABLE_LOCAL
+          npm run test:erp-api
+      - name: Stop disposable Supabase
+        if: always()
+        run: supabase stop --no-backup

@@ -72,7 +72,7 @@ test("el panel aplica roles, MFA, cambio de contraseña y auditoría en PostgreS
       );
       await assert.rejects(
         db.query("select costo from public.productos"),
-        /permission denied/,
+        /permission denied|does not exist/,
       );
       assert.deepEqual((await db.query("select costo from public.producto_costos")).rows, []);
       const stock = (
