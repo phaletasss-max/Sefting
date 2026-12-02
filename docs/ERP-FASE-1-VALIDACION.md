@@ -30,7 +30,7 @@ No fusionar, aplicar migraciones remotas ni promover a producción sin aprobaci�
 
 ## Estado
 
-Código en rama de trabajo. La existencia de tests no equivale a resultados aprobados. Consultar resultados de CI o ejecutar los comandos en una copia aislada; registrar salidas y fecha en AVANCE.md antes de aprobar el PR.
+Validación técnica automatizada aprobada en el commit de código indicado en la matriz de evidencia más reciente. Cierre integral condicionado a revisión visual y confirmación de la administradora. No fusionar ni desplegar.
 
 ## Evidencia de estabilización · 2026-12-02
 
@@ -38,3 +38,43 @@ Código en rama de trabajo. La existencia de tests no equivale a resultados apro
 - PostgreSQL real: inicialización limpia, migración del esquema histórico con registros sintéticos, comparación de conteos, costos, stock y apertura aprobadas. Reversión de migración 2 conserva costos y stock; retirada del bucket vacío por Storage API aprobada.
 - API real: MFA, costos privados y reimportación sin alterar stock aprobaron; la suite se detuvo al intentar editar una cotización aprobada por RPC (P0002, HTTP 500). El documento no se modificó, pero se corrigió la respuesta a rechazo de negocio explícito y se exige nueva ejecución. No se aceptan errores 500 como prueba de denegación.
 - Concurrencia de correlativos alcanzó sus aserciones antes del fallo; doble conversión y Storage de evidencias requieren completar la suite. No se declara el cierre ni se aplican migraciones en producción.
+
+## Estabilización final y matriz de evidencia individual · 2026-12-02
+
+**CI https://github.com/phaletasss-max/Sefting/actions/runs/46934424333: SUCCESS** · commit de código `0f41ae042590978e44f65e98eb115dc80d8ca76d`. Los dos jobs terminaron en success. `npm ci`, `npm run lint`, `npm run typecheck`, `npm test` (9/9, 0 fallos), `npm run build` y `npm run test:erp-api` (regresión existente + 13 casos nominales, 13/13, 0 fallos) aprobaron en la misma ejecución. También aprobaron inicialización limpia, migración de datos sintéticos y reversión, contrato público y limpieza local. No se usa una prueba compartida para acreditar puntos distintos.
+
+| Punto | Nombre de la prueba | Archivo | Resultado | Enlace CI |
+|---|---|---|---|---|
+| 01 | `01-inactivar-producto-con-historial` | `scripts/erp-acceptance-local.mjs` | PASS · ok 13 | [46934424333](https://github.com/phaletasss-max/Sefting/actions/runs/46934424333/job/143652139875) |
+| 01 | `01-catalogo-categorias-codigo-y-servicios` | `scripts/erp-acceptance-local.mjs` | PASS · ok 12 | [46934424333](https://github.com/phaletasss-max/Sefting/actions/runs/46934424333/job/143652139875) |
+| 02 | `02-costos-denegados-por-api-real` | `scripts/erp-acceptance-local.mjs` | PASS · ok 1; suite API completa verde | [46934424333](https://github.com/phaletasss-max/Sefting/actions/runs/46934424333/job/143652139875) |
+| 03 | `03-mecanicos-evidencias-propias-y-ajenas` | `scripts/erp-acceptance-local.mjs` | PASS · ok 10 | [46934424333](https://github.com/phaletasss-max/Sefting/actions/runs/46934424333/job/143652139875) |
+| 04 | `04-bloquea-stock-negativo` | `scripts/erp-acceptance-local.mjs` | PASS · ok 2 | [46934424333](https://github.com/phaletasss-max/Sefting/actions/runs/46934424333/job/143652139875) |
+| 05 | `05-reimportacion-sin-stock-duplicado` | `scripts/erp-acceptance-local.mjs` | PASS · ok 3 | [46934424333](https://github.com/phaletasss-max/Sefting/actions/runs/46934424333/job/143652139875) |
+| 06 | `06-calculo-igv-18-ambas-modalidades` | `scripts/erp-acceptance-local.mjs` | PASS · ok 4 | [46934424333](https://github.com/phaletasss-max/Sefting/actions/runs/46934424333/job/143652139875) |
+| 07 | `07-descuento-sobre-limite-exige-autorizacion` | `scripts/erp-acceptance-local.mjs` | PASS · ok 5 | [46934424333](https://github.com/phaletasss-max/Sefting/actions/runs/46934424333/job/143652139875) |
+| 08 | `08-transiciones-y-vencimiento-por-consulta` | `scripts/erp-acceptance-local.mjs` | PASS · ok 6 | [46934424333](https://github.com/phaletasss-max/Sefting/actions/runs/46934424333/job/143652139875) |
+| 09 | `09-inmutabilidad-rest-y-sql` | `scripts/erp-acceptance-local.mjs` | PASS · ok 7 | [46934424333](https://github.com/phaletasss-max/Sefting/actions/runs/46934424333/job/143652139875) |
+| 10 | `10-correlativos-concurrentes-sin-duplicados` | `scripts/erp-acceptance-local.mjs` | PASS · ok 8; ocho solicitudes | [46934424333](https://github.com/phaletasss-max/Sefting/actions/runs/46934424333/job/143652139875) |
+| 11 | `11-doble-conversion-real-sin-materiales-duplicados` | `scripts/erp-acceptance-local.mjs` | PASS · ok 9 | [46934424333](https://github.com/phaletasss-max/Sefting/actions/runs/46934424333/job/143652139875) |
+| 12 | `12-storage-limites-vencimiento-y-acta-cerrada` | `scripts/erp-acceptance-local.mjs` | PASS · ok 11 | [46934424333](https://github.com/phaletasss-max/Sefting/actions/runs/46934424333/job/143652139875) |
+| 13 | `13-migraciones-reversion-conciliadas` | `scripts/ci/erp-legacy-check.sh; erp-legacy-rollback-final.sql` | PASS · registro nominal CI | [46934424333](https://github.com/phaletasss-max/Sefting/actions/runs/46934424333/job/143652139875) |
+| 13 | `13-reversion-bloqueada-con-operaciones` | `.github/workflows/erp-fase-1.yml` | PASS · registro nominal CI | [46934424333](https://github.com/phaletasss-max/Sefting/actions/runs/46934424333/job/143652139875) |
+| 14 | `14-contrato-publico-sin-cambios` | `scripts/ci/erp-public-contract.sh` | PASS automatizado; visual pendiente | [46934424333](https://github.com/phaletasss-max/Sefting/actions/runs/46934424333/job/143652140726) |
+
+### Comportamiento de vencimiento elegido
+
+- Por consulta autorizada, no por cron ni tarea de producción. `actualizar_vencimientos_erp(p_visita, p_documento)` materializa el cambio de estado antes de leer listado, detalle, edición, nueva revisión, ficha de visita o PDF. Los roles admin, vendedor y caja pueden ejecutar esa actualización limitada; mecánico y anónimo no. La operación es idempotente y registra actor y motivo en historial.
+- `vigente_hasta` incluye el día indicado en America/Lima; al día siguiente borrador o enviada pasan a vencida al consultar. No se permite enviar, aprobar, rechazar, autorizar descuento o renovar el borrador vencido, aunque aún no se haya consultado. Se conserva la acción manual de vencimiento para documentos realmente vencidos.
+- Transiciones: borrador → enviada/vencida; enviada → aprobada/rechazada/vencida. Autorizar descuento mantiene borrador. Anulación administrativa de enviada o aprobada válida (sin orden asociada) es un evento separado, no mutación del original. Rechazada, vencida y anulada no vuelven a estados anteriores; cambios se hacen en nueva revisión. Una aprobada no se modifica y conserva sus ítems.
+
+### Evidencia de importes
+
+Con cantidades 1.3333 y 0.3333, precio 50.00 por unidad, descuento de 7.50% en la primera línea y tasa 18%: sin IGV incluido, subtotal 78.34, IGV 14.10, total 92.44; con IGV incluido, subtotal 66.39, IGV 11.95, total 78.34. Se verifican los importes por línea y la suma documental, además del snapshot de modalidad y tasa.
+
+### Alcance y salida
+
+- 01–13: criterios automatizados acreditados individualmente. 14: todas las verificaciones automatizadas verdes; queda revisión visual en escritorio, móvil, navegación y PDFs. La prueba 14 compara archivos de la web pública con la base 88e07b679a76fbd85115a9c3dc7ca3590977eafa y comprueba que el único cambio de next.config.ts es el límite de 4 MB para acciones de servidor.
+- Storage: la generación de enlaces y las descargas autenticadas se autorizan por orden asignada. Las URLs firmadas son credenciales portadoras: quien recibe una URL válida puede usarla hasta que venza; no compartirlas. La UI solicita 300 segundos y la prueba valida vencimiento real de una URL corta. No se afirma que la URL firmada esté vinculada a una sesión ni que toda solicitud directa de un usuario autorizado tenga TTL máximo de 300 segundos.
+- Pendiente con administradora: interpretación de precios del ERP 360 Pro (configuración actual sin IGV, no decisión definitiva), topes de descuento, correlativos, política de acta de ingreso (activa por defecto), conciliación de export real y plantillas. Ensayos realizados con datos sintéticos, no con información de clientes reales. La facturación, compras, caja y kardex operativo completo quedan fuera de esta fase.
+- No se modificaron las siete migraciones anteriores a ERP fase 1, no se crearon migraciones nuevas adicionales, no se aplicó ninguna migración remota, no se fusionaron ramas y no se inició ERP fase 2. Este registro documenta el commit de código ensayado; un commit posterior que solo modifica estos dos Markdown no cambia el código validado.
