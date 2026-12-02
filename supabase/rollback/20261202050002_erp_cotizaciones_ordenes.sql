@@ -1,11 +1,15 @@
 -- Reverse only before any new quotation or order. Reverse later migrations first.
 begin;
 do $$ begin
- if exists(select 1 from public.cotizaciones where not heredada) or exists(select 1 from public.correlativos_internos where ultimo>0) then
+ if exists(select 1 from public.cotizacion_anulaciones) or exists(select 1 from public.cotizaciones where not heredada) or exists(select 1 from public.correlativos_internos where ultimo>0) then
  raise exception 'Hay documentos nuevos: requiere restauración de backup conciliado'; end if;
 end $$;
+drop trigger proteger_producto_erp on public.productos;
+drop function privado.proteger_producto_erp();
+drop function public.anular_cotizacion_erp(uuid,text);
+drop table public.cotizacion_anulaciones;
 drop function public.convertir_cotizacion_orden(uuid,uuid,text,integer);
-drop function public.estado_cotizacion_erp(uuid,text);
+drop function public.estado_cotizacion_erp(uuid,text,text);
 drop function public.guardar_cotizacion_erp(jsonb);
 drop function public.configurar_correlativo_erp(text,text,integer);
 drop trigger historial_cotizacion on public.cotizaciones;

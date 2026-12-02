@@ -45,7 +45,7 @@ create table public.cotizacion_items (
  id uuid primary key default gen_random_uuid(), cotizacion_id uuid not null references public.cotizaciones(id),
  producto_id uuid not null references public.productos(id), nombre text not null, unidad text not null,
  cantidad numeric(16,4) not null check(cantidad>0), precio_unitario numeric(12,2) not null check(precio_unitario>=0),
- descuento_pct numeric(5,2) not null check(descuento_pct between 0 and 100), afecto_igv boolean not null,
+ descuento_pct numeric(5,2) not null check(descuento_pct between 0 and 100), afecto_igv boolean not null, material boolean not null,
  subtotal numeric(12,2) not null check(subtotal>=0), descuento numeric(12,2) not null check(descuento>=0),
  igv numeric(12,2) not null check(igv>=0), total numeric(12,2) not null check(total=subtotal+igv)
 );
@@ -97,7 +97,8 @@ create function privado.proteger_cotizacion_item() returns trigger language plpg
 declare doc uuid;
 begin
  if tg_op='INSERT' then doc:=new.cotizacion_id; else doc:=old.cotizacion_id; end if;
- if not exists(select 1 from public.cotizaciones where id=doc and estado='borrador') then raise exception 'Ítems inmutables'; end if;
+ perform 1 from public.cotizaciones where id=doc and estado='borrador' for update;
+ if not found then raise exception 'Ítems inmutables'; end if;
  if tg_op='UPDATE' and new.cotizacion_id<>old.cotizacion_id then raise exception 'No se permite trasladar ítems'; end if;
  return case when tg_op='DELETE' then old else new end;
 end $$;
@@ -107,7 +108,7 @@ begin
  if tg_op='INSERT' then
  insert into public.cotizacion_historial(cotizacion_id,estado_nuevo,actor_id,motivo) values(new.id,new.estado,auth.uid(),'Creación');
  elsif old.estado is distinct from new.estado then
- insert into public.cotizacion_historial(cotizacion_id,estado_anterior,estado_nuevo,actor_id,motivo) values(new.id,old.estado,new.estado,auth.uid(),'Transición');
+ insert into public.cotizacion_historial(cotizacion_id,estado_anterior,estado_nuevo,actor_id,motivo) values(new.id,old.estado,new.estado,auth.uid(),coalesce(nullif(current_setting('sefting.motivo_cotizacion',true),''),'Transición'));
  end if;
  return new;
 end $$;
@@ -138,6 +139,7 @@ begin
  select coalesce(max(revision),0)+1 into rev from public.cotizaciones where visita_id=v.id;
  if rev>1 then
  select id into padre from public.cotizaciones where visita_id=v.id and revision=rev-1;
+ if exists(select 1 from public.cotizaciones where id=padre and estado='borrador') then raise exception 'Editar el borrador existente'; end if;
  if nullif(p->>'padre_id','')::uuid is distinct from padre then raise exception 'La revisión debe partir de la última cotización'; end if;
  end if;
  insert into public.cotizaciones(visita_id,vehiculo_id,cliente_id,descripcion,subtotal,igv,total,tasa_igv,revision,cotizacion_padre_id,vigente_hasta,autor_id)
@@ -149,15 +151,50 @@ begin
  if pr.precio_minorista is null or qty is null or qty<=0 or qty<>round(qty,4) or pct not between 0 and 100 or pct<>round(pct,2) then raise exception 'Ítem inválido'; end if;
  bruto:=round(qty*pr.precio_minorista,2); rebaja:=round(bruto*pct/100,2); neto:=bruto-rebaja;
  impuesto:=case when pr.afecto_igv then round(neto*cfg.tasa_igv/100,2) else 0 end;
- insert into public.cotizacion_items(cotizacion_id,producto_id,nombre,unidad,cantidad,precio_unitario,descuento_pct,afecto_igv,subtotal,descuento,igv,total)
- values(doc,pr.id,pr.nombre,pr.unidad,qty,pr.precio_minorista,pct,pr.afecto_igv,neto,rebaja,impuesto,neto+impuesto);
+ insert into public.cotizacion_items(cotizacion_id,producto_id,nombre,unidad,cantidad,precio_unitario,descuento_pct,afecto_igv,material,subtotal,descuento,igv,total)
+ values(doc,pr.id,pr.nombre,pr.unidad,qty,pr.precio_minorista,pct,pr.afecto_igv,pr.controla_stock,neto,rebaja,impuesto,neto+impuesto);
  s:=s+neto;d:=d+rebaja;i:=i+impuesto;maxpct:=greatest(maxpct,pct);
  end loop;
  select least(cfg.max_descuento_vendedor,max_descuento) into limite from public.perfiles where id=auth.uid();
  update public.cotizaciones set subtotal=s,descuento_total=d,igv=i,total=s+i,requiere_admin=(rol='vendedor' and maxpct>limite) where id=doc;
  return doc;
 end $$;
-create function public.estado_cotizacion_erp(documento uuid,accion text) returns void
+-- Non-destructive annulment: never mutate an approved quotation.
+create table public.cotizacion_anulaciones (
+ id uuid primary key default gen_random_uuid(),cotizacion_id uuid not null unique references public.cotizaciones(id),
+ motivo text not null check(length(trim(motivo)) between 2 and 500),
+ actor_id uuid not null references public.perfiles(id),fecha timestamptz not null default now()
+);
+alter table public.cotizacion_anulaciones enable row level security;
+revoke all on public.cotizacion_anulaciones from public,anon,authenticated,service_role;
+grant select on public.cotizacion_anulaciones to authenticated;
+create policy cotizacion_anulaciones_lectura on public.cotizacion_anulaciones for select to authenticated using ((select privado.rol_sistema()) in ('admin','vendedor','caja'));
+create trigger auditoria_cotizacion_anulaciones after insert on public.cotizacion_anulaciones for each row execute function privado.registrar_auditoria();
+create function public.anular_cotizacion_erp(documento uuid,motivo text) returns void
+language plpgsql security definer set search_path='' as $
+declare c public.cotizaciones; v public.visitas;
+begin
+ if coalesce(privado.rol_sistema(),'')<>'admin' or coalesce(length(trim(motivo)),0) not between 2 and 500 then raise exception 'Autorización y motivo requeridos'; end if;
+ select * into strict v from public.visitas where id=(select visita_id from public.cotizaciones where id=documento) for update;
+ select * into strict c from public.cotizaciones where id=documento and estado in ('enviada','aprobada') for update;
+ if exists(select 1 from public.ordenes_trabajo where visita_id=v.id) then raise exception 'Orden existente: requiere futura reversión transaccional'; end if;
+ insert into public.cotizacion_anulaciones(cotizacion_id,motivo,actor_id) values(documento,trim(motivo),auth.uid());
+ insert into public.cotizacion_historial(cotizacion_id,estado_anterior,estado_nuevo,actor_id,motivo) values(documento,c.estado,'anulada',auth.uid(),trim(motivo));
+end $;
+revoke all on function public.anular_cotizacion_erp(uuid,text) from public,anon;
+grant execute on function public.anular_cotizacion_erp(uuid,text) to authenticated;
+create function privado.proteger_producto_erp() returns trigger language plpgsql set search_path='' as $
+begin
+ if tg_op='DELETE' then raise exception 'Inactivar el producto; no eliminar'; end if;
+ if (old.tipo is distinct from new.tipo or old.controla_stock is distinct from new.controla_stock)
+ and (exists(select 1 from public.movimientos_kardex where producto_id=old.id) or exists(select 1 from public.cotizacion_items where producto_id=old.id))
+ then raise exception 'El tipo de un producto con historial es inmutable'; end if;
+ return new;
+end $;
+create trigger proteger_producto_erp before update or delete on public.productos for each row execute function privado.proteger_producto_erp();
+revoke all on function privado.proteger_producto_erp() from public,anon,authenticated;
+
+create function public.estado_cotizacion_erp(documento uuid,accion text,motivo text default '') returns void
 language plpgsql security definer set search_path='' as $$
 declare c public.cotizaciones; v public.visitas; rol text; limite numeric; exceso boolean;
 begin
@@ -165,14 +202,18 @@ begin
  if rol not in ('admin','vendedor') then raise exception 'Operación no autorizada'; end if;
  select * into strict v from public.visitas where id=(select visita_id from public.cotizaciones where id=documento) for update;
  select * into strict c from public.cotizaciones where id=documento for update;
- if v.estado not in ('ingresado','cotizado','aprobado') then raise exception 'Visita no editable'; end if;
+ if v.estado not in ('ingresado','cotizado','aprobado') or exists(select 1 from public.cotizacion_anulaciones where cotizacion_id=c.id) then raise exception 'Visita o documento no editable'; end if;
  if accion='autorizar_descuento' and rol='admin' and c.estado='borrador' then
  update public.cotizaciones set descuento_autorizado_por=auth.uid() where id=c.id; return;
  end if;
  if accion='vencer' and c.estado in ('borrador','enviada') and c.vigente_hasta<(now() at time zone 'America/Lima')::date then
  update public.cotizaciones set estado='vencida' where id=c.id; return;
  end if;
- if accion='rechazar' and c.estado='enviada' then update public.cotizaciones set estado='rechazada' where id=c.id; return; end if;
+ if accion='rechazar' and c.estado='enviada' then
+ if coalesce(length(trim(motivo)),0) not between 2 and 500 then raise exception 'Motivo requerido'; end if;
+ perform set_config('sefting.motivo_cotizacion',trim(motivo),true);
+ update public.cotizaciones set estado='rechazada' where id=c.id;
+ perform set_config('sefting.motivo_cotizacion','',true); return; end if;
  if accion='enviar' and c.estado='borrador' then
  if c.vigente_hasta<(now() at time zone 'America/Lima')::date then raise exception 'Cotización vencida'; end if;
  select least(cfg.max_descuento_vendedor,p.max_descuento) into limite from public.configuracion_erp cfg join public.perfiles p on p.id=c.autor_id where cfg.clave='principal';
@@ -197,19 +238,20 @@ begin
  select id into resultado from public.ordenes_trabajo where cotizacion_id=documento;
  if resultado is not null then return resultado; end if;
  select * into strict c from public.cotizaciones where id=documento and estado='aprobada';
- if v.estado<>'aprobado' or coalesce(length(trim(instrucciones)),0) not between 2 and 1000 or garantia is null or garantia not between 0 and 3650
+ if exists(select 1 from public.cotizacion_anulaciones where cotizacion_id=c.id) then raise exception 'Cotización anulada'; end if;
+ if v.estado<>'aprobado' or exists(select 1 from public.cotizaciones x where x.visita_id=v.id and x.revision>c.revision) or coalesce(length(trim(instrucciones)),0) not between 2 and 1000 or garantia is null or garantia not between 0 and 3650
  or not exists(select 1 from public.perfiles where id=mecanico and activo and rol='mecanico')
  then raise exception 'Orden inválida'; end if;
  insert into public.ordenes_trabajo(visita_id,vehiculo_id,cliente_id,operador_id,descripcion,placa,garantia_dias,cotizacion_id,correlativo)
  select v.id,v.vehiculo_id,v.cliente_id,mecanico,trim(instrucciones),x.placa,garantia,c.id,privado.siguiente_correlativo('orden')
  from public.vehiculos x where x.id=v.vehiculo_id returning id into resultado;
  insert into public.orden_trabajo_items(orden_id,producto_id,nombre,unidad,cantidad,material)
- select resultado,i.producto_id,i.nombre,i.unidad,i.cantidad,p.controla_stock from public.cotizacion_items i join public.productos p on p.id=i.producto_id where i.cotizacion_id=c.id;
+ select resultado,i.producto_id,i.nombre,i.unidad,i.cantidad,i.material from public.cotizacion_items i where i.cotizacion_id=c.id;
  update public.visitas set operador_id=mecanico,estado='en_proceso' where id=v.id;
  return resultado;
 end $$;
-revoke all on function public.configurar_correlativo_erp(text,text,integer),public.guardar_cotizacion_erp(jsonb),public.estado_cotizacion_erp(uuid,text),public.convertir_cotizacion_orden(uuid,uuid,text,integer) from public,anon;
-grant execute on function public.configurar_correlativo_erp(text,text,integer),public.guardar_cotizacion_erp(jsonb),public.estado_cotizacion_erp(uuid,text),public.convertir_cotizacion_orden(uuid,uuid,text,integer) to authenticated;
+revoke all on function public.configurar_correlativo_erp(text,text,integer),public.guardar_cotizacion_erp(jsonb),public.estado_cotizacion_erp(uuid,text,text),public.convertir_cotizacion_orden(uuid,uuid,text,integer) from public,anon;
+grant execute on function public.configurar_correlativo_erp(text,text,integer),public.guardar_cotizacion_erp(jsonb),public.estado_cotizacion_erp(uuid,text,text),public.convertir_cotizacion_orden(uuid,uuid,text,integer) to authenticated;
 revoke all on function privado.proteger_cotizacion(),privado.proteger_cotizacion_item(),privado.historial_cotizacion() from public,anon,authenticated;
 create or replace function public.avanzar_visita(p jsonb) returns void
 language plpgsql security definer set search_path='' as $$

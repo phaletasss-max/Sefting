@@ -29,6 +29,9 @@ export async function GET(_request:Request,{params}:{params:Promise<{tipo:string
   lines=[`Estado: ${o.estado} · revisión ${o.revision}`,`Vigente hasta: ${o.vigente_hasta??"Sin fecha"}`,dateTime.format(new Date(o.creada)),`Cliente: ${owner.data?.nombre??""} · ${owner.data?.documento??""}`,`Vehículo: ${vehicle.data?.placa??""} · ${vehicle.data?.marca??""} ${vehicle.data?.modelo??""}`,o.descripcion,
   ...(items.data??[]).map(i=>`${i.nombre} · ${i.cantidad} ${i.unidad} × ${sol.format(Number(i.precio_unitario))} · Desc. ${i.descuento_pct}% · IGV ${sol.format(Number(i.igv))} · Total ${sol.format(Number(i.total))}`),
   `Descuentos: ${sol.format(Number(o.descuento_total))}`,`Subtotal: ${sol.format(Number(o.subtotal))}`,`IGV (${o.tasa_igv}%): ${sol.format(Number(o.igv))}`,`Total: ${sol.format(Number(o.total))}`];
+  const annul=await client.from("cotizacion_anulaciones").select("motivo").eq("cotizacion_id",o.id).maybeSingle();
+  if(annul.error)return new Response(null,{status:500});
+  if(annul.data)lines.unshift("ANULADA · "+annul.data.motivo);
   if(o.estado==="borrador")lines.unshift("BORRADOR · Documento no emitido");
  }else{
   const {data:a}=await client.from("actas").select("id,registrada,kilometraje,combustible,observaciones,vehiculo_id,cliente_id,correlativo,checklist,condicion,firmante,conformidad,cerrada_en,orden_id").eq("visita_id",id).eq("tipo",tipo).maybeSingle();

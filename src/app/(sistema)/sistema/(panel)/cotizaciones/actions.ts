@@ -44,7 +44,7 @@ export async function saveQuote(form:FormData){
 }
 export async function changeQuote(form:FormData){
  const {client,profile}=await writer();
- const p=z.object({id:idSchema,accion:z.enum(["autorizar_descuento","enviar","aprobar","rechazar","vencer"])}).safeParse(Object.fromEntries(form));
+ const p=z.object({id:idSchema,accion:z.enum(["autorizar_descuento","enviar","aprobar","rechazar","vencer"]),motivo:z.string().trim().max(500).optional()}).safeParse(Object.fromEntries(form));
  if(!p.success)redirect("/sistema/cotizaciones");
  const back="/sistema/cotizaciones/"+p.data.id;
  if(p.data.accion==="autorizar_descuento"&&profile.rol!=="admin")redirect(back+"?error=1");
@@ -52,7 +52,7 @@ export async function changeQuote(form:FormData){
   const q=await client.from("cotizaciones").select("requiere_admin,descuento_autorizado_por").eq("id",p.data.id).single();
   if(q.error||(q.data.requiere_admin&&!q.data.descuento_autorizado_por))redirect(back+"?error=1");
  }
- const r=await client.rpc("estado_cotizacion_erp",{documento:p.data.id,accion:p.data.accion});
+ const r=await client.rpc("estado_cotizacion_erp",{documento:p.data.id,accion:p.data.accion,motivo:p.data.motivo??""});
  redirect(back+(r.error?"?error=1":""));
 }
 export async function convertQuote(form:FormData){
@@ -62,4 +62,12 @@ export async function convertQuote(form:FormData){
  const r=await client.rpc("convertir_cotizacion_orden",{documento:p.data.id,mecanico:p.data.mecanico,instrucciones:p.data.instrucciones,garantia:p.data.garantia});
  if(r.error)redirect("/sistema/cotizaciones/"+p.data.id+"?error=1");
  redirect("/sistema/taller/orden/"+r.data);
+}
+
+export async function annulQuote(form:FormData){
+ const {client}=await requireAccess(true);
+ const p=z.object({id:z.uuid(),motivo:z.string().trim().min(2).max(500)}).safeParse(Object.fromEntries(form));
+ if(!p.success)redirect("/sistema/cotizaciones");
+ const r=await client.rpc("anular_cotizacion_erp",{documento:p.data.id,motivo:p.data.motivo});
+ redirect("/sistema/cotizaciones/"+p.data.id+(r.error?"?error=1":""));
 }
