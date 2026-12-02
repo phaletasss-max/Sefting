@@ -9,6 +9,8 @@ do $$ begin
   delete from storage.buckets where id='actas-privadas';
  end if;
 end $$;
+drop trigger validar_kardex_orden on public.movimientos_kardex;
+drop function privado.validar_kardex_orden(),public.iniciar_orden_erp(uuid),public.cancelar_orden_erp(uuid,text),public.evidencias_orden_erp(uuid);
 drop function public.guardar_acta_erp(uuid,jsonb),public.reservar_evidencia_acta(uuid,text,text,integer),public.confirmar_evidencia_acta(text,boolean),public.cerrar_acta_erp(uuid),public.puede_leer_evidencia_acta(text),public.puede_subir_evidencia_acta(text);
 drop trigger preparar_acta_erp on public.actas;
 drop trigger vincular_acta_orden on public.ordenes_trabajo;

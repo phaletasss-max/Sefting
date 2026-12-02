@@ -62,6 +62,14 @@ create table public.orden_trabajo_items (
  producto_id uuid not null references public.productos(id), nombre text not null, unidad text not null,
  cantidad numeric(16,4) not null check(cantidad>0), material boolean not null
 );
+alter table public.ordenes_trabajo add column iniciada_en timestamptz;
+update public.ordenes_trabajo set iniciada_en=creada;
+alter table public.ordenes_trabajo add column cancelada_en timestamptz;
+alter table public.ordenes_trabajo add column motivo_cancelacion text;
+alter table public.visitas drop constraint visitas_estado_check;
+alter table public.visitas add constraint visitas_estado_check check(estado in ('ingresado','cotizado','aprobado','asignado','en_proceso','listo','entregado','cancelado'));
+alter table public.movimientos_kardex add column orden_id uuid references public.ordenes_trabajo(id);
+create index kardex_orden_idx on public.movimientos_kardex(orden_id) where orden_id is not null;
 alter table public.ordenes_trabajo add column cotizacion_id uuid unique;
 alter table public.ordenes_trabajo add foreign key(cotizacion_id,visita_id) references public.cotizaciones(id,visita_id);
 alter table public.ordenes_trabajo add column correlativo text unique;
@@ -250,7 +258,7 @@ begin
  from public.vehiculos x where x.id=v.vehiculo_id returning id into resultado;
  insert into public.orden_trabajo_items(orden_id,producto_id,nombre,unidad,cantidad,material)
  select resultado,i.producto_id,i.nombre,i.unidad,i.cantidad,i.material from public.cotizacion_items i where i.cotizacion_id=c.id;
- update public.visitas set operador_id=mecanico,estado='en_proceso' where id=v.id;
+ update public.visitas set operador_id=mecanico,estado='asignado' where id=v.id;
  return resultado;
 end $$;
 revoke all on function public.configurar_correlativo_erp(text,text,integer),public.guardar_cotizacion_erp(jsonb),public.estado_cotizacion_erp(uuid,text,text),public.convertir_cotizacion_orden(uuid,uuid,text,integer) from public,anon;
@@ -266,6 +274,7 @@ begin
  siguiente:=p->>'estado';
  if rol='mecanico' and (visita.operador_id is distinct from auth.uid() or siguiente is distinct from 'listo') then raise exception 'Operación no autorizada'; end if;
  if siguiente='listo' and visita.estado='en_proceso' then
+  if not exists(select 1 from public.ordenes_trabajo where visita_id=visita.id and iniciada_en is not null and cancelada_en is null) then raise exception 'Inicia el trabajo antes de marcarlo listo'; end if;
   update public.ordenes_trabajo set finalizada=now() where visita_id=visita.id;
  elsif siguiente='entregado' and visita.estado='listo' and rol in ('admin','vendedor') then
   km:=(p->>'kilometraje')::int;

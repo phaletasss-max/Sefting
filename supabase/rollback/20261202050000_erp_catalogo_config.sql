@@ -6,7 +6,7 @@ do $$ begin
  end if;
 end $$;
 drop trigger auditoria_productos_erp on public.productos;
-drop function public.guardar_configuracion_erp(numeric,numeric,integer,boolean,boolean);
+drop function public.guardar_configuracion_erp(numeric,numeric,integer,boolean,boolean,boolean);
 drop function public.guardar_catalogo_erp(jsonb);
 drop function public.detalle_catalogo_erp(uuid);
 drop function public.listar_catalogo_erp(text,text,integer);

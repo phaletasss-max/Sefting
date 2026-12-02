@@ -102,6 +102,11 @@ test("flujo transaccional del taller y aislamiento del mecánico", async () => {
       (await db.query("select * from public.clientes")).rows,
       [],
     );
+    await assert.rejects(db.query("select public.iniciar_orden_erp($1)",[order]),/Cierra el acta de ingreso/);
+    await as(ids.admin);
+    await db.query("select public.guardar_configuracion_erp(18,0,15,false,false,false)");
+    await as(ids.mecanico,"aal1");
+    await db.query("select public.iniciar_orden_erp($1)",[order]);
     await rpc("avanzar_visita", { id: visita, estado: "listo" });
     await as(ids.admin);
     await assert.rejects(

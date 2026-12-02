@@ -37,7 +37,8 @@ create table public.configuracion_erp (
  max_descuento_vendedor numeric(5,2) not null default 0 check(max_descuento_vendedor between 0 and 100),
  vigencia_dias integer not null default 15 check(vigencia_dias between 1 and 365),
  stock_negativo boolean not null default false,
- precio_incluye_igv boolean not null default false
+ precio_incluye_igv boolean not null default false,
+ exigir_acta_ingreso_cerrada boolean not null default true
 );
 insert into public.configuracion_erp default values;
 alter table public.configuracion_erp enable row level security;
@@ -147,16 +148,16 @@ begin
  on conflict(id) do update set costo=excluded.costo,actualizado=now();
  return resultado;
 end $$;
-create function public.guardar_configuracion_erp(igv numeric, descuento numeric, vigencia integer, negativo boolean, incluye_igv boolean default false)
+create function public.guardar_configuracion_erp(igv numeric, descuento numeric, vigencia integer, negativo boolean, incluye_igv boolean default false, exigir_acta boolean default true)
 returns void language plpgsql security definer set search_path='' as $$
 begin
  if coalesce(privado.rol_sistema(),'')<>'admin' then raise exception 'Operación no autorizada'; end if;
  if igv is null or igv<>round(igv,2) or descuento is null or descuento<>round(descuento,2) then raise exception 'Precisión inválida'; end if;
- update public.configuracion_erp set tasa_igv=igv,max_descuento_vendedor=descuento,vigencia_dias=vigencia,stock_negativo=negativo,precio_incluye_igv=incluye_igv where clave='principal';
+ update public.configuracion_erp set tasa_igv=igv,max_descuento_vendedor=descuento,vigencia_dias=vigencia,stock_negativo=negativo,precio_incluye_igv=incluye_igv,exigir_acta_ingreso_cerrada=exigir_acta where clave='principal';
 end $$;
 revoke all on function public.listar_catalogo_erp(text,text,integer),public.detalle_catalogo_erp(uuid),
- public.guardar_catalogo_erp(jsonb),public.guardar_configuracion_erp(numeric,numeric,integer,boolean,boolean) from public,anon;
+ public.guardar_catalogo_erp(jsonb),public.guardar_configuracion_erp(numeric,numeric,integer,boolean,boolean,boolean) from public,anon;
 grant execute on function public.listar_catalogo_erp(text,text,integer),public.detalle_catalogo_erp(uuid),
- public.guardar_catalogo_erp(jsonb),public.guardar_configuracion_erp(numeric,numeric,integer,boolean,boolean) to authenticated;
+ public.guardar_catalogo_erp(jsonb),public.guardar_configuracion_erp(numeric,numeric,integer,boolean,boolean,boolean) to authenticated;
 create trigger auditoria_productos_erp after insert or update on public.productos
  for each row execute function privado.registrar_auditoria();

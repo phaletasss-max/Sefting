@@ -82,6 +82,7 @@ denied(await rest(seller.c,"rpc/guardar_cotizacion_erp","POST",{p:{id:first.doc,
 const args={documento:first.doc,mecanico:mechanic.id,instrucciones:"Trabajo ficticio",garantia:30};
 const orders=await Promise.all([rpc(seller.c,"convertir_cotizacion_orden",args),rpc(admin.c,"convertir_cotizacion_orden",args)]);
 assert.equal(orders[0],orders[1]);
+const premature=await mechanic.c.rpc("iniciar_orden_erp",{documento:orders[0]});assert.match(premature.error?.message??"",/Cierra el acta de ingreso/);
 const linked=ok(await admin.c.from("ordenes_trabajo").select("id").eq("cotizacion_id",first.doc),"orden única");assert.equal(linked.length,1);
 for(const u of [mechanic,other]){
  denied(await rest(u.c,"cotizaciones?select=*"));
@@ -107,6 +108,8 @@ for(const kind of ["foto","firma"]){
 }
 await rpc(seller.c,"guardar_acta_erp",{documento:act.id,p:{condicion:"Condición ficticia",firmante:"Firma ficticia",conformidad:true,checklist:{carroceria:"conforme",interior:"conforme",accesorios:"no_aplica",documentacion:"conforme"}}});
 await rpc(seller.c,"cerrar_acta_erp",{documento:act.id});
+await rpc(mechanic.c,"iniciar_orden_erp",{documento:orders[0]});
+console.log("PASS API: orden creada antes de cerrar acta, inicio bloqueado hasta cierre");
 denied(await rest(seller.c,"rpc/guardar_acta_erp","POST",{documento:act.id,p:{condicion:"Cambio",firmante:"Otro",conformidad:true,checklist:{carroceria:"conforme",interior:"conforme",accesorios:"no_aplica",documentacion:"conforme"}}}));
 const ownEvidence=await rest(mechanic.c,"acta_evidencias?select=id,acta_id");assert.equal(ownEvidence.status,200);assert.equal(ownEvidence.data.length,2);assert.ok(ownEvidence.data.every(e=>e.acta_id===act.id));
 denied(await rest(other.c,"acta_evidencias?select=*"));

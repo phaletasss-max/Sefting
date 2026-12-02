@@ -23,7 +23,7 @@ create trigger vincular_acta_orden after insert on public.ordenes_trabajo for ea
 create function privado.proteger_acta_erp() returns trigger language plpgsql set search_path='' as $$
 begin
  if tg_op='DELETE' then raise exception 'El acta no se elimina'; end if;
- if old.cerrada_en is not null and not (old.orden_id is null and new.orden_id is not null and to_jsonb(new)-'orden_id'=to_jsonb(old)-'orden_id')
+ if old.cerrada_en is not null and not (pg_trigger_depth()>1 and old.orden_id is null and new.orden_id is not null and to_jsonb(new)-'orden_id'=to_jsonb(old)-'orden_id')
  then raise exception 'Acta cerrada inmutable'; end if;
  return new;
 end $$;
@@ -131,3 +131,54 @@ do $$ begin
   execute 'create policy sefting_actas_insert on storage.objects for insert to authenticated with check (bucket_id=''actas-privadas'' and public.puede_subir_evidencia_acta(name))';
  end if;
 end $$;
+
+-- Creating an order assigns it; starting work is a separate operation.
+create function public.iniciar_orden_erp(documento uuid) returns void
+language plpgsql security definer set search_path='' as $orden$
+declare o public.ordenes_trabajo; v public.visitas; r text;
+begin
+ r:=coalesce(privado.rol_sistema(),'');
+ if r not in ('admin','vendedor','mecanico') then raise exception 'Operación no autorizada'; end if;
+ select * into strict v from public.visitas where id=(select visita_id from public.ordenes_trabajo where id=documento) for update;
+ select * into strict o from public.ordenes_trabajo where id=documento for update;
+ if r='mecanico' and o.operador_id is distinct from auth.uid() then raise exception 'Operación no autorizada'; end if;
+ if o.cancelada_en is not null or o.finalizada is not null then raise exception 'Orden no disponible'; end if;
+ if o.iniciada_en is not null and v.estado='en_proceso' then return; end if;
+ if v.estado<>'asignado' then raise exception 'Orden no disponible'; end if;
+ if (select exigir_acta_ingreso_cerrada from public.configuracion_erp where clave='principal') and not exists(select 1 from public.actas where visita_id=v.id and tipo='ingreso' and cerrada_en is not null) then raise exception 'Cierra el acta de ingreso antes de iniciar el trabajo'; end if;
+ update public.ordenes_trabajo set iniciada_en=now() where id=o.id;
+ update public.visitas set estado='en_proceso' where id=v.id;
+end $orden$;
+create function public.cancelar_orden_erp(documento uuid,motivo text) returns void
+language plpgsql security definer set search_path='' as $orden$
+declare o public.ordenes_trabajo; v public.visitas;
+begin
+ if coalesce(privado.rol_sistema(),'')<>'admin' or coalesce(length(trim(motivo)),0) not between 2 and 500 then raise exception 'Autorización y motivo requeridos'; end if;
+ select * into strict v from public.visitas where id=(select visita_id from public.ordenes_trabajo where id=documento) for update;
+ select * into strict o from public.ordenes_trabajo where id=documento for update;
+ if exists(select 1 from public.movimientos_kardex where orden_id=o.id) then raise exception 'No se puede cancelar: la orden tiene movimientos de stock. Requiere conciliación manual.'; end if;
+ if o.cancelada_en is not null then return; end if;
+ if v.estado not in ('asignado','en_proceso','listo') then raise exception 'Orden no cancelable'; end if;
+ update public.ordenes_trabajo set cancelada_en=now(),motivo_cancelacion=trim(motivo) where id=o.id;
+ update public.visitas set estado='cancelado',salida=now() where id=v.id;
+end $orden$;
+create function privado.validar_kardex_orden() returns trigger language plpgsql set search_path='' as $orden$
+declare cancelada timestamptz;
+begin
+ if new.orden_id is not null then
+ select cancelada_en into strict cancelada from public.ordenes_trabajo where id=new.orden_id for update;
+ if cancelada is not null then raise exception 'Orden cancelada: no admite movimientos'; end if;
+ end if;
+ return new;
+end $orden$;
+create trigger validar_kardex_orden before insert on public.movimientos_kardex for each row execute function privado.validar_kardex_orden();
+revoke all on function privado.validar_kardex_orden(),public.iniciar_orden_erp(uuid),public.cancelar_orden_erp(uuid,text) from public,anon,authenticated;
+grant execute on function public.iniciar_orden_erp(uuid),public.cancelar_orden_erp(uuid,text) to authenticated;
+create function public.evidencias_orden_erp(documento uuid) returns table(id uuid,clase text,objeto text,fecha timestamptz)
+language sql stable security definer set search_path='' as $orden$
+ select e.id,e.clase,e.objeto,e.fecha from public.acta_evidencias e join public.actas a on a.id=e.acta_id
+ where a.orden_id=documento and e.estado='lista' and (privado.rol_sistema() in ('admin','vendedor','caja') or privado.mecanico_acta_asignada(a.id))
+ order by e.fecha,e.id
+$orden$;
+revoke all on function public.evidencias_orden_erp(uuid) from public,anon;
+grant execute on function public.evidencias_orden_erp(uuid) to authenticated;
