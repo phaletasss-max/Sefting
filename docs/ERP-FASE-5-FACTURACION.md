@@ -1,6 +1,6 @@
 # Fase 5 prioritaria — facturación electrónica (Perú)
 
-Rama feat/erp-fase-5-facturacion-electronica. Base candidata de inventario 1f88632, CI pendiente al crear rama; sin fusión. Orden de prioridad acordado: inventario y facturación; compras/caja/cuentas/reportes/migración final se posponen. La preparación tributaria no crea movimientos de stock, pagos ni cuentas por cobrar, y no requiere implementar esos módulos primero.
+Rama feat/erp-fase-5-facturacion-electronica. Base de inventario 1f88632, validada posteriormente en [CI 46961445861](https://github.com/phaletasss-max/Sefting/actions/runs/46961445861); sin fusión. Orden de prioridad acordado: inventario y facturación; compras/caja/cuentas/reportes/migración final se posponen. La preparación tributaria no crea movimientos de stock, pagos ni cuentas por cobrar, y no requiere implementar esos módulos primero.
 
 ## Primer incremento (interno, NO es emisión)
 
@@ -23,5 +23,7 @@ Fuentes oficiales consultadas 02/12/2026:
 - https://cpe.sunat.gob.pe/informacion_general/preguntas_frecuentes
 - https://cpe.sunat.gob.pe/guias-y-manuales
 - https://cpe.sunat.gob.pe/noticias/servicio-beta-para-realizar-pruebas-ubl-21
+
+CI inicial de facturación 46962194464 detectó TS18047 en selector de orden nullable; se corrigió sin alterar permisos ni pruebas. Pendiente resultado de siguiente ejecución.
 
 No se seleccionó proveedor, no se ejecutó sandbox externo y no se utilizaron datos reales.
