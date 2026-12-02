@@ -26,10 +26,13 @@ supabase status -o env > "$envfile"
 source "$envfile"
 export ERP_TEST_SUPABASE_URL="$API_URL"
 export ERP_TEST_SUPABASE_SERVICE_KEY="$SERVICE_ROLE_KEY"
-export ERP_TEST_CONFIRM=DISPOSABLE_LOCAL
+read -r -p "Escriba DISPOSABLE_LOCAL para confirmar base nueva y desechable: " ERP_TEST_CONFIRM
+[[ "$ERP_TEST_CONFIRM" == DISPOSABLE_LOCAL ]]
+export ERP_TEST_CONFIRM
 node --input-type=module <<'JS'
 import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
+import {execFileSync} from "node:child_process";
 import {createClient} from "@supabase/supabase-js";
 const url=process.env.ERP_TEST_SUPABASE_URL;
 const key=process.env.ERP_TEST_SUPABASE_SERVICE_KEY;
@@ -38,15 +41,15 @@ const u=new URL(url);
 assert.ok(u.protocol==="http:" && ["localhost","127.0.0.1","[::1]"].includes(u.hostname) && !u.username && !u.password,"Solo API HTTP local desechable");
 const c=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
 const ok=(r,label)=>{if(r.error)throw new Error(label+": "+r.error.message);return r.data;};
-const users=ok(await c.auth.admin.listUsers({page:1,perPage:1}),"usuarios");
-assert.equal(users.users.length,0,"La base debe carecer de cuentas");
-for(const t of ["productos","existencias","visitas","cotizaciones","ordenes_trabajo","perfiles"]){
-  const q=await c.from(t).select("*",{head:true,count:"exact"});
-  if(q.error)throw new Error(t+": "+q.error.message);
-  assert.equal(q.count,0,"Base no vacía: "+t);
-}
-const cfg=ok(await c.from("configuracion_erp").select("apertura_legacy_cerrada").eq("clave","principal").single(),"config");
-assert.equal(cfg.apertura_legacy_cerrada,false);
+// Las tablas ERP no conceden lectura general a service_role. El
+// preflight usa exclusivamente el contenedor PostgreSQL local, en lectura.
+const db=execFileSync("docker",["ps","--filter","name=^/supabase_db_","--format","{{.Names}}"],{encoding:"utf8"}).trim();
+assert.match(db,/^supabase_db_[A-Za-z0-9_-]+$/,"Debe existir exactamente un contenedor Supabase local");
+const state=execFileSync("docker",["exec","-i",db,"psql","-X","-U","postgres","-d","postgres","-v","ON_ERROR_STOP=1","-At"],{
+ input:"select case when not exists(select 1 from auth.users) and not exists(select 1 from public.perfiles) and not exists(select 1 from public.productos) and not exists(select 1 from public.existencias) and not exists(select 1 from public.movimientos_kardex) and not exists(select 1 from public.clientes) and not exists(select 1 from public.vehiculos) and not exists(select 1 from public.visitas) and not exists(select 1 from public.cotizaciones) and not exists(select 1 from public.ordenes_trabajo) and not exists(select 1 from public.actas) and exists(select 1 from public.configuracion_erp where clave='principal' and not apertura_legacy_cerrada) then 'EMPTY' else 'NOT_EMPTY' end;\n",
+ encoding:"utf8"
+}).trim();
+assert.equal(state,"EMPTY","Base no vacía o apertura ya cerrada");
 const empresa={legacy_id:"config-empresa",nombre:"Empresa DEMO NO REAL",nombre_comercial:"Sefting DEMO",ruc:"20000000000",direccion:"Calle ficticia 100",ciudad:"Arequipa",telefono:"900000000",whatsapp:"51900000000",email:"demo@example.test",rubro:"Taller",eslogan:"Prueba sin valor comercial"};
 const base={marca:"DEMO",descripcion:"Solo datos sintéticos",unidad:"UND",activo:true,proveedor_legacy_id:null};
 const productos=[
@@ -75,7 +78,7 @@ JS
 )
 ```
 
-Nota: la creación de perfiles y comprobaciones administrativas dependen de los privilegios de la service role del entorno local; si una comprobación de lectura de tablas privadas falla, no se debe conceder acceso adicional ni alterar RLS para superar el seed. Usar el diagnóstico local autorizado y mantener el entorno aislado. Las cuentas se crean con contraseña inicial ya establecida únicamente para la prueba; el admin sigue necesitando MFA AAL2.
+Nota: el preflight de tablas privadas se realiza por SQL de lectura en el único contenedor local, sin ampliar los permisos de la service role ni alterar RLS. La creación de perfiles y la importación reutilizan los permisos y RPC comprobados por CI. Si falla alguna comprobación, detenerse. Las cuentas se crean con contraseña inicial ya establecida únicamente para la prueba; el admin sigue necesitando MFA AAL2.
 
 ### Datos y valores esperados
 
