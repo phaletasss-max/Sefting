@@ -11,7 +11,7 @@ export const menu = [
   ["cxp", "Cuentas por pagar", "Abastecimiento"],
   ["caja", "Caja y tesorería", "Finanzas"],
   ["facturacion", "Facturación electrónica", "Finanzas"],
-  ["reportes", "Reporte del taller", "Gestión"],
+  ["reportes", "Reportes del ERP", "Gestión"],
   ["promociones", "Promociones", "Finanzas"],
   ["seguridad", "Seguridad y auditoría", "Sistema"],
   ["config", "Configuración", "Sistema"],

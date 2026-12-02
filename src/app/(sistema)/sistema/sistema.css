@@ -438,3 +438,116 @@
     transition: none;
   }
 }
+
+.erp-monthly {
+  display: grid;
+  gap: 1rem;
+  margin-bottom: 1.75rem;
+}
+.erp-monthly-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.erp-month-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.5rem;
+}
+.erp-month-filter label {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.erp-kpi-grid,
+.erp-report-grid {
+  display: grid;
+  gap: 0.85rem;
+}
+.erp-kpi-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+}
+.erp-report-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+}
+.erp-kpi {
+  display: grid;
+  gap: 0.35rem;
+  padding: 1rem;
+  transition: border-color 0.15s;
+}
+.erp-kpi:hover {
+  border-color: #a01839;
+}
+.erp-kpi h3,
+.erp-report-grid h3 {
+  font-size: 1rem;
+  font-weight: 600;
+}
+.erp-kpi strong {
+  font-size: clamp(1.35rem, 3vw, 1.9rem);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+.erp-kpi p,
+.erp-report-grid p {
+  font-size: 0.875rem;
+}
+.erp-bars {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  font-size: 0.875rem;
+}
+.erp-bars li {
+  display: grid;
+  grid-template-columns: 3rem minmax(0.75rem, 1fr) auto;
+  align-items: center;
+  gap: 0.6rem;
+}
+.erp-bars li > span:first-child {
+  text-transform: capitalize;
+}
+.erp-bar-track {
+  height: 0.6rem;
+  border-radius: 999px;
+  background: var(--erp-tint);
+  overflow: hidden;
+}
+.erp-bar-track > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #a54259;
+}
+.erp-bars li[data-selected="true"] .erp-bar-track > span {
+  background: #831534;
+}
+.erp[data-theme="dark"]
+  .erp-bars
+  li[data-selected="true"]
+  .erp-bar-track
+  > span {
+  background: #df8ca1;
+}
+.erp-report-facts {
+  display: grid;
+  margin: 0.75rem 0;
+}
+.erp-report-facts div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.4rem;
+  border-bottom: 1px solid var(--erp-line);
+  padding: 0.6rem 0;
+}
+.erp-report-facts dd,
+.erp-bars strong {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}

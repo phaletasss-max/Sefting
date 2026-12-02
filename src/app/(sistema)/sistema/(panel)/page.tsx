@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { ResumenMensual } from "./reportes/resumen";
 import {
   ArrowRight,
   Boxes,
@@ -58,10 +60,16 @@ export default async function Dashboard() {
           <p className="erp-label">PANEL INTERNO</p>
           <h1>Dashboard</h1>
           <p className="erp-muted">
-            Accede a las herramientas de trabajo de Sefting.
+            Operación de taller, cotizaciones e historial de ventas.
           </p>
         </div>
       </header>
+      {profile.rol !== "mecanico" && (
+        <Suspense fallback={<p role="status">Cargando resumen mensual…</p>}>
+          <ResumenMensual />
+        </Suspense>
+      )}
+      <h2 className="mb-3">Módulos de trabajo</h2>
       <div className="erp-workspace-grid">
         {modules
           .filter((module) => module.visible)
