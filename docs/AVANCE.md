@@ -112,3 +112,7 @@ Entregables: [validación](ERP-FASE-1-VALIDACION.md), [guion manual y seed local
 ## ERP · Fase 2 en desarrollo
 
 Rama independiente `feat/erp-fase-2-inventario-kardex`, a partir del commit de Fase 1 validado en CI 46955608051. Punto 14 visual de Fase 1 permanece pendiente. Primer incremento: almacenes, documentos idempotentes de entrada/salida/transferencia, reversión compensatoria y kardex físico con UI administrativa. Pruebas de regresión y específicas añadidas, resultados de CI aún por confirmar. Valorización, consumo automático de órdenes y validación visual pendientes. Ver [plan de fase 2](ERP-FASE-2-PLAN.md). Sin fusión ni cambios en producción.
+
+### ERP Fase 2 · valorización y consumo
+
+Se añadieron promedio ponderado por saldo, costo de entrada obligatorio, valor histórico por movimiento y transferencia conservando valor; saldos desconocidos quedan sin conciliar. Consumo al inicio de orden configurable (desactivado por defecto) y devolución/cancelación explícita administrativa. UI de valorización y configuración de consumo, pruebas de concurrencia. La ejecución 46959378836 detectó dos errores SQL (FK diferida pendiente en DDL, auditoría requiere id); corregidos en la rama. CI final pendiente, no se declara cierre. Fase 3 no iniciada; producción intacta.

@@ -73,7 +73,7 @@ export async function startOrder(form:FormData){
  const {client}=await requireAccess();
  const id=z.uuid().safeParse(form.get("id"));if(!id.success)redirect("/sistema/taller");
  const r=await client.rpc("iniciar_orden_erp",{documento:id.data});
- redirect("/sistema/taller/orden/"+id.data+(r.error?(r.error.message.includes("Cierra el acta")?"?error=acta":"?error=1"):""));
+ redirect("/sistema/taller/orden/"+id.data+(r.error?(r.error.message.includes("Cierra el acta")?"?error=acta":/Stock insuficiente|Material sin saldo|Material o almacén|Almacén de consumo|Saldo sin costo|apertura histórica/.test(r.error.message)?"?error=materiales":"?error=1"):""));
 }
 export async function cancelOrder(form:FormData){
  const {client}=await requireAccess(true);
@@ -81,4 +81,12 @@ export async function cancelOrder(form:FormData){
  if(!p.success)redirect("/sistema/taller?error=1");
  const r=await client.rpc("cancelar_orden_erp",{documento:p.data.id,motivo:p.data.motivo});
  redirect("/sistema/taller/orden/"+p.data.id+(r.error?(r.error.message.includes("movimientos de stock")?"?error=stock":"?error=1"):""));
+}
+
+export async function reverseAndCancel(form:FormData){
+ const {client}=await requireAccess(true);
+ const p=z.object({id:z.uuid(),motivo:z.string().trim().min(2).max(500)}).safeParse(Object.fromEntries(form));
+ if(!p.success)redirect("/sistema/taller?error=1");
+ const r=await client.rpc("revertir_y_cancelar_orden_erp",{p_orden:p.data.id,p_motivo:p.data.motivo});
+ redirect("/sistema/taller/orden/"+p.data.id+(r.error?"?error=conciliacion":""));
 }

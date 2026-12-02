@@ -1,7 +1,8 @@
 -- Average cost by physical balance. No retroactive rewriting of historical movements.
 begin;
 create table public.valor_existencias (
- existencia_id uuid primary key references public.existencias(id),
+ id uuid primary key default gen_random_uuid(),
+ existencia_id uuid not null unique references public.existencias(id),
  valor numeric(28,8) check(valor>=0),
  costo_promedio numeric(24,8) check(costo_promedio>=0),
  ultimo_movimiento uuid references public.movimientos_kardex(id) deferrable initially deferred,
@@ -13,6 +14,7 @@ select e.id,case when p.controla_stock and e.fisico>=0 and c.costo is not null t
  case when p.controla_stock and e.fisico>=0 then c.costo end,
  case when p.controla_stock and e.fisico>=0 and c.costo is not null then 'referencia_legacy' else 'sin_conciliar' end
 from public.existencias e join public.productos p on p.legacy_id=e.producto_legacy_id left join public.producto_costos c on c.id=p.id;
+set constraints all immediate;
 alter table public.movimientos_kardex add column costo_unitario_stock numeric(24,8),add column valor_movimiento numeric(28,8),add column valor_antes numeric(28,8),add column valor_despues numeric(28,8);
 alter table public.documentos_stock add column costo_entrada numeric(16,4) check(costo_entrada>=0);
 alter table public.valor_existencias enable row level security;
@@ -25,7 +27,7 @@ create trigger auditoria_valor_existencias after insert or update on public.valo
 -- legacy balances stay explicitly unvalued, never treated as zero cost.
 create function privado.valorar_movimiento_stock() returns trigger
 language plpgsql security definer set search_path='' as $val$
-declare v public.valor_existencias; d public.documentos_stock; original public.movimientos_kardex; c numeric; delta numeric; nuevo numeric; promedio numeric; origen text; controla boolean;
+declare v public.valor_existencias; d public.documentos_stock; original public.movimientos_kardex; c numeric; delta numeric; nuevo numeric; promedio numeric; v_origen text; controla boolean;
 begin
  select controla_stock into strict controla from public.productos where id=new.producto_id;
  select * into v from public.valor_existencias where existencia_id=new.existencia_id for update;
@@ -63,15 +65,15 @@ begin
  raise exception 'Saldo sin costo conciliado o negativo: conciliación requerida';
  end if;
  if not controla or new.saldo_antes<0 or new.saldo_despues<0 or (v.valor is null and new.saldo_antes<>0) or delta is null then
-  nuevo:=null;promedio:=null;delta:=null;c:=null;origen:='sin_conciliar';
+  nuevo:=null;promedio:=null;delta:=null;c:=null;v_origen:='sin_conciliar';
  else
   nuevo:=round(coalesce(v.valor,0)+delta,8);
   if nuevo<0 or (new.saldo_despues=0 and nuevo<>0) then raise exception 'Valorización inconsistente: conciliación requerida'; end if;
   promedio:=case when new.saldo_despues=0 then coalesce(c,v.costo_promedio) else round(nuevo/new.saldo_despues,8) end;
-  origen:=case when new.tipo='apertura' then v.origen else 'operativo' end;
+  v_origen:=case when new.tipo='apertura' then v.origen else 'operativo' end;
  end if;
  new.costo_unitario_stock:=round(c,8);new.valor_movimiento:=delta;new.valor_despues:=nuevo;
- update public.valor_existencias set valor=nuevo,costo_promedio=promedio,ultimo_movimiento=new.id,origen=origen where existencia_id=new.existencia_id;
+ update public.valor_existencias set valor=nuevo,costo_promedio=promedio,ultimo_movimiento=new.id,origen=v_origen where existencia_id=new.existencia_id;
  return new;
 end $val$;
 revoke all on function privado.valorar_movimiento_stock() from public,anon,authenticated,service_role;

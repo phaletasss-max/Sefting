@@ -17,3 +17,11 @@ export async function saveSeries(form:FormData){
  const r=await client.rpc("configurar_correlativo_erp",p.data);
  redirect("/sistema/config?"+(r.error?"error=1":"ok=1"));
 }
+
+export async function saveConsumption(form:FormData){
+ const {client}=await requireAccess(true);
+ const warehouse=z.union([z.uuid(),z.literal("")]).safeParse(form.get("almacen"));
+ if(!warehouse.success)redirect("/sistema/config?error=consumo");
+ const r=await client.rpc("configurar_consumo_orden_erp",{p_activo:form.has("consumo"),p_almacen:warehouse.data||null});
+ redirect("/sistema/config?"+(r.error?"error=consumo":"ok=1"));
+}
