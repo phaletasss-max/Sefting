@@ -5,6 +5,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: erp-phase-1-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   code:
     runs-on: ubuntu-latest
@@ -32,7 +35,7 @@ jobs:
       - run: npm ci
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.5.0
       - name: Initialize disposable Supabase
         run: |
           supabase init --force
@@ -69,4 +72,4 @@ jobs:
           docker exec -i "$db" psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < scripts/ci/erp-closed-act-check.sql
       - name: Stop disposable Supabase
         if: always()
-        run: supabase stop --no-backup
+        run: if command -v supabase >/dev/null; then supabase stop --no-backup; fi
