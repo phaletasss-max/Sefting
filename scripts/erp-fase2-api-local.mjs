@@ -108,3 +108,30 @@ assert.equal(cancelled[0],cancelled[1]);assert.deepEqual(await rpc(a,"listar_sal
 assert.equal(ok(await a.from("visitas").select("estado").eq("id",good.visit).single(),"visita").estado,"cancelado");
 assert.equal(ok(await a.from("movimientos_kardex").select("id").eq("orden_id",good.id),"kardex consumo").length,2);
 console.log("PASS F2 API: consumo agrupado, stock insuficiente sin avance, inicio concurrente y reversión explícita");
+
+const value=async()=>await rpc(a,"consultar_valorizacion_erp",{p_termino:"Filtro"});
+const valuePair=async()=>(await value()).map(x=>[Number(x.valor),Number(x.costo_promedio)]);
+assert.deepEqual(await valuePair(),[[24,12],[36,12]]);
+const purchase={p_solicitud:randomUUID(),p_tipo:"entrada",p_origen:from.id,p_destino:null,p_cantidad:2,p_motivo:"Entrada valorizada prueba",p_costo:20};
+explicit(await rest(a,"rpc/registrar_documento_stock","POST",{...purchase,p_costo:null}),/Costo de entrada/);
+const pid=await rpc(a,"registrar_documento_stock",purchase);
+assert.equal(await rpc(a,"registrar_documento_stock",purchase),pid);
+explicit(await rest(a,"rpc/registrar_documento_stock","POST",{...purchase,p_costo:21}),/costo distinto/);
+assert.deepEqual(await valuePair(),[[64,16],[36,12]]);
+const transfer=await rpc(a,"registrar_documento_stock",{...args,p_solicitud:randomUUID()});
+assert.deepEqual(await valuePair(),[[48,16],[52,13]]);
+const costTrail=ok(await a.from("movimientos_kardex").select("valor_movimiento").eq("documento_stock_id",transfer).order("cantidad"),"valor de transferencia");
+assert.deepEqual(costTrail.map(x=>Number(x.valor_movimiento)),[-16,16]);
+await rpc(a,"revertir_documento_stock",{p_documento:transfer,p_solicitud:randomUUID(),p_motivo:"Reversión valorizada"});
+assert.deepEqual(await valuePair(),[[64,16],[36,12]]);
+const reconcile={p_existencia:from.id,p_costo:17,p_motivo:"Conciliación con fuente ficticia"};
+await rpc(a,"conciliar_valor_stock_erp",reconcile);
+assert.deepEqual(await valuePair(),[[68,17],[36,12]]);
+explicit(await rest(a,"rpc/conciliar_valor_stock_erp","POST",reconcile),/Costo operativo/);
+for(const u of [seller,mechanic,cashier]){
+ denied(await rest(u.c,"valor_existencias?select=*"));
+ denied(await rest(u.c,"conciliaciones_valor_stock?select=*"));
+ const v=await rest(u.c,"rpc/consultar_valorizacion_erp","POST",{});assert.equal(v.status,200);assert.deepEqual(v.data,[]);
+ explicit(await rest(u.c,"rpc/conciliar_valor_stock_erp","POST",reconcile),/no autorizada/);
+}
+console.log("PASS F2 API: costo de entrada, promedio, transferencia valorizada, conciliación e aislamiento de costos");

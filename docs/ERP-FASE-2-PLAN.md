@@ -32,3 +32,7 @@ Migración 20261202060002. Configuración exclusiva admin con almacén activo; c
 ## Conciliación y alertas
 
 El origen referencial se conserva hasta conciliación explícita o una entrada a saldo cero con costo confirmado. Admin puede conciliar un saldo no negativo con costo confirmado y motivo/fuente; se registra evento inmutable, sin cambiar cantidad y sin modificar movimientos históricos. No permite revalorizar un saldo ya operativo mediante ese RPC; los ajustes contables futuros son un flujo separado. La reversión no puede atravesar una conciliación de costo. Alertas por mínimo global de producto, incluyendo productos sin saldo, visibles para admin, vendedor y caja, sin costos. La alerta por saldo de almacén permanece únicamente orientativa.
+
+## Estabilización y prioridad revisada (02/12/2026)
+
+El usuario prioriza terminar inventario y luego facturación electrónica. Compras, caja, cuentas y reportes quedan pospuestos. CI [46960173195](https://github.com/phaletasss-max/Sefting/actions/runs/46960173195): api-local SUCCESS, incluyendo las 13 aceptaciones de Fase 1, transferencia/reversión concurrentes y consumo de orden concurrente. Code falló únicamente en F2-04 (42501: lectura directa de existencias no concedida). La prueba ahora usa el RPC autorizado de valorización, mantiene todos los importes esperados, y añade rechazo explícito a vendedor. Se refuerza la verificación de valorización en API real. Pendiente confirmación del siguiente run y revisión visual. No se otorgan nuevos permisos sobre existencias.

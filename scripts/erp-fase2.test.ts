@@ -94,7 +94,7 @@ test("F2-04 valorización: promedio ponderado y transferencia sin crear valor",a
  await db.exec(await readFile("supabase/migrations/"+migration,"utf8"));
  await db.exec(await readFile("supabase/migrations/20261202060001_erp_valorizacion.sql","utf8"));
  const {origin,dest}=await ids(db);await role(db);
- const val=async()=>(await db.query<{valor:string,costo_promedio:string}>("select v.valor::text,v.costo_promedio::text from public.valor_existencias v join public.existencias e on e.id=v.existencia_id order by e.legacy_id")).rows.map(x=>[Number(x.valor),Number(x.costo_promedio)]);
+ const val=async()=>(await db.query<{valor:string,costo_promedio:string}>("select valor::text,costo_promedio::text from public.consultar_valorizacion_erp() order by almacen")).rows.map(x=>[Number(x.valor),Number(x.costo_promedio)]);
  assert.deepEqual(await val(),[[24,12],[36,12]]);
  await assert.rejects(movement(db,randomUUID(),"entrada",origin,null,2),/Costo de entrada/);
  await db.query("select public.registrar_documento_stock($1,'entrada',$2,null,2,'Compra ficticia',20)",[randomUUID(),origin]);
@@ -109,6 +109,7 @@ test("F2-04 valorización: promedio ponderado y transferencia sin crear valor",a
  assert.deepEqual(await val(),[[68,17],[36,12]]);
  await assert.rejects(db.query("select public.conciliar_valor_stock_erp($1,18,'Segundo ajuste')",[origin]),/Costo operativo/);
  await role(db,seller);assert.deepEqual((await db.query("select * from public.valor_existencias")).rows,[]);
+ assert.deepEqual((await db.query("select * from public.consultar_valorizacion_erp()")).rows,[]);
  assert.deepEqual((await db.query("select * from public.conciliaciones_valor_stock")).rows,[]);
  await assert.rejects(db.query("select public.conciliar_valor_stock_erp($1,10,'No autorizado')",[origin]),/no autorizada/);
  }finally{await db.close();}
