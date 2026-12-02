@@ -35,7 +35,8 @@ jobs:
           version: latest
       - name: Initialize disposable Supabase
         run: |
-          supabase init
+          supabase init --force
+          test -f supabase/config.toml
           python3 - <<'PY'
           from pathlib import Path
           import re
