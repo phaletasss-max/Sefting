@@ -1,8 +1,10 @@
 begin;
 -- Once any movement was valued, preserve the valuation trail.
 do $rb$ begin
- if exists(select 1 from public.valor_existencias where ultimo_movimiento is not null) then raise exception 'Hay movimientos valorizados: corregir hacia adelante'; end if;
+ if exists(select 1 from public.valor_existencias where ultimo_movimiento is not null) or exists(select 1 from public.conciliaciones_valor_stock) then raise exception 'Hay movimientos valorizados: corregir hacia adelante'; end if;
 end $rb$;
+drop function public.conciliar_valor_stock_erp(uuid,numeric,text),public.consultar_alertas_stock_erp(integer);
+drop table public.conciliaciones_valor_stock;
 drop function public.consultar_valorizacion_erp(text,integer),public.registrar_documento_stock(uuid,text,uuid,uuid,numeric,text,numeric);
 alter function privado.registrar_documento_stock(uuid,text,uuid,uuid,numeric,text) set schema public;
 grant execute on function public.registrar_documento_stock(uuid,text,uuid,uuid,numeric,text) to authenticated;

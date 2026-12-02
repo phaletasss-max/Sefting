@@ -70,7 +70,12 @@ begin
   nuevo:=round(coalesce(v.valor,0)+delta,8);
   if nuevo<0 or (new.saldo_despues=0 and nuevo<>0) then raise exception 'Valorización inconsistente: conciliación requerida'; end if;
   promedio:=case when new.saldo_despues=0 then coalesce(c,v.costo_promedio) else round(nuevo/new.saldo_despues,8) end;
-  v_origen:=case when new.tipo='apertura' then v.origen else 'operativo' end;
+  v_origen:=case
+ when new.tipo='apertura' then v.origen
+ when new.tipo='entrada' and new.saldo_antes=0 then 'operativo'
+ when new.tipo='transferencia_entrada' and exists(select 1 from public.movimientos_kardex k join public.valor_existencias s on s.existencia_id=k.existencia_id where k.documento_stock_id=d.id and k.tipo='transferencia_salida' and s.origen='referencia_legacy') then 'referencia_legacy'
+ when v.origen='referencia_legacy' then 'referencia_legacy'
+ else 'operativo' end;
  end if;
  new.costo_unitario_stock:=round(c,8);new.valor_movimiento:=delta;new.valor_despues:=nuevo;
  update public.valor_existencias set valor=nuevo,costo_promedio=promedio,ultimo_movimiento=new.id,origen=v_origen where existencia_id=new.existencia_id;
@@ -122,4 +127,52 @@ language sql stable security definer set search_path='' as $val$
 $val$;
 revoke all on function public.consultar_valorizacion_erp(text,integer) from public,anon,authenticated,service_role;
 grant execute on function public.consultar_valorizacion_erp(text,integer) to authenticated;
+create table public.conciliaciones_valor_stock (
+ id uuid primary key default gen_random_uuid(), existencia_id uuid not null references public.existencias(id),
+ saldo numeric(16,4) not null, valor_anterior numeric(28,8), valor_nuevo numeric(28,8) not null,
+ costo_nuevo numeric(16,4) not null, motivo text not null check(length(trim(motivo)) between 2 and 500),
+ actor_id uuid not null references public.perfiles(id), fecha timestamptz not null default now()
+);
+alter table public.conciliaciones_valor_stock enable row level security;
+revoke all on public.conciliaciones_valor_stock from public,anon,authenticated,service_role;
+grant select on public.conciliaciones_valor_stock to authenticated;
+create policy conciliaciones_admin on public.conciliaciones_valor_stock for select to authenticated using ((select privado.rol_sistema())='admin');
+create trigger conciliacion_inmutable before update or delete on public.conciliaciones_valor_stock for each row execute function privado.kardex_inmutable();
+create trigger auditoria_conciliacion after insert on public.conciliaciones_valor_stock for each row execute function privado.registrar_auditoria();
+create function public.conciliar_valor_stock_erp(p_existencia uuid,p_costo numeric,p_motivo text) returns uuid
+language plpgsql security definer set search_path='' as $val$
+declare e public.existencias; p public.productos; v public.valor_existencias; rid uuid; importe numeric;
+begin
+ if coalesce(privado.rol_sistema(),'')<>'admin' then raise exception 'Operación no autorizada'; end if;
+ if p_costo is null or p_costo<0 or p_costo<>round(p_costo,4) or p_costo>=1000000000000 or coalesce(length(trim(p_motivo)),0) not between 2 and 500 then raise exception 'Conciliación inválida'; end if;
+ perform pg_catalog.pg_advisory_xact_lock(202611300002);
+ select * into e from public.existencias where id=p_existencia for update;
+ if not found or e.fisico<0 then raise exception 'Conciliar saldo físico antes del costo'; end if;
+ select * into strict p from public.productos where legacy_id=e.producto_legacy_id for update;
+ if not p.controla_stock then raise exception 'El servicio no tiene valorización de existencias'; end if;
+ select * into v from public.valor_existencias where existencia_id=e.id for update;
+ if not found then raise exception 'Saldo sin registro de valorización'; end if;
+ if v.origen='operativo' then raise exception 'Costo operativo: requiere procedimiento de ajuste contable'; end if;
+ importe:=round(e.fisico*p_costo,8);
+ insert into public.conciliaciones_valor_stock(existencia_id,saldo,valor_anterior,valor_nuevo,costo_nuevo,motivo,actor_id)
+ values(e.id,e.fisico,v.valor,importe,p_costo,trim(p_motivo),auth.uid()) returning id into rid;
+ -- Clear last movement: a reversal must not cross an independent cost reconciliation.
+ update public.valor_existencias set valor=importe,costo_promedio=p_costo,origen='operativo',ultimo_movimiento=null where existencia_id=e.id;
+ return rid;
+end $val$;
+revoke all on function public.conciliar_valor_stock_erp(uuid,numeric,text) from public,anon,authenticated,service_role;
+grant execute on function public.conciliar_valor_stock_erp(uuid,numeric,text) to authenticated;
+create function public.consultar_alertas_stock_erp(p_pagina integer default 1)
+returns table(producto_id uuid,codigo text,nombre text,unidad text,saldo numeric,minimo numeric)
+language sql stable security definer set search_path='' as $val$
+ select p.id,p.codigo,p.nombre,p.unidad,coalesce(sum(e.fisico) filter(where a.activo),0),p.stock_minimo
+ from public.productos p left join public.existencias e on e.producto_legacy_id=p.legacy_id left join public.almacenes a on a.legacy_id=e.almacen_legacy_id
+ where privado.rol_sistema() in ('admin','vendedor','caja') and p.activo and p.controla_stock and p_pagina between 1 and 10000
+ group by p.id,p.codigo,p.nombre,p.unidad,p.stock_minimo
+ having coalesce(sum(e.fisico) filter(where a.activo),0)<=p.stock_minimo
+ order by coalesce(sum(e.fisico) filter(where a.activo),0),p.nombre,p.id
+ limit 51 offset ((greatest(1,least(p_pagina,10000))-1)::bigint*50)
+$val$;
+revoke all on function public.consultar_alertas_stock_erp(integer) from public,anon,authenticated,service_role;
+grant execute on function public.consultar_alertas_stock_erp(integer) to authenticated;
 commit;

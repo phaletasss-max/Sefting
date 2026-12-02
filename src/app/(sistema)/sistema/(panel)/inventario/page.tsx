@@ -38,6 +38,7 @@ export default async function Inventory({
     <>
       <p className="erp-label">LOGÍSTICA Y STOCK</p>
       <h1>Existencias del taller</h1>
+      <Link className="btn btn-outline" href="/sistema/inventario/alertas">Alertas de stock mínimo</Link>
       {profile.rol === "admin" && <nav className="flex flex-wrap gap-2"><Link className="btn" href="/sistema/inventario/ajuste">Registrar ajuste</Link><Link className="btn" href="/sistema/inventario/movimientos">Movimientos</Link><Link className="btn btn-outline" href="/sistema/inventario/kardex">Kardex</Link><Link className="btn btn-outline" href="/sistema/inventario/almacenes">Almacenes</Link><Link className="btn btn-outline" href="/sistema/inventario/valorizacion">Valorización</Link></nav>}
       <p>
         Consulta el saldo físico de repuestos e insumos sumado entre los

@@ -105,6 +105,11 @@ test("F2-04 valorización: promedio ponderado y transferencia sin crear valor",a
  assert.deepEqual(k,[-16,16]);
  await db.query("select public.revertir_documento_stock($1,$2,'Reversión valorizada')",[doc,randomUUID()]);
  assert.deepEqual(await val(),[[64,16],[36,12]]);
+ await db.query("select public.conciliar_valor_stock_erp($1,17,'Costo confirmado por conteo')",[origin]);
+ assert.deepEqual(await val(),[[68,17],[36,12]]);
+ await assert.rejects(db.query("select public.conciliar_valor_stock_erp($1,18,'Segundo ajuste')",[origin]),/Costo operativo/);
  await role(db,seller);assert.deepEqual((await db.query("select * from public.valor_existencias")).rows,[]);
+ assert.deepEqual((await db.query("select * from public.conciliaciones_valor_stock")).rows,[]);
+ await assert.rejects(db.query("select public.conciliar_valor_stock_erp($1,10,'No autorizado')",[origin]),/no autorizada/);
  }finally{await db.close();}
 });
