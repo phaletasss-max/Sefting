@@ -41,6 +41,9 @@ test("el panel aplica roles, MFA, cambio de contraseña y auditoría en PostgreS
     await db.exec(
       "insert into public.productos(legacy_id,slug,nombre,categoria,marca,descripcion,unidad,tipo,activo,costo,precio_minorista) values ('p','filtro','Filtro','Repuestos','Prueba','','UND','almacenable',true,12,24);",
     );
+    await db.exec(
+      "insert into public.existencias(legacy_id,producto_legacy_id,almacen_legacy_id,fisico) values ('e1','p','almacen1',2),('e2','p','almacen2',3);",
+    );
     async function as(id: string, aal = "aal1") {
       await db.exec("reset role; set role authenticated");
       await db.query(
@@ -73,6 +76,25 @@ test("el panel aplica roles, MFA, cambio de contraseña y auditoría en PostgreS
         db.query("select costo from public.productos"),
         /permission denied/,
       );
+      const stock = (
+        await db.query(
+          "select * from public.consultar_existencias_sistema('filtro',1)",
+        )
+      ).rows;
+      assert.equal(stock.length, expected);
+      if (stock.length)
+        assert.equal(
+          Number((stock[0] as { existencia: number }).existencia),
+          5,
+        );
+      if (stock.length)
+        assert.deepEqual(Object.keys(stock[0] as object), [
+          "nombre",
+          "categoria",
+          "marca",
+          "unidad",
+          "existencia",
+        ]);
       const found = (
         await db.query(
           "select * from public.buscar_productos_sistema('filtro')",

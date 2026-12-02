@@ -1,7 +1,7 @@
 import { MobileNav } from "../mobile-nav";
 import Link from "next/link";
 import { FormEventTheme } from "../theme";
-import { menu } from "@/lib/sistema/menu";
+import { menu, modulosHabilitados } from "@/lib/sistema/menu";
 import { requireAccess } from "@/lib/sistema/auth";
 import { logout } from "../actions";
 import { Search, LogOut, ShieldCheck } from "lucide-react";
@@ -25,6 +25,7 @@ export default async function Panel({
               const items = menu.filter(
                 ([id, , section]) =>
                   section === group &&
+                  modulosHabilitados.has(id) &&
                   (profile.rol === "admin" ||
                     !["seguridad", "config"].includes(id)) &&
                   (profile.rol !== "mecanico" ||

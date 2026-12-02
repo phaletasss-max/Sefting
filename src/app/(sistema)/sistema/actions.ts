@@ -88,9 +88,13 @@ export async function startTotp() {
     factorType: "totp",
     issuer: "Sefting",
   });
-  return result.data
-    ? { id: result.data.id, secret: result.data.totp.secret }
-    : { error: true };
+  if (!result.data) return { error: true };
+  const { id, totp } = result.data;
+  const svg = totp.qr_code.replace(/^data:image\/svg\+xml(?:;utf-8)?,/i, "");
+  const qr = svg.trimStart().startsWith("<svg")
+    ? "data:image/svg+xml;base64," + Buffer.from(svg).toString("base64")
+    : undefined;
+  return { id, secret: totp.secret, qr };
 }
 export async function verifyTotp(form: FormData) {
   const state = await session();

@@ -129,7 +129,7 @@ export default async function Taller({
         )}
       </section>
       {writable && (
-        <details className="erp-panel erp-card">
+        <details className="erp-panel erp-card" id="registro-vehiculo">
           <summary>Registrar vehículo</summary>
           <form action={register} className="erp-form erp-fields">
             <label>

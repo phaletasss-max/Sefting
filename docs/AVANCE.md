@@ -78,3 +78,7 @@ La landing presenta los servicios de Sefting y las citas. La ruta anterior de re
 ## Separación de dominios
 
 Sefting.vercel.app queda reservado al sistema administrativo. El cambio está preparado en la rama de taller, con el panel en la raíz y las rutas públicas deshabilitadas en ese modo. El sitio de servicios queda guardado para otro dominio. La producción sigue sirviendo su versión anterior hasta completar la preparación del acceso administrativo.
+
+## QR y módulos de consulta
+
+El acceso admite configurar TOTP por QR con descarga y conserva la clave manual como alternativa. Se habilitaron las consultas de propietarios, servicios, repuestos, existencias y visitas por estado. El menú omite los módulos que todavía carecen de flujo operativo. La prueba de inventario valida sus campos y denegación a mecánicos.

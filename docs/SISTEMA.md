@@ -19,3 +19,9 @@ Antes de publicar el panel en `sefting.vercel.app`, aplica las migraciones admin
 ## Estado en producción
 
 El panel ya está desplegado en sefting.vercel.app y el formulario está conectado al proyecto Supabase de Sefting. Las migraciones administrativas ya están aplicadas y sus nombres locales coinciden con el historial del proyecto. El acceso inicial requiere una cuenta creada en Supabase Auth, su perfil administrativo y el flujo de cambio de contraseña y TOTP.
+
+## Verificación y módulos de consulta
+
+El primer enrolamiento de TOTP muestra un QR de Supabase y permite descargarlo. La clave manual se conserva para quien configura el acceso desde el mismo teléfono. El archivo contiene la clave de autenticación y se debe borrar tras usarlo. El sistema valida el código de seis dígitos antes de habilitar el panel.
+
+El menú enlaza Clientes, Servicios, Repuestos e insumos, Existencias y Reporte del taller. Las pantallas de consulta usan los permisos de sesión. Existencias requiere la migración de su RPC y datos de inventario cargados. Los módulos de caja, compras, cuentas por pagar y promociones siguen fuera del menú operativo mientras se implementan.
