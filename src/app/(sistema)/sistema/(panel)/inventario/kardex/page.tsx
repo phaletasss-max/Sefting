@@ -1,0 +1,15 @@
+import Link from "next/link";
+import {z} from "zod";
+import {requireAccess} from "@/lib/sistema/auth";
+type Movement={id:string;fecha:string;codigo:string;nombre:string;almacen:string;tipo:string;cantidad:number;saldo_antes:number;saldo_despues:number;motivo:string;documento_stock_id:string|null;actor_id:string|null};
+export default async function Kardex({searchParams}:{searchParams:Promise<{almacen?:string;producto?:string;q?:string;pagina?:string}>}){
+ const {client}=await requireAccess(true);const p=await searchParams;
+ const a=z.uuid().safeParse(p.almacen),prod=z.uuid().safeParse(p.producto),q=z.string().max(80).catch("").parse(p.q),n=z.coerce.number().int().min(1).max(10000).catch(1).parse(p.pagina);
+ const [r,wh,products]=await Promise.all([client.rpc("consultar_kardex_erp",{p_producto:prod.success?prod.data:null,p_almacen:a.success?a.data:null,p_pagina:n}),client.from("almacenes").select("id,nombre").order("nombre"),client.rpc("listar_catalogo_erp",{termino:q,clase:"producto",pagina:1})]);
+ const rows=(r.data??[]) as Movement[];
+ const url=(page:number)=>"/sistema/inventario/kardex?"+new URLSearchParams({almacen:a.success?a.data:"",producto:prod.success?prod.data:"",q,pagina:String(page)});
+ return <><Link href="/sistema/inventario">Volver a existencias</Link><h1>Kardex</h1><p>Historial físico inmutable. Valorización pendiente.</p><section className="erp-panel erp-card"><form className="erp-form erp-fields" action="/sistema/inventario/kardex"><label>Buscar catálogo (hasta 26 resultados)<input name="q" defaultValue={q} maxLength={80}/></label><label>Producto<select name="producto" defaultValue={prod.success?prod.data:""}><option value="">Todos</option>{((products.data??[]) as {id:string;nombre:string;codigo:string}[]).map(x=><option key={x.id} value={x.id}>{x.codigo} · {x.nombre}</option>)}</select></label><label>Almacén<select name="almacen" defaultValue={a.success?a.data:""}><option value="">Todos</option>{wh.data?.map(x=><option key={x.id} value={x.id}>{x.nombre}</option>)}</select></label><button className="btn">Filtrar</button></form>
+ {(r.error||wh.error||products.error)&&<p role="alert">Error consultando kardex.</p>}
+ <div className="erp-table-wrap"><table className="erp-table"><thead><tr>{["Fecha","Producto","Almacén","Tipo","Variación","Antes","Después","Motivo / documento","Actor"].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{rows.slice(0,50).map(x=><tr key={x.id}><td>{new Date(x.fecha).toLocaleString("es-PE",{timeZone:"America/Lima"})}</td><td>{x.nombre}</td><td>{x.almacen}</td><td>{x.tipo}</td><td>{x.cantidad}</td><td>{x.saldo_antes}</td><td>{x.saldo_despues}</td><td>{x.motivo}<p className="text-xs break-all">{x.documento_stock_id??"—"}</p></td><td className="text-xs break-all">{x.actor_id??"Apertura histórica"}</td></tr>)}</tbody></table></div>{!rows.length&&!r.error&&<p>Sin movimientos.</p>}
+ <nav className="flex gap-3">{n>1&&<Link href={url(n-1)}>Anterior</Link>}{rows.length>50&&n<10000&&<Link href={url(n+1)}>Siguiente</Link>}</nav></section></>;
+}

@@ -1,0 +1,7 @@
+import Link from "next/link";
+import {requireAccess} from "@/lib/sistema/auth";
+import {saveWarehouse} from "../movimientos/actions";
+export default async function Warehouses({searchParams}:{searchParams:Promise<{error?:string;ok?:string}>}){
+ const {client}=await requireAccess(true);const [r,p]=await Promise.all([client.from("almacenes").select("id,nombre,activo,predeterminado").order("nombre"),searchParams]);
+ return <><Link href="/sistema/inventario">Volver a existencias</Link><h1>Almacenes</h1>{p.error&&<p role="alert">{p.error}</p>}{p.ok&&<p role="status">Guardado.</p>}{r.error&&<p role="alert">No se pudo consultar.</p>}<section className="erp-panel erp-card"><h2>Nuevo almacén</h2><form action={saveWarehouse} className="erp-form erp-fields"><input type="hidden" name="id" value=""/><label>Nombre<input name="nombre" required minLength={2} maxLength={100}/></label><label><input name="activo" type="checkbox" defaultChecked/> Activo</label><button className="btn">Crear</button></form></section>{r.data?.map(a=><section className="erp-panel erp-card" key={a.id}><h2>{a.nombre}{a.predeterminado?" · Principal":""}</h2><form action={saveWarehouse} className="erp-form erp-fields"><input type="hidden" name="id" value={a.id}/><label>Nombre<input name="nombre" defaultValue={a.nombre} required minLength={2} maxLength={100}/></label>{a.predeterminado?<input name="activo" type="hidden" value="true"/>:<label><input name="activo" type="checkbox" defaultChecked={a.activo}/> Activo</label>}<button className="btn">Guardar</button></form></section>)}</>;
+}

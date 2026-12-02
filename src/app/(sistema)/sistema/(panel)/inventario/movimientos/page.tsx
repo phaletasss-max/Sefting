@@ -1,0 +1,19 @@
+import Link from "next/link";
+import {randomUUID} from "node:crypto";
+import {z} from "zod";
+import {requireAccess} from "@/lib/sistema/auth";
+import {registerMovement,reverseMovement} from "./actions";
+type Balance={id:string;codigo:string;nombre:string;almacen:string;saldo:number|string};
+type Doc={id:string;tipo:string;cantidad:number;motivo:string;fecha:string;revierte_id:string|null};
+export default async function Movements({searchParams}:{searchParams:Promise<{q?:string;error?:string;ok?:string}>}){
+ const {client}=await requireAccess(true);
+ const p=await searchParams,q=z.string().trim().max(80).catch("").parse(p.q);
+ const [balances,warehouses,docs,cfg]=await Promise.all([client.rpc("listar_saldos_erp",{termino:q}),client.from("almacenes").select("id,nombre").eq("activo",true).order("nombre"),client.from("documentos_stock").select("id,tipo,cantidad,motivo,fecha,revierte_id").order("fecha",{ascending:false}).limit(50),client.from("configuracion_erp").select("apertura_legacy_cerrada").eq("clave","principal").single()]);
+ const reversed=new Set((docs.data??[]).map(x=>x.revierte_id));
+ return <><Link href="/sistema/inventario">Volver a existencias</Link><h1>Movimientos de stock</h1><p>Entradas, salidas y transferencias internas. No generan compras ni comprobantes fiscales.</p>
+ {p.error&&<p role="alert" className="erp-notice">{p.error}</p>}{p.ok&&<p role="status">Documento registrado.</p>}
+ {(balances.error||warehouses.error||docs.error||cfg.error)&&<p role="alert">No se pudo consultar los datos.</p>}
+ <section className="erp-panel erp-card"><h2>Registrar movimiento</h2><form action="/sistema/inventario/movimientos" className="erp-form erp-fields"><label>Buscar saldo por producto o código<input name="q" defaultValue={q} maxLength={80}/></label><button className="btn btn-outline">Buscar</button></form>
+ {cfg.data?.apertura_legacy_cerrada?<form action={registerMovement} className="erp-form erp-fields"><input type="hidden" name="solicitud" value={randomUUID()}/><label>Tipo<select name="tipo"><option value="entrada">Entrada</option><option value="salida">Salida</option><option value="transferencia">Transferencia</option></select></label><label>Saldo de origen / entrada<select name="origen" required><option value="">Seleccionar</option>{((balances.data??[]) as Balance[]).map(x=><option key={x.id} value={x.id}>{x.nombre} · {x.almacen} · {x.saldo}</option>)}</select></label><label>Almacén destino (solo transferencia)<select name="destino"><option value="">No aplica</option>{warehouses.data?.map(x=><option key={x.id} value={x.id}>{x.nombre}</option>)}</select></label><label>Cantidad positiva<input name="cantidad" type="number" min="0.0001" step="0.0001" required/></label><label>Motivo<textarea name="motivo" required minLength={2} maxLength={500}/></label><button className="btn">Registrar</button></form>:<p>La apertura histórica debe estar cerrada.</p>}</section>
+ <section className="erp-panel erp-card"><h2>Últimos 50 documentos</h2>{((docs.data??[]) as Doc[]).map(x=><article key={x.id} className="border-b py-3"><p>{x.tipo} · {x.cantidad} · {new Date(x.fecha).toLocaleString("es-PE",{timeZone:"America/Lima"})}</p><p>{x.motivo}</p><p className="text-xs break-all">{x.id}</p>{x.revierte_id&&<p className="text-xs break-all">Revierte: {x.revierte_id}</p>}{x.tipo!=="reversion"&&!reversed.has(x.id)&&<form action={reverseMovement} className="erp-form erp-fields"><input type="hidden" name="documento" value={x.id}/><input type="hidden" name="solicitud" value={randomUUID()}/><label>Motivo de reversión<input name="motivo" minLength={2} maxLength={500} required/></label><button className="btn btn-outline">Registrar movimiento compensatorio</button></form>}</article>)}{!docs.data?.length&&!docs.error&&<p>Sin movimientos operativos.</p>}</section></>;
+}
