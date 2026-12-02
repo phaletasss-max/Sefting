@@ -6,7 +6,7 @@ import {createAuthFixture} from "./sistema-auth-fixture.ts";
 import {importFixture,productoFixture} from "./erp-fixture.ts";
 const ids={admin:"00000000-0000-4000-8000-000000000031",vendedor:"00000000-0000-4000-8000-000000000032",mecanico:"00000000-0000-4000-8000-000000000033",caja:"00000000-0000-4000-8000-000000000034"};
 async function migrations(db:PGlite,phase:"legacy"|"phase1"){
- for(const f of (await readdir("supabase/migrations")).filter(x=>x.endsWith(".sql")).sort()){
+ for(const f of (await readdir("supabase/migrations")).filter(x=>x.endsWith(".sql")&&x<"20261202060000").sort()){
   if(f.startsWith("202612020500")!==(phase==="phase1"))continue;
   await db.exec(await readFile("supabase/migrations/"+f,"utf8"));
  }

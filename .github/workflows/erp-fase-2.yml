@@ -1,0 +1,95 @@
+name: ERP Phase 2 validation
+on:
+  push:
+    branches: [feat/erp-fase-2-inventario-kardex]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: erp-phase-2-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  code:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: 14-contrato-publico-sin-cambios
+        run: bash scripts/ci/erp-public-contract.sh
+  api-local:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.5.0
+      - name: Initialize disposable Supabase
+        run: |
+          supabase init --force
+          if test -f supabase/config.jsonc || test -f supabase/config.json; then supabase config convert --to toml --reason ci-or-deploy; fi
+          test -f supabase/config.toml
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p=Path("supabase/config.toml")
+          s=p.read_text()
+          pattern=r"(?ms)^\[auth\.mfa\.totp\]\s*\n.*?(?=^\[|\Z)"
+          block="[auth.mfa.totp]\nenroll_enabled = true\nverify_enabled = true\n\n"
+          s=re.sub(pattern,lambda _:block,s) if re.search(pattern,s) else s+"\n"+block
+          p.write_text(s)
+          PY
+          supabase start
+          supabase db reset --local --version 20261202050003
+      - name: Phase 1 historical regression in its validated schema
+        run: |
+          mv supabase/migrations/20261202060000_erp_movimientos_stock.sql /tmp/erp-fase2.sql
+          trap 'mv /tmp/erp-fase2.sql supabase/migrations/20261202060000_erp_movimientos_stock.sql' EXIT
+          bash scripts/ci/erp-legacy-check.sh
+      - name: Exercise real local REST, Storage and parallel requests
+        shell: bash
+        run: |
+          set -euo pipefail
+          envfile=$(mktemp)
+          supabase status -o env > "$envfile"
+          source "$envfile"
+          rm -f "$envfile"
+          export ERP_TEST_SUPABASE_URL="$API_URL"
+          export ERP_TEST_SUPABASE_ANON_KEY="$ANON_KEY"
+          export ERP_TEST_SUPABASE_SERVICE_KEY="$SERVICE_ROLE_KEY"
+          export ERP_TEST_CONFIRM=DISPOSABLE_LOCAL
+          npm run test:erp-api
+          db=$(docker ps --filter 'name=^/supabase_db_' --format '{{.Names}}')
+          docker exec -i "$db" psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < scripts/ci/erp-closed-act-check.sql
+          rollbacklog=$(mktemp)
+          if docker exec -i "$db" psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/rollback/20261202050001_erp_apertura_stock.sql >"$rollbacklog" 2>&1; then
+            echo "ERROR: rollback permitió operaciones nuevas"; exit 1
+          fi
+          grep -F "Hay movimientos operativos" "$rollbacklog"
+          echo "PASS PostgreSQL real: rollback bloqueado después de ajustes"
+          echo "PASS 13-reversion-bloqueada-con-operaciones"
+          rm -f "$rollbacklog"
+      - name: Apply phase 2 on PostgreSQL real
+        run: |
+          supabase migration up --local
+          db=$(docker ps --filter 'name=^/supabase_db_' --format '{{.Names}}')
+          docker exec -i "$db" psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 -c "select count(*) from public.documentos_stock;"
+      - name: Stop disposable Supabase
+        if: always()
+        run: if command -v supabase >/dev/null; then supabase stop --no-backup; fi
