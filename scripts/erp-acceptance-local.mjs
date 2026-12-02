@@ -203,6 +203,10 @@ export async function acceptance({admin,seller,cashier,mechanic,other,service,cl
    await rpc(s,"confirmar_evidencia_acta",{ruta:reservation,exito:false});
   }
   const photo=await upload(act),signature=await upload(act,"firma");
+  const pending=[];
+  for(let i=0;i<28;i++)pending.push(await rpc(s,"reservar_evidencia_acta",{documento:act,p_clase:"foto",p_mime:"image/png",p_bytes:png.length}));
+  explicit(await rest(s,"rpc/reservar_evidencia_acta","POST",{documento:act,p_clase:"foto",p_mime:"image/png",p_bytes:png.length}),/Máximo de evidencias/);
+  for(const ruta of pending)await rpc(s,"confirmar_evidencia_acta",{ruta,exito:false});
   for(const file of [photo,signature]){
    assert.ok((await bucket(client()).download(file)).error);
    const signed=ok(await bucket(s).createSignedUrl(file,300),"firma válida");assert.equal((await fetch(signed.signedUrl)).status,200);
@@ -218,6 +222,24 @@ export async function acceptance({admin,seller,cashier,mechanic,other,service,cl
   assert.throws(()=>sql("update public.actas set condicion='Cambio directo' where id='"+uuid(act)+"';"),/Acta cerrada inmutable/);
   assert.deepEqual(await rows(a,"actas","id",act),before);
   assert.ok((await bucket(s).update(photo,png,{contentType:"image/png"})).error);
+ });
+ await test("01-catalogo-categorias-codigo-y-servicios",async()=>{
+  const args={p_id:null,p_nombre:"Categoría aceptación",p_activo:true};
+  explicit(await rest(s,"rpc/guardar_categoria_erp","POST",args),/no autorizada/);
+  const cat=await rpc(a,"guardar_categoria_erp",args);
+  await rpc(a,"guardar_categoria_erp",{...args,p_id:cat,p_nombre:"Categoría editada"});
+  const p={codigo:"CI-SERV-01",nombre:"Servicio aceptación",categoria:"Categoría editada",marca:"",descripcion:"",unidad:"UND",tipo:"servicio",precio:50,costo:10,afecto_igv:true,controla_stock:false,stock_minimo:0,publicar_web:false,activo:true};
+  const id=await rpc(a,"guardar_catalogo_erp",{p});
+  explicit(await rest(a,"rpc/guardar_catalogo_erp","POST",{p}));
+  explicit(await rest(a,"rpc/guardar_catalogo_erp","POST",{p:{...p,codigo:"CI-SERV-02",controla_stock:true}}));
+  await rpc(a,"guardar_catalogo_erp",{p:{...p,id,publicar_web:true,activo:false}});
+  const r=(await rpc(a,"detalle_catalogo_erp",{producto:id}))[0];assert.equal(r.activo,false);assert.equal(r.publicar_web,true);assert.equal(r.controla_stock,false);
+  explicit(await rest(a,"rpc/eliminar_categoria_erp","POST",{p_id:cat}),/Categoría con productos/);
+  const free=await rpc(a,"guardar_categoria_erp",{p_id:null,p_nombre:"Categoría vacía",p_activo:true});
+  await rpc(a,"guardar_categoria_erp",{p_id:free,p_nombre:"Categoría vacía editada",p_activo:false});
+  await rpc(a,"eliminar_categoria_erp",{p_id:free});
+  assert.equal((await rows(a,"categorias_catalogo","id",free)).length,0);
+  denied(await rest(s,"categorias_catalogo?select=*"));
  });
  await test("01-inactivar-producto-con-historial",async()=>{
   const q=await approved(),before=await header(q.doc),items=await rows(a,"cotizacion_items","cotizacion_id",q.doc);

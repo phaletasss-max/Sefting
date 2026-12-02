@@ -13,9 +13,11 @@ for f in $(find supabase/rollback -name '202612020500*.sql' | sort -r); do
  sql < "$f"
  if [[ "$f" == *50001* ]]; then sql < scripts/ci/erp-rollback-check.sql; fi
 done
+sql < scripts/ci/erp-legacy-rollback-final.sql
 envfile=$(mktemp)
 supabase status -o env > "$envfile"
 source "$envfile"
 rm -f "$envfile"
 ERP_TEST_SUPABASE_URL="$API_URL" ERP_TEST_SUPABASE_SERVICE_KEY="$SERVICE_ROLE_KEY" ERP_TEST_CONFIRM=DISPOSABLE_LOCAL node scripts/ci/erp-remove-empty-bucket.mjs
 supabase db reset --local
+echo 'PASS 13-migraciones-reversion-conciliadas'
