@@ -1,4 +1,7 @@
 -- One-time opening, then append-only movements. Never overwrite a live balance with a legacy export.
+do $ begin
+ if exists(select 1 from public.existencias where fisico<>round(fisico,4) or abs(fisico)>=1000000000000) then raise exception 'Conciliar precisión y rango del stock anterior antes de migrar'; end if;
+end $;
 create table public.almacenes (
  id uuid primary key default gen_random_uuid(), legacy_id text not null unique,
  nombre text not null, activo boolean not null default true, predeterminado boolean not null default false
@@ -131,3 +134,31 @@ begin
 end $$;
 revoke all on function public.importar_catalogo_legacy(jsonb) from public,anon,authenticated;
 grant execute on function public.importar_catalogo_legacy(jsonb) to service_role;
+
+-- Manual opening is explicitly enabled only after the legacy snapshot is sealed.
+create function public.cerrar_apertura_legacy_erp(confirmacion text) returns void
+language plpgsql security definer set search_path='' as $$
+begin
+ if coalesce(privado.rol_sistema(),'')<>'admin' or confirmacion is distinct from 'CERRAR APERTURA' then raise exception 'Confirmación administrativa requerida'; end if;
+ perform pg_catalog.pg_advisory_xact_lock(202611300002);
+ update public.configuracion_erp set apertura_legacy_cerrada=true where clave='principal' and not apertura_legacy_cerrada;
+end $$;
+create function public.abrir_saldo_erp(producto uuid,almacen uuid,delta numeric,razon text) returns uuid
+language plpgsql security definer set search_path='' as $$
+declare p public.productos; a public.almacenes; e uuid;
+begin
+ if coalesce(privado.rol_sistema(),'')<>'admin' then raise exception 'Operación no autorizada'; end if;
+ perform pg_catalog.pg_advisory_xact_lock(202611300002);
+ if not (select apertura_legacy_cerrada from public.configuracion_erp where clave='principal') then raise exception 'Importar o cerrar apertura legacy primero'; end if;
+ select * into strict p from public.productos where id=producto and activo and controla_stock for update;
+ select * into strict a from public.almacenes where id=almacen and activo;
+ if exists(select 1 from public.existencias where producto_legacy_id=p.legacy_id and almacen_legacy_id=a.legacy_id) then raise exception 'Saldo existente: usar ajuste'; end if;
+ perform set_config('sefting.movimiento_autorizado','on',true);
+ insert into public.existencias(legacy_id,producto_legacy_id,almacen_legacy_id,fisico) values('erp-'||gen_random_uuid(),p.legacy_id,a.legacy_id,0) returning id into e;
+ perform set_config('sefting.movimiento_autorizado','off',true);
+ insert into public.movimientos_kardex(existencia_id,producto_id,almacen_id,tipo,cantidad,saldo_antes,saldo_despues,motivo,actor_id)
+ values(e,p.id,a.id,'apertura',0,0,0,'Alta de saldo operativo',auth.uid());
+ return public.ajustar_stock_erp(e,delta,razon);
+end $$;
+revoke all on function public.cerrar_apertura_legacy_erp(text),public.abrir_saldo_erp(uuid,uuid,numeric,text) from public,anon;
+grant execute on function public.cerrar_apertura_legacy_erp(text),public.abrir_saldo_erp(uuid,uuid,numeric,text) to authenticated;

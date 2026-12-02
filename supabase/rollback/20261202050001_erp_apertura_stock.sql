@@ -4,6 +4,8 @@ do $$ begin if exists(select 1 from public.movimientos_kardex where tipo<>'apert
 drop function public.importar_catalogo_legacy(jsonb);
 alter table public.productos add column costo numeric;
 update public.productos p set costo=c.costo from public.producto_costos c where c.id=p.id;
+drop function public.abrir_saldo_erp(uuid,uuid,numeric,text);
+drop function public.cerrar_apertura_legacy_erp(text);
 drop function public.ajustar_stock_erp(uuid,numeric,text);
 drop function public.listar_saldos_erp(text);
 drop trigger proteger_existencias on public.existencias;

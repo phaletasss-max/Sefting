@@ -15,6 +15,9 @@ update public.productos set publicar_web=(tipo='almacenable' and slug is not nul
 alter table public.productos add constraint productos_control_stock check(not controla_stock or tipo='almacenable');
 alter table public.productos add constraint productos_precio_valido check(precio_minorista is null or (precio_minorista>=0 and precio_minorista=round(precio_minorista,2))) not valid;
 
+do $ begin
+ if exists(select 1 from public.productos where costo is not null and (costo<0 or costo<>round(costo,4) or costo>=1000000000000)) then raise exception 'Conciliar costos anteriores antes de migrar'; end if;
+end $;
 create table public.producto_costos (
  id uuid primary key references public.productos(id),
  costo numeric(16,4) check(costo>=0),

@@ -38,6 +38,7 @@ export default async function Inventory({
     <>
       <p className="erp-label">LOGÍSTICA Y STOCK</p>
       <h1>Existencias del taller</h1>
+      {profile.rol === "admin" && <Link className="btn" href="/sistema/inventario/ajuste">Registrar ajuste</Link>}
       <p>
         Consulta el saldo físico de repuestos e insumos sumado entre los
         almacenes.
