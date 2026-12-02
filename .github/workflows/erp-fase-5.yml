@@ -1,7 +1,7 @@
 name: ERP Electronic Billing preparation validation
 on:
   push:
-    branches: [feat/erp-fase-5-facturacion-electronica]
+    branches: [feat/erp-fase-5-facturacion-electronica, codex/erp-integracion]
   workflow_dispatch:
 permissions:
   contents: read
@@ -18,7 +18,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: "22"
           cache: npm
       - run: npm ci
       - run: npm run lint
@@ -34,7 +34,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: "22"
           cache: npm
       - run: npm ci
       - uses: supabase/setup-cli@v1

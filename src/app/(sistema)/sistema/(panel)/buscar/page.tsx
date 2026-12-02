@@ -14,24 +14,49 @@ export default async function Search({
     .min(2)
     .max(80)
     .safeParse((await searchParams).q);
-  const [products, vehicles] =
+  const [products, vehicles, customers] =
     query.success && profile.rol !== "mecanico"
       ? await Promise.all([
           client.rpc("buscar_productos_sistema", { termino: query.data }),
           client.rpc("buscar_vehiculos_sistema", { termino: query.data }),
+          /^(?:\d{8}|\d{11})$/.test(query.data)
+            ? client
+                .from("clientes")
+                .select("nombre,documento")
+                .eq("documento", query.data)
+                .maybeSingle()
+            : null,
         ])
-      : [null, null];
+      : [null, null, null];
   return (
     <>
       <p className="erp-label">SISTEMA</p>
       <h1>Búsqueda global</h1>
       <p className="erp-muted">
-        Busca por placa, propietario, documento o producto.
+        Busca por placa, propietario, DNI, RUC o repuesto.
       </p>
-      {(products?.error || vehicles?.error) && (
+      {(products?.error || vehicles?.error || customers?.error) && (
         <p className="erp-notice" role="alert">
           Ocurrió un error durante la búsqueda.
         </p>
+      )}
+      {customers && !customers.error && (
+        <section className="erp-panel erp-card">
+          <h2>Clientes registrados</h2>
+          {customers.data ? (
+            <Link
+              className="underline"
+              href={
+                "/sistema/clientes?" +
+                new URLSearchParams({ q: query.data ?? "" })
+              }
+            >
+              {customers.data.nombre} · {customers.data.documento}
+            </Link>
+          ) : (
+            <p>No hay un cliente registrado con ese documento.</p>
+          )}
+        </section>
       )}
       <section className="erp-panel erp-card">
         <h2>Vehículos</h2>

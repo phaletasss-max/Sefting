@@ -73,7 +73,7 @@ export default async function Panel({
                 name="q"
                 minLength={2}
                 maxLength={80}
-                placeholder="Placa, cliente o repuesto"
+                placeholder="Placa, cliente, DNI/RUC o repuesto"
               />
             </form>
           )}
