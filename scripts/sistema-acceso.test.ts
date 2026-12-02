@@ -3,6 +3,7 @@ import { readFile, readdir } from "node:fs/promises";
 import { test } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
 import { createAuthFixture } from "./sistema-auth-fixture.ts";
+import { importFixture } from "./erp-fixture.ts";
 
 test("el panel aplica roles, MFA, cambio de contraseña y auditoría en PostgreSQL", async () => {
   const db = await PGlite.create();
@@ -38,12 +39,9 @@ test("el panel aplica roles, MFA, cambio de contraseña y auditoría en PostgreS
         [id],
       );
     }
-    await db.exec(
-      "insert into public.productos(legacy_id,slug,nombre,categoria,marca,descripcion,unidad,tipo,activo,costo,precio_minorista) values ('p','filtro','Filtro','Repuestos','Prueba','','UND','almacenable',true,12,24);",
-    );
-    await db.exec(
-      "insert into public.existencias(legacy_id,producto_legacy_id,almacen_legacy_id,fisico) values ('e1','p','almacen1',2),('e2','p','almacen2',3);",
-    );
+    await db.exec("set role service_role");
+    await db.query("select public.importar_catalogo_legacy($1::jsonb)",[JSON.stringify(importFixture)]);
+    await db.exec("reset role");
     async function as(id: string, aal = "aal1") {
       await db.exec("reset role; set role authenticated");
       await db.query(
@@ -76,6 +74,7 @@ test("el panel aplica roles, MFA, cambio de contraseña y auditoría en PostgreS
         db.query("select costo from public.productos"),
         /permission denied/,
       );
+      assert.deepEqual((await db.query("select costo from public.producto_costos")).rows, []);
       const stock = (
         await db.query(
           "select * from public.consultar_existencias_sistema('filtro',1)",

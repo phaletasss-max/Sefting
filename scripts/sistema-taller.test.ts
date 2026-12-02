@@ -3,6 +3,7 @@ import { readFile, readdir } from "node:fs/promises";
 import { test } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
 import { createAuthFixture } from "./sistema-auth-fixture.ts";
+import { importFixture } from "./erp-fixture.ts";
 
 test("flujo transaccional del taller y aislamiento del mecánico", async () => {
   const db = await PGlite.create();
@@ -41,6 +42,10 @@ test("flujo transaccional del taller y aislamiento del mecánico", async () => {
       );
       return result.rows[0].id;
     }
+    await db.exec("set role service_role");
+    await db.query("select public.importar_catalogo_legacy($1::jsonb)",[JSON.stringify(importFixture)]);
+    await db.exec("reset role");
+    const product=(await db.query<{id:string}>("select id from public.productos where legacy_id='p'")).rows[0].id;
     await as(ids.admin);
     const vehiculo = await rpc("registrar_vehiculo", {
       cliente_id: "",
@@ -63,20 +68,11 @@ test("flujo transaccional del taller y aislamiento del mecánico", async () => {
       rpc("avanzar_visita", { id: visita, estado: "listo" }),
       /Transición inválida/,
     );
-    await rpc("avanzar_visita", {
-      id: visita,
-      estado: "cotizado",
-      descripcion: "Afinamiento",
-      subtotal: 50,
-    });
-    await rpc("avanzar_visita", { id: visita, estado: "aprobado" });
-    await rpc("avanzar_visita", {
-      id: visita,
-      estado: "en_proceso",
-      operador_id: ids.mecanico,
-      instrucciones: "Revisar y ajustar componentes",
-      garantia_dias: 30,
-    });
+    const quote=await rpc("guardar_cotizacion_erp", {visita_id:visita,descripcion:"Afinamiento",items:[{producto_id:product,cantidad:1,descuento_pct:0}]});
+    await db.query("select public.estado_cotizacion_erp($1,'enviar')",[quote]);
+    await db.query("select public.estado_cotizacion_erp($1,'aprobar')",[quote]);
+    const order=(await db.query<{id:string}>("select public.convertir_cotizacion_orden($1,$2,'Revisar y ajustar componentes',30) as id",[quote,ids.mecanico])).rows[0].id;
+    assert.equal((await db.query<{id:string}>("select public.convertir_cotizacion_orden($1,$2,'Reintento',30) as id",[quote,ids.mecanico])).rows[0].id,order);
     await as(ids.otro, "aal1");
     assert.deepEqual(
       (await db.query("select * from public.ordenes_trabajo")).rows,
@@ -90,6 +86,9 @@ test("flujo transaccional del taller y aislamiento del mecánico", async () => {
     const orders = (await db.query("select * from public.ordenes_trabajo"))
       .rows;
     assert.equal(orders.length, 1);
+    assert.deepEqual((await db.query("select nombre,cantidad::text from public.materiales_orden")).rows,[{nombre:"Filtro",cantidad:"1.0000"}]);
+    assert.deepEqual((await db.query("select * from public.cotizacion_items")).rows,[]);
+    await assert.rejects(db.query("select precio_unitario from public.orden_trabajo_items"),/does not exist/);
     assert(
       !Object.keys(orders[0] as object).some((key) =>
         /precio|subtotal|costo|margen|total/.test(key),

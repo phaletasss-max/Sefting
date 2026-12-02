@@ -156,14 +156,12 @@ test("migraciones, importación idempotente y contrato público", async () => {
       ...payload,
       existencias: payload.existencias.filter((row) => row.legacy_id !== "s1"),
     };
-    await db.query("select public.importar_catalogo_legacy($1::jsonb)", [
-      JSON.stringify(next),
-    ]);
+    const reimport = await db.query<{result:{apertura_previamente_cerrada:boolean;diferencias:unknown[]}}>("select public.importar_catalogo_legacy($1::jsonb) as result", [JSON.stringify(next)]);
+    assert.equal(reimport.rows[0].result.apertura_previamente_cerrada, true);
+    assert.equal(reimport.rows[0].result.diferencias.length, 1);
     await db.exec("reset role;");
-    assert.deepEqual(
-      (await db.query("select * from public.catalogo_publico")).rows,
-      [],
-    );
+    assert.equal((await db.query("select * from public.catalogo_publico")).rows.length,1);
+    assert.deepEqual((await db.query("select count(*)::int as count from public.movimientos_kardex")).rows,[{count:4}]);
   } finally {
     await db.close();
   }
