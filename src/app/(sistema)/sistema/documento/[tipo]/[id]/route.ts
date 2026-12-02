@@ -19,9 +19,14 @@ export async function GET(_request:Request,{params}:{params:Promise<{tipo:string
   if(o.garantia_dias)lines.push(`Garantía: ${o.garantia_dias} días`);
   if(o.garantia_hasta)lines.push(`Vigencia hasta: ${o.garantia_hasta}`);
  }else if(tipo==="cotizacion"){
+  const expiration=await client.rpc("actualizar_vencimientos_erp",{p_documento:id});
+  if(expiration.error)return new Response(null,{status:500});
   const fields="id,descripcion,creada,subtotal,igv,total,tasa_igv,precio_incluye_igv,descuento_total,correlativo,revision,estado,vigente_hasta,cliente_id,vehiculo_id";
   let q=await client.from("cotizaciones").select(fields).eq("id",id).maybeSingle();
-  if(!q.data&&!q.error)q=await client.from("cotizaciones").select(fields).eq("visita_id",id).order("revision",{ascending:false}).limit(1).maybeSingle();
+  if(!q.data&&!q.error){
+   const byVisit=await client.rpc("actualizar_vencimientos_erp",{p_visita:id});if(byVisit.error)return new Response(null,{status:500});
+   q=await client.from("cotizaciones").select(fields).eq("visita_id",id).order("revision",{ascending:false}).limit(1).maybeSingle();
+  }
   const o=q.data;if(!o)return new Response(null,{status:404});
   const [items,owner,vehicle]=await Promise.all([client.from("cotizacion_items").select("nombre,cantidad,unidad,precio_unitario,descuento_pct,igv,total").eq("cotizacion_id",o.id),client.from("clientes").select("nombre,documento").eq("id",o.cliente_id).maybeSingle(),client.from("vehiculos").select("placa,marca,modelo").eq("id",o.vehiculo_id).maybeSingle()]);
   if(items.error||owner.error||vehicle.error)return new Response(null,{status:500});

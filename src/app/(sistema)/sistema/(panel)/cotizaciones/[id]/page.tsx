@@ -7,6 +7,8 @@ import {changeQuote,convertQuote,annulQuote} from "../actions";
 export default async function QuoteDetail({params,searchParams}:{params:Promise<{id:string}>;searchParams:Promise<{error?:string}>}){
  const {client,profile}=await requireAccess();const id=z.uuid().safeParse((await params).id);
  if(!id.success||profile.rol==="mecanico")notFound();
+ const expiry=await client.rpc("actualizar_vencimientos_erp",{p_documento:id.data});
+ if(expiry.error)throw new Error("No se pudo actualizar la vigencia de cotizaciones");
  const [q,items,history,order]=await Promise.all([client.from("cotizaciones").select("*").eq("id",id.data).maybeSingle(),client.from("cotizacion_items").select("*").eq("cotizacion_id",id.data),client.from("cotizacion_historial").select("id,estado_nuevo,fecha,motivo").eq("cotizacion_id",id.data).order("fecha"),client.from("ordenes_trabajo").select("id").eq("cotizacion_id",id.data).maybeSingle()]);
  const doc=q.data;if(!doc)notFound();
  const annul=await client.from("cotizacion_anulaciones").select("motivo").eq("cotizacion_id",doc.id).maybeSingle();

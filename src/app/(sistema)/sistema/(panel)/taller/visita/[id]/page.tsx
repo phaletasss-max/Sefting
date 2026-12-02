@@ -8,6 +8,8 @@ export default async function Visit({params,searchParams}:{params:Promise<{id:st
  const {client,profile}=await requireAccess();
  const id=z.uuid().safeParse((await params).id);
  if(!id.success||profile.rol==="mecanico")notFound();
+ const expiry=await client.rpc("actualizar_vencimientos_erp",{p_visita:id.data});
+ if(expiry.error)throw new Error("No se pudo actualizar la vigencia de cotizaciones");
  const [result,acts,quotes,order,p]=await Promise.all([
  client.from("visitas").select("*").eq("id",id.data).maybeSingle(),
  client.from("actas").select("id,tipo,kilometraje,combustible,observaciones,registrada").eq("visita_id",id.data).order("registrada"),

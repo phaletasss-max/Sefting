@@ -141,7 +141,7 @@ begin
  then raise exception 'Cotización inválida'; end if;
  if nullif(p->>'id','') is not null then
  select * into c from public.cotizaciones where id=(p->>'id')::uuid and visita_id=v.id for update;
-    if not found or c.estado<>'borrador' then raise exception 'Documento inmutable: crear revisión' using errcode='P0001'; end if;
+    if not found or c.estado<>'borrador' or c.vigente_hasta<(now() at time zone 'America/Lima')::date then raise exception 'Documento inmutable: crear revisión' using errcode='P0001'; end if;
  doc:=c.id;
  update public.cotizaciones set descripcion=trim(p->>'descripcion'),vigente_hasta=fecha,tasa_igv=cfg.tasa_igv,precio_incluye_igv=cfg.precio_incluye_igv,autor_id=auth.uid(),descuento_autorizado_por=null where id=doc;
  delete from public.cotizacion_items where cotizacion_id=doc;
@@ -156,7 +156,8 @@ begin
  values(v.id,v.vehiculo_id,v.cliente_id,trim(p->>'descripcion'),0,0,0,cfg.tasa_igv,cfg.precio_incluye_igv,rev,padre,fecha,auth.uid()) returning id into doc;
  end if;
  for item in select value from jsonb_array_elements(p->'items') loop
- select * into strict pr from public.productos where id=(item->>'producto_id')::uuid and activo;
+ select * into pr from public.productos where id=(item->>'producto_id')::uuid and activo;
+ if not found then raise exception 'Producto inactivo o inexistente'; end if;
  qty:=(item->>'cantidad')::numeric; pct:=coalesce((item->>'descuento_pct')::numeric,0);
  if pr.precio_minorista is null or qty is null or qty<=0 or qty<>round(qty,4) or pct not between 0 and 100 or pct<>round(pct,2) then raise exception 'Ítem inválido'; end if;
  bruto:=round(qty*pr.precio_minorista,2); rebaja:=round(bruto*pct/100,2); neto:=bruto-rebaja;
@@ -188,7 +189,9 @@ declare c public.cotizaciones; v public.visitas;
 begin
  if coalesce(privado.rol_sistema(),'')<>'admin' or coalesce(length(trim(motivo)),0) not between 2 and 500 then raise exception 'Autorización y motivo requeridos'; end if;
  select * into strict v from public.visitas where id=(select visita_id from public.cotizaciones where id=documento) for update;
- select * into strict c from public.cotizaciones where id=documento and estado in ('enviada','aprobada') for update;
+ select * into c from public.cotizaciones where id=documento for update;
+ if not found or c.estado not in ('enviada','aprobada') or (c.estado='enviada' and c.vigente_hasta<(now() at time zone 'America/Lima')::date) then raise exception 'Transición inválida'; end if;
+ if exists(select 1 from public.cotizacion_anulaciones where cotizacion_id=c.id) then raise exception 'Documento ya anulado'; end if;
  if exists(select 1 from public.ordenes_trabajo where visita_id=v.id) then raise exception 'Orden existente: requiere futura reversión transaccional'; end if;
  insert into public.cotizacion_anulaciones(cotizacion_id,motivo,actor_id) values(documento,trim(motivo),auth.uid());
  insert into public.cotizacion_historial(cotizacion_id,estado_anterior,estado_nuevo,actor_id,motivo) values(documento,c.estado,'anulada',auth.uid(),trim(motivo));
@@ -206,6 +209,32 @@ end $$;
 create trigger proteger_producto_erp before update or delete on public.productos for each row execute function privado.proteger_producto_erp();
 revoke all on function privado.proteger_producto_erp() from public,anon,authenticated;
 
+-- Materialize expiry when an authorized commercial user consults a quote.
+-- Lock visits first, in stable order, to match every quotation transition.
+create function public.actualizar_vencimientos_erp(p_visita uuid default null,p_documento uuid default null) returns integer
+language plpgsql security definer set search_path='' as $vence$
+declare v uuid; n integer; total integer:=0;
+begin
+ if coalesce(privado.rol_sistema(),'') not in ('admin','vendedor','caja') then raise exception 'Operación no autorizada'; end if;
+ for v in select distinct c.visita_id from public.cotizaciones c
+ where c.estado in ('borrador','enviada') and c.vigente_hasta<(now() at time zone 'America/Lima')::date
+ and (p_visita is null or c.visita_id=p_visita) and (p_documento is null or c.id=p_documento)
+ and not exists(select 1 from public.cotizacion_anulaciones a where a.cotizacion_id=c.id)
+ order by c.visita_id loop
+  perform 1 from public.visitas where id=v for update;
+  perform set_config('sefting.motivo_cotizacion','Vigencia expirada (consulta)',true);
+  update public.cotizaciones c set estado='vencida' where c.visita_id=v
+   and c.estado in ('borrador','enviada') and c.vigente_hasta<(now() at time zone 'America/Lima')::date
+   and (p_documento is null or c.id=p_documento)
+   and not exists(select 1 from public.cotizacion_anulaciones a where a.cotizacion_id=c.id);
+  get diagnostics n=row_count;total:=total+n;
+ end loop;
+ perform set_config('sefting.motivo_cotizacion','',true);
+ return total;
+end $vence$;
+revoke all on function public.actualizar_vencimientos_erp(uuid,uuid) from public,anon,authenticated,service_role;
+grant execute on function public.actualizar_vencimientos_erp(uuid,uuid) to authenticated;
+
 create function public.estado_cotizacion_erp(documento uuid,accion text,motivo text default '') returns void
 language plpgsql security definer set search_path='' as $$
 declare c public.cotizaciones; v public.visitas; rol text; limite numeric; exceso boolean;
@@ -215,6 +244,7 @@ begin
  select * into strict v from public.visitas where id=(select visita_id from public.cotizaciones where id=documento) for update;
  select * into strict c from public.cotizaciones where id=documento for update;
  if v.estado not in ('ingresado','cotizado','aprobado') or exists(select 1 from public.cotizacion_anulaciones where cotizacion_id=c.id) then raise exception 'Visita o documento no editable'; end if;
+ if accion<>'vencer' and c.estado in ('borrador','enviada') and c.vigente_hasta<(now() at time zone 'America/Lima')::date then raise exception 'Cotización vencida'; end if;
  if accion='autorizar_descuento' and rol='admin' and c.estado='borrador' then
  update public.cotizaciones set descuento_autorizado_por=auth.uid() where id=c.id; return;
  end if;

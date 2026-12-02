@@ -6,6 +6,7 @@ do $$ begin
 end $$;
 drop trigger proteger_producto_erp on public.productos;
 drop function privado.proteger_producto_erp();
+drop function public.actualizar_vencimientos_erp(uuid,uuid);
 drop function public.anular_cotizacion_erp(uuid,text);
 drop table public.cotizacion_anulaciones;
 drop function public.convertir_cotizacion_orden(uuid,uuid,text,integer);

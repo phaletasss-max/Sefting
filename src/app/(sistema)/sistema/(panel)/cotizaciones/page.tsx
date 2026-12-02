@@ -4,6 +4,8 @@ import { requireAccess } from "@/lib/sistema/auth";
 import { sol } from "@/lib/sistema/taller";
 export default async function Quotes(){
  const {client,profile}=await requireAccess();if(profile.rol==="mecanico")notFound();
+ const expiry=await client.rpc("actualizar_vencimientos_erp",{});
+ if(expiry.error)throw new Error("No se pudo actualizar la vigencia de cotizaciones");
  const result=await client.from("cotizaciones").select("id,visita_id,descripcion,correlativo,revision,estado,total,cotizacion_anulaciones(id)").order("creada",{ascending:false}).limit(100);
  return <><h1>Cotizaciones de servicio</h1>{profile.rol!=="caja"&&<Link className="btn" href="/sistema/cotizaciones/nueva">Nueva cotización</Link>}
  {result.error&&<p role="alert">No se pudieron consultar cotizaciones.</p>}

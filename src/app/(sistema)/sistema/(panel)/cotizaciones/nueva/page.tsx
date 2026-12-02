@@ -12,6 +12,8 @@ export default async function NewQuote({searchParams}:{searchParams:Promise<{vis
   const visits=await client.from("visitas").select("id,estado,vehiculo:vehiculos(placa)").in("estado",["ingresado","cotizado","aprobado"]).order("ingreso",{ascending:false}).limit(100);
   return <><h1>Selecciona una visita</h1><section className="erp-panel erp-card">{visits.data?.map(r=>{const x=r.vehiculo as {placa:string}|{placa:string}[]|null;return <p key={r.id}><Link className="underline" href={"/sistema/cotizaciones/nueva?visita="+r.id}>{(Array.isArray(x)?x[0]?.placa:x?.placa)??r.id} · {r.estado}</Link></p>;})}{!visits.data?.length&&<p>No hay visitas disponibles.</p>}</section></>;
  }
+ const expiry=await client.rpc("actualizar_vencimientos_erp",{p_visita:v.data});
+ if(expiry.error)throw new Error("No se pudo actualizar la vigencia de cotizaciones");
  const [visit,latest,cfg]=await Promise.all([client.from("visitas").select("id,estado").eq("id",v.data).single(),client.from("cotizaciones").select("id,estado,descripcion,revision").eq("visita_id",v.data).order("revision",{ascending:false}).limit(1).maybeSingle(),client.from("configuracion_erp").select("max_descuento_vendedor").eq("clave","principal").single()]);
  if(!visit.data||!["ingresado","cotizado","aprobado"].includes(visit.data.estado)||latest.error||cfg.error)notFound();
  if(latest.data&&(latest.data.estado==="borrador"||p.padre!==latest.data.id))return <><h1>Cotización existente</h1><Link className="underline" href={"/sistema/cotizaciones/"+latest.data.id}>Abrir última revisión</Link></>;
