@@ -100,11 +100,18 @@ for(const kind of ["foto","firma"]){
  ok(await seller.c.storage.from("actas-privadas").upload(object,png,{contentType:"image/png",upsert:false}),"subir evidencia");
  await rpc(seller.c,"confirmar_evidencia_acta",{ruta:object,exito:true});
  const signed=ok(await seller.c.storage.from("actas-privadas").createSignedUrl(object,300),"URL firmada");assert.equal((await fetch(signed.signedUrl)).status,200);
- assert.ok((await mechanic.c.storage.from("actas-privadas").createSignedUrl(object,300)).error);
+ const own=ok(await mechanic.c.storage.from("actas-privadas").createSignedUrl(object,300),"evidencia asignada");assert.equal((await fetch(own.signedUrl)).status,200);
+ assert.ok((await other.c.storage.from("actas-privadas").createSignedUrl(object,300)).error);
+ assert.ok((await other.c.storage.from("actas-privadas").download(object)).error);
  assert.ok((await client().storage.from("actas-privadas").download(object)).error);
 }
 await rpc(seller.c,"guardar_acta_erp",{documento:act.id,p:{condicion:"Condición ficticia",firmante:"Firma ficticia",conformidad:true,checklist:{carroceria:"conforme",interior:"conforme",accesorios:"no_aplica",documentacion:"conforme"}}});
 await rpc(seller.c,"cerrar_acta_erp",{documento:act.id});
 denied(await rest(seller.c,"rpc/guardar_acta_erp","POST",{documento:act.id,p:{condicion:"Cambio",firmante:"Otro",conformidad:true,checklist:{carroceria:"conforme",interior:"conforme",accesorios:"no_aplica",documentacion:"conforme"}}}));
-denied(await rest(mechanic.c,"acta_evidencias?select=*"));
+const ownEvidence=await rest(mechanic.c,"acta_evidencias?select=id,acta_id");assert.equal(ownEvidence.status,200);assert.equal(ownEvidence.data.length,2);assert.ok(ownEvidence.data.every(e=>e.acta_id===act.id));
+denied(await rest(other.c,"acta_evidencias?select=*"));
+denied(await rest(other.c,"ordenes_trabajo?select=*"));
+assert.equal((await rest(mechanic.c,"ordenes_trabajo?select=id")).data.length,1);
+denied(await rest(seller.c,"cotizacion_items?cotizacion_id=eq."+first.doc,"PATCH",{cantidad:99}));
+denied(await rest(seller.c,"actas?id=eq."+act.id,"PATCH",{condicion:"Cambio directo"}));
 console.log("PASS API: Storage privado, URL firmada, acta inmutable");

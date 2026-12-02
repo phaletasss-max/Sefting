@@ -15,6 +15,7 @@ drop trigger vincular_acta_orden on public.ordenes_trabajo;
 drop trigger proteger_acta_erp on public.actas;
 drop function privado.preparar_acta_erp(),privado.vincular_acta_orden(),privado.proteger_acta_erp();
 drop table public.acta_evidencias;
+drop function privado.mecanico_acta_asignada(uuid);
 alter table public.actas drop column orden_id,drop column correlativo,drop column checklist,drop column condicion,drop column firmante,drop column conformidad,drop column cerrada_en,drop column cerrada_por;
 alter table public.ordenes_trabajo drop constraint ordenes_trabajo_id_visita_id_key;
 commit;

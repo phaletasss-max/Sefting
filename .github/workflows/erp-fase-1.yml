@@ -36,6 +36,16 @@ jobs:
       - name: Initialize disposable Supabase
         run: |
           supabase init
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p=Path("supabase/config.toml")
+          s=p.read_text()
+          pattern=r"(?ms)^\[auth\.mfa\.totp\]\s*\n.*?(?=^\[|\Z)"
+          block="[auth.mfa.totp]\nenroll_enabled = true\nverify_enabled = true\n\n"
+          s=re.sub(pattern,lambda _:block,s) if re.search(pattern,s) else s+"\n"+block
+          p.write_text(s)
+          PY
           supabase start
           supabase db reset --local
       - name: Exercise real local REST, Storage and parallel requests

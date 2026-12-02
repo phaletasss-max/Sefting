@@ -40,7 +40,18 @@ create table public.acta_evidencias (
 alter table public.acta_evidencias enable row level security;
 revoke all on public.acta_evidencias from public,anon,authenticated,service_role;
 grant select on public.acta_evidencias to authenticated;
-create policy acta_evidencias_lectura on public.acta_evidencias for select to authenticated using ((select privado.rol_sistema()) in ('admin','vendedor','caja'));
+create function privado.mecanico_acta_asignada(documento uuid) returns boolean
+language sql stable security definer set search_path='' as $
+ select coalesce(privado.rol_sistema()='mecanico' and exists(
+ select 1 from public.actas a join public.ordenes_trabajo o on o.id=a.orden_id
+ where a.id=documento and o.operador_id=auth.uid()),false)
+$;
+revoke all on function privado.mecanico_acta_asignada(uuid) from public,anon,authenticated;
+grant execute on function privado.mecanico_acta_asignada(uuid) to authenticated;
+create policy acta_evidencias_lectura on public.acta_evidencias for select to authenticated using (
+ (select privado.rol_sistema()) in ('admin','vendedor','caja') or
+ (estado='lista' and privado.mecanico_acta_asignada(acta_id))
+);
 create trigger auditoria_acta_evidencias after insert or update on public.acta_evidencias for each row execute function privado.registrar_auditoria();
 
 create function public.guardar_acta_erp(documento uuid,p jsonb) returns void
@@ -100,7 +111,7 @@ begin
 end $$;
 create function public.puede_leer_evidencia_acta(ruta text) returns boolean
 language sql stable security definer set search_path='' as $$
- select privado.rol_sistema() in ('admin','vendedor','caja') and exists(select 1 from public.acta_evidencias where objeto=ruta and estado='lista')
+ select exists(select 1 from public.acta_evidencias where objeto=ruta and estado='lista' and (privado.rol_sistema() in ('admin','vendedor','caja') or privado.mecanico_acta_asignada(acta_id)))
 $$;
 create function public.puede_subir_evidencia_acta(ruta text) returns boolean
 language sql stable security definer set search_path='' as $$
