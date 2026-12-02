@@ -120,3 +120,7 @@ Se añadieron promedio ponderado por saldo, costo de entrada obligatorio, valor 
 ## ERP · prioridad facturación electrónica
 
 Por decisión del usuario, inventario y facturación electrónica son las únicas prioridades inmediatas. Fases 3, 4, 6, 7 y 8 quedan pospuestas. En rama `feat/erp-fase-5-facturacion-electronica` se añadió preparación interna de factura/boleta desde orden y cotización aprobada, receptor RUC/DNI, forma de pago y crédito simple, snapshots, idempotencia, descarte auditado, UI y pruebas API reales previstas. No se emite CPE ni se asignan series fiscales; integración externa pendiente de confirmar SEE/proveedor y condiciones tributarias. Ver [plan de facturación](ERP-FASE-5-FACTURACION.md). Sin despliegue ni credenciales reales.
+
+### Facturación · emisión sandbox
+
+Añadida reserva correlativa idempotente, payload de emisión y consulta de respuesta por adaptador NubeFact demo, UI admin y pruebas locales simuladas. CI anterior 46962388401 falló por sintaxis RAISE con porcentaje; corregido. Facturación real bloqueada; falta cuenta sandbox y homologación efectiva con el proveedor, además de requisitos contables y almacenamiento de archivos fiscales. No se realizó emisión externa. Sin producción ni fusión.

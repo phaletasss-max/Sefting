@@ -11,7 +11,7 @@ export function demoConfig(env:NodeJS.ProcessEnv){
  }catch{return null;}
 }
 type Json=Record<string,unknown>;
-export async function requestDemo(config:NonNullable<ReturnType<typeof demoConfig>>,payload:Json,transport:typeof fetch=fetch){
+export async function requestDemo(config:NonNullable<ReturnType<typeof demoConfig>>,payload:Json,transport:typeof fetch=fetch):Promise<{status:number;body:Json}>{
  try{
   const response=await transport(config.endpoint,{method:"POST",headers:{Authorization:'Token token="'+config.token+'"',"Content-Type":"application/json"},body:JSON.stringify(payload),cache:"no-store",redirect:"error",signal:AbortSignal.timeout(20000)});
   const raw=await response.text();
