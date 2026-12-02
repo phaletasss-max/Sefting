@@ -59,8 +59,9 @@ jobs:
           supabase db reset --local --version 20261202050003
       - name: Phase 1 historical regression in its validated schema
         run: |
-          mv supabase/migrations/20261202060000_erp_movimientos_stock.sql /tmp/erp-fase2.sql
-          trap 'mv /tmp/erp-fase2.sql supabase/migrations/20261202060000_erp_movimientos_stock.sql' EXIT
+          mkdir -p /tmp/erp-fase2-migrations
+          mv supabase/migrations/202612020600*.sql /tmp/erp-fase2-migrations/
+          trap 'mv /tmp/erp-fase2-migrations/*.sql supabase/migrations/' EXIT
           bash scripts/ci/erp-legacy-check.sh
       - name: Exercise real local REST, Storage and parallel requests
         shell: bash

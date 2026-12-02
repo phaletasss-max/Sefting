@@ -11,7 +11,7 @@ async function setup(){
  const db=await PGlite.create();
  await db.exec("create role anon; create role authenticated; create role service_role bypassrls;");
  await createAuthFixture(db);
- for(const f of (await readdir("supabase/migrations")).filter(f=>f.endsWith(".sql")&&f!==migration).sort())await db.exec(await readFile("supabase/migrations/"+f,"utf8"));
+ for(const f of (await readdir("supabase/migrations")).filter(f=>f.endsWith(".sql")&&f<"20261202060000").sort())await db.exec(await readFile("supabase/migrations/"+f,"utf8"));
  for(const [id,rol] of [[admin,"admin"],[seller,"vendedor"]]){
   await db.query("insert into auth.users(id) values($1)",[id]);
   await db.query("insert into public.perfiles(id,nombre,rol,debe_cambiar_password,max_descuento) values($1,'Prueba',$2,false,0)",[id,rol]);
@@ -86,5 +86,25 @@ test("F2-03 almacenes: alta, edición, inactivación y destino nuevo",async()=>{
  await db.query("select public.revertir_documento_stock($1,$2,'Devolver material')",[id,randomUUID()]);
  await db.query("select public.guardar_almacen_erp($1,'Prueba renombrado',false)",[warehouse]);
  await assert.rejects(movement(db,randomUUID(),"transferencia",origin,warehouse,1),/destino inválido/);
+ }finally{await db.close();}
+});
+
+test("F2-04 valorización: promedio ponderado y transferencia sin crear valor",async()=>{
+ const db=await setup();try{
+ await db.exec(await readFile("supabase/migrations/"+migration,"utf8"));
+ await db.exec(await readFile("supabase/migrations/20261202060001_erp_valorizacion.sql","utf8"));
+ const {origin,dest}=await ids(db);await role(db);
+ const val=async()=>(await db.query<{valor:string,costo_promedio:string}>("select v.valor::text,v.costo_promedio::text from public.valor_existencias v join public.existencias e on e.id=v.existencia_id order by e.legacy_id")).rows.map(x=>[Number(x.valor),Number(x.costo_promedio)]);
+ assert.deepEqual(await val(),[[24,12],[36,12]]);
+ await assert.rejects(movement(db,randomUUID(),"entrada",origin,null,2),/Costo de entrada/);
+ await db.query("select public.registrar_documento_stock($1,'entrada',$2,null,2,'Compra ficticia',20)",[randomUUID(),origin]);
+ assert.deepEqual(await val(),[[64,16],[36,12]]);
+ const doc=await movement(db,randomUUID(),"transferencia",origin,dest,1);
+ assert.deepEqual(await val(),[[48,16],[52,13]]);
+ const k=(await db.query<{valor:string}>("select valor_movimiento::text valor from public.movimientos_kardex where documento_stock_id=$1 order by cantidad",[doc])).rows.map(x=>Number(x.valor));
+ assert.deepEqual(k,[-16,16]);
+ await db.query("select public.revertir_documento_stock($1,$2,'Reversión valorizada')",[doc,randomUUID()]);
+ assert.deepEqual(await val(),[[64,16],[36,12]]);
+ await role(db,seller);assert.deepEqual((await db.query("select * from public.valor_existencias")).rows,[]);
  }finally{await db.close();}
 });
