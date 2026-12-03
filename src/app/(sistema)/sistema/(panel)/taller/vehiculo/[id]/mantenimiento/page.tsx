@@ -19,7 +19,7 @@ export default async function Maintenance({
   const { client, profile } = await requireAccess();
   const id = z.uuid().safeParse((await params).id);
   if (!id.success || profile.rol === "mecanico") notFound();
-  const [vehicle, records, visits, status] = await Promise.all([
+  const [vehicle, records, visits, activeVisit, status] = await Promise.all([
     client
       .from("vehiculos")
       .select("id,placa,kilometraje")
@@ -38,12 +38,24 @@ export default async function Maintenance({
       .eq("estado", "entregado")
       .order("salida", { ascending: false })
       .limit(30),
+    client
+      .from("visitas")
+      .select("id")
+      .eq("vehiculo_id", id.data)
+      .is("salida", null)
+      .order("ingreso", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
     searchParams,
   ]);
   if (!vehicle.data) notFound();
   const car = vehicle.data;
   const writable = ["admin", "vendedor"].includes(profile.rol);
   const today = dateInLima.format(new Date());
+  const nextDay = new Date(`${today}T00:00:00Z`);
+  nextDay.setUTCDate(nextDay.getUTCDate() + 1);
+  const earliestDate = nextDay.toISOString().slice(0, 10);
+  const delivered = visits.data ?? [];
   return (
     <>
       <Link className="underline" href={"/sistema/taller/vehiculo/" + car.id}>
@@ -53,7 +65,7 @@ export default async function Maintenance({
       <p>
         Último kilometraje registrado: {kmFormat.format(car.kilometraje)} km
       </p>
-      {(status.error || records.error || visits.error) && (
+      {(status.error || records.error || visits.error || activeVisit.error) && (
         <p className="erp-notice" role="alert">
           No se pudo completar la operación.
         </p>
@@ -61,19 +73,25 @@ export default async function Maintenance({
       {writable && (
         <section className="erp-panel erp-card">
           <h2>Programar próximo mantenimiento</h2>
-          {visits.data?.length ? (
+          {!visits.error && (
             <form action={programar} className="erp-form erp-fields">
               <input name="vehiculo" type="hidden" value={car.id} />
-              <label>
-                Visita entregada
-                <select name="visita" required>
-                  {visits.data.map((v) => (
-                    <option key={v.id} value={v.id}>
-                      {dateTime.format(new Date(v.salida))}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              {delivered.length ? (
+                <label>
+                  Visita entregada
+                  <select name="visita" required>
+                    {delivered.map((v) => (
+                      <option key={v.id} value={v.id}>
+                        {v.salida
+                          ? dateTime.format(new Date(v.salida))
+                          : "Visita sin fecha de salida"}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : (
+                <input name="visita" type="hidden" value="" />
+              )}
               <label>
                 Detalle
                 <textarea name="detalle" required maxLength={1000} />
@@ -89,16 +107,33 @@ export default async function Maintenance({
               </label>
               <label>
                 Próxima fecha
-                <input name="siguiente_fecha" type="date" />
+                <input name="siguiente_fecha" type="date" min={earliestDate} />
               </label>
               <p className="erp-muted">
                 Indica una fecha, un kilometraje o ambos.
               </p>
               <button className="btn">Guardar programación</button>
             </form>
-          ) : (
+          )}
+          {!delivered.length && !visits.error && !activeVisit.error && (
             <p>
-              Completa la entrega de una visita para programar un mantenimiento.
+              Para registrar un trabajo en el taller, puedes{" "}
+              {activeVisit.data ? (
+                <Link
+                  className="underline"
+                  href={`/sistema/taller/visita/${activeVisit.data.id}`}
+                >
+                  abrir la visita en curso
+                </Link>
+              ) : (
+                <Link
+                  className="underline"
+                  href={`/sistema/taller/vehiculo/${car.id}#registrar-ingreso`}
+                >
+                  registrar el ingreso de este vehículo
+                </Link>
+              )}
+              .
             </p>
           )}
         </section>

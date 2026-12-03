@@ -9,13 +9,14 @@ import {
 } from "lucide-react";
 import { requireAccess } from "@/lib/sistema/auth";
 import { Resultados } from "./resultados";
+import { VentasIndicadores } from "./ventas-indicadores";
 
 export default async function Dashboard({
   searchParams,
 }: {
   searchParams: Promise<{ mes?: string; resultado?: string }>;
 }) {
-  const { profile } = await requireAccess();
+  const { client, profile } = await requireAccess();
   const filtros = await searchParams;
   const modules = [
     {
@@ -68,6 +69,9 @@ export default async function Dashboard({
           </p>
         </div>
       </header>
+      {["admin", "vendedor", "caja"].includes(profile.rol) && (
+        <VentasIndicadores client={client} />
+      )}
       <Resultados mes={filtros.mes} resultado={filtros.resultado} />
       <div className="erp-workspace-grid">
         {modules

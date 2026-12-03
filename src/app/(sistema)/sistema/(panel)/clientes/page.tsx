@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { ArrowRight, Search, UserPlus, UsersRound } from "lucide-react";
 import { z } from "zod";
 import { requireAccess } from "@/lib/sistema/auth";
+import { normalizarDocumentoCliente } from "@/lib/sistema/documentos-cliente";
 
 export default async function Clients({
   searchParams,
@@ -28,7 +29,9 @@ export default async function Clients({
     .order("nombre")
     .order("id");
   if (q) {
-    if (/^\d+$/.test(q)) query = query.eq("documento", q);
+    const documento = normalizarDocumentoCliente(q);
+    if (documento) query = query.eq("documento_normalizado", documento);
+    else if (/^\d+$/.test(q)) query = query.eq("documento", q);
     else
       query = query.ilike("nombre", "%" + q.replace(/[\\%_]/g, "\\$&") + "%");
   }
@@ -122,6 +125,14 @@ export default async function Clients({
                         Ver vehículos{" "}
                         <ArrowRight size={15} aria-hidden="true" />
                       </Link>
+                      {canRegister && row.activo && (
+                        <Link
+                          className="erp-row-link ml-3"
+                          href={`/sistema/taller?cliente=${row.id}&registro=1#registro-vehiculo`}
+                        >
+                          Registrar vehículo
+                        </Link>
+                      )}
                     </td>
                   </tr>
                 ))}

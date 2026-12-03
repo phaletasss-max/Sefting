@@ -3,7 +3,16 @@ import { z } from "zod";
 import { requireAccess } from "@/lib/sistema/auth";
 import { advance, register } from "./actions";
 import { VehiculoMarcaModelo } from "./vehiculo-marca-modelo";
+import { PropietarioVehiculo } from "./propietario-vehiculo";
 import { states, labels } from "@/lib/sistema/taller";
+
+const erroresRegistro: Record<string, string> = {
+  datos: "Revisa los datos del propietario y del vehículo.",
+  "documento-duplicado":
+    "Hay varias fichas activas para ese documento. Busca el documento y elige el propietario.",
+  "cliente-inactivo": "El documento pertenece a un propietario inactivo.",
+  "nombre-requerido": "Ingresa el nombre del nuevo propietario.",
+};
 
 export default async function Taller({
   searchParams,
@@ -71,7 +80,7 @@ export default async function Taller({
     .limit(30);
   if (owner.success) query = query.eq("cliente_id", owner.data);
   if (plate.success) query = query.ilike("placa", plate.data + "%");
-  const [vehicles, owners, board] = await Promise.all([
+  const [vehicles, owners, board, requestedOwner] = await Promise.all([
     query,
     client
       .from("clientes")
@@ -84,7 +93,24 @@ export default async function Taller({
       .select("id,estado,vehiculo:vehiculos(placa)")
       .order("ingreso", { ascending: false })
       .limit(120),
+    owner.success
+      ? client
+          .from("clientes")
+          .select("id,nombre,activo")
+          .eq("id", owner.data)
+          .maybeSingle()
+      : null,
   ]);
+  const opciones = owners.data ?? [];
+  const propietario = requestedOwner?.data;
+  const propietarios =
+    propietario && !opciones.some((item) => item.id === propietario.id)
+      ? [...opciones, propietario]
+      : opciones;
+  const propietariosActivos =
+    propietario?.activo === false
+      ? propietarios.filter((item) => item.id !== propietario.id)
+      : propietarios;
   const writable = profile.rol !== "caja";
   return (
     <>
@@ -92,7 +118,10 @@ export default async function Taller({
       <h1>Taller y vehículos</h1>
       {(params.error || vehicles.error || board.error) && (
         <p className="erp-notice" role="alert">
-          No se pudo completar la operación. Revisa los datos.
+          {typeof params.error === "string" &&
+          Object.hasOwn(erroresRegistro, params.error)
+            ? erroresRegistro[params.error]
+            : "No se pudo completar la operación. Revisa los datos."}
         </p>
       )}
       <section id="vehiculos" className="erp-panel erp-card">
@@ -109,7 +138,7 @@ export default async function Taller({
               defaultValue={owner.success ? owner.data : ""}
             >
               <option value="">Todos</option>
-              {owners.data?.map((item) => (
+              {propietarios.map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.nombre}
                 </option>
@@ -142,29 +171,11 @@ export default async function Taller({
         >
           <summary>Registrar vehículo</summary>
           <form action={register} className="erp-form erp-fields">
-            <label>
-              Propietario existente
-              <select name="cliente_id">
-                <option value="">Crear propietario nuevo</option>
-                {owners.data?.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.nombre}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Nombre del propietario nuevo
-              <input name="nombre" maxLength={120} />
-            </label>
-            <label>
-              DNI o RUC
-              <input name="documento" maxLength={25} />
-            </label>
-            <label>
-              Teléfono
-              <input name="telefono" type="tel" maxLength={25} />
-            </label>
+            <PropietarioVehiculo
+              key={propietario?.id ?? "nuevo"}
+              propietarios={propietariosActivos}
+              inicial={propietario?.activo ? propietario.id : ""}
+            />
             <label>
               Placa
               <input name="placa" required maxLength={12} />

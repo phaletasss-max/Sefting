@@ -3,6 +3,10 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { requireAccess } from "@/lib/sistema/auth";
 import { dateTime, labels, sol } from "@/lib/sistema/taller";
+import {
+  estadosCotizacionAprobada,
+  rolesRegistrarVenta,
+} from "@/lib/sistema/ventas";
 import { advance } from "../../actions";
 export default async function Visit({
   params,
@@ -113,6 +117,25 @@ export default async function Visit({
             {sol.format(quotes.data.igv)} · Total{" "}
             {sol.format(quotes.data.total)}
           </p>
+          {estadosCotizacionAprobada.includes(state) &&
+            quotes.data.subtotal > 0 &&
+            rolesRegistrarVenta.includes(profile.rol) && (
+              <Link
+                className="btn btn-outline"
+                href={`/sistema/ventas/nueva?visita=${visit.id}`}
+              >
+                Registrar o ver venta
+              </Link>
+            )}
+          {profile.rol === "caja" &&
+            estadosCotizacionAprobada.includes(state) && (
+              <Link
+                className="btn btn-outline"
+                href={`/sistema/ventas?visita=${visit.id}`}
+              >
+                Consultar venta y registrar cobro
+              </Link>
+            )}
         </section>
       )}
       {orders.data && (

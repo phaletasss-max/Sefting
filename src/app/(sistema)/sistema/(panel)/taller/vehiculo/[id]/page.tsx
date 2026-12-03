@@ -66,7 +66,7 @@ export default async function Vehicle({
       )}
       {profile.rol !== "caja" &&
         !visits.data?.some((visit) => !visit.salida) && (
-          <section className="erp-panel erp-card">
+          <section id="registrar-ingreso" className="erp-panel erp-card">
             <h2>Registrar ingreso</h2>
             <form action={enter} className="erp-form erp-fields">
               <input type="hidden" name="vehiculo_id" value={item.id} />

@@ -8,7 +8,7 @@ const vehicle = z.uuid();
 const plan = z
   .object({
     vehiculo: vehicle,
-    visita: z.uuid(),
+    visita: z.union([z.literal("").transform(() => null), z.uuid()]),
     detalle: z.string().trim().min(2).max(1000),
     siguiente_km: z.union([
       z.literal("").transform(() => null),
@@ -30,18 +30,10 @@ export async function programar(form: FormData) {
   const data = plan.safeParse(Object.fromEntries(form));
   if (!data.success || !["admin", "vendedor"].includes(profile.rol))
     redirect(path + "?error=1");
-  const { vehiculo, visita, ...schedule } = data.data;
-  const visit = await client
-    .from("visitas")
-    .select("id")
-    .eq("id", visita)
-    .eq("vehiculo_id", vehiculo)
-    .maybeSingle();
-  if (!visit.data) redirect(path + "?error=1");
-  const result = await client.rpc("programar_mantenimiento", {
-    visita,
-    ...schedule,
-  });
+  const result = await client.rpc(
+    "programar_mantenimiento_vehiculo",
+    data.data,
+  );
   redirect(path + (result.error ? "?error=1" : ""));
 }
 export async function resolver(form: FormData) {

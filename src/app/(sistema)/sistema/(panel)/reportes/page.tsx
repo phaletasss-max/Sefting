@@ -16,6 +16,7 @@ export default async function Reports() {
   );
   const unavailable = totals.some((total) => total.error);
   const empty = !unavailable && totals.every((total) => total.count === 0);
+  const canRegisterVisit = ["admin", "vendedor"].includes(profile.rol);
   return (
     <>
       <p className="erp-label">GESTIÓN</p>
@@ -27,10 +28,24 @@ export default async function Reports() {
         </p>
       )}
       {empty && (
-        <p className="erp-notice">
-          No hay visitas visibles para tu cuenta en este sistema. El reporte se
-          actualiza cuando se registra o se importa una visita.
-        </p>
+        <div className="erp-notice">
+          <p>No hay visitas visibles para tu cuenta.</p>
+          {canRegisterVisit && (
+            <p>
+              <Link href="/sistema/taller#vehiculos" className="underline">
+                Buscar un vehículo para registrar su ingreso
+              </Link>
+              {" o "}
+              <Link
+                href="/sistema/taller?registro=1#registro-vehiculo"
+                className="underline"
+              >
+                dar de alta un vehículo
+              </Link>
+              .
+            </p>
+          )}
+        </div>
       )}
       <div className="erp-grid">
         {states.map((state, index) => (
