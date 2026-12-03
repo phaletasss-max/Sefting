@@ -1,5 +1,13 @@
 # Activación de SUNAT para Sefting
 
+## Descargas y configuración en el panel
+
+En **Facturación electrónica** hay un PDF y un XML de muestra. Al preparar una boleta o factura desde una orden con cotización aprobada, el detalle permite descargar el PDF y XML internos con los datos y partidas guardados. La referencia interna carece de serie fiscal. El XML usa el espacio de nombres `urn:sefting:preparacion-interna:1`, separado del XML UBL firmado que entregará el proveedor cuando corresponda.
+
+En **Facturación electrónica → Configurar emisión**, administración puede ver el emisor de referencia y el estado de las variables del sandbox sin ver sus valores. Configura las credenciales de una cuenta demo solo en el servidor de pruebas. La API de consulta de validez y el servicio de envío son integraciones distintas. Para la ruta directa, consulta [los servicios web de SUNAT](https://orientacion.sunat.gob.pe/01-servicios-web-disponibles). Para el adaptador demo, obtén la cuenta y la documentación de [NubeFact](https://www.nubefact.com/integracion).
+
+El export identifica a SEFTING E.I.R.L., RUC 20602466516, Ricardo Palma 139, Huancayo. Verifica el domicilio fiscal y el establecimiento con la [Consulta RUC de SUNAT](https://e-consultaruc.sunat.gob.pe/cl-ti-itmrconsruc/jcrS00Alias) antes de activar la emisión.
+
 Usa esta lista con la administradora y la contabilidad de Sefting. Confirma requisitos, plazos, catálogos y formatos vigentes en la modalidad elegida antes de activar el envío. El módulo debe poder operar en modo interno mientras se resuelven estos puntos.
 
 ## Confirmar antes de integrar
