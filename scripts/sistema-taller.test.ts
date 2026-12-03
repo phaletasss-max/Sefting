@@ -177,6 +177,17 @@ test("flujo transaccional del taller y aislamiento del mecánico", async () => {
       db.query("select public.resolver_mantenimiento($1,'anulado')", [record]),
       /no disponible/,
     );
+
+    const segundaVisita = await rpc("ingresar_visita", {
+      vehiculo_id: vehiculo,
+      kilometraje: 160,
+      combustible: "1/2",
+    });
+    assert.notEqual(segundaVisita, visita);
+    assert.deepEqual(
+      (await db.query("select estado from public.visitas where id in ($1,$2) order by estado", [visita, segundaVisita])).rows,
+      [{ estado: "entregado" }, { estado: "ingresado" }],
+    );
   } finally {
     await db.close();
   }

@@ -12,6 +12,7 @@ export default async function Taller({
     cliente?: string;
     error?: string;
     registro?: string;
+    cotizar?: string;
   }>;
 }) {
   const { client, profile } = await requireAccess();
@@ -19,7 +20,9 @@ export default async function Taller({
   if (profile.rol === "mecanico") {
     const { data, error } = await client
       .from("ordenes_trabajo")
-      .select("id,visita_id,placa,descripcion,finalizada,iniciada_en,cancelada_en")
+      .select(
+        "id,visita_id,placa,descripcion,finalizada,iniciada_en,cancelada_en",
+      )
       .order("creada", { ascending: false })
       .limit(60);
     return (
@@ -35,14 +38,30 @@ export default async function Taller({
           <article className="erp-panel erp-card" key={order.id}>
             <h2>{order.placa}</h2>
             <p>{order.descripcion}</p>
-            <Link className="underline mr-3" href={"/sistema/taller/orden/" + order.id}>Detalle técnico y materiales</Link>
+            <Link
+              className="underline mr-3"
+              href={"/sistema/taller/orden/" + order.id}
+            >
+              Detalle técnico y materiales
+            </Link>
             <a
               className="underline"
               href={"/sistema/documento/orden/" + order.visita_id}
             >
               Descargar orden PDF
             </a>
-            {order.cancelada_en ? (<p>Orden cancelada.</p>) : !order.iniciada_en ? (<p><Link className="btn" href={"/sistema/taller/orden/"+order.id}>Iniciar trabajo</Link></p>) : order.finalizada ? (
+            {order.cancelada_en ? (
+              <p>Orden cancelada.</p>
+            ) : !order.iniciada_en ? (
+              <p>
+                <Link
+                  className="btn"
+                  href={"/sistema/taller/orden/" + order.id}
+                >
+                  Iniciar trabajo
+                </Link>
+              </p>
+            ) : order.finalizada ? (
               <p>Trabajo finalizado</p>
             ) : (
               <form action={advance} className="mt-3">
@@ -86,6 +105,7 @@ export default async function Taller({
       .limit(120),
   ]);
   const writable = profile.rol !== "caja";
+  const quoting = writable && params.cotizar === "1";
   return (
     <>
       <p className="erp-label">OPERACIÓN</p>
@@ -97,7 +117,13 @@ export default async function Taller({
       )}
       <section id="vehiculos" className="erp-panel erp-card">
         <h2>Vehículos</h2>
+        {quoting && (
+          <p className="erp-muted">
+            Selecciona el vehículo para iniciar su cotización.
+          </p>
+        )}
         <form className="erp-form erp-fields" action="/sistema/taller">
+          {quoting && <input type="hidden" name="cotizar" value="1" />}
           <label>
             Placa
             <input name="placa" maxLength={12} defaultValue={params.placa} />
@@ -123,7 +149,11 @@ export default async function Taller({
             <li key={vehicle.id}>
               <Link
                 className="underline"
-                href={"/sistema/taller/vehiculo/" + vehicle.id}
+                href={
+                  "/sistema/taller/vehiculo/" +
+                  vehicle.id +
+                  (quoting ? "?cotizar=1#registrar-ingreso" : "")
+                }
               >
                 {vehicle.placa} · {vehicle.marca} {vehicle.modelo}
               </Link>
@@ -138,10 +168,15 @@ export default async function Taller({
         <details
           className="erp-panel erp-card"
           id="registro-vehiculo"
-          open={params.registro === "1" || undefined}
+          open={
+            params.registro === "1" ||
+            (quoting && !vehicles.data?.length) ||
+            undefined
+          }
         >
           <summary>Registrar vehículo</summary>
           <form action={register} className="erp-form erp-fields">
+            {quoting && <input type="hidden" name="cotizar" value="1" />}
             <label>
               Propietario existente
               <select name="cliente_id">

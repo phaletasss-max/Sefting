@@ -9,7 +9,7 @@ export default async function Vehicle({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; cotizar?: string }>;
 }) {
   const { client, profile } = await requireAccess();
   const id = z.uuid().safeParse((await params).id);
@@ -28,6 +28,8 @@ export default async function Vehicle({
   ]);
   if (!vehicle.data) notFound();
   const item = vehicle.data;
+  const quoting = profile.rol !== "caja" && paramsQuery.cotizar === "1";
+  const active = visits.data?.find((visit) => !visit.salida);
   const owner = await client
     .from("clientes")
     .select("nombre")
@@ -72,38 +74,59 @@ export default async function Vehicle({
           No se pudo completar la operación.
         </p>
       )}
-      {profile.rol !== "caja" &&
-        !visits.data?.some((visit) => !visit.salida) && (
-          <section className="erp-panel erp-card">
-            <h2>Registrar ingreso</h2>
-            <form action={enter} className="erp-form erp-fields">
-              <input type="hidden" name="vehiculo_id" value={item.id} />
-              <label>
-                Kilometraje
-                <input
-                  type="number"
-                  name="kilometraje"
-                  min={item.kilometraje}
-                  defaultValue={item.kilometraje}
-                  required
-                />
-              </label>
-              <label>
-                Combustible
-                <select name="combustible">
-                  {["vacío", "1/4", "1/2", "3/4", "lleno"].map((n) => (
-                    <option key={n}>{n}</option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Daños y observaciones
-                <textarea name="observaciones" maxLength={2000} />
-              </label>
-              <button className="btn">Generar acta de ingreso</button>
-            </form>
-          </section>
-        )}
+      {quoting && active && (
+        <section id="registrar-ingreso" className="erp-panel erp-card">
+          <h2>Este vehículo ya tiene una visita abierta</h2>
+          <Link
+            className="btn"
+            href={
+              ["ingresado", "cotizado", "aprobado"].includes(active.estado)
+                ? "/sistema/cotizaciones/nueva?visita=" + active.id
+                : "/sistema/taller/visita/" + active.id
+            }
+          >
+            {["ingresado", "cotizado", "aprobado"].includes(active.estado)
+              ? "Continuar a cotización"
+              : "Abrir visita en curso"}
+          </Link>
+        </section>
+      )}
+      {profile.rol !== "caja" && !visits.error && !active && (
+        <section id="registrar-ingreso" className="erp-panel erp-card">
+          <h2>Registrar ingreso</h2>
+          <form action={enter} className="erp-form erp-fields">
+            {quoting && <input type="hidden" name="cotizar" value="1" />}
+            <input type="hidden" name="vehiculo_id" value={item.id} />
+            <label>
+              Kilometraje
+              <input
+                type="number"
+                name="kilometraje"
+                min={item.kilometraje}
+                defaultValue={item.kilometraje}
+                required
+              />
+            </label>
+            <label>
+              Combustible
+              <select name="combustible">
+                {["vacío", "1/4", "1/2", "3/4", "lleno"].map((n) => (
+                  <option key={n}>{n}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Daños y observaciones
+              <textarea name="observaciones" maxLength={2000} />
+            </label>
+            <button className="btn">
+              {quoting
+                ? "Guardar ingreso y cotizar"
+                : "Generar acta de ingreso"}
+            </button>
+          </form>
+        </section>
+      )}
       <section className="erp-panel erp-card">
         <h2>Historial</h2>
         <ol className="space-y-4">

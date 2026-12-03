@@ -19,7 +19,7 @@ export default async function Maintenance({
   const { client, profile } = await requireAccess();
   const id = z.uuid().safeParse((await params).id);
   if (!id.success || profile.rol === "mecanico") notFound();
-  const [vehicle, records, visits, status] = await Promise.all([
+  const [vehicle, records, visits, historico, status] = await Promise.all([
     client
       .from("vehiculos")
       .select("id,placa,kilometraje")
@@ -38,6 +38,12 @@ export default async function Maintenance({
       .eq("estado", "entregado")
       .order("salida", { ascending: false })
       .limit(30),
+    client
+      .from("historial_mantenimientos_legacy")
+      .select("legacy_id,codigo,fecha,descripcion,kilometraje,estado_origen")
+      .eq("vehiculo_id", id.data)
+      .order("fecha", { ascending: false })
+      .limit(100),
     searchParams,
   ]);
   if (!vehicle.data) notFound();
@@ -53,7 +59,7 @@ export default async function Maintenance({
       <p>
         Último kilometraje registrado: {kmFormat.format(car.kilometraje)} km
       </p>
-      {(status.error || records.error || visits.error) && (
+      {(status.error || records.error || visits.error || historico.error) && (
         <p className="erp-notice" role="alert">
           No se pudo completar la operación.
         </p>
@@ -97,14 +103,23 @@ export default async function Maintenance({
               <button className="btn">Guardar programación</button>
             </form>
           ) : (
-            <p>
-              Completa la entrega de una visita para programar un mantenimiento.
-            </p>
+            <>
+              <p>
+                La programación se vincula a una visita entregada. Registra o
+                abre una visita desde la ficha del vehículo.
+              </p>
+              <Link
+                className="btn btn-outline mt-3"
+                href={"/sistema/taller/vehiculo/" + car.id}
+              >
+                Abrir ficha del vehículo
+              </Link>
+            </>
           )}
         </section>
       )}
       <section className="erp-panel erp-card">
-        <h2>Programaciones</h2>
+        <h2>Programaciones del ERP nuevo</h2>
         {!records.data?.length && <p>Sin mantenimientos programados.</p>}
         <ul className="space-y-4">
           {records.data?.map((item) => {
@@ -159,6 +174,29 @@ export default async function Maintenance({
               </li>
             );
           })}
+        </ul>
+      </section>
+      <section className="erp-panel erp-card">
+        <h2>Mantenimientos del sistema anterior</h2>
+        {!historico.error && !historico.data?.length && (
+          <p>
+            El export anterior no contiene mantenimientos vinculados a esta
+            placa.
+          </p>
+        )}
+        <ul className="space-y-3">
+          {historico.data?.map((item) => (
+            <li key={item.legacy_id}>
+              <p className="font-semibold">{item.descripcion}</p>
+              <p>
+                {dateTime.format(new Date(item.fecha))} · {item.codigo} ·{" "}
+                {item.estado_origen}
+                {item.kilometraje
+                  ? " · " + kmFormat.format(item.kilometraje) + " km"
+                  : ""}
+              </p>
+            </li>
+          ))}
         </ul>
       </section>
     </>

@@ -43,20 +43,37 @@ const transition = z.discriminatedUnion("estado", [
 ]);
 export async function register(form: FormData) {
   const { client } = await requireAccess();
+  const quoting = form.get("cotizar") === "1";
+  const retry = quoting
+    ? "/sistema/taller?error=1&registro=1&cotizar=1#registro-vehiculo"
+    : "/sistema/taller?error=1";
   const data = vehicle.safeParse(Object.fromEntries(form));
-  if (!data.success) redirect("/sistema/taller?error=1");
+  if (!data.success) redirect(retry);
   const result = await client.rpc("registrar_vehiculo", { p: data.data });
-  if (result.error) redirect("/sistema/taller?error=1");
-  redirect("/sistema/taller/vehiculo/" + result.data);
+  if (result.error) redirect(retry);
+  redirect(
+    "/sistema/taller/vehiculo/" +
+      result.data +
+      (quoting ? "?cotizar=1#registrar-ingreso" : ""),
+  );
 }
 export async function enter(form: FormData) {
   const { client } = await requireAccess();
   const data = ingress.safeParse(Object.fromEntries(form));
   if (!data.success) redirect("/sistema/taller?error=1");
   const result = await client.rpc("ingresar_visita", { p: data.data });
+  const quoting = form.get("cotizar") === "1";
   if (result.error)
-    redirect("/sistema/taller/vehiculo/" + data.data.vehiculo_id + "?error=1");
-  redirect("/sistema/taller/visita/" + result.data);
+    redirect(
+      "/sistema/taller/vehiculo/" +
+        data.data.vehiculo_id +
+        (quoting ? "?error=1&cotizar=1#registrar-ingreso" : "?error=1"),
+    );
+  redirect(
+    quoting
+      ? "/sistema/cotizaciones/nueva?visita=" + result.data
+      : "/sistema/taller/visita/" + result.data,
+  );
 }
 export async function advance(form: FormData) {
   const { client, profile } = await requireAccess();
@@ -69,24 +86,59 @@ export async function advance(form: FormData) {
   redirect(location + (result.error ? "?error=1" : ""));
 }
 
-export async function startOrder(form:FormData){
- const {client}=await requireAccess();
- const id=z.uuid().safeParse(form.get("id"));if(!id.success)redirect("/sistema/taller");
- const r=await client.rpc("iniciar_orden_erp",{documento:id.data});
- redirect("/sistema/taller/orden/"+id.data+(r.error?(r.error.message.includes("Cierra el acta")?"?error=acta":/Stock insuficiente|Material sin saldo|Material o almacén|Almacén de consumo|Saldo sin costo|apertura histórica/.test(r.error.message)?"?error=materiales":"?error=1"):""));
+export async function startOrder(form: FormData) {
+  const { client } = await requireAccess();
+  const id = z.uuid().safeParse(form.get("id"));
+  if (!id.success) redirect("/sistema/taller");
+  const r = await client.rpc("iniciar_orden_erp", { documento: id.data });
+  redirect(
+    "/sistema/taller/orden/" +
+      id.data +
+      (r.error
+        ? r.error.message.includes("Cierra el acta")
+          ? "?error=acta"
+          : /Stock insuficiente|Material sin saldo|Material o almacén|Almacén de consumo|Saldo sin costo|apertura histórica/.test(
+                r.error.message,
+              )
+            ? "?error=materiales"
+            : "?error=1"
+        : ""),
+  );
 }
-export async function cancelOrder(form:FormData){
- const {client}=await requireAccess(true);
- const p=z.object({id:z.uuid(),motivo:z.string().trim().min(2).max(500)}).safeParse(Object.fromEntries(form));
- if(!p.success)redirect("/sistema/taller?error=1");
- const r=await client.rpc("cancelar_orden_erp",{documento:p.data.id,motivo:p.data.motivo});
- redirect("/sistema/taller/orden/"+p.data.id+(r.error?(r.error.message.includes("movimientos de stock")?"?error=stock":"?error=1"):""));
+export async function cancelOrder(form: FormData) {
+  const { client } = await requireAccess(true);
+  const p = z
+    .object({ id: z.uuid(), motivo: z.string().trim().min(2).max(500) })
+    .safeParse(Object.fromEntries(form));
+  if (!p.success) redirect("/sistema/taller?error=1");
+  const r = await client.rpc("cancelar_orden_erp", {
+    documento: p.data.id,
+    motivo: p.data.motivo,
+  });
+  redirect(
+    "/sistema/taller/orden/" +
+      p.data.id +
+      (r.error
+        ? r.error.message.includes("movimientos de stock")
+          ? "?error=stock"
+          : "?error=1"
+        : ""),
+  );
 }
 
-export async function reverseAndCancel(form:FormData){
- const {client}=await requireAccess(true);
- const p=z.object({id:z.uuid(),motivo:z.string().trim().min(2).max(500)}).safeParse(Object.fromEntries(form));
- if(!p.success)redirect("/sistema/taller?error=1");
- const r=await client.rpc("revertir_y_cancelar_orden_erp",{p_orden:p.data.id,p_motivo:p.data.motivo});
- redirect("/sistema/taller/orden/"+p.data.id+(r.error?"?error=conciliacion":""));
+export async function reverseAndCancel(form: FormData) {
+  const { client } = await requireAccess(true);
+  const p = z
+    .object({ id: z.uuid(), motivo: z.string().trim().min(2).max(500) })
+    .safeParse(Object.fromEntries(form));
+  if (!p.success) redirect("/sistema/taller?error=1");
+  const r = await client.rpc("revertir_y_cancelar_orden_erp", {
+    p_orden: p.data.id,
+    p_motivo: p.data.motivo,
+  });
+  redirect(
+    "/sistema/taller/orden/" +
+      p.data.id +
+      (r.error ? "?error=conciliacion" : ""),
+  );
 }

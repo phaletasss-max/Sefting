@@ -7,12 +7,12 @@ import { dateTime, sol } from "@/lib/sistema/taller";
 export default async function HistorialERP({
   searchParams,
 }: {
-  searchParams: Promise<{ vehiculo?: string; cliente?: string }>;
+  searchParams: Promise<{ vehiculo?: string; cliente?: string; tipo?: string }>;
 }) {
   const { client, profile } = await requireAccess();
   if (!["admin", "vendedor", "caja"].includes(profile.rol)) notFound();
 
-  const { vehiculo, cliente } = await searchParams;
+  const { vehiculo, cliente, tipo } = await searchParams;
   const id = z.uuid().safeParse(vehiculo);
   const owner = z.uuid().safeParse(cliente);
   if ((vehiculo && !id.success) || (cliente && !owner.success)) notFound();
@@ -24,6 +24,7 @@ export default async function HistorialERP({
     .limit(100);
   if (id.success) query = query.eq("vehiculo_id", id.data);
   if (owner.success) query = query.eq("cliente_id", owner.data);
+  if (tipo === "cotizacion" || tipo === "venta") query = query.eq("tipo", tipo);
   const { data, error } = await query;
 
   return (
@@ -33,7 +34,7 @@ export default async function HistorialERP({
         Cotizaciones y ventas importadas para consulta. Los importes y estados
         corresponden al sistema anterior.
       </p>
-      {(id.success || owner.success) && (
+      {(id.success || owner.success || tipo) && (
         <p>
           <Link href="/sistema/historial-erp" className="underline">
             Ver todos los registros

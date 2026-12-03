@@ -50,6 +50,14 @@ export async function ResumenMensual({
     );
   }
   const anterior = meses.at(-2);
+  const ultimoConHistorial = [...meses]
+    .reverse()
+    .find(
+      (fila) =>
+        fila.cotizaciones_historicas ||
+        fila.ventas_historicas ||
+        fila.ventas_anuladas,
+    );
   const mesActual = actual.mes.slice(0, 7);
   const tarjetas = [
     {
@@ -115,6 +123,23 @@ export async function ResumenMensual({
         )}
       </div>
 
+      {ultimoConHistorial &&
+        ultimoConHistorial.mes !== actual.mes &&
+        !actual.cotizaciones_historicas &&
+        !actual.ventas_historicas &&
+        !actual.ventas_anuladas && (
+          <p className="erp-muted">
+            El histórico importado no tiene registros en este mes.{" "}
+            <Link
+              className="underline"
+              href={
+                "/sistema/reportes?mes=" + ultimoConHistorial.mes.slice(0, 7)
+              }
+            >
+              Ver {nombreMes.format(fechaMes(ultimoConHistorial.mes))}
+            </Link>
+          </p>
+        )}
       <div className="erp-kpi-grid">
         {tarjetas.map(({ titulo, valor, detalle, icono: Icono, ruta }) => (
           <Link href={ruta} key={titulo} className="erp-panel erp-kpi">
