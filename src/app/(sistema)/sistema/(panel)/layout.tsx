@@ -27,6 +27,8 @@ export default async function Panel({
                 ([id, , section]) =>
                   section === group &&
                   modulosHabilitados.has(id) &&
+                  (id !== "facturacion" ||
+                    ["admin", "caja"].includes(profile.rol)) &&
                   (profile.rol === "admin" ||
                     !["seguridad", "config"].includes(id)) &&
                   (profile.rol !== "mecanico" ||

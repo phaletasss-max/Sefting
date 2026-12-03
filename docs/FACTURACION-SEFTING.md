@@ -1,5 +1,13 @@
 # Facturación de servicios de Sefting
 
+## Registro de documentos de servicio
+
+Desde una visita del taller, administración y caja pueden registrar una constancia interna o un borrador de boleta o factura. El registro guarda la placa, el receptor, el detalle del servicio y los importes en soles. Para el borrador de factura se exige un RUC de 11 dígitos. PostgreSQL calcula el total y registra la creación en la auditoría.
+
+En **Finanzas → Facturación de servicios** se pueden consultar los registros y descargar el PDF o el XML propio de Sefting. Ambos llevan un aviso de falta de validez tributaria. El XML usa el espacio de nombres `urn:sefting:documento-interno:1`. La emisión fiscal, el XML UBL firmado, la respuesta de SUNAT y el registro de cobros quedan pendientes.
+
+Para habilitar el módulo en producción, aplica primero la migración `20261202042200_facturacion_interna.sql` al Supabase de Sefting y publica después la aplicación.
+
 Este documento define el alcance funcional y la arquitectura. Para implementarlo, usa [PROMPT_FACTURACION_SEFTING.md](PROMPT_FACTURACION_SEFTING.md). Para pasar a SUNAT, sigue [SUNAT-ACTIVACION.md](SUNAT-ACTIVACION.md).
 
 ## Alcance

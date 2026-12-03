@@ -67,6 +67,16 @@ export default async function Visit({
       </Link>
       <h1>Visita · {labels[state]}</h1>
       <p>{dateTime.format(new Date(visit.ingreso))}</p>
+      {["admin", "caja"].includes(profile.rol) && (
+        <p>
+          <Link
+            className="underline"
+            href={"/sistema/facturacion?visita=" + visit.id}
+          >
+            Registrar o consultar documentos de servicio
+          </Link>
+        </p>
+      )}
       {paramsQuery.error && (
         <p className="erp-notice" role="alert">
           No se pudo registrar el cambio. Revisa los datos y el estado actual.

@@ -2,6 +2,10 @@ import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import { test } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
+import {
+  documentoXml,
+  type DocumentoServicio,
+} from "../src/lib/sistema/facturacion.ts";
 import { createAuthFixture } from "./sistema-auth-fixture.ts";
 
 test("flujo transaccional del taller y aislamiento del mecánico", async () => {
@@ -55,6 +59,42 @@ test("flujo transaccional del taller y aislamiento del mecánico", async () => {
       kilometraje: 120,
       combustible: "1/2",
     });
+    const documentoId = "00000000-0000-4000-8000-000000000029";
+    const registrarDocumento = (tipo = "constancia", documento = "") =>
+      db.query(
+        "select public.registrar_documento_servicio($1,$2,$3,$4,$5,$6,100.25,18.05)",
+        [
+          documentoId,
+          visita,
+          tipo,
+          "Cliente & Asociados",
+          documento,
+          "Revisión <motor>",
+        ],
+      );
+    await assert.rejects(
+      registrarDocumento("factura", "123"),
+      /check constraint/,
+    );
+    await registrarDocumento();
+    await registrarDocumento();
+    const documentos = await db.query<DocumentoServicio>(
+      "select * from public.documentos_servicio",
+    );
+    assert.equal(documentos.rows.length, 1);
+    assert.equal(Number(documentos.rows[0].total), 118.3);
+    assert.match(documentoXml(documentos.rows[0]), /Cliente &amp; Asociados/);
+    assert.match(documentoXml(documentos.rows[0]), /Revisión &lt;motor&gt;/);
+    assert.match(documentoXml(documentos.rows[0]), /<Total>118.30<\/Total>/);
+    await as(ids.admin, "aal1");
+    await assert.rejects(registrarDocumento(), /Acceso denegado/);
+    await as(ids.otro, "aal1");
+    await assert.rejects(registrarDocumento(), /Acceso denegado/);
+    assert.deepEqual(
+      (await db.query("select * from public.documentos_servicio")).rows,
+      [],
+    );
+    await as(ids.admin);
     await assert.rejects(
       rpc("ingresar_visita", { vehiculo_id: vehiculo, kilometraje: 123 }),
       /duplicate key/,
