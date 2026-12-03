@@ -46,6 +46,23 @@ test("flujo transaccional del taller y aislamiento del mecánico", async () => {
       return result.rows[0].id;
     }
     await as(ids.admin);
+    const guardarCierre = (ventas: string) =>
+      db.query<{ resultado: string }>(
+        `insert into public.resultados_mensuales (mes, ventas_netas, costo_ventas, gastos_operativos)
+       values ('2026-12-01', $1, 300.10, 200.40)
+       on conflict (mes) do update set ventas_netas = excluded.ventas_netas
+       returning resultado_operativo::text as resultado`,
+        [ventas],
+      );
+    assert.equal((await guardarCierre("1000.50")).rows[0].resultado, "500.00");
+    assert.equal((await guardarCierre("400.00")).rows[0].resultado, "-100.50");
+    await as(ids.mecanico);
+    assert.equal(
+      (await db.query("select * from public.resultados_mensuales")).rows.length,
+      0,
+    );
+    await assert.rejects(guardarCierre("1000.00"), /row-level security/);
+    await as(ids.admin);
     const vehiculo = await rpc("registrar_vehiculo", {
       cliente_id: "",
       nombre: "Cliente ficticio",

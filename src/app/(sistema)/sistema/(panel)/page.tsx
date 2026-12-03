@@ -8,9 +8,15 @@ import {
   Wrench,
 } from "lucide-react";
 import { requireAccess } from "@/lib/sistema/auth";
+import { Resultados } from "./resultados";
 
-export default async function Dashboard() {
+export default async function Dashboard({
+  searchParams,
+}: {
+  searchParams: Promise<{ mes?: string; resultado?: string }>;
+}) {
   const { profile } = await requireAccess();
+  const filtros = await searchParams;
   const modules = [
     {
       href: "/sistema/taller",
@@ -62,6 +68,7 @@ export default async function Dashboard() {
           </p>
         </div>
       </header>
+      <Resultados mes={filtros.mes} resultado={filtros.resultado} />
       <div className="erp-workspace-grid">
         {modules
           .filter((module) => module.visible)

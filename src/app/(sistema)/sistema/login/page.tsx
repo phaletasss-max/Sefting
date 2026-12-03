@@ -1,8 +1,8 @@
 import Link from "next/link";
+import Image from "next/image";
 import { session } from "@/lib/sistema/auth";
 import { redirect } from "next/navigation";
 import { LoginForm } from "./login-form";
-import { LockKeyhole } from "lucide-react";
 
 export default async function Login({
   searchParams,
@@ -18,7 +18,7 @@ export default async function Login({
   return (
     <main className="erp-auth">
       <div className="erp-auth-brand">
-        <LockKeyhole size={20} />
+        <Image src="/media/logo-sefting.webp" alt="" width={64} height={64} />
         <span>SEFTING</span>
       </div>
       <section className="erp-panel erp-auth-card">

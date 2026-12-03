@@ -1,11 +1,12 @@
 import { PanelLink } from "./panel-link";
 import { MobileNav } from "../mobile-nav";
 import Link from "next/link";
+import Image from "next/image";
 import { FormEventTheme } from "../theme";
 import { menu, modulosHabilitados } from "@/lib/sistema/menu";
 import { requireAccess } from "@/lib/sistema/auth";
 import { logout } from "../actions";
-import { Search, LogOut, ShieldCheck } from "lucide-react";
+import { Search, LogOut } from "lucide-react";
 
 export default async function Panel({
   children,
@@ -18,7 +19,8 @@ export default async function Panel({
     <div className="erp-shell">
       <aside className="erp-sidebar">
         <Link href="/sistema" className="erp-brand">
-          <ShieldCheck size={21} /> SEFTING
+          <Image src="/media/logo-sefting.webp" alt="" width={32} height={32} />
+          SEFTING
         </Link>
         <MobileNav>
           <nav aria-label="Módulos del sistema">
