@@ -50,7 +50,7 @@ export default async function NuevaVenta({
             {sol.format(datos.total)}
           </p>
           <p className="erp-muted">
-            El detalle debe sumar el subtotal aprobado.
+            El detalle debe sumar el subtotal aprobado. Los repuestos de inventario se descuentan del almacén elegido al registrar la venta.
           </p>
           <FormularioVenta
             visita={visita.data}

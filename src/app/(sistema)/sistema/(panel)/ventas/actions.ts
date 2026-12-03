@@ -15,14 +15,23 @@ const precio = decimal(/^\d{1,10}(\.\d{1,2})?$/);
 const cantidad = decimal(/^\d{1,5}(\.\d{1,3})?$/).refine(
   (valor) => Number(valor) > 0,
 );
+const idStock = z.string().max(150).optional();
 const lineas = z
   .array(
-    z.object({
-      tipo: z.enum(["servicio", "repuesto"]),
-      descripcion: z.string().trim().min(2).max(1000),
-      cantidad,
-      precio,
-    }),
+    z
+      .object({
+        tipo: z.enum(["servicio", "repuesto"]),
+        descripcion: z.string().trim().min(2).max(1000),
+        cantidad,
+        precio,
+        producto_id: idStock,
+        almacen: idStock,
+      })
+      .refine(
+        ({ tipo, producto_id, almacen }) =>
+          (!producto_id && !almacen) ||
+          (tipo === "repuesto" && Boolean(producto_id && almacen)),
+      ),
   )
   .min(1)
   .max(20);
@@ -38,12 +47,16 @@ export async function registrarVenta(
   const descripciones = form.getAll("descripcion");
   const cantidades = form.getAll("cantidad");
   const precios = form.getAll("precio");
+  const productos = form.getAll("producto_id");
+  const almacenes = form.getAll("almacen");
   const detalle = lineas.safeParse(
     tipos.map((tipo, i) => ({
       tipo,
       descripcion: descripciones[i],
       cantidad: cantidades[i],
       precio: precios[i],
+      producto_id: productos[i],
+      almacen: almacenes[i],
     })),
   );
   if (!visita.success || !detalle.success)
@@ -53,14 +66,50 @@ export async function registrarVenta(
     p_items: detalle.data,
   });
   if (error || !data) {
+    if (error?.code === "22023" && /Stock insuficiente|Almacén no disponible|Repuesto almacenable no disponible/.test(error.message)) {
+      return { error: "Algún repuesto ya no tiene suficiente stock en el almacén elegido. Revisa la selección antes de registrar la venta." };
+    }
     return {
       error:
         error?.code === "22023"
-          ? "Verifica que la cotización esté aprobada y que las líneas sumen su subtotal."
+          ? "Verifica que la cotización esté aprobada, que las líneas sumen su subtotal y que los repuestos vinculados tengan producto y almacén."
           : "No se pudo registrar la venta. Intenta nuevamente.",
     };
   }
   redirect(`/sistema/ventas/${data}`);
+}
+
+const stockRepuesto = z.object({
+  producto_id: z.string().min(1).max(150),
+  nombre: z.string(),
+  unidad: z.string(),
+  almacen: z.string().min(1).max(150),
+  existencia: z.number(),
+});
+
+export async function buscarRepuestosVenta(termino: string) {
+  const { client, profile } = await requireAccess();
+  if (!rolesRegistrarVenta.includes(profile.rol)) notFound();
+  const consulta = z.string().trim().min(1).max(80).safeParse(termino);
+  if (!consulta.success)
+    return { error: "Escribe el nombre o código del repuesto.", opciones: [] };
+
+  const { data, error } = await client.rpc("buscar_stock_erp", {
+    p_termino: consulta.data,
+  });
+  if (error)
+    return { error: "No se pudo consultar el inventario.", opciones: [] };
+
+  const opciones = (Array.isArray(data) ? data : [])
+    .flatMap((fila) => {
+      const validado = stockRepuesto.safeParse(fila);
+      return validado.success && validado.data.existencia >= 0.001 ? [validado.data] : [];
+    })
+    .slice(0, 40);
+  return {
+    error: opciones.length ? "" : "No hay resultados con existencias para esta búsqueda. Prueba con el código exacto del repuesto.",
+    opciones,
+  };
 }
 
 const cobro = z.object({
