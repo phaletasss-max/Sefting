@@ -133,6 +133,14 @@ export default async function Clients({
                           Registrar vehículo
                         </Link>
                       )}
+                      {canRegister && row.activo && (
+                        <Link
+                          className="erp-row-link ml-3"
+                          href={`/sistema/ventas/mostrador?cliente=${row.id}`}
+                        >
+                          Nueva venta
+                        </Link>
+                      )}
                     </td>
                   </tr>
                 ))}

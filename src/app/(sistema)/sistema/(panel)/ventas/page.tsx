@@ -65,7 +65,7 @@ export default async function Ventas({
   const desdeCotizaciones = (paginaCotizaciones - 1) * porPagina;
   const consultaVentas = client
     .from("resumen_ventas_taller")
-    .select("id,numero,cliente,placa,registrada,total,saldo");
+    .select("id,numero,cliente,placa,registrada,total,saldo,anulada");
   const [ventas, cotizaciones] = await Promise.all([
     (visita.success
       ? consultaVentas.eq("visita_id", visita.data)
@@ -86,7 +86,14 @@ export default async function Ventas({
 
   return (
     <>
-      <h1>Ventas del taller</h1>
+      <header className="erp-section-header">
+        <h1>Ventas</h1>
+        {canCreate && (
+          <Link className="btn" href="/sistema/ventas/mostrador">
+            Nueva venta de mostrador
+          </Link>
+        )}
+      </header>
       {canCreate && (
         <section className="erp-panel erp-card">
           <h2>Cotizaciones aprobadas pendientes de venta</h2>
@@ -142,11 +149,15 @@ export default async function Ventas({
                   className="underline font-semibold"
                   href={`/sistema/ventas/${venta.id}`}
                 >
-                  {numeroVenta(venta.numero)} · {venta.cliente} · {venta.placa}
+                  {numeroVenta(venta.numero)} · {venta.cliente} ·{" "}
+                  {venta.placa ?? "Mostrador"}
                 </Link>
                 <p>
                   {dateTime.format(new Date(venta.registrada))} · Total{" "}
-                  {sol.format(venta.total)} · Saldo {sol.format(venta.saldo)}
+                  {sol.format(venta.total)} ·{" "}
+                  {venta.anulada
+                    ? "Anulada"
+                    : `Saldo ${sol.format(venta.saldo)}`}
                 </p>
               </li>
             ))}

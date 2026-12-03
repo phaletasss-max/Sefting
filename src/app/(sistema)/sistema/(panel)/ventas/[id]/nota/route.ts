@@ -17,12 +17,16 @@ export async function GET(
   const [cabecera, lineas] = await Promise.all([
     client
       .from("ventas_taller")
-      .select("numero,cliente,documento,placa,subtotal,igv,total,registrada")
+      .select(
+        "numero,cliente,documento,placa,subtotal,igv,total,registrada,anulada,motivo_anulacion",
+      )
       .eq("id", id.data)
       .maybeSingle(),
     client
       .from("ventas_taller_items")
-      .select("tipo,descripcion,cantidad,precio_unitario,subtotal")
+      .select(
+        "tipo,descripcion,cantidad,precio_unitario,subtotal,precio_con_igv",
+      )
       .eq("venta_id", id.data)
       .order("orden"),
   ]);
@@ -36,12 +40,13 @@ export async function GET(
   const numero = numeroVenta(venta.numero);
   const pdf = await documentPdf(`Nota de venta ${numero}`, [
     "Documento interno sin validez tributaria",
+    ...(venta.anulada ? [`ANULADA · ${venta.motivo_anulacion}`] : []),
     `Registro: ${dateTime.format(new Date(venta.registrada))}`,
     `Cliente: ${venta.cliente}${venta.documento ? ` · ${venta.documento}` : ""}`,
-    `Placa: ${venta.placa}`,
+    venta.placa ? `Placa: ${venta.placa}` : "Venta de mostrador",
     ...lineas.data.map(
       (linea) =>
-        `${linea.tipo === "repuesto" ? "Repuesto" : "Servicio"}: ${linea.descripcion} · ${linea.cantidad} × ${sol.format(linea.precio_unitario)} · ${sol.format(linea.subtotal)}`,
+        `${linea.tipo === "repuesto" ? "Repuesto" : "Servicio"}: ${linea.descripcion} · ${linea.cantidad} × ${sol.format(linea.precio_con_igv ?? linea.precio_unitario)}${linea.precio_con_igv != null ? " con IGV" : ` · ${sol.format(linea.subtotal)}`}`,
     ),
     `Subtotal: ${sol.format(venta.subtotal)}`,
     `IGV: ${sol.format(venta.igv)}`,

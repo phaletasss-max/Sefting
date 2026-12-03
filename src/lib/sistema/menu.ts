@@ -1,7 +1,7 @@
 export const menu = [
   ["dashboard", "Dashboard", "Operación"],
   ["cotizaciones", "Cotizaciones de servicio", "Operación"],
-  ["ventas", "Ventas del taller", "Operación"],
+  ["ventas", "Ventas", "Operación"],
   ["clientes", "Clientes", "Operación"],
   ["taller", "Taller y vehículos", "Operación"],
   ["inventario", "Existencias del taller", "Logística y stock"],
@@ -26,6 +26,9 @@ export const modulosHabilitados = new Set<string>([
   "inventario",
   "productos",
   "servicios",
+  "compras",
+  "cxp",
+  "caja",
   "reportes",
   "facturacion",
   "seguridad",

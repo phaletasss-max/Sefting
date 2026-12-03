@@ -42,6 +42,9 @@ export default async function Inventory({
         Consulta el saldo físico de repuestos e insumos sumado entre los
         almacenes.
       </p>
+      <Link className="btn btn-outline" href="/sistema/inventario/kardex">
+        Ver Kardex y stock por almacén
+      </Link>
       <section className="erp-panel erp-card">
         <form className="erp-form erp-fields" action="/sistema/inventario">
           <label>

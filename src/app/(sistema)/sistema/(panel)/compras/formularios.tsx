@@ -1,0 +1,335 @@
+"use client";
+
+import { useActionState, useState } from "react";
+import { mediosCobro } from "@/lib/sistema/ventas";
+import {
+  buscarProductosCompra,
+  crearCompra,
+  crearProveedor,
+  pagarCompra,
+  recibirCompra,
+} from "./actions";
+
+type Producto = Awaited<
+  ReturnType<typeof buscarProductosCompra>
+>["opciones"][number];
+type Linea = Producto & { cantidad: string; costo: string };
+const idLinea = (producto: Producto) =>
+  JSON.stringify([producto.producto_id, producto.almacen]);
+
+export function FormularioProveedor({ solicitud }: { solicitud: string }) {
+  const [id] = useState(solicitud);
+  const [estado, action, pending] = useActionState(crearProveedor, {
+    error: "",
+  });
+  return (
+    <form action={action} className="erp-form erp-fields">
+      <input type="hidden" name="id" value={id} />
+      <label>
+        Nombre o razón social{" "}
+        <input name="nombre" required minLength={2} maxLength={120} />
+      </label>
+      <label>
+        RUC{" "}
+        <input
+          name="ruc"
+          inputMode="numeric"
+          autoComplete="off"
+          pattern="[0-9]{11}"
+          maxLength={11}
+        />
+      </label>
+      <label>
+        Contacto <input name="contacto" maxLength={120} />
+      </label>
+      <div>
+        <button className="btn" disabled={pending}>
+          Guardar proveedor
+        </button>
+      </div>
+      {estado.error && (
+        <p className="erp-notice" role="alert">
+          {estado.error}
+        </p>
+      )}
+    </form>
+  );
+}
+
+export function FormularioCompra({
+  solicitud,
+  proveedores,
+  proveedorInicial,
+}: {
+  solicitud: string;
+  proveedores: { id: string; nombre: string }[];
+  proveedorInicial: string;
+}) {
+  const [id] = useState(solicitud);
+  const [proveedor, setProveedor] = useState(proveedorInicial);
+  const [lineas, setLineas] = useState<Linea[]>([]);
+  const [busqueda, buscar, buscando] = useActionState(buscarProductosCompra, {
+    error: "",
+    opciones: [],
+  });
+  const [estado, guardar, guardando] = useActionState(crearCompra, {
+    error: "",
+  });
+
+  function cambiar(clave: string, campo: "cantidad" | "costo", valor: string) {
+    setLineas((actuales) =>
+      actuales.map((linea) =>
+        idLinea(linea) === clave ? { ...linea, [campo]: valor } : linea,
+      ),
+    );
+  }
+
+  return (
+    <>
+      <form action={buscar} className="erp-form">
+        <label>
+          Buscar productos por nombre o código{" "}
+          <input name="q" required maxLength={80} />
+        </label>
+        <div>
+          <button className="btn btn-outline" disabled={buscando || guardando}>
+            Buscar
+          </button>
+        </div>
+        {busqueda.error && <p role="status">{busqueda.error}</p>}
+      </form>
+      {busqueda.opciones.length > 0 && (
+        <ul className="space-y-2 my-4">
+          {busqueda.opciones.map((producto) => {
+            const clave = idLinea(producto);
+            const agregado = lineas.some((linea) => idLinea(linea) === clave);
+            return (
+              <li key={clave} className="flex flex-wrap items-center gap-3">
+                <span>
+                  {producto.nombre} · {producto.almacen}
+                </span>
+                <button
+                  type="button"
+                  className="btn btn-outline"
+                  aria-label={`Agregar ${producto.nombre} · ${producto.almacen}`}
+                  disabled={guardando || agregado || lineas.length >= 20}
+                  onClick={() =>
+                    setLineas((actuales) => [
+                      ...actuales,
+                      { ...producto, cantidad: "1", costo: "" },
+                    ])
+                  }
+                >
+                  {agregado ? "Agregado" : "Agregar"}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <form action={guardar} className="erp-form mt-4">
+        <input type="hidden" name="id" value={id} />
+        <label>
+          Proveedor{" "}
+          <select
+            name="proveedor"
+            value={proveedor}
+            onChange={(event) => setProveedor(event.target.value)}
+            required
+          >
+            <option value="">Selecciona un proveedor</option>
+            {proveedores.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.nombre}
+              </option>
+            ))}
+          </select>
+        </label>
+        {lineas.map((linea) => {
+          const clave = idLinea(linea);
+          return (
+            <fieldset key={clave} className="erp-fields erp-panel erp-card">
+              <legend>
+                {linea.nombre} · {linea.almacen}
+              </legend>
+              <input type="hidden" name="producto" value={linea.producto_id} />
+              <input type="hidden" name="almacen" value={linea.almacen} />
+              <label>
+                Cantidad ({linea.unidad}){" "}
+                <input
+                  name="cantidad"
+                  type="number"
+                  min="0.001"
+                  max="99999.999"
+                  step="0.001"
+                  required
+                  value={linea.cantidad}
+                  onChange={(event) =>
+                    cambiar(clave, "cantidad", event.target.value)
+                  }
+                />
+              </label>
+              <label>
+                Costo unitario facturado{" "}
+                <input
+                  name="costo"
+                  type="number"
+                  min="0.01"
+                  max="99999999.99"
+                  step="0.01"
+                  required
+                  value={linea.costo}
+                  onChange={(event) =>
+                    cambiar(clave, "costo", event.target.value)
+                  }
+                />
+              </label>
+              <div>
+                <button
+                  type="button"
+                  className="btn btn-outline"
+                  disabled={guardando}
+                  onClick={() =>
+                    setLineas((actuales) =>
+                      actuales.filter((item) => idLinea(item) !== clave),
+                    )
+                  }
+                >
+                  Quitar línea
+                </button>
+              </div>
+            </fieldset>
+          );
+        })}
+        {lineas.length === 0 && (
+          <p>Busca y agrega un producto para crear la orden.</p>
+        )}
+        <div>
+          <button className="btn" disabled={guardando || lineas.length === 0}>
+            Crear orden
+          </button>
+        </div>
+        {estado.error && (
+          <p className="erp-notice" role="alert">
+            {estado.error}
+          </p>
+        )}
+      </form>
+    </>
+  );
+}
+
+export function FormularioRecepcion({ compra }: { compra: string }) {
+  const [estado, action, pending] = useActionState(recibirCompra, {
+    error: "",
+  });
+  const [referencia, setReferencia] = useState("");
+  const [vence, setVence] = useState("");
+  return (
+    <form action={action} className="erp-form erp-fields">
+      <input type="hidden" name="id" value={compra} />
+      <label>
+        Referencia del proveedor{" "}
+        <input
+          name="referencia"
+          maxLength={100}
+          value={referencia}
+          onChange={(event) => setReferencia(event.target.value)}
+        />
+      </label>
+      <label>
+        Vencimiento{" "}
+        <input
+          name="vence"
+          type="date"
+          value={vence}
+          onChange={(event) => setVence(event.target.value)}
+        />
+      </label>
+      <div>
+        <button className="btn" disabled={pending}>
+          Confirmar recepción total
+        </button>
+      </div>
+      {estado.error && (
+        <p className="erp-notice" role="alert">
+          {estado.error}
+        </p>
+      )}
+    </form>
+  );
+}
+
+export function FormularioPagoProveedor({
+  compra,
+  solicitud,
+  saldo,
+}: {
+  compra: string;
+  solicitud: string;
+  saldo: number;
+}) {
+  const [id] = useState(solicitud);
+  const [estado, action, pending] = useActionState(pagarCompra, { error: "" });
+  const [importe, setImporte] = useState("");
+  const [medio, setMedio] = useState("transferencia");
+  const [referencia, setReferencia] = useState("");
+  return (
+    <form action={action} className="erp-form erp-fields mt-4">
+      <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="compra" value={compra} />
+      <label>
+        Importe{" "}
+        <input
+          name="importe"
+          type="number"
+          min="0.01"
+          max={saldo.toFixed(2)}
+          step="0.01"
+          required
+          value={importe}
+          onChange={(event) => setImporte(event.target.value)}
+        />
+      </label>
+      <label>
+        Medio de pago{" "}
+        <select
+          name="medio"
+          value={medio}
+          onChange={(event) => setMedio(event.target.value)}
+        >
+          {Object.entries(mediosCobro).map(([codigo, nombre]) => (
+            <option key={codigo} value={codigo}>
+              {nombre}
+            </option>
+          ))}
+        </select>
+      </label>
+      {medio === "efectivo" && (
+        <p className="erp-muted">
+          Si tienes un turno de caja abierto, este pago también se registrará
+          como retiro del turno.
+        </p>
+      )}
+      <label>
+        Referencia{" "}
+        <input
+          name="referencia"
+          maxLength={100}
+          value={referencia}
+          onChange={(event) => setReferencia(event.target.value)}
+        />
+      </label>
+      <div>
+        <button className="btn" disabled={pending}>
+          Registrar pago
+        </button>
+      </div>
+      {estado.error && (
+        <p className="erp-notice" role="alert">
+          {estado.error}
+        </p>
+      )}
+    </form>
+  );
+}

@@ -11,6 +11,7 @@ import {
   rolesVentas,
 } from "@/lib/sistema/ventas";
 import { FormularioCobro } from "../formularios";
+import { FormularioAnulacionMostrador } from "../mostrador/formulario";
 
 export default async function Venta({
   params,
@@ -31,7 +32,9 @@ export default async function Venta({
       .maybeSingle(),
     client
       .from("ventas_taller_items")
-      .select("id,tipo,descripcion,cantidad,precio_unitario,subtotal")
+      .select(
+        "id,tipo,descripcion,cantidad,precio_unitario,subtotal,precio_con_igv,almacen",
+      )
       .eq("venta_id", id.data)
       .order("orden"),
     client
@@ -64,20 +67,27 @@ export default async function Venta({
       </Link>
       <h1>Venta {numeroVenta(venta.numero)}</h1>
       <p>
-        {venta.cliente} · {venta.placa} ·{" "}
+        {venta.cliente} · {venta.placa ?? "Mostrador"} ·{" "}
         {dateTime.format(new Date(venta.registrada))}
       </p>
       <div className="flex flex-wrap gap-3">
-        <Link
-          className="btn btn-outline"
-          href={`/sistema/taller/visita/${venta.visita_id}`}
-        >
-          Ver visita y cotización
-        </Link>
+        {venta.visita_id && (
+          <Link
+            className="btn btn-outline"
+            href={`/sistema/taller/visita/${venta.visita_id}`}
+          >
+            Ver visita y cotización
+          </Link>
+        )}
         <a className="btn btn-outline" href={`/sistema/ventas/${id.data}/nota`}>
           Descargar nota de venta
         </a>
       </div>
+      {venta.anulada && (
+        <p className="erp-notice" role="status">
+          Venta anulada · {venta.motivo_anulacion}
+        </p>
+      )}
       <section className="erp-panel erp-card">
         <h2>Detalle de venta</h2>
         {lineas.error ? (
@@ -89,8 +99,11 @@ export default async function Venta({
                 <strong>{linea.descripcion}</strong>
                 <p>
                   {linea.tipo === "repuesto" ? "Repuesto" : "Servicio"} ·{" "}
-                  {linea.cantidad} × {sol.format(linea.precio_unitario)} ·{" "}
-                  {sol.format(linea.subtotal)}
+                  {linea.cantidad} ×{" "}
+                  {sol.format(linea.precio_con_igv ?? linea.precio_unitario)}
+                  {linea.precio_con_igv != null
+                    ? ` con IGV · ${linea.almacen}`
+                    : ` · ${sol.format(linea.subtotal)}`}
                 </p>
               </li>
             ))}
@@ -101,6 +114,12 @@ export default async function Venta({
           <strong>Total {sol.format(venta.total)}</strong>
         </p>
       </section>
+      {profile.rol === "admin" &&
+        !venta.visita_id &&
+        !venta.anulada &&
+        Number(venta.cobrado) === 0 && (
+          <FormularioAnulacionMostrador venta={id.data} />
+        )}
       <section id="cobros" className="erp-panel erp-card">
         <h2>Cobros</h2>
         <p>

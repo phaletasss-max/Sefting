@@ -29,10 +29,10 @@ export default async function Panel({
                 ([id, , section]) =>
                   section === group &&
                   modulosHabilitados.has(id) &&
-                  (id !== "facturacion" ||
+                  (!["facturacion", "caja", "cxp"].includes(id) ||
                     ["admin", "caja"].includes(profile.rol)) &&
                   (profile.rol === "admin" ||
-                    !["seguridad", "config"].includes(id)) &&
+                    !["seguridad", "config", "compras"].includes(id)) &&
                   (profile.rol !== "mecanico" ||
                     ["dashboard", "taller"].includes(id)),
               );
