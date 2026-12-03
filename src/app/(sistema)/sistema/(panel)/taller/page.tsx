@@ -2,6 +2,7 @@ import Link from "next/link";
 import { z } from "zod";
 import { requireAccess } from "@/lib/sistema/auth";
 import { advance, register } from "./actions";
+import { VehiculoMarcaModelo } from "./vehiculo-marca-modelo";
 import { states, labels } from "@/lib/sistema/taller";
 
 export default async function Taller({
@@ -168,14 +169,7 @@ export default async function Taller({
               Placa
               <input name="placa" required maxLength={12} />
             </label>
-            <label>
-              Marca
-              <input name="marca" required maxLength={80} />
-            </label>
-            <label>
-              Modelo
-              <input name="modelo" required maxLength={80} />
-            </label>
+            <VehiculoMarcaModelo />
             <label>
               Kilometraje
               <input name="kilometraje" type="number" min={0} required />

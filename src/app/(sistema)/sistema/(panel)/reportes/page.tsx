@@ -14,14 +14,22 @@ export default async function Reports() {
         .eq("estado", estado),
     ),
   );
+  const unavailable = totals.some((total) => total.error);
+  const empty = !unavailable && totals.every((total) => total.count === 0);
   return (
     <>
       <p className="erp-label">GESTIÓN</p>
       <h1>Reporte del taller</h1>
       <p>Visitas registradas por estado.</p>
-      {totals.some((total) => total.error) && (
+      {unavailable && (
         <p className="erp-notice" role="alert">
           No se pudo consultar uno de los totales.
+        </p>
+      )}
+      {empty && (
+        <p className="erp-notice">
+          No hay visitas visibles para tu cuenta en este sistema. El reporte se
+          actualiza cuando se registra o se importa una visita.
         </p>
       )}
       <div className="erp-grid">
