@@ -204,6 +204,28 @@ export default async function Quotes({
                           >
                             Ver visita
                           </Link>
+                          <div className="flex flex-wrap gap-2">
+                            <a
+                              className="underline"
+                              href={
+                                "/sistema/documento/cotizacion/" + x.visita_id
+                              }
+                              target="_blank"
+                              rel="noopener"
+                            >
+                              Ver / imprimir PDF
+                            </a>
+                            <a
+                              className="underline"
+                              href={
+                                "/sistema/documento/cotizacion/" +
+                                x.visita_id +
+                                "?descargar=1"
+                              }
+                            >
+                              Descargar PDF
+                            </a>
+                          </div>
                         </td>
                       </tr>
                     ))}

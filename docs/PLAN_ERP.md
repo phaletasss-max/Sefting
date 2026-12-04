@@ -47,6 +47,8 @@ Administración de actas: búsqueda por placa/cliente, filtros de tipo, fecha y 
 
 Cotizaciones PT-03: adelanto de interfaz con listado administrativo del esquema existente y editor de simulación de líneas, descuentos y afectación. No cambia el porcentaje oficial ni habilita cotizaciones comerciales nuevas; depende de PT-03.1 y PT-03.2.
 
+Cotizaciones: PDF profesional A4 con logo, razón social y RUC de la configuración central; documentos de registros existentes y PDF de prueba de líneas. Sin nuevas migraciones. Pendiente integración del nuevo esquema y revisión visual autenticada.
+
 ## Base de producción
 
 ✅ El 2026-12-03 se aplicaron en Supabase las **18 migraciones** pendientes (`20261202042200` a `20261203001800`) con `supabase/aplicar-produccion-2026-12-03.sql`. `supabase/diagnostico-migraciones.sql` dice qué migraciones tiene la base. Las migraciones nuevas deben aplicarse en producción antes de promover el código que las usa; ese archivo de diagnóstico dice cuáles faltan.

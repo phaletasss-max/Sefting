@@ -21,6 +21,44 @@ export function EditorCotizacion() {
   const [lineas, setLineas] = useState([{ id: 1, ...lineaVacia() }]);
   const [siguiente, setSiguiente] = useState(2);
   const total = estimarCotizacion(lineas, tasa);
+  const [generando, setGenerando] = useState(false),
+    [error, setError] = useState("");
+  async function descargar() {
+    setGenerando(true);
+    setError("");
+    try {
+      const res = await fetch("/sistema/documento/cotizacion-prueba", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          origen,
+          cliente,
+          placa,
+          vigencia,
+          condiciones,
+          garantia,
+          tasa,
+          lineas,
+        }),
+      });
+      if (!res.ok)
+        throw new Error(
+          "No se pudo generar el PDF. Revisa los datos y la configuración de empresa.",
+        );
+      if (!res.headers.get("content-type")?.includes("application/pdf"))
+        throw new Error("La sesión expiró o el documento no está disponible.");
+      const url = URL.createObjectURL(await res.blob());
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "cotizacion-prueba.pdf";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "No se pudo generar el PDF.");
+    } finally {
+      setGenerando(false);
+    }
+  }
   function modificar(id: number, cambio: Partial<LineaBorrador>) {
     setLineas((old) => old.map((l) => (l.id === id ? { ...l, ...cambio } : l)));
   }
@@ -225,6 +263,27 @@ export function EditorCotizacion() {
           </dl>
         ) : (
           <p>Indica una tasa de simulación y completa todas las líneas.</p>
+        )}
+        <button
+          className="btn"
+          type="button"
+          disabled={
+            generando ||
+            !total ||
+            !cliente.trim() ||
+            (origen === "taller" && !placa.trim()) ||
+            !/^\d{1,3}$/.test(vigencia) ||
+            Number(vigencia) < 1 ||
+            Number(vigencia) > 365
+          }
+          onClick={descargar}
+        >
+          {generando ? "Generando…" : "Descargar PDF de prueba"}
+        </button>
+        {error && (
+          <p role="alert" className="erp-notice">
+            {error}
+          </p>
         )}
         <p className="erp-muted">
           El guardado, envío, aprobación, renovación, PDF oficial y conversión a

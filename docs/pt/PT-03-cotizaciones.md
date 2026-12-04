@@ -59,11 +59,13 @@ Código actual de la zona:
 - **Depende de:** PT-03.3
 - **Hecho cuando:** una cotización de mostrador aprobada se convierte en venta con un clic.
 
-### PT-03.6 ⬜ PDF profesional
+### PT-03.6 🟨 PDF profesional
 
 - **Interfaz:** `src/lib/sistema/cotizacion-pdf.ts` con pdf-lib, en el estilo de `actas-pdf.ts`: logo, número y versión, cliente, vehículo, líneas, descuentos, subtotal, IGV, total, vigencia, condiciones, garantía, cuenta bancaria y firma de aceptación. Reemplaza la cotización de `documento/[tipo]/[id]/route.ts`.
 - **Depende de:** PT-03.2
 - **Hecho cuando:** el PDF se imprime en una hoja A4 y cuadra con la pantalla.
+
+- **Adelanto web:** PDF A4 de cotización registrada con logo, razón social y RUC desde configuración; disponible al existir el registro, con enlaces de impresión/descarga. El histórico se representa como presupuesto global (sin inventar desglose, versión o vigencia). Editor de líneas genera PDF rotulado de prueba sin persistencia. Pendiente numeración, versiones, condiciones oficiales, datos de banco y conexión al esquema nuevo.
 
 ### PT-03.7 ⬜ Seguimiento en el dashboard
 
