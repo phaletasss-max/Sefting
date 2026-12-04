@@ -27,17 +27,17 @@ El porcentaje mide cuánto de la función pedida ya existe en código probado (m
 | Inventario | 60 % | Stock por almacén, kardex, ajustes | Transferencias, conteo físico, valorización (en rama de respaldo) |
 | Clientes | 40 % | Directorio y alta desde el vehículo | Edición directa, historial de compras |
 | PDF de documentos (factura, boleta, nota interna) | 75 % | Nota de venta interna, boleta y factura en A4 y ticket de 80 mm desde cada venta, con logo, IGV conciliado y total en letras. Boleta/factura se imprimen como borrador hasta que el proveedor devuelva el PDF válido | Hash y QR del proveedor (fase C), PDF de cotización y de compra |
-| Integración SUNAT (PSE/OSE) | 30 % | Series, preparación, estados y bloqueo de anulación de ventas con CPE | Adaptador del proveedor, envío y consulta, notas de crédito, guía de conexión en pantalla |
+| Integración SUNAT (PSE/OSE) | 75 % | Adaptador JSON estilo Nubefact y modo simulado; reservar serie y número, enviar, consultar y guardar respuesta (mensaje, hash, PDF/XML/CDR) solo desde el servidor; guía en Facturación → Conexión SUNAT | Homologar con el proveedor elegido, notas de crédito y comunicación de baja, descarga de XML/CDR al almacenamiento propio |
 | Vista Demo / RUC | 45 % | Dashboard | Filtro en listados de ventas, reportes y exportaciones |
 | Configuración (empresa, sedes, almacenes, series) | 15 % | Régimen tributario | Pantallas de empresa, sedes, almacenes y series |
 | Permisos finos | 50 % | 4 roles, MFA de administración, auditoría | Permisos por acción (anular, aprobar) |
 | Crédito y cobranza | 0 % | — | Venta a crédito, cuotas, cobro, promesas |
 
-**Avance global estimado: ~62 %** (promedio ponderado por el uso diario: ventas, catálogo, taller, PDF y SUNAT pesan el doble).
+**Avance global estimado: ~67 %** (promedio ponderado por el uso diario: ventas, catálogo, taller, PDF y SUNAT pesan el doble).
 
 ## Bloqueante de producción
 
-Producción ejecuta el código nuevo, pero la base de Supabase no tiene las **17 migraciones** `20261203000100` a `20261203001700`. Mientras no se apliquen en orden, ventas, caja, compras, devoluciones, catálogo y dashboard pueden fallar. La pantalla **Diagnóstico** indica qué módulos faltan.
+Producción ejecuta el código nuevo, pero la base de Supabase no tiene las **18 migraciones** `20261203000100` a `20261203001800`. Mientras no se apliquen en orden, ventas, caja, compras, devoluciones, catálogo y dashboard pueden fallar. La pantalla **Diagnóstico** indica qué módulos faltan.
 
 ## Fases siguientes
 
@@ -45,7 +45,7 @@ Producción ejecuta el código nuevo, pero la base de Supabase no tiene las **17
 |---|---|---|
 | A | Aplicar migraciones en producción y fijar `feat/sitio-publico` como rama de producción en Vercel | Lo publicado funciona sin promover a mano |
 | B | ✅ **PDF de ventas** portado desde `respaldo/erp-integracion-wip` y enlazado desde cada venta | Hecho |
-| C | **Adaptador SUNAT PSE/OSE**: configuración por variables de entorno (URL, token, RUC, series), modo prueba, envío, consulta de estado, guardado de XML/CDR, guía paso a paso en Facturación | Facturas y boletas aceptadas en ambiente de prueba, listas para producción |
+| C | ✅ **Adaptador SUNAT PSE/OSE** con modo simulado, envío, consulta y guía de conexión | Hecho; falta homologar con el proveedor contratado y notas de crédito |
 | D | **Edición y administración de registros**: editar/anular venta de taller, cotizaciones, órdenes de compra, clientes; notas de crédito para ventas con CPE | Ningún registro guardado queda sin forma de corregirse |
 | E | **Vista Demo/RUC en listados y reportes**, exportación a Excel/CSV | Ventas totales vs. facturadas en todo el sistema |
 | F | Inventario: transferencias, conteo físico y valorización (portar de la rama de respaldo) | Paridad con el ERP anterior |

@@ -10,7 +10,9 @@ import {
   rolesRegistrarCobro,
   rolesVentas,
 } from "@/lib/sistema/ventas";
+import { leerConfigCpe } from "@/lib/sistema/cpe/config";
 import { FormularioCobro } from "../formularios";
+import { AccionComprobante, PrepararComprobante } from "./comprobante";
 import { FormularioAnulacionMostrador } from "../mostrador/formulario";
 
 const estadosCpe: Record<string, string> = {
@@ -54,7 +56,7 @@ export default async function Venta({
       .limit(50),
     client
       .from("cpe_ventas_erp")
-      .select("tipo,serie,numero,estado,pdf")
+      .select("tipo,serie,numero,estado,pdf,ambiente,mensaje")
       .eq("venta_id", id.data)
       .maybeSingle(),
     searchParams,
@@ -71,6 +73,7 @@ export default async function Venta({
     );
   if (!cabecera.data) notFound();
   const venta = cabecera.data;
+  const conexion = leerConfigCpe();
   const cobroConfirmado = cobros.data?.some(
     (cobro) => cobro.id === filtros.cobro,
   );
@@ -159,6 +162,62 @@ export default async function Venta({
           borrador.
         </p>
       </section>
+      {profile.rol === "admin" && (
+        <section className="erp-panel erp-card" aria-labelledby="cpe">
+          <h2 id="cpe">Comprobante electrónico (SUNAT)</h2>
+          {!conexion.listo ? (
+            <p className="erp-muted">
+              La emisión electrónica aún no está configurada.{" "}
+              <Link className="underline" href="/sistema/facturacion/sunat">
+                Ver guía de conexión
+              </Link>
+              .
+            </p>
+          ) : !comprobante ? (
+            venta.anulada ? (
+              <p className="erp-muted">Una venta anulada no se factura.</p>
+            ) : Number(venta.saldo) > 0 ? (
+              <p className="erp-muted">
+                Registra el cobro completo antes de emitir la boleta o factura.
+              </p>
+            ) : (
+              <>
+                <p className="erp-muted">
+                  Ambiente de {conexion.config.ambiente}
+                  {conexion.config.proveedor === "simulado" &&
+                    " · modo simulado, sin validez tributaria"}
+                  . Se reservará el siguiente número de la serie.
+                </p>
+                <PrepararComprobante
+                  venta={id.data}
+                  cliente={venta.cliente}
+                  documento={venta.documento}
+                />
+              </>
+            )
+          ) : (
+            <>
+              <p>
+                <strong>
+                  {comprobante.tipo === "factura" ? "Factura" : "Boleta"}{" "}
+                  {comprobante.serie}-{comprobante.numero}
+                </strong>{" "}
+                · {estadosCpe[comprobante.estado] ?? comprobante.estado} ·
+                ambiente de {comprobante.ambiente}
+              </p>
+              {comprobante.mensaje && (
+                <p className="erp-muted text-sm">{comprobante.mensaje}</p>
+              )}
+              {comprobante.estado === "preparado" && (
+                <AccionComprobante venta={id.data} accion="emitir" />
+              )}
+              {["enviando", "pendiente", "incierto"].includes(
+                comprobante.estado,
+              ) && <AccionComprobante venta={id.data} accion="consultar" />}
+            </>
+          )}
+        </section>
+      )}
       {venta.anulada && (
         <p className="erp-notice" role="status">
           Venta anulada · {venta.motivo_anulacion}

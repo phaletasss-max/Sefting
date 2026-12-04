@@ -77,10 +77,18 @@ export default async function Facturacion({
 
   return (
     <>
-      <h1>Facturación de servicios</h1>
+      <header className="erp-section-header">
+        <h1>Facturación de servicios</h1>
+        {profile.rol === "admin" && (
+          <Link className="btn btn-outline" href="/sistema/facturacion/sunat">
+            Conexión SUNAT
+          </Link>
+        )}
+      </header>
       <p>
         Registra constancias internas y borradores de boletas o facturas. Los
-        archivos no tienen validez tributaria.
+        archivos no tienen validez tributaria. Las boletas y facturas
+        electrónicas se emiten desde el detalle de cada venta.
       </p>
       {ficha?.error && (
         <p role="alert" className="erp-notice">
