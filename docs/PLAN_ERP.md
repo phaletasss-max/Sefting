@@ -61,6 +61,8 @@ PT-10.3: laboratorio web de cuentas, depósitos, transferencias y conciliación.
 
 PT-28.1: laboratorio web de adelantos, aplicación a venta, devolución y saldo a favor. Depende de cotización aprobada persistida y SQL; sin cambios operativos ni porcentaje oficial.
 
+PT-15.2: estado de cuenta de ventas por cliente y PDF, lectura de esquema vigente con límites y comprobación de consistencia. Pendiente agregación transaccional y revisión manual. Sin cambios operativos.
+
 ## Base de producción
 
 ✅ El 2026-12-03 se aplicaron en Supabase las **18 migraciones** pendientes (`20261202042200` a `20261203001800`) con `supabase/aplicar-produccion-2026-12-03.sql`. `supabase/diagnostico-migraciones.sql` dice qué migraciones tiene la base. Las migraciones nuevas deben aplicarse en producción antes de promover el código que las usa; ese archivo de diagnóstico dice cuáles faltan.

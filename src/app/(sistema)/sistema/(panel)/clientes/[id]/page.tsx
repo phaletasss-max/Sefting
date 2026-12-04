@@ -58,6 +58,12 @@ export default async function Cliente({
       <p className="erp-muted">
         {c.documento ?? "Sin documento"} · {c.activo ? "Activo" : "Inactivo"}
       </p>
+      <Link
+        className="btn btn-outline"
+        href={"/sistema/clientes/" + id.data + "/estado-cuenta"}
+      >
+        Estado de cuenta
+      </Link>
       {puedeEditar && (
         <section className="erp-panel erp-card">
           <h2>Datos del cliente</h2>

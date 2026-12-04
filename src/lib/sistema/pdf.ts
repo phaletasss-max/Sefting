@@ -34,6 +34,7 @@ export async function documentPdf(
   title: string,
   lines: string[],
   logo?: Uint8Array,
+  empresa?: { nombre: string; ruc: string },
 ) {
   const document = await PDFDocument.create();
   document.setTitle(title);
@@ -45,13 +46,30 @@ export async function documentPdf(
   function newPage() {
     const p = document.addPage([595.28, 841.89]);
     if (image) p.drawImage(image, { x: 44, y: 776, width: 30, height: 30 });
-    p.drawText("SEFTING", {
+    p.drawText(empresa ? printable(empresa.nombre, bold) : "SEFTING", {
       x: image ? 83 : 44,
       y: 785,
-      size: 16,
+      size: empresa
+        ? Math.min(
+            13,
+            460 /
+              Math.max(
+                1,
+                bold.widthOfTextAtSize(printable(empresa.nombre, bold), 1),
+              ),
+          )
+        : 16,
       font: bold,
       color: burgundy,
     });
+    if (empresa)
+      p.drawText("RUC: " + empresa.ruc, {
+        x: image ? 83 : 44,
+        y: 771,
+        size: 9,
+        font: normal,
+        color: burgundy,
+      });
     p.drawLine({
       start: { x: 44, y: 761 },
       end: { x: 551, y: 761 },
