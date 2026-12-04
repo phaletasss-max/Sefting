@@ -11,6 +11,7 @@ import { requireAccess } from "@/lib/sistema/auth";
 import { EstadoFiscalVisita } from "@/components/sistema/estado-fiscal-visita";
 import { Desplegable } from "@/components/sistema/desplegable";
 import { dateTime, labels, sol } from "@/lib/sistema/taller";
+import { diasTaller, hitosTaller } from "@/lib/sistema/seguimiento-taller";
 import {
   estadosCotizacionAprobada,
   rolesRegistrarVenta,
@@ -68,18 +69,20 @@ export default async function Visit({
         .order("registrada"),
       client
         .from("cotizaciones")
-        .select("descripcion,subtotal,igv,total,rechazada,motivo_rechazo")
+        .select(
+          "descripcion,subtotal,igv,total,rechazada,motivo_rechazo,creada",
+        )
         .eq("visita_id", id.data)
         .maybeSingle(),
       client
         .from("ordenes_trabajo")
-        .select("descripcion,operador_id,garantia_hasta")
+        .select("id,descripcion,operador_id,garantia_hasta,creada,finalizada")
         .eq("visita_id", id.data)
         .maybeSingle(),
       client.rpc("mecanicos_taller"),
       client
         .from("ventas_taller")
-        .select("id")
+        .select("id,registrada")
         .eq("visita_id", id.data)
         .is("anulada", null)
         .maybeSingle(),
@@ -132,6 +135,25 @@ export default async function Visit({
   const assigned = Array.isArray(workers.data)
     ? workers.data.find((worker) => worker.id === orders.data?.operador_id)
     : null;
+  const dias = diasTaller(
+    visit.ingreso,
+    visit.salida ?? new Date().toISOString(),
+  );
+  const hitos = hitosTaller({
+    ingreso: visit.ingreso,
+    salida: visit.salida,
+    cotizacion: quotes.data?.creada,
+    orden: orders.data?.creada,
+    finalizada: orders.data?.finalizada,
+    venta: ventaVigente.data?.registrada,
+    actas,
+  });
+  const parcial = !!(
+    acts.error ||
+    quotes.error ||
+    orders.error ||
+    ventaVigente.error
+  );
   return (
     <>
       <Link
@@ -141,7 +163,34 @@ export default async function Visit({
         Volver al vehículo
       </Link>
       <h1>Visita · {labels[state]}</h1>
-      <p>{dateTime.format(new Date(visit.ingreso))}</p>
+      <p>
+        {dateTime.format(new Date(visit.ingreso))} ·{" "}
+        {dias === null ? "Estancia no verificable" : dias + " días calendario"}
+      </p>
+      <section className="erp-panel erp-card">
+        <h2>Seguimiento del servicio</h2>
+        <p className="erp-muted">
+          Fechas de los registros existentes. No es una bitácora de auditoría ni
+          acredita cuándo se aprobó la cotización.
+        </p>
+        {parcial && (
+          <p role="alert" className="erp-notice">
+            No se pudieron consultar todos los registros. El seguimiento puede
+            estar incompleto.
+          </p>
+        )}
+        <ol className="space-y-2 border-l border-slate-400/50 pl-4">
+          {hitos.map((h) => (
+            <li key={h.clave}>
+              <strong>{h.titulo}</strong>
+              <p className="erp-muted text-sm">
+                {dateTime.format(new Date(h.fecha))}
+              </p>
+            </li>
+          ))}
+        </ol>
+      </section>
+
       {["admin", "caja"].includes(profile.rol) && (
         <p>
           <Link
@@ -361,6 +410,7 @@ export default async function Visit({
           >
             Descargar orden PDF
           </a>
+          <p className="erp-muted">Referencia de orden: {orders.data.id}</p>
           <p>{orders.data.descripcion}</p>
           {assigned && <p>Responsable: {assigned.nombre}</p>}
           {orders.data.garantia_hasta && (
@@ -415,7 +465,13 @@ export default async function Visit({
           </div>
         </section>
       )}
-      {state === "listo" && puedeActas && (entrega?.habilitada ?? true) && (
+      {state === "listo" && puedeActas && !entrega && (
+        <p role="alert" className="erp-notice">
+          No se pudo verificar si la entrega está habilitada. Actualiza antes de
+          registrar la salida.
+        </p>
+      )}
+      {state === "listo" && puedeActas && entrega?.habilitada === true && (
         <section className="erp-panel erp-card">
           <h2>Acta de salida y conformidad</h2>
           <p className="erp-muted text-sm">
@@ -471,7 +527,20 @@ export default async function Visit({
                 </label>
                 <label>
                   Instrucciones de trabajo
-                  <textarea name="instrucciones" required maxLength={1000} />
+                  <textarea
+                    name="instrucciones"
+                    defaultValue={
+                      !quotes.error && !quotes.data?.rechazada
+                        ? (quotes.data?.descripcion ?? "")
+                        : ""
+                    }
+                    required
+                    maxLength={1000}
+                  />
+                  <span className="erp-muted text-sm">
+                    Se recupera la descripción de la cotización registrada.
+                    Revisa antes de asignar; no acredita ejecución.
+                  </span>
                 </label>
                 <label>
                   Garantía en días

@@ -79,6 +79,8 @@ Prioridad esencial: vehículos/taller, catálogo y facturación electrónica. Co
 
 Catálogo: corregido guardado de servicios desde formulario, con prueba del RPC real y exportación Excel según rol. Sin cambio de esquema. Pendientes campos de inventario, imágenes y precios mayoristas; porcentaje histórico sin recálculo.
 
+PT-21.4/5: seguimiento de hitos existentes, precarga de descripción para OT, tablero con visitas abiertas y días en taller; salida bloqueada en interfaz si no se puede verificar habilitación. Sin cambios de SQL ni recálculo del porcentaje operativo.
+
 ## Base de producción
 
 ✅ El 2026-12-03 se aplicaron en Supabase las **18 migraciones** pendientes (`20261202042200` a `20261203001800`) con `supabase/aplicar-produccion-2026-12-03.sql`. `supabase/diagnostico-migraciones.sql` dice qué migraciones tiene la base. Las migraciones nuevas deben aplicarse en producción antes de promover el código que las usa; ese archivo de diagnóstico dice cuáles faltan.

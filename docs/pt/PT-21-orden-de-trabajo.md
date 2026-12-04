@@ -47,20 +47,24 @@ Estados actuales de la visita: ingresado → cotizado → aprobado → en_proces
 - **Depende de:** PT-21.2
 - **Hecho cuando:** el tablero muestra qué vehículo está en cada bahía.
 
-### PT-21.4 ⬜ Línea de tiempo
+### PT-21.4 🟨 Línea de tiempo
 
 - **Base:** `ot_eventos` (cambio de estado, asignación, cotización, cobro, nota) con usuario y hora, escrito por las funciones existentes.
 - **Interfaz:** línea de tiempo en la visita.
 - **Depende de:** PT-21.2
 - **Hecho cuando:** cada cambio de la OT aparece en su línea de tiempo.
 
-### PT-21.5 ⬜ Días en taller y vehículos sin recoger
+- Adelanto funcional: seguimiento cronológico de fechas existentes de visita, actas, cotización, orden y venta vigente, sin inventar aprobación ni eventos. Precarga descripción de cotización al asignar orden. Pendiente bitácora inmutable, actores y eventos adicionales.
+
+### PT-21.5 🟨 Días en taller y vehículos sin recoger
 
 - **Base:** días en taller por visita (desde el ingreso) y días desde que quedó Terminado sin recoger. Parámetro de días de gracia y, si el negocio lo decide, cobro de cochera por día (servicio del catálogo que se agrega a la venta con autorización).
 - **Interfaz:** columna «Días» en el tablero, alerta de vehículos terminados sin recoger y aviso al cliente (PT-26). El acta de ingreso (PT-20) respalda el estado en que se dejó el vehículo.
 - **Test:** una visita terminada hace más días que la gracia aparece en la alerta.
 - **Depende de:** PT-21.2
 - **Hecho cuando:** el tablero muestra cuántos días lleva cada vehículo y cuáles esperan ser recogidos.
+
+- Adelanto funcional: tablero de abiertas separado de las últimas entregadas, antigüedad en días calendario Lima y aviso de pendientes de entrega. Límite visible de 120 abiertas; faltan fecha prometida, días desde finalización, gracia configurable y avisos.
 
 ## Al terminar este PT
 

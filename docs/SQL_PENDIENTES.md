@@ -81,3 +81,5 @@ PT-03.4 / PT-14: contexto de visita y estado fiscal en lectura. Contrato de cat�
 ## PT-02.1 Catálogo e inventario
 
 El maestro existente permite altas, edición y desactivación. Falta unidad fiscal explícita, stock mínimo/máximo por política, ubicación, precios mayoristas y referencia privada de imagen. El servicio no maneja stock. Mantener SKU único, tipo inmutable, costos privados y validar unidad fiscal/afectación con configuración aprobada antes de emitir CPE. Para exportaciones grandes, RPC consistente y paginado; no suprimir resultados en silencio. No se creó migración para la corrección del formulario y Excel.
+
+PT-21.4/5: seguimiento de registros y días calendario calculados desde datos actuales; pendiente ot_eventos inmutable con actor, transición y fecha; fecha prometida, días de gracia, alertas y paginación completa. No confundir hitos de registros vigentes con auditoría. SQL y Supabase se difieren íntegramente a la fase final.
