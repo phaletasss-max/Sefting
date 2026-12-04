@@ -47,7 +47,7 @@ El porcentaje mide cuánto de la función pedida ya existe en código probado (m
 
 ## Fases siguientes
 
-Las fases E a H siguen vigentes; el detalle y el orden recomendado están en los paquetes de trabajo de [ESTANDAR_ERP.md](ESTANDAR_ERP.md#6-paquetes-de-trabajo-pt-para-llegar-al-100-) (ruta crítica: PT-01 → PT-02 → PT-03 → PT-04 → PT-07).
+Las fases E a H siguen vigentes; las partes por zona están en [docs/pt/](pt/README.md) y el detalle y el orden recomendado están en los paquetes de trabajo de [ESTANDAR_ERP.md](ESTANDAR_ERP.md#6-paquetes-de-trabajo-pt-para-llegar-al-100-) (ruta crítica: PT-01 → PT-02 → PT-03 → PT-04 → PT-07).
 
 | Fase | Contenido | Resultado esperado |
 |---|---|---|

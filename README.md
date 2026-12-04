@@ -23,6 +23,10 @@ Extrae Productos.html y Stock.html del ZIP a `legacy-data/` y ejecuta `npm run c
 
 Las fotos autorizadas se guardan como `public/media/productos/<slug>.webp`. El catálogo muestra un ícono de la categoría mientras falte el archivo. `MOSTRAR_PRECIOS` está desactivado en `src/content/site.ts`.
 
+## Sistema interno (ERP)
+
+Para continuar el desarrollo del ERP, lee [AGENTS.md](AGENTS.md) y los paquetes de trabajo en [docs/pt/](docs/pt/README.md).
+
 ## Datos de Supabase
 
 Los pasos para conectar un proyecto dedicado, validar la carga del ERP y verificar los permisos están en [Supabase de Sefting](docs/SUPABASE.md). El sitio usa la ficha y el catálogo versionados cuando falta configuración o la consulta falla.

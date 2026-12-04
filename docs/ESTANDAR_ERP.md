@@ -118,6 +118,8 @@ El kardex lista los movimientos (producto, almacén, variación, tipo y fecha). 
 
 ## 6. Paquetes de trabajo (PT) para llegar al 100 %
 
+Cada PT está dividido en partes pequeñas, por zona, en [docs/pt/](pt/README.md). Ahí está el orden de trabajo y cómo validar cada parte.
+
 El orden respeta las dependencias: primero el kardex valorizado, porque inventario, compras, ventas y resultados dependen de él. Cada PT termina con su migración aplicada en producción, el diagnóstico actualizado y [PLAN_ERP.md](PLAN_ERP.md) al día.
 
 | PT | Nombre | Contenido | Depende de | Hecho cuando |
