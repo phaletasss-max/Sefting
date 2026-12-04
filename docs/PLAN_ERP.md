@@ -57,6 +57,8 @@ PT-10.1: conteo auxiliar por denominación, cálculos en céntimos y explicació
 
 PT-10: historial administrativo de caja, filtros y paginación; evaluación auxiliar de reapertura y separación simulada de medios. No modifica cierre ni cobros reales.
 
+PT-10.3: laboratorio web de cuentas, depósitos, transferencias y conciliación. Las cuatro partes de PT-10 tienen adelanto web; quedan pendientes las dependencias SQL y pruebas operativas. Sin aumento del porcentaje operativo.
+
 ## Base de producción
 
 ✅ El 2026-12-03 se aplicaron en Supabase las **18 migraciones** pendientes (`20261202042200` a `20261203001800`) con `supabase/aplicar-produccion-2026-12-03.sql`. `supabase/diagnostico-migraciones.sql` dice qué migraciones tiene la base. Las migraciones nuevas deben aplicarse en producción antes de promover el código que las usa; ese archivo de diagnóstico dice cuáles faltan.

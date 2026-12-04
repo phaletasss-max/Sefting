@@ -39,7 +39,7 @@ Código actual de la zona:
 - **Depende de:** —
 - **Hecho cuando:** un cajero no puede reabrir y el admin sí, con motivo.
 
-### PT-10.3 ⬜ Cuentas bancarias y depósitos
+### PT-10.3 🟨 Cuentas bancarias y depósitos
 
 - **Base:** `cuentas_bancarias` y sus movimientos: depósitos desde caja, cobros por transferencia, Yape y Plin a la cuenta, pagos a proveedores.
 - **Interfaz:** saldo por cuenta y conciliación simple por mes.
@@ -55,6 +55,10 @@ Código actual de la zona:
 ## Adelanto web de administración
 
 Historial de turnos con operador, estado, diferencia, fechas de apertura, perfiles de columnas y paginación. Evaluación auxiliar de reapertura solo admin, mismo día Lima, motivo y sin otro turno abierto. Simulación local de medios con Yape y Plin separados y operación obligatoria; billetera histórica independiente. No reabre ni crea cobros reales. Pendientes RPC y auditoría transaccional, persistencia y revisión manual.
+
+## PT-10.3 — Adelanto web
+
+Laboratorio admin de cuentas ficticias en PEN: depósitos, transferencias, cobros transferencia/Yape/Plin, pagos, saldos y conciliación mensual independiente por cuenta. Validación de importes, fondos, referencias repetidas y fechas. No crea cuentas ni asientos reales. Los datos son de sesión; pendientes tablas, RPC atómicas, RLS, auditoría y revisión autenticada. Las cuatro partes tienen adelanto web, 0/4 completas operativamente.
 
 ## Al terminar este PT
 

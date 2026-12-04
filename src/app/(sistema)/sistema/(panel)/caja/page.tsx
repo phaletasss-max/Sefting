@@ -72,6 +72,11 @@ export default async function Caja({
       <Link href="/sistema/caja/medios" className="btn btn-outline">
         Simulación de medios de pago
       </Link>
+      {profile.rol === "admin" && (
+        <Link href="/sistema/caja/bancos" className="btn btn-outline">
+          Bancos y conciliación (prueba)
+        </Link>
+      )}
       <section className="erp-panel erp-card">
         <h2>Mi turno</h2>
         {propio.error ? (
