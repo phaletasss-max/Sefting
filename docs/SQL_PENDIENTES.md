@@ -67,3 +67,7 @@ PT-28.3: laboratorio PEN/USD sin persistencia. Futuro SQL: moneda original, impo
 ## PT-09.1 Ventas suspendidas
 
 Adelanto integrado al formulario real con almacenamiento temporal de esta pestaña por operador/cliente, no centralizado. Futuro SQL: cabecera y líneas de borrador con propietario, estado, fechas y cliente; RLS propietario/admin, RPC guardar/retomar/anular/convertir con bloqueo e idempotencia, sin stock ni caja hasta confirmar. Al confirmar revalidar cliente, precio y existencia y vincular una única venta. Sin migración nueva.
+
+## PT-08.1 Aprobación de compras
+
+PDF de orden existente y evaluación auxiliar del tope. Pendiente SQL de borrador, por aprobar, aprobada y recibida; tope configurable y autorización admin sobre tope, bloqueo de edición y recepción sin aprobación, auditoría e idempotencia. No ampliar rol vendedor ni exponer costos hasta integrar permisos. Sin migración nueva.

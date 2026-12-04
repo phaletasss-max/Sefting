@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Estado | ⬜ pendiente |
+| Estado | 🟨 adelanto web |
 | Prioridad | Fase 1 · Núcleo: cotización, caja, bancos, ventas, compras y régimen |
 | Zona | Zona 1 · Almacén |
 | Partes | 4 |
@@ -23,12 +23,14 @@ Hoy el stock es el saldo importado (`existencias.fisico`) más `stock_operativo_
 
 ## Partes
 
-### PT-08.1 ⬜ Orden de compra con aprobación
+### PT-08.1 🟨 Orden de compra con aprobación
 
 - **Base:** estados borrador → por aprobar → aprobada → recibida; sobre un monto configurable, solo admin aprueba.
 - **Test:** `compras-erp`: un vendedor no aprueba una orden sobre el tope.
 - **Depende de:** —
 - **Hecho cuando:** una orden grande queda «por aprobar» hasta que el admin la aprueba.
+
+- **Adelanto web:** PDF A4 de orden registrada con logo, razón social, RUC, proveedor, líneas, estado registrado y total conciliado, exclusivo admin. Evaluación auxiliar del tope de aprobación con rol ficticio; no cambia permisos ni recepción vigente. Pendiente esquema de estados, tope persistido, RPC y prueba autenticada.
 
 ### PT-08.2 ⬜ Recepción parcial
 

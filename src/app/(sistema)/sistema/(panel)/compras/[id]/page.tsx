@@ -6,6 +6,7 @@ import { Desplegable } from "@/components/sistema/desplegable";
 import { requireAccess } from "@/lib/sistema/auth";
 import { dateTime, sol } from "@/lib/sistema/taller";
 import { mediosCobro } from "@/lib/sistema/ventas";
+import { EvaluacionCompra } from "../evaluacion";
 import {
   FormularioAnulacionCompra,
   FormularioCompra,
@@ -76,6 +77,25 @@ export default async function Orden({
       <p>
         {orden.proveedor_nombre} · {dateTime.format(new Date(orden.creada_en))}
       </p>
+      {profile.rol === "admin" && (
+        <div className="flex flex-wrap gap-2">
+          <a
+            href={"/sistema/documento/compra/" + orden.id}
+            className="btn btn-outline"
+            target="_blank"
+            rel="noopener"
+          >
+            Ver / imprimir orden
+          </a>
+          <a
+            href={"/sistema/documento/compra/" + orden.id + "?descargar=1"}
+            className="btn btn-outline"
+          >
+            Descargar PDF
+          </a>
+        </div>
+      )}
+      {corregible && <EvaluacionCompra total={orden.total} />}
       {orden.anulada && (
         <p className="erp-notice" role="status">
           Orden anulada el {dateTime.format(new Date(orden.anulada))} ·{" "}
