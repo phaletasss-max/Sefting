@@ -37,9 +37,9 @@ El porcentaje mide cuánto de la función pedida ya existe en código probado (m
 
 ## Base de producción
 
-✅ El 2026-12-03 se aplicaron en Supabase las **18 migraciones** pendientes (`20261202042200` a `20261203001800`) con `supabase/aplicar-produccion-2026-12-03.sql`. `supabase/diagnostico-migraciones.sql` confirma las 25 migraciones del proyecto. Las migraciones nuevas deben aplicarse en producción antes de promover el código que las usa; ese archivo de diagnóstico dice cuáles faltan.
+✅ El 2026-12-03 se aplicaron en Supabase las **18 migraciones** pendientes (`20261202042200` a `20261203001800`) con `supabase/aplicar-produccion-2026-12-03.sql`. `supabase/diagnostico-migraciones.sql` dice qué migraciones tiene la base. Las migraciones nuevas deben aplicarse en producción antes de promover el código que las usa; ese archivo de diagnóstico dice cuáles faltan.
 
-⏳ **Pendiente:** las 2 migraciones de la fase D (`20261203001900_correccion_registros` y `20261203002000_notas_credito`). Se aplican con `supabase/aplicar-produccion-fase-d.sql` **antes** de promover el código de la fase D.
+✅ El 2026-12-03 también se aplicaron las 2 migraciones de la fase D (`20261203001900_correccion_registros` y `20261203002000_notas_credito`) con `supabase/aplicar-produccion-fase-d.sql`. El diagnóstico confirma las 27 migraciones del proyecto.
 
 ## Fases siguientes
 
