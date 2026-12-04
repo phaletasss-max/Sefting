@@ -13,6 +13,15 @@ import {
 import { FormularioCobro } from "../formularios";
 import { FormularioAnulacionMostrador } from "../mostrador/formulario";
 
+const estadosCpe: Record<string, string> = {
+  preparado: "Preparado",
+  enviando: "Enviando",
+  pendiente: "Pendiente de SUNAT",
+  incierto: "Por confirmar",
+  aceptado: "Aceptado por SUNAT",
+  rechazado: "Rechazado",
+};
+
 export default async function Venta({
   params,
   searchParams,
@@ -24,7 +33,7 @@ export default async function Venta({
   const id = z.uuid().safeParse((await params).id);
   if (!id.success || !rolesVentas.includes(profile.rol)) notFound();
 
-  const [cabecera, lineas, cobros, filtros] = await Promise.all([
+  const [cabecera, lineas, cobros, cpe, filtros] = await Promise.all([
     client
       .from("resumen_ventas_taller")
       .select("*")
@@ -43,8 +52,14 @@ export default async function Venta({
       .eq("venta_id", id.data)
       .order("registrado", { ascending: false })
       .limit(50),
+    client
+      .from("cpe_ventas_erp")
+      .select("tipo,serie,numero,estado,pdf")
+      .eq("venta_id", id.data)
+      .maybeSingle(),
     searchParams,
   ]);
+  const comprobante = cpe.data;
   if (cabecera.error)
     return (
       <p role="alert" className="erp-notice">
@@ -79,10 +94,71 @@ export default async function Venta({
             Ver visita y cotización
           </Link>
         )}
-        <a className="btn btn-outline" href={`/sistema/ventas/${id.data}/nota`}>
-          Descargar nota de venta
-        </a>
       </div>
+      <section className="erp-panel erp-card" aria-labelledby="documentos">
+        <h2 id="documentos">Documentos de la venta</h2>
+        <ul className="space-y-3">
+          <li className="flex flex-wrap items-center gap-3">
+            <span className="font-semibold">Nota de venta interna</span>
+            <a
+              className="btn btn-outline"
+              href={`/sistema/ventas/${id.data}/pdf?doc=nota&formato=a4`}
+              target="_blank"
+            >
+              PDF A4
+            </a>
+            <a
+              className="btn btn-outline"
+              href={`/sistema/ventas/${id.data}/pdf?doc=nota&formato=ticket`}
+              target="_blank"
+            >
+              Ticket 80 mm
+            </a>
+          </li>
+          {comprobante && (
+            <li className="flex flex-wrap items-center gap-3">
+              <span className="font-semibold">
+                {comprobante.tipo === "factura" ? "Factura" : "Boleta"}{" "}
+                {comprobante.serie}-{comprobante.numero} ·{" "}
+                {estadosCpe[comprobante.estado] ?? comprobante.estado}
+              </span>
+              {comprobante.pdf?.startsWith("https://") ? (
+                <a
+                  className="btn"
+                  href={comprobante.pdf}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  PDF del proveedor
+                </a>
+              ) : (
+                <>
+                  <a
+                    className="btn btn-outline"
+                    href={`/sistema/ventas/${id.data}/pdf?doc=${comprobante.tipo}&formato=a4`}
+                    target="_blank"
+                  >
+                    Borrador A4
+                  </a>
+                  <a
+                    className="btn btn-outline"
+                    href={`/sistema/ventas/${id.data}/pdf?doc=${comprobante.tipo}&formato=ticket`}
+                    target="_blank"
+                  >
+                    Borrador ticket
+                  </a>
+                </>
+              )}
+            </li>
+          )}
+        </ul>
+        <p className="erp-muted text-sm mt-3">
+          La nota de venta es un documento interno sin validez tributaria. La
+          boleta o factura con validez es la que devuelve el proveedor
+          electrónico una vez aceptada por SUNAT; mientras tanto se imprime como
+          borrador.
+        </p>
+      </section>
       {venta.anulada && (
         <p className="erp-notice" role="status">
           Venta anulada · {venta.motivo_anulacion}
