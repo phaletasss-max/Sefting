@@ -10,30 +10,32 @@ Fecha: 2026-12-04 · Rama base: `feat/sistema-fase-2` · Referencia del sistema 
 | Sefting Demo / Sefting RUC | Una sola base. **Demo** = todas las ventas vigentes (internas y fiscales). **RUC** = solo ventas con comprobante **aceptado por SUNAT** en ambiente de producción. Se elige con el selector del dashboard. |
 | Emisión SUNAT | Mediante proveedor **PSE/OSE por API**. Se deja un adaptador genérico con modo prueba y una guía para registrar URL y token. |
 
-## Avance estimado por módulo
+## Avance estimado por módulo (auditado el 2026-12-04)
 
-El porcentaje mide cuánto de la función pedida ya existe en código probado (migración, interfaz y test). No incluye la puesta en producción. Desde el 2026-12-04, cotizaciones e inventario se miden contra el estándar de [ESTANDAR_ERP.md](ESTANDAR_ERP.md), que es más exigente; por eso bajan.
+**Criterio:** el porcentaje mide cuánto de lo que exige [ESTANDAR_ERP.md](ESTANDAR_ERP.md) para ese módulo ya funciona de verdad: guarda en la base, valida en funciones SQL y tiene prueba. **No suman** las pantallas de simulación («laboratorio», «borrador local», «de prueba») ni lo que solo existe en el navegador, aunque se vean completas: cuentan cuando su parte del PT tenga migración y test. Tampoco mide la puesta en producción (ver «Base de producción»).
 
-| Módulo | Avance | Qué hay | Qué falta |
+La tabla anterior (avance global ~68 %) se había medido antes de fijar el estándar y contaba como hecho lo que se veía en pantalla; por eso esta auditoría baja casi todos los módulos.
+
+| Módulo | Avance | Qué funciona y guarda | Qué falta para el 100 % |
 |---|---:|---|---|
-| Dashboard / vista general | 100 % | Ventas y compras del año, últimos 12 meses (o enero a diciembre de un año cerrado), diferencia mensual en barras a favor y en contra, comparación con el mismo periodo del año anterior, caja del día, enviados a SUNAT, más vendidos, catálogo, CxP, régimen tributario, selector Demo/RUC y de año, exportación a Excel, accesos a cada módulo según el rol | — |
-| Catálogo (productos y servicios) | 80 % | Alta, edición, activo/inactivo, SKU y código de barras únicos, auditoría | Imágenes, stock inicial al crear, stock mínimo, precios por mayor |
-| Vehículos de entrada (taller) | 95 % | Visitas, órdenes de trabajo, sugerencias de vehículo. Acta de ingreso con revisión de 13 puntos (pintura, parabrisas, aros…), combustible, objetos, llaves y quién entrega. Acta de salida y conformidad con trabajos y productos entregados, conformidad del cliente y firmas de ambas partes, imprimible en A4. No se entrega un vehículo con saldo pendiente sin autorización del administrador | Fotos de daños y firma en pantalla táctil (PT-16); OT completa, tareas y control de calidad (PT-21 a PT-23) |
-| Mantenimientos | 75 % | Programación desde la ficha, resolución | Recordatorios fuera del panel, historial importado |
-| Cotizaciones | 45 % | Registro desde la visita, PDF, conversión a venta, corrección (vuelve a pedir aprobación), rechazo con retiro del vehículo y acta de salida | Líneas del catálogo, numeración, vigencia, estados y versiones, cotización de mostrador, PDF profesional, seguimiento (PT-03, PT-04) |
-| Ventas (comercial) | 80 % | Venta de taller y mostrador, cobros, anulación y devolución de ambas (la visita queda libre para registrar la venta corregida) | Ventas suspendidas, promociones, devolución parcial |
-| Compras (comercial) | 80 % | Proveedores, órdenes, corrección y anulación antes de recibir, recepción, pagos, CxP | Devolución a proveedor, CxP manual |
-| Caja | 75 % | Turnos, movimientos, pagos a proveedores, efectivo esperado | Reabrir turno, cuentas bancarias |
-| Inventario y kardex | 40 % | Stock por almacén, kardex en cantidades, ajustes, descuento por venta, compra y devolución | Kardex valorizado con costo promedio, stock mínimo y alertas, reservas, transferencias, conteo físico, formatos 12.1 y 13.1, costo de ventas (PT-01, PT-02, PT-04 a PT-07) |
-| Clientes | 70 % | Directorio, alta desde el vehículo, edición (DNI/RUC sin duplicados), activo/inactivo, historial de compras y vehículos | Fusión de duplicados, saldo por cliente |
-| PDF de documentos (factura, boleta, nota interna) | 75 % | Nota de venta interna, boleta y factura en A4 y ticket de 80 mm desde cada venta, con logo, IGV conciliado y total en letras. Boleta/factura se imprimen como borrador hasta que el proveedor devuelva el PDF válido | Hash y QR del proveedor (fase C), PDF de cotización y de compra |
-| Integración SUNAT (PSE/OSE) | 85 % | Adaptador JSON estilo Nubefact y modo simulado; boleta, factura y nota de crédito total (tipos 01, 02 y 06) con serie propia; enviar, consultar y guardar respuesta solo desde el servidor; una venta con comprobante aceptado solo se anula con nota de crédito aceptada | Homologar con el proveedor elegido, nota de crédito parcial, comunicación de baja, descarga de XML/CDR al almacenamiento propio |
-| Vista Demo / RUC | 50 % | Dashboard y su exportación a Excel | Filtro en listados de ventas, reportes y otras exportaciones |
-| Configuración (empresa, sedes, almacenes, series) | 15 % | Régimen tributario | Pantallas de empresa, sedes, almacenes y series |
-| Permisos finos | 50 % | 4 roles, MFA de administración, auditoría | Permisos por acción (anular, aprobar) |
-| Crédito y cobranza | 0 % | — | Venta a crédito, cuotas, cobro, promesas |
+| Dashboard / vista general | 85 % | Ventas y compras por año, últimos 12 meses, diferencias mensuales, comparación con el año anterior, caja del día, enviados a SUNAT, más vendidos, CxP, régimen, selector Demo/RUC y de año, Excel, accesos por rol | Utilidad bruta (PT-07), alertas de stock mínimo (PT-02), seguimiento de cotizaciones (PT-03.7), tope del régimen (PT-32.3) |
+| Vehículos y taller | 60 % | Visitas; actas de ingreso y salida con revisión de 13 puntos, combustible, llaves, objetos, firmante y conformidad, imprimibles; daños por zona (migración 31, sin aplicar en producción); bloqueo de entrega con saldo; OT simple con responsable y garantía; días en taller y seguimiento | OT con número y estados completos, bahía y fecha prometida (PT-21); repuestos de la OT que descuentan stock (PT-04); fotos y firma guardadas en Storage (PT-16, hoy simulación); control de calidad y piezas retiradas (PT-23); tareas y cronómetro (PT-22); ficha completa del vehículo (PT-27) |
+| Mantenimientos | 60 % | Programación desde la ficha y resolución | Recordatorios por WhatsApp o correo (PT-17), historial importado |
+| Productos y servicios | 55 % | Alta, edición, activo/inactivo, SKU y código de barras únicos, auditoría, exportación a Excel | Imágenes, unidad SUNAT, stock mínimo y máximo, ubicación, precios por mayor, stock inicial al crear (PT-02, PT-11.4) |
+| Cotizaciones | 25 % | Una cotización por visita (texto y monto), PDF, corrección, rechazo con retiro y conversión a venta tras aprobar | Todo PT-03 en la base: líneas del catálogo, numeración, vigencia, estados, versiones, cotización de mostrador, conversión con las mismas líneas. El editor de líneas y el flujo de versiones son simulación |
+| Ventas | 60 % | Venta de taller y de mostrador, cobros (efectivo, tarjeta, transferencia, billetera), anulación y devolución total, comprobante electrónico | Ventas suspendidas en la base (hoy solo en la pestaña), devolución y NC parciales (PT-09, PT-14), costo de venta (PT-07), adelantos y dólares (PT-28, hoy simulación), Yape y Plin separados (PT-10.4) |
+| Compras | 60 % | Proveedores, órdenes, corrección y anulación antes de recibir, recepción, pagos, CxP, PDF de la orden | Aprobación sobre tope (hoy evaluación auxiliar), recepción parcial, devolución a proveedor, CxP manual, costo que actualiza el kardex (PT-08, PT-01) |
+| Caja | 60 % | Turnos, movimientos, egresos, pagos a proveedores, efectivo esperado, historial y PDF del cierre | Arqueo por denominación guardado, reapertura con aprobación, Yape y Plin separados, cuentas bancarias y depósitos (PT-10: hoy simulación) |
+| Inventario y kardex | 30 % | Stock por almacén, kardex en cantidades, ajustes, movimientos por venta, compra y devolución | Kardex valorizado con costo promedio (PT-01), mínimos y alertas (PT-02), reservas y consumo de taller (PT-04), transferencias (PT-05), conteo físico (PT-06), formatos 12.1 y 13.1 (PT-07) |
+| Clientes | 60 % | Directorio, alta desde el vehículo, edición sin duplicar DNI/RUC, activo/inactivo, historial, estado de cuenta y CxC por antigüedad (consulta de ventas existentes, con PDF y Excel) | Fusión de duplicados (PT-15.1), saldo con adelantos (PT-28), datos y etiquetas del cliente (PT-27) |
+| Documentos PDF | 65 % | Nota de venta, boleta y factura en A4 y ticket de 80 mm; actas compacta y detallada; cotización; OT; orden de compra; cierre de caja; estado de cuenta | Numeración correlativa de actas, OT y cotizaciones (hoy un código interno largo); hash y QR del comprobante; cotización con líneas; fotos y firmas en las actas |
+| Facturación electrónica (SUNAT) | 50 % | Adaptador PSE/OSE con modo simulado; boleta, factura y nota de crédito total con serie propia; envío y consulta solo desde el servidor; anular una venta aceptada exige NC aceptada | **Ningún comprobante real emitido:** falta contratar y homologar el proveedor. NC parcial, comunicación de baja, XML y CDR en Storage (PT-14); comprobantes según el régimen (PT-32.2) |
+| Vista Demo / RUC | 35 % | Dashboard y su Excel | Filtro en ventas, compras, inventario, kardex, cotizaciones y reportes (PT-13) |
+| Configuración | 15 % | Régimen tributario | Empresa, logo, sedes, almacenes, series, costeo y vigencia de cotizaciones desde la interfaz (PT-11) |
+| Permisos | 50 % | 4 roles, 2FA de administración, auditoría | Permisos por acción y aprobaciones (PT-12), rol de almacén (PT-31) |
+| Crédito y cobranza | 0 % | — | Solo si el negocio lo confirma (PT-19) |
 
-**Avance global estimado: ~68 %** (promedio ponderado por el uso diario: ventas, catálogo, taller, PDF y SUNAT pesan el doble). Sin contar crédito y cobranza, que el negocio aún no confirma: ~72 %. Baja un punto respecto al 2026-12-03 porque cotizaciones e inventario se miden ahora contra el estándar; el taller sube con las actas.
+**Avance global estimado: ~50 %** (promedio ponderado por el uso diario: ventas, catálogo, taller, PDF y SUNAT pesan el doble). Sin contar crédito y cobranza: ~53 %. De las 108 partes de los PT, **2 están ✅** (PT-20) y 26 están 🟨 con interfaz pero sin su SQL.
 
 ## Actas: ampliación PT-16.2 (2026-12-04)
 
