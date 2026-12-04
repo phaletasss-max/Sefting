@@ -2,6 +2,10 @@ import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
+import {
+  articulo,
+  parametrosArticulo,
+} from "../src/lib/sistema/catalogo-formulario.ts";
 import { createAuthFixture } from "./sistema-auth-fixture.ts";
 
 test("administración crea y edita productos y servicios; el resto solo consulta", async () => {
@@ -111,7 +115,38 @@ test("administración crea y edita productos y servicios; el resto solo consulta
       costo: 12.5,
       precio: 25,
     });
-    await guardar(servicio, "servicio", "Cambio de aceite", { precio: 60 });
+    const args = parametrosArticulo(
+      articulo.parse({
+        id: servicio,
+        nuevo: "si",
+        tipo: "servicio",
+        nombre: "Cambio de aceite",
+        categoria: "Taller",
+        descripcion: "",
+        unidad: "",
+        sku: "",
+        costo: "",
+        precio: "60",
+        activo: "si",
+      }),
+    );
+    await db.query(
+      "select public.guardar_producto_erp($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)",
+      [
+        args.p_id,
+        args.p_tipo,
+        args.p_nombre,
+        args.p_categoria,
+        args.p_marca,
+        args.p_descripcion,
+        args.p_unidad,
+        args.p_sku,
+        args.p_codigo_barras,
+        args.p_costo,
+        args.p_precio,
+        args.p_activo,
+      ],
+    );
     await assert.rejects(
       () => guardar("prd-no-valido", "almacenable", "Otro"),
       /Identificador de alta inválido/,

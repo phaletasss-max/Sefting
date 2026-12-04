@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Estado | ⬜ pendiente |
+| Estado | 🟨 en curso |
 | Prioridad | Fase 2 · Inventario, kardex y costo |
 | Zona | Zona 1 · Almacén |
 | Partes | 4 |
@@ -20,6 +20,10 @@ Código actual de la zona:
 - Tests: `scripts/stock-operativo.test.ts`, `scripts/compras-erp.test.ts`, `scripts/maestros-productos.test.ts`.
 
 Hoy el stock es el saldo importado (`existencias.fisico`) más `stock_operativo_saldos.ajuste_neto`, y los movimientos no guardan costo.
+
+## Corrección del maestro existente
+
+Alta de servicios corregida: los campos de marca/código omitidos por la pantalla ya no impiden guardar. El mapper validado se prueba contra el RPC real en PGlite. Exportación XLSX autenticada por tipo y búsqueda, hasta 2000 resultados, sin costos para vendedor/caja. No cambia stock ni permisos. PT-02.1 sigue pendiente de campos y SQL de inventario.
 
 ## Partes
 

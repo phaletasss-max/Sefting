@@ -77,3 +77,7 @@ PDF de orden existente y evaluación auxiliar del tope. Pendiente SQL de borrado
 Ver [contrato consolidado](CONTRATO_INTEGRACION_TALLER.md). Los formatos aprobados se generan a partir de las lecturas existentes; falta persistir las relaciones, el estado de ejecución, los correlativos y las versiones de documento. No hay migración nueva para este bloque.
 
 PT-03.4 / PT-14: contexto de visita y estado fiscal en lectura. Contrato de catálogo: public.productos.legacy_id (texto) y tipo; revalidar y congelar líneas del catálogo al guardar oficialmente. La identidad de cliente y vehículo debe provenir de visita en SQL. CPE se enlaza por venta_id, no por descripción. Pendientes RPC de cotización, conversión por línea, homologación, XML/CDR privados. Sin migración nueva.
+
+## PT-02.1 Catálogo e inventario
+
+El maestro existente permite altas, edición y desactivación. Falta unidad fiscal explícita, stock mínimo/máximo por política, ubicación, precios mayoristas y referencia privada de imagen. El servicio no maneja stock. Mantener SKU único, tipo inmutable, costos privados y validar unidad fiscal/afectación con configuración aprobada antes de emitir CPE. Para exportaciones grandes, RPC consistente y paginado; no suprimir resultados en silencio. No se creó migración para la corrección del formulario y Excel.

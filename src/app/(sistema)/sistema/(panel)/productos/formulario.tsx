@@ -35,6 +35,16 @@ export function FormularioArticulo({
       <input type="hidden" name="id" value={articulo.id} />
       <input type="hidden" name="nuevo" value={nuevo ? "si" : "no"} />
       <input type="hidden" name="tipo" value={articulo.tipo} />
+      {servicio && (
+        <>
+          <input type="hidden" name="marca" value={articulo.marca} />
+          <input
+            type="hidden"
+            name="codigo_barras"
+            value={articulo.codigo_barras ?? ""}
+          />
+        </>
+      )}
       <label>
         Nombre{" "}
         <input

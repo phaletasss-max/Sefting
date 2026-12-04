@@ -46,7 +46,7 @@ Dentro de cada fase, una parte solo se empieza si las de su línea «Depende de�
 | PT | Fase | Partes | ✅ | Estado |
 |---|---|---:|---:|---|
 | [PT-01 · Kardex valorizado](PT-01-kardex-valorizado.md) | 2 | 5 | 0 | ⬜ |
-| [PT-02 · Maestro de inventario](PT-02-maestro-inventario.md) | 2 | 4 | 0 | ⬜ |
+| [PT-02 · Maestro de inventario](PT-02-maestro-inventario.md) | 2 | 4 | 0 | 🟨 |
 | [PT-03 · Cotizaciones con líneas](PT-03-cotizaciones.md) | 1 | 7 | 0 | 🟨 |
 | [PT-04 · Reservas y consumo](PT-04-reservas-y-consumo.md) | 2 | 3 | 0 | ⬜ |
 | [PT-05 · Transferencias entre almacenes](PT-05-transferencias.md) | 2 | 2 | 0 | ⬜ |

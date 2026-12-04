@@ -137,6 +137,23 @@ export async function MaestroArticulos({
             <button className="btn">Buscar</button>
           </div>
         </form>
+        <div className="flex flex-wrap gap-2">
+          <a
+            className="btn btn-outline"
+            href={
+              "/sistema/productos/excel?" +
+              new URLSearchParams({ tipo, q: termino })
+            }
+          >
+            Exportar catálogo a Excel
+          </a>
+          <Link
+            className="btn btn-outline"
+            href={servicio ? "/sistema/productos" : "/sistema/servicios"}
+          >
+            {servicio ? "Ver repuestos" : "Ver servicios"}
+          </Link>
+        </div>
         {error || !filas.success ? (
           <p role="alert">
             No se pudo cargar el catálogo. Si el error continúa, revisa en
