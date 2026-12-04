@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { requireAccess } from "@/lib/sistema/auth";
+import { contextoCotizacion } from "@/lib/sistema/contexto-cotizacion";
 import { getCompany } from "@/lib/db/public";
 import { prepararLogo } from "@/lib/sistema/documentos-venta/logo";
 import { renderCotizacion } from "@/lib/sistema/cotizacion-pdf";
@@ -8,6 +9,7 @@ import {
   estimarLinea,
 } from "@/lib/sistema/cotizaciones-borrador";
 const schema = z.object({
+  visita: z.uuid().optional(),
   cliente: z.string().trim().min(1).max(120),
   placa: z.string().max(12),
   origen: z.enum(["taller", "mostrador"]),
@@ -30,7 +32,7 @@ const schema = z.object({
     .max(100),
 });
 export async function POST(request: Request) {
-  const { profile } = await requireAccess();
+  const { client, profile } = await requireAccess();
   if (!["admin", "vendedor"].includes(profile.rol))
     return new Response(null, { status: 403 });
   if (request.headers.get("origin") !== new URL(request.url).origin)
@@ -51,6 +53,17 @@ export async function POST(request: Request) {
     t = estimarCotizacion(d.lineas, d.tasa);
   if (!t || (d.origen === "taller" && !d.placa.trim()))
     return new Response("Completa las líneas y la placa", { status: 400 });
+  let contexto = null;
+  if (d.visita) {
+    if (d.origen !== "taller")
+      return new Response("Origen incompatible", { status: 400 });
+    const q = await client.rpc("acta_visita_erp", { p_visita: d.visita });
+    if (q.error)
+      return new Response("No se pudo verificar la visita", { status: 409 });
+    contexto = contextoCotizacion(q.data, d.visita);
+    if (!contexto)
+      return new Response("Visita no disponible para cotizar", { status: 409 });
+  }
   const empresa = await getCompany(),
     logo = await prepararLogo({}, false);
   if (!logo || !empresa.name || !/^\d{11}$/.test(empresa.ruc))
@@ -65,13 +78,18 @@ export async function POST(request: Request) {
         direccion: empresa.address,
         telefono: empresa.phone,
       },
-      referencia: "BORRADOR LOCAL",
+      referencia: contexto
+        ? "BORRADOR · Visita " + contexto.visita
+        : "BORRADOR LOCAL",
       fecha: new Intl.DateTimeFormat("es-PE", {
         timeZone: "America/Lima",
         dateStyle: "short",
       }).format(new Date()),
-      cliente: d.cliente,
-      vehiculo: d.origen === "taller" ? d.placa : undefined,
+      cliente: contexto?.cliente ?? d.cliente,
+      documento: contexto?.documento,
+      telefono: contexto?.telefono,
+      vehiculo:
+        contexto?.vehiculo ?? (d.origen === "taller" ? d.placa : undefined),
       vigencia: d.vigencia + " días (simulación)",
       condiciones: d.condiciones,
       garantia: d.garantia,

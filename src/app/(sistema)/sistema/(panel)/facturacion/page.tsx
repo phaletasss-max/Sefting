@@ -10,6 +10,7 @@ import {
   type DocumentoServicio,
 } from "@/lib/sistema/facturacion";
 import { dateTime, sol } from "@/lib/sistema/taller";
+import { EstadoFiscalVisita } from "@/components/sistema/estado-fiscal-visita";
 import { FormularioDocumento } from "./formulario";
 
 const pageSize = 25;
@@ -38,7 +39,7 @@ export default async function Facturacion({
     .order("creado", { ascending: false })
     .order("id", { ascending: false })
     .range(offset, offset + pageSize);
-  const [result, ficha, cotizacion] = await Promise.all([
+  const [result, ficha, cotizacion, ventaVigente] = await Promise.all([
     visita.success ? docs.eq("visita_id", visita.data) : docs,
     visita.success
       ? client
@@ -52,6 +53,14 @@ export default async function Facturacion({
           .from("cotizaciones")
           .select("descripcion")
           .eq("visita_id", visita.data)
+          .maybeSingle()
+      : null,
+    visita.success
+      ? client
+          .from("ventas_taller")
+          .select("id")
+          .eq("visita_id", visita.data)
+          .is("anulada", null)
           .maybeSingle()
       : null,
   ]);
@@ -95,9 +104,25 @@ export default async function Facturacion({
           No se pudo cargar la visita.
         </p>
       )}
-      {visit && formularioId && (
+      {visit && (
+        <EstadoFiscalVisita
+          client={client}
+          venta={ventaVigente?.data?.id ?? null}
+          ventaError={!!ventaVigente?.error}
+        />
+      )}
+      {!params.visita && (
+        <p>
+          <Link className="btn" href="/sistema/ventas">
+            Consultar ventas y emitir comprobantes electrónicos
+          </Link>
+        </p>
+      )}
+      {visit && formularioId && !ventaVigente?.error && !ventaVigente?.data && (
         <section className="erp-panel erp-card">
-          <h2>Nuevo documento · {visit.vehiculos?.placa}</h2>
+          <h2>
+            Documento interno (sin venta registrada) · {visit.vehiculos?.placa}
+          </h2>
           <Link
             className="underline"
             href={"/sistema/taller/visita/" + visit.id}

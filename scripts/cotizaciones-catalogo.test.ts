@@ -31,6 +31,8 @@ test("catálogo excluye inactivos y costos; stock informativo por almacén", () 
   assert.equal(r[0].existencias.length, 2);
   assert.equal(r[1].existencias.length, 0);
   assert.equal(lineaCatalogo(r[0]).precio, "118.00");
+  assert.equal(lineaCatalogo(r[0]).catalogoId, "p1");
+  assert.equal(lineaCatalogo(r[1]).catalogoTipo, "servicio");
   assert.equal(lineaCatalogo(r[1]).precio, "");
 });
 test("un fallo de consulta no se convierte en stock cero", () => {

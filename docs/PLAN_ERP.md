@@ -75,6 +75,8 @@ Actas: solicitud del negocio de simplificar formatos, eliminar diagrama y tablas
 
 Prioridad revisada por el negocio: [flujo de taller y documentos](FLUJO_TALLER_PRIORIDAD.md). Actas compactas con detalle de venta verificado y anexo detallado opcional; pendiente cambio de secuencia de ingreso, persistencia por línea y validación de negocio. Sin porcentaje nuevo.
 
+Prioridad esencial: vehículos/taller, catálogo y facturación electrónica. Cotización vinculada a visita real y catálogo; acceso directo a CPE existente desde visita/facturación. Sin cierre operativo ni cambio de porcentajes hasta persistencia y homologación.
+
 ## Base de producción
 
 ✅ El 2026-12-03 se aplicaron en Supabase las **18 migraciones** pendientes (`20261202042200` a `20261203001800`) con `supabase/aplicar-produccion-2026-12-03.sql`. `supabase/diagnostico-migraciones.sql` dice qué migraciones tiene la base. Las migraciones nuevas deben aplicarse en producción antes de promover el código que las usa; ese archivo de diagnóstico dice cuáles faltan.

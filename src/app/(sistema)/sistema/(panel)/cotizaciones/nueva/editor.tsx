@@ -1,6 +1,7 @@
 "use client";
 import { useActionState, useState } from "react";
 import { FlujoCotizacion } from "./flujo";
+import type { ContextoCotizacion } from "@/lib/sistema/contexto-cotizacion";
 import { buscarCatalogoCotizacion } from "./actions";
 import {
   catalogoInicial,
@@ -17,10 +18,14 @@ const dinero = (centavos: number) =>
   new Intl.NumberFormat("es-PE", { style: "currency", currency: "PEN" }).format(
     centavos / 100,
   );
-export function EditorCotizacion() {
+export function EditorCotizacion({
+  contexto = null,
+}: {
+  contexto?: ContextoCotizacion | null;
+}) {
   const [origen, setOrigen] = useState("taller"),
-    [cliente, setCliente] = useState(""),
-    [placa, setPlaca] = useState(""),
+    [cliente, setCliente] = useState(contexto?.cliente ?? ""),
+    [placa, setPlaca] = useState(contexto?.placa ?? ""),
     [vigencia, setVigencia] = useState("7"),
     [condiciones, setCondiciones] = useState(""),
     [garantia, setGarantia] = useState(""),
@@ -57,6 +62,7 @@ export function EditorCotizacion() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          visita: contexto?.visita,
           origen,
           cliente,
           placa,
@@ -92,17 +98,30 @@ export function EditorCotizacion() {
     <div className="grid gap-4">
       <section className="erp-panel erp-card">
         <h2>Datos generales</h2>
+        {contexto && (
+          <div className="erp-muted">
+            <p>Vehículo: {contexto.vehiculo}</p>
+            {contexto.solicitud && (
+              <p>Solicitud registrada: {contexto.solicitud}</p>
+            )}
+          </div>
+        )}
         <div className="grid gap-3 sm:grid-cols-2">
           <label>
             Origen
-            <select value={origen} onChange={(e) => setOrigen(e.target.value)}>
+            <select
+              disabled={!!contexto}
+              value={origen}
+              onChange={(e) => setOrigen(e.target.value)}
+            >
               <option value="taller">Taller</option>
               <option value="mostrador">Mostrador</option>
             </select>
           </label>
           <label>
-            Cliente ficticio
+            {contexto ? "Cliente de la visita" : "Cliente ficticio"}
             <input
+              readOnly={!!contexto}
               value={cliente}
               maxLength={120}
               onChange={(e) => setCliente(e.target.value)}
@@ -110,8 +129,9 @@ export function EditorCotizacion() {
           </label>
           {origen === "taller" && (
             <label>
-              Placa ficticia
+              {contexto ? "Placa registrada" : "Placa ficticia"}
               <input
+                readOnly={!!contexto}
                 value={placa}
                 maxLength={12}
                 onChange={(e) => setPlaca(e.target.value.toUpperCase())}
@@ -233,10 +253,29 @@ export function EditorCotizacion() {
                 className="erp-panel border border-slate-400/30 rounded-lg p-3"
               >
                 <legend>Línea {i + 1}</legend>
+                {l.catalogoId && (
+                  <p className="erp-muted">
+                    Artículo vinculado ·{" "}
+                    {l.catalogoTipo === "servicio" ? "Servicio" : "Repuesto"}{" "}
+                    <button
+                      className="underline"
+                      type="button"
+                      onClick={() =>
+                        modificar(l.id, {
+                          catalogoId: undefined,
+                          catalogoTipo: undefined,
+                        })
+                      }
+                    >
+                      Convertir en línea libre
+                    </button>
+                  </p>
+                )}
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   <label className="sm:col-span-2">
                     Descripción
                     <input
+                      readOnly={!!l.catalogoId}
                       value={l.descripcion}
                       maxLength={240}
                       onChange={(e) =>
@@ -247,6 +286,7 @@ export function EditorCotizacion() {
                   <label>
                     Unidad
                     <input
+                      readOnly={!!l.catalogoId}
                       value={l.unidad}
                       maxLength={12}
                       onChange={(e) =>
@@ -394,18 +434,20 @@ export function EditorCotizacion() {
           venta requieren PT-03.1 y PT-03.2.
         </p>
       </section>
-      <FlujoCotizacion
-        datos={{
-          origen: origen === "taller" ? "taller" : "mostrador",
-          cliente,
-          placa,
-          vigencia,
-          condiciones,
-          garantia,
-          tasa,
-          lineas,
-        }}
-      />
+      {!contexto && (
+        <FlujoCotizacion
+          datos={{
+            origen: origen === "taller" ? "taller" : "mostrador",
+            cliente,
+            placa,
+            vigencia,
+            condiciones,
+            garantia,
+            tasa,
+            lineas,
+          }}
+        />
+      )}
     </div>
   );
 }

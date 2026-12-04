@@ -65,6 +65,8 @@ export function opcionesCatalogo(
 export function lineaCatalogo(opcion: OpcionCatalogo): LineaBorrador {
   return {
     ...lineaVacia(),
+    catalogoId: opcion.id,
+    catalogoTipo: opcion.tipo,
     descripcion: opcion.nombre,
     unidad: opcion.unidad,
     precio: opcion.precio === null ? "" : opcion.precio.toFixed(2),

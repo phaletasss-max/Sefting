@@ -37,3 +37,7 @@ Diseño para implementar SQL después del cierre de código, no SQL ejecutable n
 ## Estado
 
 La documentación es una especificación de integración, no una migración lista. El índice PT conserva el estado en curso hasta pasar todas sus condiciones. No aplicar SQL desde este archivo.
+
+## Prioridad esencial del negocio
+
+Vehículos/taller, productos/servicios y facturación electrónica primero; ventas derivadas de líneas autorizadas y ejecutadas. El editor vinculado conserva el identificador de catálogo (productos.legacy_id, texto, no UUID) y tipo; un futuro RPC debe verificar existencia, activo, unidad y precio autorizado, no confiar en el navegador. El estado fiscal visible se obtiene de cpe_ventas_erp por venta_id, sin emitir automáticamente ni duplicar comprobantes. La homologación y almacenamiento privado XML/CDR siguen pendientes PT-14. No se crea SQL en este bloque.

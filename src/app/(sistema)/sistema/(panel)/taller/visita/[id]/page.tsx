@@ -8,6 +8,7 @@ import {
   revisionGuardada,
 } from "@/lib/sistema/actas";
 import { requireAccess } from "@/lib/sistema/auth";
+import { EstadoFiscalVisita } from "@/components/sistema/estado-fiscal-visita";
 import { Desplegable } from "@/components/sistema/desplegable";
 import { dateTime, labels, sol } from "@/lib/sistema/taller";
 import {
@@ -150,6 +151,24 @@ export default async function Visit({
             Registrar o consultar documentos de servicio
           </Link>
         </p>
+      )}
+      {puedeCorregir &&
+        ["ingresado", "cotizado"].includes(state) &&
+        !quotes.error &&
+        !quotes.data?.rechazada && (
+          <Link
+            className="btn btn-outline"
+            href={"/sistema/cotizaciones/nueva?visita=" + visit.id}
+          >
+            Preparar cotización con catálogo de la visita
+          </Link>
+        )}
+      {["admin", "caja"].includes(profile.rol) && (
+        <EstadoFiscalVisita
+          client={client}
+          venta={ventaVigente.data?.id ?? null}
+          ventaError={!!ventaVigente.error}
+        />
       )}
       {paramsQuery.error && (
         <p className="erp-notice" role="alert">

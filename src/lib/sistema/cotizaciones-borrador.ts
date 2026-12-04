@@ -1,5 +1,7 @@
 /** Solo estimaciones de interfaz; los importes oficiales serán calculados por SQL. */
 export type LineaBorrador = {
+  catalogoId?: string;
+  catalogoTipo?: "almacenable" | "servicio";
   descripcion: string;
   cantidad: string;
   unidad: string;

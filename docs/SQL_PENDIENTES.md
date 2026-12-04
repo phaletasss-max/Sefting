@@ -75,3 +75,5 @@ PDF de orden existente y evaluación auxiliar del tope. Pendiente SQL de borrado
 ## Integración documental prioritaria (PT-03, PT-20, PT-21, PT-23)
 
 Ver [contrato consolidado](CONTRATO_INTEGRACION_TALLER.md). Los formatos aprobados se generan a partir de las lecturas existentes; falta persistir las relaciones, el estado de ejecución, los correlativos y las versiones de documento. No hay migración nueva para este bloque.
+
+PT-03.4 / PT-14: contexto de visita y estado fiscal en lectura. Contrato de catálogo: public.productos.legacy_id (texto) y tipo; revalidar y congelar líneas del catálogo al guardar oficialmente. La identidad de cliente y vehículo debe provenir de visita en SQL. CPE se enlaza por venta_id, no por descripción. Pendientes RPC de cotización, conversión por línea, homologación, XML/CDR privados. Sin migración nueva.

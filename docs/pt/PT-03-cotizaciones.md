@@ -45,12 +45,14 @@ Código actual de la zona:
 
 - **Adelanto web:** listado del esquema antiguo con filtros, paginación y columnas; editor local de líneas libres con cálculo estimativo, sin operaciones de escritura. No se da por cumplida la dependencia PT-03.1/2. Catálogo real en consulta: productos y servicios activos mediante listar_productos_erp, existencias mediante buscar_stock_erp, sin reservas. Precio editable referencial; no se conserva aún el identificador de catálogo en el documento. Faltan persistencia y transiciones.
 
-### PT-03.4 ⬜ Cotización desde la visita del taller
+### PT-03.4 🟨 Cotización desde la visita del taller
 
 - **Interfaz:** en `taller/visita/[id]` el paso «Registrar cotización» abre la cotización con líneas (origen taller, con vehículo). `avanzar_visita` pasa a «aprobado» cuando la cotización se aprueba.
 - **Test:** `sistema-taller` y `actas-revision` siguen pasando con el flujo nuevo.
 - **Depende de:** PT-03.3
 - **Hecho cuando:** el flujo del taller usa la cotización con líneas de punta a punta.
+
+- Integración de lectura: editor desde visita ingresada/cotizada con cliente/vehículo recuperados del RPC existente y referencia de catálogo conservada por línea. PDF de borrador reconsulta la visita en servidor. No permite editar una aprobada ni presenta un borrador como cotización oficial. Faltan persistencia, versión, aprobación y conversión SQL.
 
 ### PT-03.5 🟨 Conversión a venta
 

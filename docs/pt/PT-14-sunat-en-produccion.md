@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Estado | ⬜ pendiente |
+| Estado | 🟨 en curso; homologación pendiente |
 | Prioridad | Fase 5 · Administración y plataforma |
 | Zona | Zona 4 · Caja y facturación |
 | Partes | 4 |
@@ -20,6 +20,10 @@ Código actual de la zona:
 - Lógica: `src/lib/sistema/cpe/` (adaptador PSE/OSE con modo simulado), `src/lib/sistema/documentos-venta/` (PDF A4 y ticket).
 - Tests: `scripts/caja-erp.test.ts`, `cpe-pse.test.ts`, `documentos-venta.test.ts`.
 - Guía SUNAT: `docs/SUNAT-ACTIVACION.md`, `docs/FACTURACION-SEFTING.md`.
+
+## Adelanto de integración
+
+La visita y facturación muestran el estado del CPE de la venta vigente, con enlace al flujo de emisión existente. Se distingue ambiente de pruebas, rechazo, resultado incierto y producción. Se evita crear borradores internos duplicados cuando hay venta vigente o consulta fallida. No habilita emisión real ni acredita homologación; PT-14.1 a .4 permanecen pendientes.
 
 ## Partes
 
