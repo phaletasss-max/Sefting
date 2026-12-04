@@ -22,7 +22,7 @@ export default async function DevolucionMostrador({
   const enlaceVenta = `/sistema/ventas/${ventaId.data}`;
   const { data: venta, error } = await client
     .from("resumen_ventas_taller")
-    .select("numero,visita_id,cobrado,saldo,anulada,devolucion_id")
+    .select("numero,cobrado,saldo,anulada,devolucion_id")
     .eq("id", ventaId.data)
     .maybeSingle();
   if (error)
@@ -36,7 +36,6 @@ export default async function DevolucionMostrador({
     );
   if (
     !venta ||
-    venta.visita_id ||
     (!venta.devolucion_id && !rolesRegistrarCobro.includes(profile.rol))
   )
     notFound();

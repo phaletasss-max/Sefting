@@ -5,14 +5,23 @@ import { z } from "zod";
 import { requireAccess } from "@/lib/sistema/auth";
 import { dateTime, sol } from "@/lib/sistema/taller";
 import { mediosCobro } from "@/lib/sistema/ventas";
-import { FormularioPagoProveedor, FormularioRecepcion } from "../formularios";
+import {
+  FormularioAnulacionCompra,
+  FormularioCompra,
+  FormularioPagoProveedor,
+  FormularioRecepcion,
+} from "../formularios";
 
 export default async function Orden({
   params,
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ pago?: string; recibida?: string }>;
+  searchParams: Promise<{
+    pago?: string;
+    recibida?: string;
+    corregida?: string;
+  }>;
 }) {
   const { client, profile } = await requireAccess();
   const id = z.uuid().safeParse((await params).id);
@@ -21,13 +30,15 @@ export default async function Orden({
     client
       .from("compras_erp")
       .select(
-        "id,numero,proveedor_nombre,total,creada_en,recibida_en,vence,referencia_proveedor",
+        "id,numero,proveedor_id,proveedor_nombre,total,creada_en,recibida_en,vence,referencia_proveedor,anulada,motivo_anulacion",
       )
       .eq("id", id.data)
       .maybeSingle(),
     client
       .from("lineas_compra_erp")
-      .select("id,producto_nombre,almacen,cantidad,costo_unitario,subtotal")
+      .select(
+        "id,producto,producto_nombre,almacen,cantidad,costo_unitario,subtotal",
+      )
       .eq("compra_id", id.data)
       .order("orden"),
     client
@@ -45,6 +56,11 @@ export default async function Orden({
   if (cabecera.error) return <p role="alert">No se pudo consultar la orden.</p>;
   if (!cabecera.data) notFound();
   const orden = cabecera.data;
+  const corregible =
+    profile.rol === "admin" &&
+    !orden.recibida_en &&
+    !orden.anulada &&
+    !lineas.error;
   return (
     <>
       <Link
@@ -59,6 +75,13 @@ export default async function Orden({
       <p>
         {orden.proveedor_nombre} · {dateTime.format(new Date(orden.creada_en))}
       </p>
+      {orden.anulada && (
+        <p className="erp-notice" role="status">
+          Orden anulada el {dateTime.format(new Date(orden.anulada))} ·{" "}
+          {orden.motivo_anulacion}
+        </p>
+      )}
+      {filtros.corregida === "1" && <p role="status">Orden corregida.</p>}
       <section className="erp-panel erp-card">
         <h2>Productos</h2>
         {lineas.error ? (
@@ -83,7 +106,9 @@ export default async function Orden({
       </section>
       <section className="erp-panel erp-card">
         <h2>Recepción</h2>
-        {orden.recibida_en ? (
+        {orden.anulada ? (
+          <p>No se recibirá: la orden está anulada.</p>
+        ) : orden.recibida_en ? (
           <p role={filtros.recibida === "1" ? "status" : undefined}>
             Recibida el {dateTime.format(new Date(orden.recibida_en))}
             {orden.referencia_proveedor && ` · ${orden.referencia_proveedor}`}
@@ -102,6 +127,27 @@ export default async function Orden({
           <p>Pendiente de recepción.</p>
         )}
       </section>
+      {corregible && (
+        <>
+          <details className="erp-panel erp-card">
+            <summary>Corregir productos, cantidades o costos</summary>
+            <FormularioCompra
+              solicitud={orden.id}
+              proveedores={[]}
+              proveedorInicial={orden.proveedor_id}
+              edicion={lineas.data.map((linea) => ({
+                producto_id: linea.producto,
+                nombre: linea.producto_nombre,
+                unidad: "",
+                almacen: linea.almacen,
+                cantidad: String(linea.cantidad),
+                costo: String(linea.costo_unitario),
+              }))}
+            />
+          </details>
+          <FormularioAnulacionCompra compra={orden.id} />
+        </>
+      )}
       {orden.recibida_en && (
         <section className="erp-panel erp-card" id="pagos">
           <h2>Pagos al proveedor</h2>

@@ -109,7 +109,12 @@ export default async function Clients({
                 {result.data.map((row) => (
                   <tr key={row.id}>
                     <th scope="row" className="font-semibold">
-                      {row.nombre}
+                      <Link
+                        className="underline"
+                        href={`/sistema/clientes/${row.id}`}
+                      >
+                        {row.nombre}
+                      </Link>
                     </th>
                     <td>{row.documento ?? "Sin documento"}</td>
                     <td>

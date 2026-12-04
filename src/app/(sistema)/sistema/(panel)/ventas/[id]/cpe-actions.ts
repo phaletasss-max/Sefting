@@ -11,7 +11,9 @@ import {
   llamarProveedor,
   payloadConsulta,
   payloadEmision,
+  payloadNotaCredito,
   respuestaSimulada,
+  type TipoNotaCredito,
 } from "@/lib/sistema/cpe/pse";
 import {
   datosDocumentoVenta,
@@ -87,7 +89,11 @@ export async function prepararComprobante(
 
 type Contexto = {
   venta: string;
-  cpe: Comprobante & { estado: string; ambiente: string };
+  cpe: Comprobante & {
+    tipo: "boleta" | "factura";
+    estado: string;
+    ambiente: string;
+  };
 };
 
 async function contexto(
@@ -106,9 +112,12 @@ async function contexto(
 }
 
 async function registrar(
-  ctx: Contexto,
+  ctx: { venta: string; cpe: { id: string } },
   respuesta: ReturnType<typeof interpretarRespuesta>,
   proveedor: "simulado" | "pse",
+  funcion:
+    | "registrar_respuesta_cpe"
+    | "registrar_respuesta_nota_credito" = "registrar_respuesta_cpe",
 ): Promise<EstadoCpe> {
   const servicio = adminClient();
   if (!servicio)
@@ -117,7 +126,7 @@ async function registrar(
         "Falta la clave de servicio para guardar la respuesta. Consulta el estado cuando esté configurada.",
       ok: "",
     };
-  const { error } = await servicio.rpc("registrar_respuesta_cpe", {
+  const { error } = await servicio.rpc(funcion, {
     p_id: ctx.cpe.id,
     p_estado: respuesta.estado,
     p_codigo: respuesta.codigo,
@@ -232,5 +241,176 @@ export async function consultarComprobante(
     ctx,
     interpretarRespuesta(ctx.cpe, http.status, http.body),
     proveedor,
+  );
+}
+
+// ---------------------------------------------------------------- Notas de crédito
+
+const nota = z.object({
+  venta: z.uuid(),
+  tipo_nota: z.enum(["01", "02", "06"]),
+  motivo: texto.min(3).max(240),
+});
+
+export async function prepararNotaCredito(
+  _prev: EstadoCpe,
+  form: FormData,
+): Promise<EstadoCpe> {
+  const { client } = await requireAccess(true);
+  const estado = leerConfigCpe();
+  if (!estado.listo)
+    return { error: "La emisión electrónica no está configurada.", ok: "" };
+  const datos = nota.safeParse(Object.fromEntries(form));
+  if (!datos.success)
+    return { error: "Elige el tipo de nota y escribe el motivo.", ok: "" };
+  const { data: cpe } = await client
+    .from("cpe_ventas_erp")
+    .select("tipo")
+    .eq("venta_id", datos.data.venta)
+    .maybeSingle();
+  if (!cpe) return { error: "La venta no tiene comprobante.", ok: "" };
+  const { error } = await client.rpc("preparar_nota_credito", {
+    p_venta: datos.data.venta,
+    p_ambiente: estado.config.ambiente,
+    p_serie: estado.config.seriesNota[cpe.tipo as "boleta" | "factura"],
+    p_primer_numero: estado.config.primerNumero,
+    p_tipo_nota: datos.data.tipo_nota,
+    p_motivo: datos.data.motivo,
+  });
+  if (error)
+    return {
+      error:
+        error.code === "22023"
+          ? `${error.message}.`
+          : "No se pudo reservar la nota de crédito.",
+      ok: "",
+    };
+  revalidatePath(ruta(datos.data.venta));
+  return { error: "", ok: "Nota de crédito reservada. Envíala a SUNAT." };
+}
+
+type ContextoNota = {
+  venta: string;
+  cpe: Comprobante & { id: string; estado: string; ambiente: string };
+  afectado: Comprobante;
+  tipoNota: TipoNotaCredito;
+  motivo: string;
+};
+
+async function contextoNota(
+  client: Awaited<ReturnType<typeof requireAccess>>["client"],
+  form: FormData,
+): Promise<ContextoNota | string> {
+  const venta = z.uuid().safeParse(form.get("venta"));
+  if (!venta.success) return "Venta inválida.";
+  const [n, c] = await Promise.all([
+    client
+      .from("notas_credito_erp")
+      .select("id,serie,numero,fecha_emision,estado,ambiente,tipo_nota,motivo")
+      .eq("venta_id", venta.data)
+      .maybeSingle(),
+    client
+      .from("cpe_ventas_erp")
+      .select("id,tipo,serie,numero,fecha_emision")
+      .eq("venta_id", venta.data)
+      .maybeSingle(),
+  ]);
+  if (n.error || !n.data || c.error || !c.data)
+    return "La venta no tiene una nota de crédito reservada.";
+  return {
+    venta: venta.data,
+    cpe: { ...n.data, tipo: "nota_credito" },
+    afectado: c.data as Comprobante,
+    tipoNota: n.data.tipo_nota as TipoNotaCredito,
+    motivo: n.data.motivo,
+  };
+}
+
+export async function emitirNotaCredito(
+  _prev: EstadoCpe,
+  form: FormData,
+): Promise<EstadoCpe> {
+  const { client } = await requireAccess(true);
+  const estado = leerConfigCpe();
+  if (!estado.listo)
+    return { error: "La emisión electrónica no está configurada.", ok: "" };
+  const ctx = await contextoNota(client, form);
+  if (typeof ctx === "string") return { error: ctx, ok: "" };
+  if (ctx.cpe.ambiente !== estado.config.ambiente)
+    return {
+      error: `La nota se reservó en el ambiente de ${ctx.cpe.ambiente} y la conexión actual es de ${estado.config.ambiente}.`,
+      ok: "",
+    };
+  if (ctx.cpe.estado !== "preparado")
+    return { error: "La nota ya fue enviada. Consulta su estado.", ok: "" };
+  const { data } = await client.rpc("documento_venta_erp", {
+    p_venta: ctx.venta,
+  });
+  const datos = datosDocumentoVenta.safeParse(data);
+  if (!datos.success) return { error: "No se pudo leer la venta.", ok: "" };
+  const venta = ventaParaDocumento(
+    datos.data,
+    ctx.afectado.tipo as "boleta" | "factura",
+    { establecimiento: process.env.CPE_ESTABLECIMIENTO },
+  );
+  const { data: iniciado, error } = await client.rpc(
+    "iniciar_envio_nota_credito",
+    { p_id: ctx.cpe.id },
+  );
+  if (error || !iniciado)
+    return {
+      error:
+        "No se pudo iniciar el envío. La nota debe emitirse el mismo día en que se reservó.",
+      ok: "",
+    };
+  const { proveedor } = estado.config;
+  const http =
+    proveedor === "simulado"
+      ? respuestaSimulada(ctx.cpe)
+      : await llamarProveedor(
+          estado.config,
+          payloadNotaCredito(
+            ctx.cpe,
+            ctx.afectado,
+            ctx.tipoNota,
+            ctx.motivo,
+            venta,
+          ),
+        );
+  return registrar(
+    ctx,
+    interpretarRespuesta(ctx.cpe, http.status, http.body),
+    proveedor,
+    "registrar_respuesta_nota_credito",
+  );
+}
+
+export async function consultarNotaCredito(
+  _prev: EstadoCpe,
+  form: FormData,
+): Promise<EstadoCpe> {
+  const { client } = await requireAccess(true);
+  const estado = leerConfigCpe();
+  if (!estado.listo)
+    return { error: "La emisión electrónica no está configurada.", ok: "" };
+  const ctx = await contextoNota(client, form);
+  if (typeof ctx === "string") return { error: ctx, ok: "" };
+  if (ctx.cpe.ambiente !== estado.config.ambiente)
+    return {
+      error: `La nota se reservó en el ambiente de ${ctx.cpe.ambiente} y la conexión actual es de ${estado.config.ambiente}.`,
+      ok: "",
+    };
+  if (!["enviando", "pendiente", "incierto"].includes(ctx.cpe.estado))
+    return { error: "Esta nota no tiene una consulta pendiente.", ok: "" };
+  const { proveedor } = estado.config;
+  const http =
+    proveedor === "simulado"
+      ? respuestaSimulada(ctx.cpe)
+      : await llamarProveedor(estado.config, payloadConsulta(ctx.cpe));
+  return registrar(
+    ctx,
+    interpretarRespuesta(ctx.cpe, http.status, http.body),
+    proveedor,
+    "registrar_respuesta_nota_credito",
   );
 }

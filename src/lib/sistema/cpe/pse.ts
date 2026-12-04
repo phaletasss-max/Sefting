@@ -10,7 +10,7 @@ type Json = Record<string, unknown>;
 
 export type Comprobante = {
   id: string;
-  tipo: "boleta" | "factura";
+  tipo: "boleta" | "factura" | "nota_credito";
   serie: string;
   numero: number;
   fecha_emision: string; // AAAA-MM-DD
@@ -26,6 +26,14 @@ export type Respuesta = {
   cdr: string | null;
 };
 
+/** Código del tipo de comprobante en la API del proveedor (1 factura, 2 boleta, 3 nota de crédito). */
+const codigoTipo = { factura: 1, boleta: 2, nota_credito: 3 } as const;
+const nombreTipo = {
+  factura: "La Factura",
+  boleta: "La Boleta",
+  nota_credito: "La Nota de crédito",
+} as const;
+
 const dos = (c: number) => (c / 100).toFixed(2);
 const unitario = (c: number, cantidad: number) =>
   Number((c / 100 / cantidad).toFixed(10));
@@ -35,7 +43,7 @@ export function payloadEmision(cpe: Comprobante, venta: Venta): Json {
   const documento = venta.cliente.documento ?? "";
   return {
     operacion: "generar_comprobante",
-    tipo_de_comprobante: cpe.tipo === "factura" ? 1 : 2,
+    tipo_de_comprobante: codigoTipo[cpe.tipo],
     serie: cpe.serie,
     numero: cpe.numero,
     sunat_transaction: 1,
@@ -71,10 +79,38 @@ export function payloadEmision(cpe: Comprobante, venta: Venta): Json {
   };
 }
 
+/** Tipos de nota de crédito admitidos (catálogo 09 de SUNAT): todos anulan el total del comprobante. */
+export const tiposNotaCredito = {
+  "01": "Anulación de la operación",
+  "02": "Anulación por error en el RUC",
+  "06": "Devolución total",
+} as const;
+export type TipoNotaCredito = keyof typeof tiposNotaCredito;
+
+/** Nota de crédito total sobre una boleta o factura ya aceptada: repite sus líneas e importes. */
+export function payloadNotaCredito(
+  nota: Comprobante,
+  afectado: Comprobante,
+  tipoNota: TipoNotaCredito,
+  motivo: string,
+  venta: Venta,
+): Json {
+  if (afectado.tipo === "nota_credito" || nota.tipo !== "nota_credito")
+    throw new Error("La nota de crédito debe afectar a una boleta o factura.");
+  return {
+    ...payloadEmision(nota, venta),
+    documento_que_se_modifica_tipo: codigoTipo[afectado.tipo],
+    documento_que_se_modifica_serie: afectado.serie,
+    documento_que_se_modifica_numero: afectado.numero,
+    tipo_de_nota_de_credito: Number(tipoNota),
+    observaciones: motivo.slice(0, 250),
+  };
+}
+
 export function payloadConsulta(cpe: Comprobante): Json {
   return {
     operacion: "consultar_comprobante",
-    tipo_de_comprobante: cpe.tipo === "factura" ? 1 : 2,
+    tipo_de_comprobante: codigoTipo[cpe.tipo],
     serie: cpe.serie,
     numero: cpe.numero,
   };
@@ -123,8 +159,7 @@ export function interpretarRespuesta(
       mensaje: errores ?? `El proveedor rechazó la solicitud (HTTP ${status}).`,
     };
   const coincide =
-    String(body.tipo_de_comprobante ?? "") ===
-      String(cpe.tipo === "factura" ? 1 : 2) &&
+    String(body.tipo_de_comprobante ?? "") === String(codigoTipo[cpe.tipo]) &&
     String(body.serie ?? "") === cpe.serie &&
     String(body.numero ?? "") === String(cpe.numero);
   if (!coincide)
@@ -227,12 +262,12 @@ export function respuestaSimulada(cpe: Comprobante): {
   return {
     status: 200,
     body: {
-      tipo_de_comprobante: cpe.tipo === "factura" ? 1 : 2,
+      tipo_de_comprobante: codigoTipo[cpe.tipo],
       serie: cpe.serie,
       numero: cpe.numero,
       aceptada_por_sunat: true,
       sunat_responsecode: "0",
-      sunat_description: `SIMULADO · ${cpe.tipo === "factura" ? "La Factura" : "La Boleta"} ${cpe.serie}-${cpe.numero} fue aceptada en el modo de prueba. No tiene validez tributaria.`,
+      sunat_description: `SIMULADO · ${nombreTipo[cpe.tipo]} ${cpe.serie}-${cpe.numero} fue aceptada en el modo de prueba. No tiene validez tributaria.`,
       codigo_hash: "SIMULADO",
     },
   };

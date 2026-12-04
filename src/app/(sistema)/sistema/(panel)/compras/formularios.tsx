@@ -3,9 +3,11 @@
 import { useActionState, useState } from "react";
 import { mediosCobro } from "@/lib/sistema/ventas";
 import {
+  anularCompra,
   buscarProductosCompra,
   crearCompra,
   crearProveedor,
+  editarCompra,
   pagarCompra,
   recibirCompra,
 } from "./actions";
@@ -13,7 +15,7 @@ import {
 type Producto = Awaited<
   ReturnType<typeof buscarProductosCompra>
 >["opciones"][number];
-type Linea = Producto & { cantidad: string; costo: string };
+export type Linea = Producto & { cantidad: string; costo: string };
 const idLinea = (producto: Producto) =>
   JSON.stringify([producto.producto_id, producto.almacen]);
 
@@ -60,21 +62,25 @@ export function FormularioCompra({
   solicitud,
   proveedores,
   proveedorInicial,
+  edicion,
 }: {
   solicitud: string;
   proveedores: { id: string; nombre: string }[];
   proveedorInicial: string;
+  /** Líneas actuales de una orden pendiente: el formulario la corrige en vez de crear otra. */
+  edicion?: Linea[];
 }) {
   const [id] = useState(solicitud);
   const [proveedor, setProveedor] = useState(proveedorInicial);
-  const [lineas, setLineas] = useState<Linea[]>([]);
+  const [lineas, setLineas] = useState<Linea[]>(edicion ?? []);
   const [busqueda, buscar, buscando] = useActionState(buscarProductosCompra, {
     error: "",
     opciones: [],
   });
-  const [estado, guardar, guardando] = useActionState(crearCompra, {
-    error: "",
-  });
+  const [estado, guardar, guardando] = useActionState(
+    edicion ? editarCompra : crearCompra,
+    { error: "" },
+  );
 
   function cambiar(clave: string, campo: "cantidad" | "costo", valor: string) {
     setLineas((actuales) =>
@@ -129,22 +135,24 @@ export function FormularioCompra({
       )}
       <form action={guardar} className="erp-form mt-4">
         <input type="hidden" name="id" value={id} />
-        <label>
-          Proveedor{" "}
-          <select
-            name="proveedor"
-            value={proveedor}
-            onChange={(event) => setProveedor(event.target.value)}
-            required
-          >
-            <option value="">Selecciona un proveedor</option>
-            {proveedores.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.nombre}
-              </option>
-            ))}
-          </select>
-        </label>
+        {!edicion && (
+          <label>
+            Proveedor{" "}
+            <select
+              name="proveedor"
+              value={proveedor}
+              onChange={(event) => setProveedor(event.target.value)}
+              required
+            >
+              <option value="">Selecciona un proveedor</option>
+              {proveedores.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.nombre}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         {lineas.map((linea) => {
           const clave = idLinea(linea);
           return (
@@ -155,7 +163,7 @@ export function FormularioCompra({
               <input type="hidden" name="producto" value={linea.producto_id} />
               <input type="hidden" name="almacen" value={linea.almacen} />
               <label>
-                Cantidad ({linea.unidad}){" "}
+                Cantidad{linea.unidad ? ` (${linea.unidad})` : ""}{" "}
                 <input
                   name="cantidad"
                   type="number"
@@ -206,7 +214,7 @@ export function FormularioCompra({
         )}
         <div>
           <button className="btn" disabled={guardando || lineas.length === 0}>
-            Crear orden
+            {edicion ? "Guardar corrección" : "Crear orden"}
           </button>
         </div>
         {estado.error && (
@@ -331,5 +339,36 @@ export function FormularioPagoProveedor({
         </p>
       )}
     </form>
+  );
+}
+
+export function FormularioAnulacionCompra({ compra }: { compra: string }) {
+  const [estado, action, pending] = useActionState(anularCompra, {
+    error: "",
+  });
+  return (
+    <details className="erp-panel erp-card">
+      <summary>Anular orden</summary>
+      <p className="erp-muted text-sm">
+        Solo se anula una orden que aún no se recibió. No mueve el stock.
+      </p>
+      <form action={action} className="erp-form mt-4">
+        <input type="hidden" name="id" value={compra} />
+        <label>
+          Motivo{" "}
+          <textarea name="motivo" required minLength={3} maxLength={240} />
+        </label>
+        <div>
+          <button className="btn btn-outline" disabled={pending}>
+            {pending ? "Anulando…" : "Confirmar anulación"}
+          </button>
+        </div>
+        {estado.error && (
+          <p className="erp-notice" role="alert">
+            {estado.error}
+          </p>
+        )}
+      </form>
+    </details>
   );
 }

@@ -8,6 +8,7 @@ import {
   rolesRegistrarVenta,
 } from "@/lib/sistema/ventas";
 import { advance } from "../../actions";
+import { EditarCotizacion, RetirarSinTrabajo } from "./correcciones";
 export default async function Visit({
   params,
   searchParams,
@@ -18,7 +19,7 @@ export default async function Visit({
   const { client, profile } = await requireAccess();
   const id = z.uuid().safeParse((await params).id);
   if (!id.success || profile.rol === "mecanico") notFound();
-  const [result, acts, quotes, orders, workers, paramsQuery] =
+  const [result, acts, quotes, orders, workers, ventaVigente, paramsQuery] =
     await Promise.all([
       client.from("visitas").select("*").eq("id", id.data).maybeSingle(),
       client
@@ -28,7 +29,7 @@ export default async function Visit({
         .order("registrada"),
       client
         .from("cotizaciones")
-        .select("descripcion,subtotal,igv,total")
+        .select("descripcion,subtotal,igv,total,rechazada,motivo_rechazo")
         .eq("visita_id", id.data)
         .maybeSingle(),
       client
@@ -37,6 +38,12 @@ export default async function Visit({
         .eq("visita_id", id.data)
         .maybeSingle(),
       client.rpc("mecanicos_taller"),
+      client
+        .from("ventas_taller")
+        .select("id")
+        .eq("visita_id", id.data)
+        .is("anulada", null)
+        .maybeSingle(),
       searchParams,
     ]);
   if (!result.data) notFound();
@@ -58,6 +65,10 @@ export default async function Visit({
     listo: "Generar acta de salida",
     entregado: "",
   };
+  const puedeCorregir =
+    ["admin", "vendedor"].includes(profile.rol) &&
+    !ventaVigente.error &&
+    !ventaVigente.data;
   const assigned = Array.isArray(workers.data)
     ? workers.data.find((worker) => worker.id === orders.data?.operador_id)
     : null;
@@ -117,7 +128,24 @@ export default async function Visit({
             {sol.format(quotes.data.igv)} · Total{" "}
             {sol.format(quotes.data.total)}
           </p>
-          {estadosCotizacionAprobada.includes(state) &&
+          {quotes.data.rechazada && (
+            <p className="erp-notice" role="status">
+              Cotización rechazada · {quotes.data.motivo_rechazo}
+            </p>
+          )}
+          {puedeCorregir &&
+            !quotes.data.rechazada &&
+            (["cotizado", "aprobado"].includes(state) ||
+              profile.rol === "admin") && (
+              <EditarCotizacion
+                visita={visit.id}
+                descripcion={quotes.data.descripcion}
+                subtotal={Number(quotes.data.subtotal)}
+                aprobada={state === "aprobado"}
+              />
+            )}
+          {!quotes.data.rechazada &&
+            estadosCotizacionAprobada.includes(state) &&
             quotes.data.subtotal > 0 &&
             rolesRegistrarVenta.includes(profile.rol) && (
               <Link
@@ -154,6 +182,13 @@ export default async function Visit({
           )}
         </section>
       )}
+      {puedeCorregir &&
+        ["ingresado", "cotizado", "aprobado"].includes(state) && (
+          <RetirarSinTrabajo
+            visita={visit.id}
+            kilometraje={visit.kilometraje}
+          />
+        )}
       {next && profile.rol !== "caja" && (
         <section className="erp-panel erp-card">
           <form action={advance} className="erp-form erp-fields">

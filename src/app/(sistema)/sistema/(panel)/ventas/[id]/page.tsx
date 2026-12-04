@@ -12,7 +12,13 @@ import {
 } from "@/lib/sistema/ventas";
 import { leerConfigCpe } from "@/lib/sistema/cpe/config";
 import { FormularioCobro } from "../formularios";
-import { AccionComprobante, PrepararComprobante } from "./comprobante";
+import {
+  AccionComprobante,
+  AccionNotaCredito,
+  PrepararComprobante,
+  PrepararNotaCredito,
+} from "./comprobante";
+import { tiposNotaCredito } from "@/lib/sistema/cpe/pse";
 import { FormularioAnulacionMostrador } from "../mostrador/formulario";
 
 const estadosCpe: Record<string, string> = {
@@ -35,33 +41,40 @@ export default async function Venta({
   const id = z.uuid().safeParse((await params).id);
   if (!id.success || !rolesVentas.includes(profile.rol)) notFound();
 
-  const [cabecera, lineas, cobros, cpe, filtros] = await Promise.all([
-    client
-      .from("resumen_ventas_taller")
-      .select("*")
-      .eq("id", id.data)
-      .maybeSingle(),
-    client
-      .from("ventas_taller_items")
-      .select(
-        "id,tipo,descripcion,cantidad,precio_unitario,subtotal,precio_con_igv,almacen",
-      )
-      .eq("venta_id", id.data)
-      .order("orden"),
-    client
-      .from("ventas_taller_cobros")
-      .select("id,importe,medio,referencia,registrado")
-      .eq("venta_id", id.data)
-      .order("registrado", { ascending: false })
-      .limit(50),
-    client
-      .from("cpe_ventas_erp")
-      .select("tipo,serie,numero,estado,pdf,ambiente,mensaje")
-      .eq("venta_id", id.data)
-      .maybeSingle(),
-    searchParams,
-  ]);
+  const [cabecera, lineas, cobros, cpe, notaCredito, filtros] =
+    await Promise.all([
+      client
+        .from("resumen_ventas_taller")
+        .select("*")
+        .eq("id", id.data)
+        .maybeSingle(),
+      client
+        .from("ventas_taller_items")
+        .select(
+          "id,tipo,descripcion,cantidad,precio_unitario,subtotal,precio_con_igv,almacen",
+        )
+        .eq("venta_id", id.data)
+        .order("orden"),
+      client
+        .from("ventas_taller_cobros")
+        .select("id,importe,medio,referencia,registrado")
+        .eq("venta_id", id.data)
+        .order("registrado", { ascending: false })
+        .limit(50),
+      client
+        .from("cpe_ventas_erp")
+        .select("tipo,serie,numero,estado,pdf,ambiente,mensaje")
+        .eq("venta_id", id.data)
+        .maybeSingle(),
+      client
+        .from("notas_credito_erp")
+        .select("serie,numero,estado,pdf,ambiente,mensaje,tipo_nota,motivo")
+        .eq("venta_id", id.data)
+        .maybeSingle(),
+      searchParams,
+    ]);
   const comprobante = cpe.data;
+  const nota = notaCredito.data;
   if (cabecera.error)
     return (
       <p role="alert" className="erp-notice">
@@ -74,6 +87,12 @@ export default async function Venta({
   if (!cabecera.data) notFound();
   const venta = cabecera.data;
   const conexion = leerConfigCpe();
+  // Con comprobante vigente, anular o devolver exige una nota de crédito aceptada.
+  const fiscalLibre =
+    !comprobante ||
+    comprobante.estado === "rechazado" ||
+    nota?.estado === "aceptado";
+  const cobradoBruto = Number(venta.cobrado_bruto ?? venta.cobrado);
   const cobroConfirmado = cobros.data?.some(
     (cobro) => cobro.id === filtros.cobro,
   );
@@ -154,6 +173,24 @@ export default async function Venta({
               )}
             </li>
           )}
+          {nota && (
+            <li className="flex flex-wrap items-center gap-3">
+              <span className="font-semibold">
+                Nota de crédito {nota.serie}-{nota.numero} ·{" "}
+                {estadosCpe[nota.estado] ?? nota.estado}
+              </span>
+              {nota.pdf?.startsWith("https://") && (
+                <a
+                  className="btn"
+                  href={nota.pdf}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  PDF del proveedor
+                </a>
+              )}
+            </li>
+          )}
         </ul>
         <p className="erp-muted text-sm mt-3">
           La nota de venta es un documento interno sin validez tributaria. La
@@ -214,6 +251,41 @@ export default async function Venta({
               {["enviando", "pendiente", "incierto"].includes(
                 comprobante.estado,
               ) && <AccionComprobante venta={id.data} accion="consultar" />}
+              {comprobante.estado === "aceptado" &&
+                !venta.anulada &&
+                (nota ? (
+                  <div className="mt-4">
+                    <p>
+                      <strong>
+                        Nota de crédito {nota.serie}-{nota.numero}
+                      </strong>{" "}
+                      · {estadosCpe[nota.estado] ?? nota.estado} ·{" "}
+                      {tiposNotaCredito[
+                        nota.tipo_nota as keyof typeof tiposNotaCredito
+                      ] ?? nota.tipo_nota}
+                    </p>
+                    <p className="erp-muted text-sm">{nota.motivo}</p>
+                    {nota.mensaje && (
+                      <p className="erp-muted text-sm">{nota.mensaje}</p>
+                    )}
+                    {nota.estado === "preparado" && (
+                      <AccionNotaCredito venta={id.data} accion="emitir" />
+                    )}
+                    {["enviando", "pendiente", "incierto"].includes(
+                      nota.estado,
+                    ) && (
+                      <AccionNotaCredito venta={id.data} accion="consultar" />
+                    )}
+                    {nota.estado === "aceptado" && (
+                      <p role="status">
+                        SUNAT aceptó la nota. Registra la devolución del dinero
+                        o anula la venta para regresar los repuestos al almacén.
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <PrepararNotaCredito venta={id.data} />
+                ))}
             </>
           )}
         </section>
@@ -249,12 +321,32 @@ export default async function Venta({
           <strong>Total {sol.format(venta.total)}</strong>
         </p>
       </section>
+      {!venta.anulada && !fiscalLibre && profile.rol === "admin" && (
+        <p className="erp-muted">
+          Para anular o devolver esta venta, emite primero una nota de crédito y
+          espera a que SUNAT la acepte.
+        </p>
+      )}
       {profile.rol === "admin" &&
-        !venta.visita_id &&
         !venta.anulada &&
-        Number(venta.cobrado) === 0 && (
-          <FormularioAnulacionMostrador venta={id.data} />
-        )}
+        fiscalLibre &&
+        cobradoBruto === 0 && <FormularioAnulacionMostrador venta={id.data} />}
+      {(venta.devolucion_id ||
+        (rolesRegistrarCobro.includes(profile.rol) &&
+          !venta.anulada &&
+          fiscalLibre &&
+          cobradoBruto > 0)) && (
+        <p>
+          <Link
+            className="btn btn-outline"
+            href={`/sistema/ventas/${id.data}/devolucion`}
+          >
+            {venta.devolucion_id
+              ? "Ver devolución"
+              : "Registrar devolución y anular"}
+          </Link>
+        </p>
+      )}
       <section id="cobros" className="erp-panel erp-card">
         <h2>Cobros</h2>
         <p>

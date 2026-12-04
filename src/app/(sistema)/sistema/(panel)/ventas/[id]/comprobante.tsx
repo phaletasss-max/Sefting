@@ -1,11 +1,15 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { tiposNotaCredito } from "@/lib/sistema/cpe/pse";
 import {
   consultarComprobante,
+  consultarNotaCredito,
   emitirComprobante,
+  emitirNotaCredito,
   type EstadoCpe,
   prepararComprobante,
+  prepararNotaCredito,
 } from "./cpe-actions";
 
 const inicial: EstadoCpe = { error: "", ok: "" };
@@ -119,6 +123,75 @@ export function AccionComprobante({
           : accion === "emitir"
             ? "Enviar a SUNAT"
             : "Consultar estado"}
+      </button>
+      <Mensajes estado={estado} />
+    </form>
+  );
+}
+
+export function PrepararNotaCredito({ venta }: { venta: string }) {
+  const [estado, action, pending] = useActionState(
+    prepararNotaCredito,
+    inicial,
+  );
+  return (
+    <details className="mt-4">
+      <summary>Emitir nota de crédito</summary>
+      <p className="erp-muted text-sm">
+        Anula el comprobante completo ante SUNAT. Cuando sea aceptada podrás
+        devolver el dinero o anular la venta, que regresa los repuestos al
+        almacén.
+      </p>
+      <form action={action} className="erp-form erp-fields">
+        <input type="hidden" name="venta" value={venta} />
+        <label>
+          Tipo de nota
+          <select name="tipo_nota" defaultValue="01">
+            {Object.entries(tiposNotaCredito).map(([codigo, nombre]) => (
+              <option key={codigo} value={codigo}>
+                {codigo} · {nombre}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Motivo
+          <textarea name="motivo" required minLength={3} maxLength={240} />
+        </label>
+        <div>
+          <button className="btn btn-outline" disabled={pending}>
+            {pending ? "Reservando…" : "Reservar nota de crédito"}
+          </button>
+        </div>
+        <Mensajes estado={estado} />
+      </form>
+    </details>
+  );
+}
+
+export function AccionNotaCredito({
+  venta,
+  accion,
+}: {
+  venta: string;
+  accion: "emitir" | "consultar";
+}) {
+  const [estado, action, pending] = useActionState(
+    accion === "emitir" ? emitirNotaCredito : consultarNotaCredito,
+    inicial,
+  );
+  return (
+    <form action={action} className="erp-form">
+      <input type="hidden" name="venta" value={venta} />
+      <button
+        className={accion === "emitir" ? "btn" : "btn btn-outline"}
+        disabled={pending}
+      >
+        {pending
+          ? "Enviando…"
+          : accion === "emitir"
+            ? "Enviar nota a SUNAT"
+            : "Consultar estado de la nota"}
       </button>
       <Mensajes estado={estado} />
     </form>

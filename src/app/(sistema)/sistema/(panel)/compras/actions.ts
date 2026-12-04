@@ -74,14 +74,11 @@ const linea = z.object({
   costo: positivo(/^\d{1,8}(\.\d{1,2})?$/),
 });
 
-export async function crearCompra(_prev: { error: string }, form: FormData) {
-  const { client } = await requireAccess(true);
-  const solicitud = id.safeParse(form.get("id"));
-  const proveedorId = id.safeParse(form.get("proveedor"));
+function lineasDelFormulario(form: FormData) {
   const almacenes = form.getAll("almacen");
   const cantidades = form.getAll("cantidad");
   const costos = form.getAll("costo");
-  const lineas = z
+  return z
     .array(linea)
     .min(1)
     .max(20)
@@ -93,6 +90,13 @@ export async function crearCompra(_prev: { error: string }, form: FormData) {
         costo: costos[i],
       })),
     );
+}
+
+export async function crearCompra(_prev: { error: string }, form: FormData) {
+  const { client } = await requireAccess(true);
+  const solicitud = id.safeParse(form.get("id"));
+  const proveedorId = id.safeParse(form.get("proveedor"));
+  const lineas = lineasDelFormulario(form);
   if (!solicitud.success || !proveedorId.success || !lineas.success)
     return {
       error:
@@ -165,4 +169,44 @@ export async function pagarCompra(_prev: { error: string }, form: FormData) {
           : "No se pudo confirmar el pago. Puedes reintentar con este formulario.",
     };
   redirect(`/sistema/compras/${datos.data.compra}?pago=${datos.data.id}#pagos`);
+}
+
+export async function editarCompra(_prev: { error: string }, form: FormData) {
+  const { client } = await requireAccess(true);
+  const compra = id.safeParse(form.get("id"));
+  const lineas = lineasDelFormulario(form);
+  if (!compra.success || !lineas.success)
+    return { error: "Revisa los importes y las cantidades de cada línea." };
+  const { error } = await client.rpc("editar_compra_erp", {
+    p_compra: compra.data,
+    p_lineas: lineas.data,
+  });
+  if (error)
+    return {
+      error:
+        error.code === "22023"
+          ? `${error.message}.`
+          : "No se pudo corregir la orden.",
+    };
+  redirect(`/sistema/compras/${compra.data}?corregida=1`);
+}
+
+export async function anularCompra(_prev: { error: string }, form: FormData) {
+  const { client } = await requireAccess(true);
+  const datos = z
+    .object({ id, motivo: texto.min(3).max(240) })
+    .safeParse(Object.fromEntries(form));
+  if (!datos.success) return { error: "Escribe el motivo de la anulación." };
+  const { error } = await client.rpc("anular_compra_erp", {
+    p_compra: datos.data.id,
+    p_motivo: datos.data.motivo,
+  });
+  if (error)
+    return {
+      error:
+        error.code === "22023"
+          ? `${error.message}.`
+          : "No se pudo anular la orden.",
+    };
+  redirect(`/sistema/compras/${datos.data.id}`);
 }

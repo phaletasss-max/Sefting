@@ -24,6 +24,14 @@ const variables = [
   ["CPE_SERIE_FACTURA", "serie autorizada de facturas, p. ej. F001"],
   ["CPE_SERIE_BOLETA", "serie autorizada de boletas, p. ej. B001"],
   [
+    "CPE_SERIE_NC_FACTURA",
+    "serie de notas de crédito de facturas, p. ej. FC01 (por defecto)",
+  ],
+  [
+    "CPE_SERIE_NC_BOLETA",
+    "serie de notas de crédito de boletas, p. ej. BC01 (por defecto)",
+  ],
+  [
     "CPE_PRIMER_NUMERO",
     "correlativo inicial si la serie es nueva en el ERP (por defecto 1)",
   ],
@@ -40,8 +48,17 @@ const variables = [
 export default async function ConexionSunat() {
   const { client } = await requireAccess(true);
   const estado = leerConfigCpe();
-  const { data, error } = await client.rpc("cpe_por_consultar");
-  const porConsultar = z.array(pendiente).safeParse(data);
+  const [cpe, notas] = await Promise.all([
+    client.rpc("cpe_por_consultar"),
+    client.rpc("notas_credito_por_consultar"),
+  ]);
+  const error = cpe.error || notas.error;
+  const porConsultar = z
+    .array(pendiente)
+    .safeParse([
+      ...(Array.isArray(cpe.data) ? cpe.data : []),
+      ...(Array.isArray(notas.data) ? notas.data : []),
+    ]);
   const host =
     estado.listo && estado.config.url ? new URL(estado.config.url).host : null;
 

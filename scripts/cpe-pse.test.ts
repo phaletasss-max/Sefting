@@ -9,6 +9,7 @@ import {
   llamarProveedor,
   payloadConsulta,
   payloadEmision,
+  payloadNotaCredito,
   respuestaSimulada,
   type Comprobante,
 } from "../src/lib/sistema/cpe/pse.ts";
@@ -47,6 +48,20 @@ test("la configuración valida el modo, el ambiente y no expone el token", () =>
   assert.equal(simulado.listo && simulado.config.token, null);
 
   const secreto = "tok_secreto_123456";
+  assert.deepEqual(simulado.listo && simulado.config.seriesNota, {
+    factura: "FC01",
+    boleta: "BC01",
+  });
+  const serieRepetida = leerConfigCpe({
+    ...base,
+    CPE_PROVEEDOR: "simulado",
+    CPE_SERIE_NC_FACTURA: "F001",
+  });
+  assert.ok(
+    !serieRepetida.listo &&
+      serieRepetida.faltantes.some((f) => f.startsWith("CPE_SERIE_NC_FACTURA")),
+  );
+
   const pseIncompleto = leerConfigCpe({
     ...base,
     CPE_PROVEEDOR: "pse",
@@ -174,6 +189,36 @@ test("el payload cuadra con los totales y las respuestas se clasifican con prude
     numero: 7,
   });
 
+  const notaCredito: Comprobante = {
+    id: "00000000-0000-4000-8000-00000000d099",
+    tipo: "nota_credito",
+    serie: "FC01",
+    numero: 3,
+    fecha_emision: "2026-12-04",
+  };
+  const nc = payloadNotaCredito(
+    notaCredito,
+    cpe,
+    "01",
+    "Anulación de la operación",
+    venta,
+  ) as typeof p & Record<string, unknown>;
+  assert.equal(nc.tipo_de_comprobante, 3);
+  assert.equal(nc.documento_que_se_modifica_tipo, 1);
+  assert.equal(nc.documento_que_se_modifica_serie, "F001");
+  assert.equal(nc.documento_que_se_modifica_numero, 7);
+  assert.equal(nc.tipo_de_nota_de_credito, 1);
+  assert.equal(nc.total, p.total);
+  assert.equal(nc.codigo_unico, notaCredito.id);
+  assert.throws(() => payloadNotaCredito(cpe, notaCredito, "01", "x", venta));
+  const simuladaNota = interpretarRespuesta(
+    notaCredito,
+    200,
+    respuestaSimulada(notaCredito).body,
+  );
+  assert.equal(simuladaNota.estado, "aceptado");
+  assert.match(simuladaNota.mensaje, /Nota de crédito FC01-3/);
+
   const ok = { tipo_de_comprobante: 1, serie: "F001", numero: 7 };
   const aceptado = interpretarRespuesta(cpe, 200, {
     ...ok,
@@ -238,6 +283,7 @@ test("el payload cuadra con los totales y las respuestas se clasifican con prude
     url: "https://api.proveedor.pe/api/v1/abc",
     token: "tok_123456789",
     series: { factura: "F001", boleta: "B001" },
+    seriesNota: { factura: "FC01", boleta: "BC01" },
     primerNumero: 1,
   };
   let cabecera = "";

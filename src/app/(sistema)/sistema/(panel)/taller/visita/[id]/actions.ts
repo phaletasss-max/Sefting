@@ -1,0 +1,70 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { requireAccess } from "@/lib/sistema/auth";
+
+export type EstadoCorreccion = { error: string; ok: string };
+const texto = z.string().trim();
+
+function mensaje(error: { code?: string; message: string }, otro: string) {
+  return error.code === "22023" || error.code === "42501"
+    ? `${error.message}.`
+    : otro;
+}
+
+export async function editarCotizacion(
+  _prev: EstadoCorreccion,
+  form: FormData,
+): Promise<EstadoCorreccion> {
+  const { client } = await requireAccess();
+  const datos = z
+    .object({
+      visita: z.uuid(),
+      descripcion: texto.min(2).max(1000),
+      subtotal: texto.regex(/^\d{1,10}(\.\d{1,2})?$/),
+    })
+    .safeParse(Object.fromEntries(form));
+  if (!datos.success)
+    return { error: "Revisa la descripción y el subtotal.", ok: "" };
+  const { error } = await client.rpc("editar_cotizacion", {
+    p_visita: datos.data.visita,
+    p_descripcion: datos.data.descripcion,
+    p_subtotal: datos.data.subtotal,
+  });
+  if (error)
+    return {
+      error: mensaje(error, "No se pudo corregir la cotización."),
+      ok: "",
+    };
+  revalidatePath(`/sistema/taller/visita/${datos.data.visita}`);
+  return { error: "", ok: "Cotización corregida." };
+}
+
+export async function retirarSinTrabajo(
+  _prev: EstadoCorreccion,
+  form: FormData,
+): Promise<EstadoCorreccion> {
+  const { client } = await requireAccess();
+  const datos = z
+    .object({
+      visita: z.uuid(),
+      motivo: texto.min(3).max(240),
+      kilometraje: z.coerce.number().int().min(0).max(5_000_000),
+    })
+    .safeParse(Object.fromEntries(form));
+  if (!datos.success)
+    return { error: "Escribe el motivo y el kilometraje de salida.", ok: "" };
+  const { error } = await client.rpc("retirar_sin_trabajo", {
+    p_visita: datos.data.visita,
+    p_motivo: datos.data.motivo,
+    p_kilometraje: datos.data.kilometraje,
+  });
+  if (error)
+    return {
+      error: mensaje(error, "No se pudo registrar el retiro."),
+      ok: "",
+    };
+  revalidatePath(`/sistema/taller/visita/${datos.data.visita}`);
+  return { error: "", ok: "Retiro registrado con su acta de salida." };
+}

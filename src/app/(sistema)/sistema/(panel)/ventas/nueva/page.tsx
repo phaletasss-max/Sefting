@@ -20,6 +20,7 @@ export default async function NuevaVenta({
       .from("ventas_taller")
       .select("id")
       .eq("visita_id", visita.data)
+      .is("anulada", null)
       .maybeSingle(),
     client
       .from("cotizaciones_para_venta")
@@ -50,7 +51,8 @@ export default async function NuevaVenta({
             {sol.format(datos.total)}
           </p>
           <p className="erp-muted">
-            El detalle debe sumar el subtotal aprobado. Los repuestos de inventario se descuentan del almacén elegido al registrar la venta.
+            El detalle debe sumar el subtotal aprobado. Los repuestos de
+            inventario se descuentan del almacén elegido al registrar la venta.
           </p>
           <FormularioVenta
             visita={visita.data}

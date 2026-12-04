@@ -8,6 +8,8 @@
  *   CPE_API_TOKEN          token que entrega el proveedor
  *   CPE_SERIE_FACTURA      p. ej. F001
  *   CPE_SERIE_BOLETA       p. ej. B001
+ *   CPE_SERIE_NC_FACTURA   serie de notas de crédito de facturas, p. ej. FC01
+ *   CPE_SERIE_NC_BOLETA    serie de notas de crédito de boletas, p. ej. BC01
  *   CPE_PRIMER_NUMERO      correlativo inicial si la serie aún no existe en el ERP (por defecto 1)
  */
 
@@ -17,6 +19,7 @@ export type ConfigCpe = {
   url: string | null;
   token: string | null;
   series: { factura: string; boleta: string };
+  seriesNota: { factura: string; boleta: string };
   primerNumero: number;
 };
 
@@ -72,6 +75,18 @@ export function leerConfigCpe(env: Entorno = process.env): EstadoConfigCpe {
     faltantes.push(
       "CPE_SERIE_BOLETA: cuatro caracteres que empiecen con B (p. ej. B001).",
     );
+  const notaFactura = (
+    env.CPE_SERIE_NC_FACTURA?.trim() || "FC01"
+  ).toUpperCase();
+  const notaBoleta = (env.CPE_SERIE_NC_BOLETA?.trim() || "BC01").toUpperCase();
+  if (!/^F[A-Z0-9]{3}$/.test(notaFactura) || notaFactura === factura)
+    faltantes.push(
+      "CPE_SERIE_NC_FACTURA: serie propia de notas de crédito que empiece con F (p. ej. FC01).",
+    );
+  if (!/^B[A-Z0-9]{3}$/.test(notaBoleta) || notaBoleta === boleta)
+    faltantes.push(
+      "CPE_SERIE_NC_BOLETA: serie propia de notas de crédito que empiece con B (p. ej. BC01).",
+    );
   if (!env.CPE_SERIE_FACTURA || !env.CPE_SERIE_BOLETA)
     avisos.push(
       "Se usan las series F001 y B001 por defecto. Confírmalas con tu contador.",
@@ -104,6 +119,7 @@ export function leerConfigCpe(env: Entorno = process.env): EstadoConfigCpe {
       url,
       token: proveedor === "pse" ? token : null,
       series: { factura, boleta },
+      seriesNota: { factura: notaFactura, boleta: notaBoleta },
       primerNumero,
     },
   };

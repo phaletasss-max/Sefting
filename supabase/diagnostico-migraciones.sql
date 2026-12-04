@@ -1,0 +1,39 @@
+-- Sefting · ¿qué migraciones tiene esta base?
+-- Solo lee: no cambia nada. Ejecútalo en Supabase → SQL Editor y copia el resultado.
+with fn(esquema, nombre) as (
+  select n.nspname, p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+),
+col(tabla, columna) as (
+  select table_schema || '.' || table_name, column_name from information_schema.columns
+)
+select migracion, aplicada from (values
+  ('20261201005118_solicitudes_cita',            to_regclass('public.solicitudes_cita') is not null),
+  ('20261201005120_catalogo_empresa',            to_regclass('public.empresa') is not null),
+  ('20261202040628_0_sistema_acceso',            to_regclass('public.sedes') is not null),
+  ('20261202040630_0_taller',                    to_regclass('public.clientes') is not null),
+  ('20261202040631_0_mantenimientos',            to_regclass('public.mantenimientos') is not null),
+  ('20261202040632_0_inventario_interno',        case when to_regclass('public.catalogo_publico') is null then null
+                                                   else not has_table_privilege('anon', 'public.catalogo_publico', 'select') end),
+  ('20261202042148_consulta_existencias',        exists (select 1 from fn where esquema = 'public' and nombre = 'consultar_existencias_sistema')),
+  ('20261202042200_facturacion_interna',         to_regclass('public.documentos_servicio') is not null),
+  ('20261203000100_resultados_mensuales',        to_regclass('public.resultados_mensuales') is not null),
+  ('20261203000200_mantenimiento_desde_vehiculo', exists (select 1 from fn where esquema = 'public' and nombre = 'programar_mantenimiento_vehiculo')),
+  ('20261203000300_reutilizar_propietario',      exists (select 1 from fn where esquema = 'privado' and nombre = 'normalizar_documento_cliente')),
+  ('20261203000400_ventas_taller',               to_regclass('public.ventas_taller') is not null),
+  ('20261203000500_stock_operativo',             to_regclass('public.stock_operativo_saldos') is not null),
+  ('20261203000600_compras_erp',                 to_regclass('public.proveedores_erp') is not null),
+  ('20261203000700_caja_erp',                    to_regclass('public.caja_turnos') is not null),
+  ('20261203000800_ventas_mostrador',            exists (select 1 from col where tabla = 'public.ventas_taller' and columna = 'cliente_mostrador_id')),
+  ('20261203001000_caja_pagos_proveedor',        exists (select 1 from fn where esquema = 'privado' and nombre = 'aplicar_pago_proveedor_caja')),
+  ('20261203001100_devoluciones_mostrador',      to_regclass('public.devoluciones_mostrador') is not null),
+  ('20261203001200_repuestos_taller',            exists (select 1 from pg_constraint where conname = 'ventas_taller_items_origen_repuesto')),
+  ('20261203001300_diagnostico_erp',             exists (select 1 from fn where esquema = 'public' and nombre = 'diagnostico_erp')),
+  ('20261203001400_cpe_ventas',                  to_regclass('public.series_cpe_erp') is not null),
+  ('20261203001500_maestros_productos',          exists (select 1 from fn where esquema = 'public' and nombre = 'listar_productos_erp')),
+  ('20261203001600_dashboard_erp',               exists (select 1 from fn where esquema = 'public' and nombre = 'dashboard_erp')),
+  ('20261203001700_documentos_venta',            exists (select 1 from fn where esquema = 'public' and nombre = 'documento_venta_erp')),
+  ('20261203001800_respuesta_cpe',               exists (select 1 from fn where esquema = 'public' and nombre = 'registrar_respuesta_cpe')),
+  ('20261203001900_correccion_registros',        exists (select 1 from fn where esquema = 'public' and nombre = 'actualizar_cliente')),
+  ('20261203002000_notas_credito',               to_regclass('public.notas_credito_erp') is not null)
+) as m(migracion, aplicada)
+order by migracion;

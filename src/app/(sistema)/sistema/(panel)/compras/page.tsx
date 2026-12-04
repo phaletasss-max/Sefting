@@ -28,7 +28,7 @@ export default async function Compras({
       .order("id"),
     client
       .from("compras_erp")
-      .select("id,numero,proveedor_nombre,total,creada_en,recibida_en")
+      .select("id,numero,proveedor_nombre,total,creada_en,recibida_en,anulada")
       .order("creada_en", { ascending: false })
       .order("numero", { ascending: false })
       .range(desde, desde + 30),
@@ -86,7 +86,11 @@ export default async function Compras({
                 <p>
                   {dateTime.format(new Date(orden.creada_en))} ·{" "}
                   {sol.format(orden.total)} ·{" "}
-                  {orden.recibida_en ? "Recibida" : "Pendiente de recepción"}
+                  {orden.anulada
+                    ? "Anulada"
+                    : orden.recibida_en
+                      ? "Recibida"
+                      : "Pendiente de recepción"}
                 </p>
               </li>
             ))}
