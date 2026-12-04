@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Estado | ⬜ pendiente |
+| Estado | 🟨 adelanto web; dependencias SQL pendientes |
 | Prioridad | Fase 1 · Núcleo: cotización, caja, bancos, ventas, compras y régimen |
 | Zona | Zona 2 · Comercial |
 | Partes | 7 |
@@ -43,7 +43,7 @@ Código actual de la zona:
 - **Depende de:** PT-03.2
 - **Hecho cuando:** se crea, envía y aprueba una cotización de 3 líneas desde la pantalla.
 
-- **Adelanto web:** listado del esquema antiguo con filtros, paginación y columnas; editor local de líneas libres con cálculo estimativo, sin operaciones de escritura. No se da por cumplida la dependencia PT-03.1/2. Falta catálogo real, persistencia y transiciones.
+- **Adelanto web:** listado del esquema antiguo con filtros, paginación y columnas; editor local de líneas libres con cálculo estimativo, sin operaciones de escritura. No se da por cumplida la dependencia PT-03.1/2. Catálogo real en consulta: productos y servicios activos mediante listar_productos_erp, existencias mediante buscar_stock_erp, sin reservas. Precio editable referencial; no se conserva aún el identificador de catálogo en el documento. Faltan persistencia y transiciones.
 
 ### PT-03.4 ⬜ Cotización desde la visita del taller
 

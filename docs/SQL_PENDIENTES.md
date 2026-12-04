@@ -41,3 +41,5 @@ La ruta /sistema/actas/evidencias es un laboratorio autenticado sin persistencia
 Se mantiene la tabla antigua y sus RPC. El editor web es un borrador local sin efectos comerciales. PT-03.1 debe definir tablas de cabecera/líneas, correlativos, vigencia, migración histórica y compatibilidad con las RPC antiguas del taller; PT-03.2 define estados, versiones y aprobación. El contador debe confirmar tasa y método de redondeo. No existe todavía un paquete SQL para cotizaciones; no modificar las 31 migraciones previas.
 
 PDF de cotizaciones: reutiliza las lecturas existentes. El documento histórico usa sus totales almacenados; el de prueba calcula estimaciones en servidor y no registra nada. El PDF del nuevo esquema se conectará tras PT-03.1/2; sin SQL adicional en este bloque.
+
+Catálogo de cotizaciones: se reutilizan RPC de lectura existentes, sin SQL adicional. Futuro esquema: persistir identificador de producto/servicio, descripción y precio de la versión, afectación confirmada, unidad y eventual reserva separada.

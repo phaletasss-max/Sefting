@@ -1,5 +1,11 @@
 "use client";
-import { useState } from "react";
+import { useActionState, useState } from "react";
+import { buscarCatalogoCotizacion } from "./actions";
+import {
+  catalogoInicial,
+  lineaCatalogo,
+  type OpcionCatalogo,
+} from "@/lib/sistema/cotizaciones-catalogo";
 import {
   estimarCotizacion,
   estimarLinea,
@@ -21,6 +27,25 @@ export function EditorCotizacion() {
   const [lineas, setLineas] = useState([{ id: 1, ...lineaVacia() }]);
   const [siguiente, setSiguiente] = useState(2);
   const total = estimarCotizacion(lineas, tasa);
+  const [resultado, buscar, buscando] = useActionState(
+    buscarCatalogoCotizacion,
+    catalogoInicial,
+  );
+  const [tipoCatalogo, setTipoCatalogo] = useState<"almacenable" | "servicio">(
+    "almacenable",
+  );
+  const [termino, setTermino] = useState("");
+  function agregarCatalogo(opcion: OpcionCatalogo) {
+    const nueva = { id: siguiente, ...lineaCatalogo(opcion) };
+    setLineas((old) =>
+      old.length === 1 && !old[0].descripcion.trim() && !old[0].precio
+        ? [nueva]
+        : old.length < 100
+          ? [...old, nueva]
+          : old,
+    );
+    setSiguiente((n) => n + 1);
+  }
   const [generando, setGenerando] = useState(false),
     [error, setError] = useState("");
   async function descargar() {
@@ -114,11 +139,89 @@ export function EditorCotizacion() {
         </div>
       </section>
       <section className="erp-panel erp-card">
+        <h2>Buscar en el catálogo</h2>
+        <form action={buscar} className="erp-form">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label>
+              Tipo
+              <select
+                name="tipo"
+                value={tipoCatalogo}
+                onChange={(e) =>
+                  setTipoCatalogo(e.target.value as "almacenable" | "servicio")
+                }
+              >
+                <option value="almacenable">Repuestos y productos</option>
+                <option value="servicio">Servicios y mano de obra</option>
+              </select>
+            </label>
+            <label>
+              Nombre, SKU o código de barras
+              <input
+                name="termino"
+                required
+                minLength={2}
+                maxLength={80}
+                value={termino}
+                onChange={(e) => setTermino(e.target.value)}
+              />
+            </label>
+          </div>
+          <button className="btn btn-outline" disabled={buscando}>
+            {buscando ? "Buscando…" : "Buscar"}
+          </button>
+        </form>
+        {resultado.aviso && <p role="status">{resultado.aviso}</p>}
+        <div className="grid gap-2 sm:grid-cols-2">
+          {resultado.opciones.map((opcion) => (
+            <div
+              key={opcion.id}
+              className="erp-panel border border-slate-400/30 rounded-lg p-3"
+            >
+              <h3>{opcion.nombre}</h3>
+              <p className="erp-muted text-sm">
+                {opcion.tipo === "servicio" ? "Servicio" : "Repuesto"} ·{" "}
+                {opcion.unidad}
+                {opcion.sku ? " · " + opcion.sku : ""}
+              </p>
+              <p>
+                {opcion.precio === null
+                  ? "Sin precio registrado: completa manualmente"
+                  : dinero(Math.round(opcion.precio * 100)) +
+                    " · precio referencial del catálogo"}
+              </p>
+              {opcion.tipo === "almacenable" && (
+                <p className="erp-muted text-sm">
+                  {opcion.existencias.length
+                    ? opcion.existencias
+                        .map((e) => e.almacen + ": " + e.cantidad)
+                        .join(" · ")
+                    : "Sin saldo consultado para este artículo; verifica disponibilidad."}
+                </p>
+              )}
+              <button
+                type="button"
+                className="btn btn-outline"
+                disabled={lineas.length >= 100}
+                onClick={() => agregarCatalogo(opcion)}
+              >
+                Añadir al borrador
+              </button>
+            </div>
+          ))}
+        </div>
+        <p className="erp-muted">
+          Solo consulta. No reserva stock ni confirma precios, afectación
+          tributaria o venta. Confirma el importe con IGV antes de emitir una
+          cotización.
+        </p>
+      </section>
+      <section className="erp-panel erp-card">
         <h2>Detalle de productos y servicios</h2>
         <p className="erp-muted">
-          Líneas libres de prueba. Precio incluye IGV cuando está gravado;
-          descuento en soles por línea. Redondeo provisional por línea a dos
-          decimales.
+          Líneas libres o copiadas del catálogo como referencia. Precio incluye
+          IGV cuando está gravado; descuento en soles por línea. Redondeo
+          provisional por línea a dos decimales.
         </p>
         <div className="grid gap-3">
           {lineas.map((l, i) => {
