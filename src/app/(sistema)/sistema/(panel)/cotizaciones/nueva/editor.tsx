@@ -1,5 +1,6 @@
 "use client";
 import { useActionState, useState } from "react";
+import { FlujoCotizacion } from "./flujo";
 import { buscarCatalogoCotizacion } from "./actions";
 import {
   catalogoInicial,
@@ -393,6 +394,18 @@ export function EditorCotizacion() {
           venta requieren PT-03.1 y PT-03.2.
         </p>
       </section>
+      <FlujoCotizacion
+        datos={{
+          origen: origen === "taller" ? "taller" : "mostrador",
+          cliente,
+          placa,
+          vigencia,
+          condiciones,
+          garantia,
+          tasa,
+          lineas,
+        }}
+      />
     </div>
   );
 }

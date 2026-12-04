@@ -30,7 +30,7 @@ Código actual de la zona:
 - **Depende de:** —
 - **Hecho cuando:** las cotizaciones existentes se ven igual que antes desde el esquema nuevo.
 
-### PT-03.2 ⬜ Estados y versiones
+### PT-03.2 🟨 Estados y versiones
 
 - **Base:** funciones `crear_cotizacion`, `guardar_borrador`, `enviar_cotizacion`, `aprobar_cotizacion` (quién, cuándo, medio: firma, WhatsApp, correo, llamada), `rechazar_cotizacion` (motivo obligatorio), y una tarea que marca `vencida` al consultar. Editar una enviada crea una versión nueva y deja la anterior de consulta. Una aprobada no se edita.
 - **Test:** cada transición válida e inválida; una aprobada rechaza la edición.
@@ -52,7 +52,7 @@ Código actual de la zona:
 - **Depende de:** PT-03.3
 - **Hecho cuando:** el flujo del taller usa la cotización con líneas de punta a punta.
 
-### PT-03.5 ⬜ Conversión a venta
+### PT-03.5 🟨 Conversión a venta
 
 - **Base:** `convertir_cotizacion(p_id)` crea la venta (taller o mostrador) con las mismas líneas y totales; la cotización queda `convertida` y enlazada a la venta.
 - **Test:** los totales de la venta son iguales a los de la cotización.
@@ -67,12 +67,16 @@ Código actual de la zona:
 
 - **Adelanto web:** PDF A4 de cotización registrada con logo, razón social y RUC desde configuración; disponible al existir el registro, con enlaces de impresión/descarga. El histórico se representa como presupuesto global (sin inventar desglose, versión o vigencia). Editor de líneas genera PDF rotulado de prueba sin persistencia. Pendiente numeración, versiones, condiciones oficiales, datos de banco y conexión al esquema nuevo.
 
-### PT-03.7 ⬜ Seguimiento en el dashboard
+### PT-03.7 🟨 Seguimiento en el dashboard
 
 - **Base:** tasa de aprobación (aprobadas / enviadas), tiempo promedio de respuesta y cotizaciones por vencer, por mes y por vendedor.
 - **Interfaz:** tarjeta en el dashboard y columna en la exportación.
 - **Depende de:** PT-03.2
 - **Hecho cuando:** el dashboard muestra la tasa de aprobación del mes.
+
+## Cierre del adelanto web
+
+Simulador local integrado al editor: versiones congeladas, envío simulado, aprobación con medio y nombre, rechazo con motivo, vencimiento, renovación y conversión de prueba preservando totales. Indicadores únicamente de la sesión, no del negocio. No envía mensajes, no crea ventas, no vincula visitas reales ni modifica stock. No se marca ninguna parte como lista: quedan SQL PT-03.1/2/5/7, integración real de visita, catálogo persistido, PDF oficial del esquema nuevo, XML futuro y revisión autenticada.
 
 ## Al terminar este PT
 

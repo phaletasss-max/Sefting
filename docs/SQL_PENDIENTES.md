@@ -43,3 +43,5 @@ Se mantiene la tabla antigua y sus RPC. El editor web es un borrador local sin e
 PDF de cotizaciones: reutiliza las lecturas existentes. El documento histórico usa sus totales almacenados; el de prueba calcula estimaciones en servidor y no registra nada. El PDF del nuevo esquema se conectará tras PT-03.1/2; sin SQL adicional en este bloque.
 
 Catálogo de cotizaciones: se reutilizan RPC de lectura existentes, sin SQL adicional. Futuro esquema: persistir identificador de producto/servicio, descripción y precio de la versión, afectación confirmada, unidad y eventual reserva separada.
+
+Flujo comercial: simulación local de estados y versiones, conversión e indicadores. Pendiente definir RPC transaccionales, vigencia oficial en Lima, idempotencia, autorización y registro de aprobaciones, versiones inmutables y conversión sin duplicar operaciones. No se añaden migraciones.

@@ -51,6 +51,8 @@ Cotizaciones: PDF profesional A4 con logo, razón social y RUC de la configuraci
 
 Cotizaciones: catálogo de repuestos y servicios activos, con precios de referencia y stock consultado; sin reserva ni escritura. XML comercial futuro documentado en [COTIZACION_XML.md](COTIZACION_XML.md).
 
+Cotizaciones: flujo comercial de prueba integrado al editor, versiones, aprobaciones y rechazos, vencimiento, conversión e indicadores locales. No es persistencia ni seguimiento del negocio. Sin SQL nuevo; PT-03 sigue abierto hasta sus dependencias.
+
 ## Base de producción
 
 ✅ El 2026-12-03 se aplicaron en Supabase las **18 migraciones** pendientes (`20261202042200` a `20261203001800`) con `supabase/aplicar-produccion-2026-12-03.sql`. `supabase/diagnostico-migraciones.sql` dice qué migraciones tiene la base. Las migraciones nuevas deben aplicarse en producción antes de promover el código que las usa; ese archivo de diagnóstico dice cuáles faltan.
