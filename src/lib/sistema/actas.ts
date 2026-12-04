@@ -59,9 +59,16 @@ export const revisionGuardada = z.object({
   detalle: z.string(),
   objetos: z.string(),
   llaves: z.number().int().nullable(),
-  danos: z.custom<DanoVehiculo[]>((valor) => {
-   try { validarDanos(valor); return true; } catch { return false; }
-  }).optional(),
+  danos: z
+    .custom<DanoVehiculo[]>((valor) => {
+      try {
+        validarDanos(valor);
+        return true;
+      } catch {
+        return false;
+      }
+    })
+    .optional(),
 });
 export type Revision = z.infer<typeof revisionGuardada>;
 
@@ -144,10 +151,18 @@ export function actaDesdeFormulario(
       ok: false,
       error: "Indica el nombre y la calidad de quien firma por el cliente.",
     };
-  if (valores.dano_pendiente === "si") return {ok:false,error:"Añade o cancela el daño pendiente."};
+  if (valores.dano_pendiente === "si")
+    return { ok: false, error: "Añade o cancela el daño pendiente." };
   let danos: DanoVehiculo[] | undefined;
-  try { if (valores.danos !== undefined) danos=validarDanos(JSON.parse(valores.danos)); }
-  catch { return {ok:false,error:"Revisa las zonas, tipos y observaciones de los daños."}; }
+  try {
+    if (valores.danos !== undefined)
+      danos = validarDanos(JSON.parse(valores.danos));
+  } catch {
+    return {
+      ok: false,
+      error: "Revisa las zonas, tipos y observaciones de los daños.",
+    };
+  }
   const datos: Record<string, unknown> = {
     combustible: d.combustible,
     revision: {
@@ -258,6 +273,18 @@ export const datosActaVisita = z.object({
 export type DatosActaVisita = z.infer<typeof datosActaVisita>;
 
 /** La revisión guardada, o null si el acta se registró sin ella. */
+/** Puntos de la lista de control que no quedaron «bien», con su estado (orden del acta). */
+export function puntosConObservacion(revision: Revision): string[] {
+  return puntosRevision
+    .filter(
+      ([clave]) => revision.items[clave] && revision.items[clave] !== "bien",
+    )
+    .map(
+      ([clave, etiqueta]) =>
+        `${etiqueta}: ${etiquetaEstado[revision.items[clave]]}`,
+    );
+}
+
 export function revisionDe(valor: ActaGuardada["revision"]): Revision | null {
   return "items" in valor ? (valor as Revision) : null;
 }

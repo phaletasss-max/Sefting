@@ -209,7 +209,7 @@ export default async function Visit({
             className="btn btn-outline"
             href={"/sistema/cotizaciones/nueva?visita=" + visit.id}
           >
-            Preparar cotización con catálogo de la visita
+            Simular cotización con catálogo (no se guarda)
           </Link>
         )}
       {["admin", "caja"].includes(profile.rol) && (
@@ -258,6 +258,16 @@ export default async function Visit({
               }
             >
               Descargar PDF
+            </a>
+            <a
+              className="btn btn-outline"
+              href={
+                "/sistema/documento/" + act.tipo + "/" + visit.id + "?detalle=1"
+              }
+              target="_blank"
+              rel="noopener"
+            >
+              Acta detallada
             </a>
             <p>
               {dateTime.format(new Date(act.registrada))} · {act.kilometraje} km

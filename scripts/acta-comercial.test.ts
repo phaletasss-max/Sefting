@@ -101,7 +101,8 @@ test("conformidad usa las mismas descripciones y cantidades de venta, sin inclui
       descripcion: l.descripcion,
     })),
   );
-  assert.equal(lineasConformidad({ ...v, devuelto: 1 }), null);
+  // La devolución posterior no impide imprimir lo entregado.
+  assert.ok(lineasConformidad({ ...v, devuelto: 1 })?.length);
   assert.equal(
     lineasConformidad({ ...v, venta: { ...v.venta, anulada: "2026-12-04" } }),
     null,
@@ -189,4 +190,45 @@ test("constancia usa empresa y cliente reales del registro sin afirmar cumplimie
     textoConstancia({ ...d, actas: [] }, {}, true).join(" "),
     /declara recibir conforme/,
   );
+});
+
+test("el acta compacta lista los puntos con daño o faltante, al ingreso y a la salida", async () => {
+  const { puntosConObservacion, puntosRevision } =
+    await import("../src/lib/sistema/actas.ts");
+  const items = Object.fromEntries(
+    puntosRevision.map(([k]) => [k, "bien"]),
+  ) as Record<string, "bien" | "danado" | "falta">;
+  items.espejos = "falta";
+  items.radio = "danado";
+  const revision = {
+    items,
+    detalle: "Espejo derecho ausente; radio sin encender",
+    objetos: "Tarjeta de propiedad",
+    llaves: 2,
+    danos: [
+      {
+        zona: "capo" as const,
+        tipo: "rayon" as const,
+        observacion: "Rayón de 10 cm",
+      },
+    ],
+  };
+  assert.deepEqual(puntosConObservacion(revision), [
+    "Espejos: Falta",
+    "Radio o pantalla: Con daño",
+  ]);
+  const logo = await prepararLogo({}, false);
+  assert.ok(logo);
+  for (const tipo of ["ingreso", "salida"] as const) {
+    const con = {
+      ...d,
+      actas: [{ ...d.actas[0], tipo, revision }],
+    };
+    const pdf = await PDFDocument.load(
+      await renderActaCompacta(con, tipo, logo, {
+        lineas: lineasConformidad(v)!,
+      }),
+    );
+    assert.equal(pdf.getPageCount(), 1);
+  }
 });

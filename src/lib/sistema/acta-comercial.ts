@@ -12,8 +12,8 @@ export type LineaConformidad = {
 export function lineasConformidad(
   datos: DatosDocumentoVenta,
 ): LineaConformidad[] | null {
-  if (datos.venta.anulada || datos.devuelto > 0 || !datos.items.length)
-    return null;
+  // Una devolución posterior no borra lo entregado: la ruta la anota como aviso.
+  if (datos.venta.anulada || !datos.items.length) return null;
   // Exactamente la misma transformación que usa la nota, boleta y factura.
   return ventaParaDocumento(datos, "nota").lineas.map((l) => ({
     cantidad: l.cantidad,
@@ -48,6 +48,8 @@ export type ReferenciasActa = {
   venta?: string;
   comprobante?: string;
   lineas?: LineaConformidad[];
+  /** Nota visible cuando la venta cambió después de la entrega. */
+  aviso?: string;
 };
 
 /** La conformidad física no demuestra que se ejecutó el 100 % de una cotización. */

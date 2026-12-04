@@ -44,17 +44,16 @@ export async function GET(
     )
       return new Response(null, { status: 404 });
     const logo = await prepararLogo({}, false);
-    if (
-      !logo ||
-      !datos.data.empresa?.nombre ||
-      !/^\d{11}$/.test(datos.data.empresa.ruc)
-    )
-      return new Response("Configura razón social, RUC y logo", {
-        status: 409,
-      });
-    const detalle = new URL(request.url).searchParams.get("detalle") === "1";
+    // Un acta firmada siempre se puede imprimir: sin logo, razón social o RUC
+    // válidos se usa el formato detallado, que no los exige.
+    const configurada =
+      !!logo &&
+      !!datos.data.empresa?.nombre &&
+      /^\d{11}$/.test(datos.data.empresa.ruc);
+    const detalle =
+      new URL(request.url).searchParams.get("detalle") === "1" || !configurada;
     let pdf: Uint8Array;
-    if (detalle) pdf = await renderActa(datos.data, tipo, logo);
+    if (detalle || !logo) pdf = await renderActa(datos.data, tipo, logo);
     else {
       const [acta, orden, cotizacion, venta] = await Promise.all([
         client
@@ -102,24 +101,23 @@ export async function GET(
             p_venta: venta.data.id,
           }),
           v = datosDocumentoVenta.safeParse(q.data);
-        if (
-          q.error ||
-          !v.success ||
-          v.data.venta.id !== venta.data.id ||
-          !coincideDetalle(datos.data, v.data)
-        )
-          return new Response(
-            "No se pudo conciliar el detalle de la venta con el acta",
-            { status: 409 },
-          );
-        const lineas = lineasConformidad(v.data);
-        if (!lineas)
-          return new Response(
-            "Venta anulada, devuelta o sin detalle verificable",
-            { status: 409 },
-          );
-        refs.lineas = lineas;
+        if (q.error || !v.success || v.data.venta.id !== venta.data.id)
+          return new Response("No se pudo consultar la venta del acta", {
+            status: 409,
+          });
         refs.venta = ventaParaDocumento(v.data, "nota").numeracion ?? undefined;
+        const lineas = coincideDetalle(datos.data, v.data)
+          ? lineasConformidad(v.data)
+          : null;
+        if (lineas) refs.lineas = lineas;
+        else
+          refs.aviso =
+            "El detalle de la venta cambió después de registrar el acta; consulta la venta para ver los trabajos vigentes.";
+        if (lineas && v.data.devuelto > 0)
+          refs.aviso =
+            "Después de la entrega se registró una devolución por S/ " +
+            v.data.devuelto.toFixed(2) +
+            "; el detalle muestra lo entregado.";
         const c = v.data.cpe;
         if (c)
           refs.comprobante =
@@ -132,9 +130,8 @@ export async function GET(
             c.ambiente +
             ")";
       } else if (tipo === "salida" && datos.data.trabajos.length)
-        return new Response("El detalle de venta cambió. Actualiza el acta.", {
-          status: 409,
-        });
+        refs.aviso =
+          "La venta cambió mientras se generaba el acta; vuelve a abrirla para ver el detalle.";
       pdf = await renderActaCompacta(datos.data, tipo, logo, refs);
     }
     return new Response(Buffer.from(pdf), {
@@ -247,9 +244,10 @@ export async function GET(
             descripcion: c.descripcion,
             cantidad: "1",
             unidad: "servicio",
-            precio: Number(c.total),
+            // La línea va sin IGV para que cuadre con el subtotal.
+            precio: Number(c.subtotal),
             descuento: 0,
-            total: Number(c.total),
+            total: Number(c.subtotal),
           },
         ],
         subtotal: Number(c.subtotal),

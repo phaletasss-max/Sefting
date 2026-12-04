@@ -1,5 +1,11 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont } from "pdf-lib";
-import { revisionDe, etiquetaCalidad, type DatosActaVisita } from "./actas.ts";
+import {
+  revisionDe,
+  etiquetaCalidad,
+  puntosConObservacion,
+  puntosRevision,
+  type DatosActaVisita,
+} from "./actas.ts";
 import { describirDano } from "./danos-vehiculo.ts";
 import { textoConstancia, type ReferenciasActa } from "./acta-comercial.ts";
 import { marcaAguaEmpresa } from "./marca-agua-pdf.ts";
@@ -196,6 +202,43 @@ export async function renderActaCompacta(
     }
     y -= 4;
   }
+  /** Lista de control (los puntos con daño o faltante), daños por zona y objetos. */
+  function estadoVehiculo(titulo: string, lineasPlantilla: number) {
+    seccion(titulo);
+    const puntos = rev ? puntosConObservacion(rev) : [];
+    const hayObs = !!(
+      rev &&
+      (rev.detalle.trim() || rev.danos?.length || puntos.length)
+    );
+    parrafo(
+      plantilla
+        ? "[ ] Sin observaciones   [ ] Con observaciones   [ ] No verificado"
+        : !rev
+          ? "No verificado"
+          : hayObs
+            ? "Con observaciones"
+            : "Sin observaciones registradas",
+      10,
+      bold,
+    );
+    if (plantilla) {
+      renglones(lineasPlantilla);
+      return;
+    }
+    if (!rev) return;
+    parrafo(
+      "Lista de control (" +
+        puntosRevision.length +
+        " puntos): " +
+        (puntos.length
+          ? puntos.join("; ") + ". Los demás puntos, bien."
+          : "todos los puntos en buen estado."),
+      9,
+    );
+    if (rev.detalle) parrafo(rev.detalle, 9);
+    for (const x of rev.danos ?? []) parrafo(describirDano(x), 9);
+    if (rev.objetos) parrafo("Objetos o documentos: " + rev.objetos, 9);
+  }
   header();
   ficha([
     [plantilla ? "N.° de acta" : "Referencia del acta", dato(ref.acta)],
@@ -232,31 +275,7 @@ export async function renderActaCompacta(
       ["Combustible", dato(a?.combustible)],
       ["Llaves recibidas", rev?.llaves == null ? "_____" : String(rev.llaves)],
     ]);
-    seccion("Estado del vehículo - inspección visual");
-    const hayObs = !!(
-      rev &&
-      (rev.detalle.trim() ||
-        rev.danos?.length ||
-        Object.values(rev.items).some((v) => v !== "bien"))
-    );
-    parrafo(
-      plantilla
-        ? "[ ] Sin observaciones   [ ] Con observaciones   [ ] No verificado"
-        : !rev
-          ? "No verificado"
-          : hayObs
-            ? "Con observaciones"
-            : "Sin observaciones registradas",
-      10,
-      bold,
-    );
-    if (plantilla) {
-      renglones(3);
-    } else if (rev) {
-      if (rev.detalle) parrafo(rev.detalle);
-      for (const x of rev.danos ?? []) parrafo(describirDano(x), 9);
-      if (rev.objetos) parrafo("Objetos o documentos: " + rev.objetos, 9);
-    }
+    estadoVehiculo("Estado del vehículo - inspección visual", 3);
     seccion("Manifestación del cliente / solicitud breve");
     if (plantilla) renglones(2);
     else parrafo(dato(a?.observaciones));
@@ -297,6 +316,7 @@ export async function renderActaCompacta(
       ["Venta / nota interna", dato(ref.venta)],
       ["Comprobante", dato(ref.comprobante)],
     ]);
+    estadoVehiculo("Estado del vehículo al entregar", 1);
     seccion("Servicios realizados y repuestos entregados");
     const columnas = [57, 53, util - 110];
     function cabTabla() {
@@ -369,6 +389,7 @@ export async function renderActaCompacta(
       }
     }
     y -= 8;
+    if (!plantilla && ref.aviso) parrafo(ref.aviso, 9, bold);
     if (!plantilla && !lineas.length)
       parrafo(
         "No consta una venta vigente con líneas verificadas; no se certifican trabajos facturados.",

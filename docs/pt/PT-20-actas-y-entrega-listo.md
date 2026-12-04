@@ -38,3 +38,5 @@ Terminado y publicado el 2026-12-04 (commits `3180929` y `9dce1fc`). Las dos mig
 ## Ampliación solicitada por el negocio (en curso)
 
 El cierre original permanece documentado. Nuevo alcance: PDF compacto de ingreso y conformidad desde detalle de venta, con anexo de inspección opcional. Falta secuencia de aprobación previa al ingreso, ejecución por línea, correlativos y snapshot firmado. Ver [flujo priorizado](../FLUJO_TALLER_PRIORIDAD.md). No declarar la ampliación terminada.
+
+- **Corrección 2026-12-04:** el acta compacta (ingreso y salida) vuelve a listar los puntos de la lista de control con daño o faltante, además de los daños por zona; la visita tiene el botón «Acta detallada». Un acta firmada siempre se imprime: sin logo, razón social o RUC válidos usa el formato detallado, y si la venta tuvo una devolución o cambió después de la entrega se imprime con un aviso en lugar de fallar.
