@@ -17,7 +17,14 @@ import {
   type DatosActaVisita,
 } from "./actas.ts";
 
-import { zonasDano, describirDano, type DanoVehiculo } from "./danos-vehiculo.ts";
+import {
+  zonasDano,
+  describirDano,
+  vistasLaterales,
+  perfilVehiculo,
+  marcasLaterales,
+  type DanoVehiculo,
+} from "./danos-vehiculo.ts";
 
 const A4 = { ancho: 595.28, alto: 841.89 };
 const margen = 40;
@@ -174,11 +181,18 @@ export async function renderActa(
     }
   };
   const pie = (p: PDFPage, numero: number) => {
-    escribir((plantilla ? "Plantilla manual" : "Visita "+datos.visita.id)+" · Página "+numero, margen, 24, {
-      tamano: 7,
-      color: gris,
-      pagina: p,
-    });
+    escribir(
+      (plantilla ? "Plantilla manual" : "Visita " + datos.visita.id) +
+        " · Página " +
+        numero,
+      margen,
+      24,
+      {
+        tamano: 7,
+        color: gris,
+        pagina: p,
+      },
+    );
   };
   /** Pasa a otra página si no cabe un bloque de «alto» puntos. */
   const reservar = (alto: number) => {
@@ -285,8 +299,18 @@ export async function renderActa(
     filas.forEach(([etiqueta, valor], i) => {
       const x = margen + 8 + columna * mitad;
       escribir(etiqueta, x, y - 14 - i * 13, { tamano: 7.8, color: gris });
-      if(plantilla) pagina.drawLine({start:{x:x+62,y:y-16-i*13},end:{x:x+mitad-16,y:y-16-i*13},thickness:.5,color:gris});
-      else escribir(valor,x+62,y-14-i*13,{tamano:9,fuente:negrita});
+      if (plantilla)
+        pagina.drawLine({
+          start: { x: x + 62, y: y - 16 - i * 13 },
+          end: { x: x + mitad - 16, y: y - 16 - i * 13 },
+          thickness: 0.5,
+          color: gris,
+        });
+      else
+        escribir(valor, x + 62, y - 14 - i * 13, {
+          tamano: 9,
+          fuente: negrita,
+        });
     }),
   );
   y -= altoDatos + 8;
@@ -421,7 +445,12 @@ export async function renderActa(
     parrafo(detalle, 9);
   } else if (revision) {
     y -= 10;
-    parrafo(revision.danos?.length ? "Consulta el mapa de daños." : "Sin daños ni faltantes declarados.", 9);
+    parrafo(
+      revision.danos?.length
+        ? "Consulta el mapa de daños."
+        : "Sin daños ni faltantes declarados.",
+      9,
+    );
   } else renglones(2);
   const objetos = revision?.objetos;
   const llaves = revision?.llaves;
@@ -451,26 +480,142 @@ export async function renderActa(
   }
   y -= 6;
 
-  const dibujarDanos=(titulo:string,danos:DanoVehiculo[]|undefined)=>{
-    if(!plantilla && danos===undefined) return;
+  const dibujarDanos = (titulo: string, danos: DanoVehiculo[] | undefined) => {
+    if (!plantilla && danos === undefined) return;
     reservar(160);
     tituloSeccion(titulo);
-    const x=margen+10, arriba=y-3, ancho=104, alto=124;
-    const px=(n:number)=>x+ancho*n/100, py=(n:number)=>arriba-alto*n/100;
-    pagina.drawRectangle({x:px(22),y:py(98),width:ancho*.56,height:alto*.96,borderColor:gris,borderWidth:1,color:fondo});
-    for(const [xx,yy] of [[17,15],[77,15],[17,71],[77,71]]) pagina.drawRectangle({x:px(xx),y:py(yy+15),width:ancho*.06,height:alto*.15,color:gris});
-    for(const yy of [27,37,67,77]) pagina.drawLine({start:{x:px(30),y:py(yy)},end:{x:px(70),y:py(yy)},thickness:.7,color:gris});
-    zonasDano.forEach(([k,etiqueta,zx,zy],i)=>{
-      const n=danos?.filter(d=>d.zona===k).length??0;
-      if(n||plantilla){pagina.drawCircle({x:px(zx),y:py(zy),size:4.5,borderColor:vino,borderWidth:.7,color:n?vino:blanco});escribir(String(i+1),px(zx)-2.6,py(zy)-2,{tamano:5.5,color:n?blanco:vino});escribir((i+1)+". "+etiqueta+(n?" ("+n+")":""),margen+135,arriba-8-i*10,{tamano:8});}
+    const x = margen + 10,
+      arriba = y - 3,
+      ancho = 104,
+      alto = 124;
+    const px = (n: number) => x + (ancho * n) / 100,
+      py = (n: number) => arriba - (alto * n) / 100;
+    pagina.drawRectangle({
+      x: px(22),
+      y: py(98),
+      width: ancho * 0.56,
+      height: alto * 0.96,
+      borderColor: gris,
+      borderWidth: 1,
+      color: fondo,
     });
-    y-=134;
-    if(danos?.length) for(const d of danos) parrafo((zonasDano.findIndex(([k])=>k===d.zona)+1)+". "+describirDano(d),8.5);
-    else if(plantilla) renglones(3); else parrafo("Sin daños registrados en el mapa.",8.5);
+    for (const [xx, yy] of [
+      [17, 15],
+      [77, 15],
+      [17, 71],
+      [77, 71],
+    ])
+      pagina.drawRectangle({
+        x: px(xx),
+        y: py(yy + 15),
+        width: ancho * 0.06,
+        height: alto * 0.15,
+        color: gris,
+      });
+    for (const yy of [27, 37, 67, 77])
+      pagina.drawLine({
+        start: { x: px(30), y: py(yy) },
+        end: { x: px(70), y: py(yy) },
+        thickness: 0.7,
+        color: gris,
+      });
+    zonasDano.forEach(([k, etiqueta, zx, zy], i) => {
+      const n = danos?.filter((d) => d.zona === k).length ?? 0;
+      if (n || plantilla) {
+        pagina.drawCircle({
+          x: px(zx),
+          y: py(zy),
+          size: 4.5,
+          borderColor: vino,
+          borderWidth: 0.7,
+          color: n ? vino : blanco,
+        });
+        escribir(String(i + 1), px(zx) - 2.6, py(zy) - 2, {
+          tamano: 5.5,
+          color: n ? blanco : vino,
+        });
+        escribir(
+          i + 1 + ". " + etiqueta + (n ? " (" + n + ")" : ""),
+          margen + 135,
+          arriba - 8 - i * 10,
+          { tamano: 8 },
+        );
+      }
+    });
+    y -= 134;
+    reservar(84);
+    vistasLaterales.forEach((vista, i) => {
+      const lx = margen + i * (util / 2),
+        ly = y - 13,
+        w = util / 2 - 14,
+        h = 54;
+      const sx = (n: number) => lx + (w * n) / 100,
+        sy = (n: number) => ly - (h * n) / 100;
+      escribir(vista.nombre + " (frente a la izquierda)", lx, y - 8, {
+        tamano: 7.5,
+        fuente: negrita,
+      });
+      perfilVehiculo.slice(1).forEach(([xx, yy], j) => {
+        const [ax, ay] = perfilVehiculo[j];
+        pagina.drawLine({
+          start: { x: sx(ax), y: sy(ay) },
+          end: { x: sx(xx), y: sy(yy) },
+          thickness: 0.8,
+          color: gris,
+        });
+      });
+      for (const xx of [22, 80])
+        pagina.drawCircle({
+          x: sx(xx),
+          y: sy(76),
+          size: 7,
+          borderColor: gris,
+          borderWidth: 0.8,
+          color: fondo,
+        });
+      vista.zonas.forEach((k, j) => {
+        const n = danos?.filter((d) => d.zona === k).length ?? 0;
+        if (n || plantilla) {
+          const [xx, yy] = marcasLaterales[j],
+            id = zonasDano.findIndex((z) => z[0] === k) + 1;
+          pagina.drawCircle({
+            x: sx(xx),
+            y: sy(yy),
+            size: 5,
+            color: n ? vino : blanco,
+            borderColor: vino,
+            borderWidth: 0.7,
+          });
+          escribir(String(id), sx(xx) - 2.7, sy(yy) - 2, {
+            tamano: 6,
+            color: n ? blanco : vino,
+          });
+        }
+      });
+    });
+    y -= 79;
+    if (danos?.length)
+      for (const d of danos)
+        parrafo(
+          zonasDano.findIndex(([k]) => k === d.zona) +
+            1 +
+            ". " +
+            describirDano(d),
+          8.5,
+        );
+    else if (plantilla) renglones(3);
+    else parrafo("Sin daños registrados en el mapa.", 8.5);
   };
-  if(salida&&!plantilla) dibujarDanos("Mapa de daños al ingreso",revisionIngreso?.danos);
-  dibujarDanos(salida?"Mapa de daños al entregar":"Mapa de daños al recibir",revision?.danos);
-  if(plantilla&&!salida){tituloSeccion("Motivo de ingreso y fallas reportadas");renglones(3);}
+  if (salida && !plantilla)
+    dibujarDanos("Mapa de daños al ingreso", revisionIngreso?.danos);
+  dibujarDanos(
+    salida ? "Mapa de daños al entregar" : "Mapa de daños al recibir",
+    revision?.danos,
+  );
+  if (plantilla && !salida) {
+    tituloSeccion("Motivo de ingreso y fallas reportadas");
+    renglones(3);
+  }
   // ------------------------------------------------------------ Trabajos (salida)
   if (salida) {
     tituloSeccion("Trabajos realizados y productos entregados");

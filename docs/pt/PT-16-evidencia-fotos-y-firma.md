@@ -37,7 +37,9 @@ Estados actuales de la visita: ingresado → cotizado → aprobado → en_proces
 - **Depende de:** —
 - **Hecho cuando:** el acta impresa muestra el diagrama con las marcas.
 - **Avance 2026-12-04:** mapa de 11 zonas y 9 tipos de daño, hasta 30 incidencias por acta, con observación individual obligatoria. Se guarda en `actas.revision.danos`; las actas antiguas conservan su contenido. La salida parte del ingreso y guarda su propia revisión. Se muestran daños en la visita y en el PDF; se añadieron las plantillas manuales y la descarga. Migración `20261204000100_actas_danos`.
-- **Validación:** npm test (26/26), typecheck tras next typegen, lint y build aprobados en copia aislada; SQL de producción probado sobre las 30 migraciones previas (segunda aplicación rechazada). Pendientes: vistas laterales detalladas, revisión visual manual en navegador/PDF y aplicación en producción. No se marca ✅ todavía.
+- **Validación:** npm test (26/26), typecheck tras next typegen, lint y build aprobados en copia aislada; SQL de producción probado sobre las 30 migraciones previas (segunda aplicación rechazada). Pendientes: revisión visual manual en navegador/PDF y aplicación en producción. No se marca ✅ todavía.
+
+- **Ampliación web:** vista superior y dos perfiles laterales con marcadores sincronizados; mismos identificadores en los PDF. No necesita SQL adicional. Véase [SQL pendientes](../SQL_PENDIENTES.md).
 
 ### PT-16.3 ⬜ Firma en pantalla
 

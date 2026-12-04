@@ -39,6 +39,8 @@ El porcentaje mide cuánto de la función pedida ya existe en código probado (m
 
 En rama de desarrollo: inspección gráfica de 11 zonas, tipo y nota por daño; historial independiente de ingreso/salida, PDF con mapa, descarga y plantillas manuales. Las 26 pruebas, typecheck, lint y build pasaron. Se generó y probó `supabase/aplicar-produccion-actas-danos.sql`. No se incrementa el porcentaje del taller ni se declara terminado el PT hasta revisar visualmente el formulario/PDF; faltan fotos, firmas táctiles y la puesta en producción. No ejecutar la publicación antes de aplicar el SQL.
 
+**Desarrollo web primero:** vistas laterales sincronizadas con el mapa superior y con los PDF. Las migraciones se mantienen sin aplicar; inventario y orden de aplicación en [SQL_PENDIENTES.md](SQL_PENDIENTES.md).
+
 ## Base de producción
 
 ✅ El 2026-12-03 se aplicaron en Supabase las **18 migraciones** pendientes (`20261202042200` a `20261203001800`) con `supabase/aplicar-produccion-2026-12-03.sql`. `supabase/diagnostico-migraciones.sql` dice qué migraciones tiene la base. Las migraciones nuevas deben aplicarse en producción antes de promover el código que las usa; ese archivo de diagnóstico dice cuáles faltan.

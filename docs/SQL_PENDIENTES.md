@@ -1,0 +1,34 @@
+# Sefting ERP — SQL pendientes de aplicación
+
+**Estado al 04/12/2026:** desarrollo web primero. No aplicar migraciones en producción ni crear datos de prueba. El responsable de Supabase confirmará la aplicación antes de promover la rama.
+
+## Inventario de paquetes pendientes
+
+| Orden | Migración | SQL para producción | Función | Estado |
+|---|---|---|---|---|
+| 31 | `20261204000100_actas_danos.sql` | [aplicar-produccion-actas-danos.sql](../supabase/aplicar-produccion-actas-danos.sql) | Conserva en `actas.revision.danos` una lista de daños por zona, tipo y observación. | Pendiente de aplicación |
+
+### 31 — Inspección de daños
+
+- Requiere `20261203002300_entrega_con_saldo` (base anterior de 30 migraciones).
+- Añade la función privada `privado.validar_danos_acta(jsonb)` y reemplaza `privado.revision_acta(jsonb)` mediante una migración nueva. No crea tablas ni altera actas históricas.
+- Admite hasta 30 daños, 11 zonas, 9 tipos y observaciones de 1 a 300 caracteres. Mantiene los permisos existentes.
+- El paquete de producción usa una transacción y rechaza aplicaciones duplicadas o una base sin la migración anterior.
+- Validado con PGlite sobre las 30 migraciones anteriores; una primera ejecución funciona y una segunda se rechaza.
+- **Riesgo si se publica antes:** la función anterior puede descartar el nuevo campo de daños. No usar la vista previa para registrar vehículos reales mientras falte este SQL.
+
+## Procedimiento futuro
+
+1. Revisar esta lista y ejecutar [diagnostico-migraciones.sql](../supabase/diagnostico-migraciones.sql) en SQL Editor.
+2. Guardar respaldo de la base y verificar el entorno correcto.
+3. Aplicar cada paquete pendiente en orden, sin editar migraciones previas.
+4. Repetir diagnóstico y documentar fecha y responsable. Validar en un entorno de pruebas antes de la publicación.
+5. Solo tras confirmar las migraciones promover el código correspondiente.
+
+## Contratos previstos, todavía sin SQL nuevo
+
+- PT-16.1: fotos privadas en Storage, metadatos por visita, límites, permisos y validación del servidor.
+- PT-16.3: firmas PNG privadas con identificación del firmante, vinculación al acta y opción en papel; depende de PT-16.1.
+- PT-16.4: comparación de evidencia de ingreso y salida; depende de PT-16.1.
+
+Las vistas laterales usan las mismas zonas persistidas de la migración 31: no requieren una migración adicional. Cualquier SQL nuevo se agregará aquí con dependencias, efectos y pruebas.
