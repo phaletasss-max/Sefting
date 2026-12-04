@@ -15,7 +15,27 @@ export default async function Acts() {
     <>
       <p className="erp-label">TALLER</p>
       <h1>Actas</h1>
-      <div className="flex flex-wrap gap-4"><a className="underline" href="/sistema/documento/plantilla/ingreso" target="_blank" rel="noopener">Plantilla de ingreso</a><a className="underline" href="/sistema/documento/plantilla/salida" target="_blank" rel="noopener">Plantilla de conformidad</a></div>
+      <Link className="btn btn-outline" href="/sistema/actas/evidencias">
+        Laboratorio de evidencias (desarrollo)
+      </Link>
+      <div className="flex flex-wrap gap-4">
+        <a
+          className="underline"
+          href="/sistema/documento/plantilla/ingreso"
+          target="_blank"
+          rel="noopener"
+        >
+          Plantilla de ingreso
+        </a>
+        <a
+          className="underline"
+          href="/sistema/documento/plantilla/salida"
+          target="_blank"
+          rel="noopener"
+        >
+          Plantilla de conformidad
+        </a>
+      </div>
       {result.error && (
         <p role="alert" className="erp-notice">
           No se pudieron consultar las actas.

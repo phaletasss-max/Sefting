@@ -23,7 +23,7 @@ Estados actuales de la visita: ingresado → cotizado → aprobado → en_proces
 
 ## Partes
 
-### PT-16.1 ⬜ Fotos en Storage
+### PT-16.1 🟨 Fotos en Storage
 
 - **Base:** bucket privado `evidencias` en Supabase Storage con políticas por rol; tabla `fotos_visita` (visita, momento ingreso/avance/salida, tipo: frente, posterior, izquierda, derecha, tablero, daño; ruta; visible al cliente sí o no). Validar tipo (jpg, png, webp) y tamaño (≤ 8 MB) en el servidor, y reducir a 1600 px con sharp.
 - **Interfaz:** subir desde la cámara del celular en el formulario de ingreso; las 4 caras y el tablero son obligatorios al ingresar.
@@ -41,17 +41,21 @@ Estados actuales de la visita: ingresado → cotizado → aprobado → en_proces
 
 - **Ampliación web:** vista superior y dos perfiles laterales con marcadores sincronizados; mismos identificadores en los PDF. No necesita SQL adicional. Véase [SQL pendientes](../SQL_PENDIENTES.md).
 
-### PT-16.3 ⬜ Firma en pantalla
+### PT-16.3 🟨 Firma en pantalla
 
 - **Interfaz:** lienzo de firma (dedo o lápiz) para el cliente y para el personal; se guarda como PNG en Storage y se imprime en el acta. Se conserva la opción de firmar en papel.
 - **Depende de:** PT-16.1
 - **Hecho cuando:** el acta impresa lleva las dos firmas digitales.
 
-### PT-16.4 ⬜ Comparación en la salida
+### PT-16.4 🟨 Comparación en la salida
 
 - **Interfaz:** al registrar la salida, se muestran lado a lado las fotos del ingreso y se toman las de salida.
 - **Depende de:** PT-16.1
 - **Hecho cuando:** la salida muestra las fotos del ingreso.
+
+## Desarrollo web de evidencia (04/12/2026)
+
+Laboratorio autenticado con selección de las cinco fotos principales, detalle opcional, comparación lado a lado y dos lienzos táctiles con opción de papel. No persistente, no integra firmas ni fotos a actas oficiales. Pendientes backend, Storage, RPC, revisión manual y PDF con evidencia. Ver [SQL pendientes](../SQL_PENDIENTES.md).
 
 ## Al terminar este PT
 

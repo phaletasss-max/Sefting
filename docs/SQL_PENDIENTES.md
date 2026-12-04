@@ -32,3 +32,7 @@
 - PT-16.4: comparación de evidencia de ingreso y salida; depende de PT-16.1.
 
 Las vistas laterales usan las mismas zonas persistidas de la migración 31: no requieren una migración adicional. Cualquier SQL nuevo se agregará aquí con dependencias, efectos y pruebas.
+
+## Avance web de evidencias
+
+La ruta /sistema/actas/evidencias es un laboratorio autenticado sin persistencia. Utiliza solamente datos ficticios; imágenes Blob locales y trazos de canvas se pierden al salir. No se integran en las actas oficiales, no se crean filas ni se envían archivos. El control de tipo y tamaño del navegador es orientativo y no reemplaza la inspección real del contenido. Para completar PT-16.1/3/4 faltan las migraciones, políticas privadas de Storage, RPC con permisos, validación y compresión del servidor, vínculo transaccional con el acta y pruebas de acceso y PDF. Mantener la firma en papel hasta entonces.
