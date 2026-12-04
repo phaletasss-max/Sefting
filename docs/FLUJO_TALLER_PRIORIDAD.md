@@ -10,3 +10,7 @@ Requisito del negocio: diagnóstico y solicitud → cotización desglosada → a
 - Próxima integración SQL: PT-03.1/2/4/5, PT-21, PT-23 y ampliación PT-20: líneas autorizadas inmutables, ejecución y diferimiento con motivo, conversión solo de líneas ejecutadas/entregadas, garantía e integridad de comprobantes, correlativos, inicio/fin técnico, recomendaciones específicas, firma y snapshot de salida. Revisar en PGlite con permisos y flujo completo. No aplicar en producción hasta autorización.
 - La boleta/factura conserva sus reglas fiscales y el control existente de entrega con saldo resuelto. El nuevo PDF no emite ni certifica un CPE.
 - Ejemplos y pruebas exclusivamente ficticios. No incorporar al repositorio el documento recibido del cliente.
+
+## Refinamiento de formatos
+
+Cabecera empresarial, datos en fichas de dos columnas, tabla de conformidad de tres columnas con bordes, encabezado repetido y filas alternas. UUID completos etiquetados como referencias, nunca como correlativos. Recomendaciones y constancia final separadas. Las plantillas manuales incluyen campos de venta/comprobante y fecha de firma. La secuencia y snapshots pendientes no cambian.

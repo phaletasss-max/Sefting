@@ -5,7 +5,9 @@ import type { ReferenciasActa } from "./acta-comercial.ts";
 const vino = rgb(0.49, 0.07, 0.16),
   tinta = rgb(0.12, 0.14, 0.17),
   gris = rgb(0.4, 0.4, 0.4),
-  fondo = rgb(0.95, 0.95, 0.95);
+  fondo = rgb(0.96, 0.96, 0.96),
+  borde = rgb(0.83, 0.84, 0.85),
+  blanco = rgb(1, 1, 1);
 const w = 595.28,
   h = 841.89,
   m = 40,
@@ -82,7 +84,7 @@ export async function renderActaCompacta(
     p.drawText(limpio(s, f), { x, y: yy, size: t, font: f, color: c });
   }
   function header() {
-    const esc = Math.min(110 / img.width, 48 / img.height);
+    const esc = Math.min(145 / img.width, 40 / img.height);
     p.drawImage(img, {
       x: m,
       y: y - img.height * esc,
@@ -90,21 +92,41 @@ export async function renderActaCompacta(
       height: img.height * esc,
     });
     let yy = y - 12;
-    for (const l of envolver(d.empresa!.nombre, bold, 11, util - 125)) {
-      texto(l, m + 125, yy, 11, bold, vino);
+    for (const l of envolver(d.empresa!.nombre, bold, 11, util - 65)) {
+      texto(l, m + 65, yy, 11, bold, vino);
       yy -= 14;
     }
-    texto("RUC: " + d.empresa!.ruc, m + 125, yy, 10, bold);
-    y = Math.min(y - 61, yy - 17);
+    texto("RUC: " + d.empresa!.ruc, m + 65, yy, 10, bold);
+    y = Math.min(y - 48, yy - 17);
     p.drawLine({
       start: { x: m, y },
       end: { x: w - m, y },
       color: vino,
       thickness: 1.5,
     });
-    y -= 22;
-    texto(titulo, m, y, 14, bold, vino);
-    y -= 23;
+    y -= 18;
+    texto(
+      titulo,
+      m + (util - bold.widthOfTextAtSize(titulo, 15)) / 2,
+      y,
+      15,
+      bold,
+      vino,
+    );
+    y -= 15;
+    const subtitulo =
+      tipo === "ingreso"
+        ? "Recepción del vehículo"
+        : "Entrega y recepción final";
+    texto(
+      subtitulo,
+      m + (util - normal.widthOfTextAtSize(subtitulo, 9)) / 2,
+      y,
+      9,
+      normal,
+      gris,
+    );
+    y -= 13;
   }
   function reservar(n: number) {
     if (y - n >= m + 22) return;
@@ -114,54 +136,100 @@ export async function renderActaCompacta(
   }
   function parrafo(s: string, t = 10, f = normal) {
     for (const l of envolver(s, f, t, util)) {
-      reservar(t + 5);
+      reservar(t + 3);
       texto(l, m, y - t, t, f);
-      y -= t + 5;
+      y -= t + 3;
     }
-    y -= 3;
+    y -= 2;
   }
   function seccion(s: string) {
-    reservar(34);
-    p.drawRectangle({ x: m, y: y - 20, width: util, height: 20, color: fondo });
-    texto(s, m + 5, y - 14, 10, bold, vino);
-    y -= 26;
+    reservar(27);
+    p.drawRectangle({ x: m, y: y - 17, width: util, height: 17, color: fondo });
+    texto(s, m + 5, y - 12, 9.5, bold, vino);
+    y -= 21;
+  }
+  function renglones(n: number) {
+    for (let i = 0; i < n; i++) {
+      reservar(21);
+      y -= 17;
+      p.drawLine({
+        start: { x: m, y },
+        end: { x: w - m, y },
+        thickness: 0.5,
+        color: borde,
+      });
+      y -= 4;
+    }
   }
   const dato = (s: string | null | undefined) =>
     plantilla ? "________________" : s || "No registrado";
+  // Los UUID se mantienen completos para poder localizar los registros.
+  // No son números correlativos y no se presentan como tales.
+  function ficha(campos: [string, string][], columnas = 2) {
+    const ancho = util / columnas;
+    for (let i = 0; i < campos.length; i += columnas) {
+      const grupo = campos.slice(i, i + columnas).map(([etiqueta, valor]) => ({
+        etiqueta,
+        filas: envolver(valor, normal, 9, ancho - 16),
+      }));
+      const alto =
+        13 +
+        Math.max(1, ...grupo.map((g) => g.filas.length)) * 11 +
+        (plantilla && tipo === "ingreso" ? 7 : 0);
+      reservar(alto);
+      grupo.forEach((g, j) => {
+        const x = m + j * ancho;
+        p.drawRectangle({
+          x,
+          y: y - alto,
+          width: ancho,
+          height: alto,
+          borderColor: borde,
+          borderWidth: 0.55,
+        });
+        texto(g.etiqueta, x + 8, y - 9, 7.6, bold, gris);
+        g.filas.forEach((l, k) => texto(l, x + 8, y - 19 - k * 11, 9));
+      });
+      y -= alto;
+    }
+    y -= 4;
+  }
   header();
-  parrafo("N.° de acta / referencia interna: " + dato(ref.acta), 9);
-  parrafo("N.° de servicio / visita: " + dato(d.visita.id), 9);
-  parrafo("Orden de trabajo / referencia: " + dato(ref.orden), 9);
-  parrafo("Cotización / referencia: " + dato(ref.cotizacion), 9);
-  parrafo("Cliente / usuario: " + dato(d.cliente.nombre), 10, bold);
-  parrafo(
-    "DNI / RUC: " +
-      dato(d.cliente.documento) +
-      " | Teléfono: " +
-      dato(d.cliente.telefono),
-    9,
-  );
-  parrafo(
-    "Vehículo: " +
+  ficha([
+    [plantilla ? "N.° de acta" : "Referencia del acta", dato(ref.acta)],
+    [
+      plantilla ? "N.° de servicio" : "Referencia del servicio",
+      dato(d.visita.id),
+    ],
+    [
+      plantilla ? "N.° de orden de trabajo" : "Referencia de orden",
+      dato(ref.orden),
+    ],
+    [
+      plantilla ? "N.° de cotización" : "Referencia de cotización",
+      dato(ref.cotizacion),
+    ],
+  ]);
+  ficha([
+    ["Cliente / usuario", dato(d.cliente.nombre)],
+    ["DNI / RUC", dato(d.cliente.documento)],
+    [
+      "Vehículo",
       dato(
         [d.vehiculo.placa, d.vehiculo.marca, d.vehiculo.modelo, d.vehiculo.anio]
           .filter(Boolean)
           .join(" / "),
       ),
-    10,
-    bold,
-  );
+    ],
+    ["Teléfono", dato(d.cliente.telefono)],
+  ]);
   if (tipo === "ingreso") {
-    parrafo("Fecha y hora de ingreso: " + fecha(a?.registrada), 10);
-    parrafo(
-      "Kilometraje: " +
-        (a ? a.kilometraje + " km" : "________ km") +
-        " | Combustible: " +
-        dato(a?.combustible) +
-        " | Llaves recibidas: " +
-        (rev?.llaves ?? "_____"),
-      10,
-    );
+    ficha([
+      ["Fecha y hora de ingreso", fecha(a?.registrada)],
+      ["Kilometraje", a ? a.kilometraje + " km" : "________ km"],
+      ["Combustible", dato(a?.combustible)],
+      ["Llaves recibidas", rev?.llaves == null ? "_____" : String(rev.llaves)],
+    ]);
     seccion("Estado del vehículo - inspección visual");
     const hayObs = !!(
       rev &&
@@ -181,23 +249,15 @@ export async function renderActaCompacta(
       bold,
     );
     if (plantilla) {
-      parrafo(
-        "________________________________________________________________________",
-      );
-      parrafo(
-        "________________________________________________________________________",
-      );
+      renglones(3);
     } else if (rev) {
       if (rev.detalle) parrafo(rev.detalle);
       for (const x of rev.danos ?? []) parrafo(describirDano(x), 9);
       if (rev.objetos) parrafo("Objetos o documentos: " + rev.objetos, 9);
     }
     seccion("Manifestación del cliente / solicitud breve");
-    parrafo(
-      plantilla
-        ? "________________________________________________________________________"
-        : dato(a?.observaciones),
-    );
+    if (plantilla) renglones(2);
+    else parrafo(dato(a?.observaciones));
     seccion("Cotización vinculada");
     parrafo(
       plantilla
@@ -213,43 +273,50 @@ export async function renderActaCompacta(
           : "Sin cotización registrada.",
       9,
     );
-    if (!plantilla && d.cotizacion) parrafo(d.cotizacion.descripcion, 9);
+    if (plantilla) {
+      parrafo("Trabajos autorizados / referencia al detalle:", 9, bold);
+      renglones(2);
+    } else if (d.cotizacion) parrafo(d.cotizacion.descripcion, 9);
     parrafo(
       "Se deja constancia de la recepción física y del estado visible registrado. La recepción por sí sola no autoriza reparaciones.",
       9,
     );
   } else {
-    parrafo(
-      "Fecha y hora de inicio / ingreso: " +
+    ficha([
+      [
+        "Fecha y hora de ingreso",
         fecha(ingreso?.registrada ?? (plantilla ? null : d.visita.ingreso)),
-      10,
-    );
-    parrafo("Fecha y hora de entrega: " + fecha(a?.registrada), 10);
-    parrafo(
-      "Kilometraje de salida: " +
-        (a ? a.kilometraje + " km" : "________ km") +
-        " | Llaves devueltas: " +
-        (rev?.llaves ?? "_____"),
-      10,
-    );
-    if (!plantilla) {
-      parrafo("Venta: " + dato(ref.venta), 9);
-      if (ref.comprobante) parrafo("Comprobante: " + ref.comprobante, 9);
-    }
+      ],
+      ["Fecha y hora de entrega", fecha(a?.registrada)],
+      ["Kilometraje de salida", a ? a.kilometraje + " km" : "________ km"],
+      ["Llaves devueltas", rev?.llaves == null ? "_____" : String(rev.llaves)],
+    ]);
+    ficha([
+      ["Venta / nota interna", dato(ref.venta)],
+      ["Comprobante", dato(ref.comprobante)],
+    ]);
     seccion("Servicios realizados y repuestos entregados");
+    const columnas = [57, 53, util - 110];
     function cabTabla() {
-      reservar(42);
+      reservar(40);
       p.drawRectangle({
         x: m,
-        y: y - 21,
+        y: y - 20,
         width: util,
-        height: 21,
-        color: fondo,
+        height: 20,
+        color: vino,
       });
-      texto("CANT.", m + 6, y - 14, 9, bold);
-      texto("UNID.", m + 67, y - 14, 9, bold);
-      texto("DESCRIPCIÓN", m + 125, y - 14, 9, bold);
-      y -= 23;
+      ["CANT.", "UNID.", "DESCRIPCIÓN"].forEach((t, i) =>
+        texto(
+          t,
+          m + (i === 0 ? 8 : i === 1 ? columnas[0] + 8 : 118),
+          y - 13,
+          8.5,
+          bold,
+          blanco,
+        ),
+      );
+      y -= 20;
     }
     cabTabla();
     const lineas = plantilla
@@ -259,44 +326,58 @@ export async function renderActaCompacta(
           descripcion: "",
         }))
       : (ref.lineas ?? []);
-    for (const l of lineas) {
-      const partes = envolver(l.descripcion, normal, 9, util - 133);
-      const filas = partes.length ? partes : [""];
-      let primero = true;
-      for (const fila of filas) {
+    for (const [i, l] of lineas.entries()) {
+      const filas = envolver(l.descripcion, normal, 9, columnas[2] - 14);
+      if (!filas.length) filas.push("");
+      // Una línea larga continúa en la siguiente hoja con encabezado repetido.
+      let inicio = 0;
+      while (inicio < filas.length) {
         if (y - 18 < m + 22) {
           reservar(18);
           cabTabla();
         }
-        if (primero) {
-          texto(plantilla ? "" : String(l.cantidad), m + 6, y - 11, 9);
-          texto(l.unidad, m + 67, y - 11, 9);
-          primero = false;
+        const capacidad = Math.max(1, Math.floor((y - m - 22 - 6) / 12));
+        const parte = filas.slice(inicio, inicio + capacidad);
+        const alto = Math.max(16, parte.length * 11 + 5);
+        if (y - alto < m + 22) {
+          reservar(alto);
+          cabTabla();
+          continue;
         }
-        texto(fila, m + 125, y - 11, 9);
-        y -= 15;
+        let x = m;
+        columnas.forEach((ancho) => {
+          p.drawRectangle({
+            x,
+            y: y - alto,
+            width: ancho,
+            height: alto,
+            color: i % 2 ? fondo : blanco,
+            borderColor: borde,
+            borderWidth: 0.5,
+          });
+          x += ancho;
+        });
+        if (inicio === 0) {
+          texto(plantilla ? "" : String(l.cantidad), m + 8, y - 11, 9);
+          texto(l.unidad, m + columnas[0] + 8, y - 11, 8.5);
+        }
+        parte.forEach((f, j) => texto(f, m + 118, y - 11 - j * 11, 9));
+        y -= alto;
+        inicio += parte.length;
       }
-      p.drawLine({
-        start: { x: m, y },
-        end: { x: w - m, y },
-        color: gris,
-        thickness: 0.4,
-      });
     }
+    y -= 8;
     if (!plantilla && !lineas.length)
       parrafo(
         "No consta una venta vigente con líneas verificadas; no se certifican trabajos facturados.",
         9,
       );
+    seccion("Recomendaciones y observaciones de salida");
     if (a?.observaciones) {
-      seccion("Observaciones de salida / recomendaciones registradas");
       parrafo(a.observaciones, 9);
     } else if (plantilla) {
-      seccion("Recomendaciones");
-      parrafo(
-        "________________________________________________________________________",
-      );
-    }
+      renglones(1);
+    } else parrafo("Sin recomendaciones registradas.", 9);
     seccion("Constancia de entrega y recepción final");
     parrafo(
       "Se deja constancia de la devolución física del vehículo en la fecha y hora indicadas, con las llaves registradas, y de la comunicación del detalle consignado. La firma no implica renuncia a reclamar.",
@@ -316,7 +397,7 @@ export async function renderActaCompacta(
     if (a?.observacion_cliente)
       parrafo("Observación del cliente: " + a.observacion_cliente, 9);
   }
-  reservar(105);
+  reservar(97);
   const quien =
     tipo === "salida" ? "Persona que recibe" : "Persona que entrega";
   parrafo(quien + ": " + dato(a?.firmante_nombre), 9, bold);
@@ -328,8 +409,9 @@ export async function renderActaCompacta(
     9,
   );
   parrafo("Responsable SEFTING: " + dato(a?.registrada_por), 9);
-  reservar(57);
-  y -= 31;
+  if (plantilla) parrafo("Fecha de firma: ____ / ____ / ______", 9);
+  reservar(48);
+  y -= 25;
   for (const x of [m, m + util / 2 + 12])
     p.drawLine({
       start: { x, y },

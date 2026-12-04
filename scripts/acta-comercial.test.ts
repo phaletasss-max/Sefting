@@ -145,3 +145,31 @@ test("acta compacta y plantillas generan A4; detalle extenso pagina", async () =
   assert.ok(largo.getPageCount() > 1);
   assert.ok(largo.getPages().every((p) => Math.abs(p.getWidth() - 595.28) < 1));
 });
+
+test("ocho líneas habituales y referencias completas caben en A4", async () => {
+  const logo = await prepararLogo({}, false);
+  assert.ok(logo);
+  const ref = "00000000-0000-4000-8000-000000000001";
+  const lineas = Array.from({ length: 8 }, (_, i) => ({
+    cantidad: 1,
+    unidad: i % 2 ? "UND" : "SERV",
+    descripcion:
+      i === 4
+        ? "Mantenimiento del sistema de refrigeración y cambio de mangueras"
+        : "Servicio o repuesto ficticio " + (i + 1),
+  }));
+  const bytes = await renderActaCompacta(
+    { ...d, visita: { ...d.visita, id: ref } },
+    "salida",
+    logo,
+    {
+      acta: ref,
+      cotizacion: ref,
+      orden: ref,
+      venta: "NV01-000001",
+      comprobante: "B001-000001 (aceptado, prueba)",
+      lineas,
+    },
+  );
+  assert.equal((await PDFDocument.load(bytes)).getPageCount(), 1);
+});
