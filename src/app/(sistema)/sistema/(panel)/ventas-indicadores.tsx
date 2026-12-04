@@ -52,6 +52,9 @@ export async function VentasIndicadores({
         <Link href="/sistema/ventas" className="btn btn-outline">
           Ver ventas
         </Link>
+        <Link className="btn btn-outline" href="/sistema/cxc">
+          Cuentas por cobrar
+        </Link>
       </div>
       {error || !resumen.success ? (
         <p className="erp-notice" role="status">

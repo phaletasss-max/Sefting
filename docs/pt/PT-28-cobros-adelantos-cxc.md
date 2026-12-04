@@ -32,12 +32,14 @@ Código actual de la zona:
 
 - **Adelanto web:** laboratorio autenticado admin/caja, cotización ficticia aprobada, registro local de adelantos por medio y fecha, aplicación a venta sin duplicar ingreso, anulación previa a venta con devolución o saldo a favor. Validación de sobrepago y duplicados. No registra cobros ni caja reales, no modifica entrega PT-20, falta PT-03.2 y RPC/SQL.
 
-### PT-28.2 ⬜ Cuentas por cobrar
+### PT-28.2 🟨 Cuentas por cobrar
 
 - **Base:** ventas con saldo pendiente forman la CxC por cliente, con antigüedad (0–30, 31–60, 61–90, más de 90 días).
 - **Interfaz:** `cxc/` con filtros y Excel; en el dashboard, total por cobrar.
 - **Depende de:** PT-15.2
 - **Hecho cuando:** el reporte de CxC cuadra con los saldos de las ventas.
+
+- **Adelanto web:** reporte autenticado de saldos de ventas existentes, agrupación por identificador de cliente, tramos desde fecha de venta en Lima, búsqueda, paginación, Excel y enlace desde dashboard. Límite 500 ventas pendientes con conteo exacto; no publica totales parciales. Pendiente agregación transaccional sin límite, ajustes fiscales, anticipos integrados y revisión manual.
 
 ### PT-28.3 ⬜ Dólares
 

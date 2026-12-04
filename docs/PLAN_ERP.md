@@ -63,6 +63,8 @@ PT-28.1: laboratorio web de adelantos, aplicación a venta, devolución y saldo 
 
 PT-15.2: estado de cuenta de ventas por cliente y PDF, lectura de esquema vigente con límites y comprobación de consistencia. Pendiente agregación transaccional y revisión manual. Sin cambios operativos.
 
+PT-28.2: reporte web de CxC con antigüedad, Excel y enlaces a estado de cuenta; pendiente agregación transaccional y revisión operativa.
+
 ## Base de producción
 
 ✅ El 2026-12-03 se aplicaron en Supabase las **18 migraciones** pendientes (`20261202042200` a `20261203001800`) con `supabase/aplicar-produccion-2026-12-03.sql`. `supabase/diagnostico-migraciones.sql` dice qué migraciones tiene la base. Las migraciones nuevas deben aplicarse en producción antes de promover el código que las usa; ese archivo de diagnóstico dice cuáles faltan.
