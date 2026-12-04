@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { Desplegable } from "@/components/sistema/desplegable";
 import {
   editarCotizacion,
   type EstadoCorreccion,
@@ -35,8 +36,7 @@ export function EditarCotizacion({
 }) {
   const [estado, action, pending] = useActionState(editarCotizacion, inicial);
   return (
-    <details className="mt-4">
-      <summary>Corregir cotización</summary>
+    <Desplegable etiqueta="Corregir cotización">
       {aprobada && (
         <p className="erp-muted text-sm">
           La cotización ya está aprobada: al corregirla vuelve a requerir la
@@ -73,7 +73,7 @@ export function EditarCotizacion({
         </div>
         <Mensajes estado={estado} />
       </form>
-    </details>
+    </Desplegable>
   );
 }
 
@@ -86,8 +86,11 @@ export function RetirarSinTrabajo({
 }) {
   const [estado, action, pending] = useActionState(retirarSinTrabajo, inicial);
   return (
-    <details className="erp-panel erp-card">
-      <summary>Retirar el vehículo sin trabajo</summary>
+    <Desplegable
+      panel
+      etiqueta="Retirar el vehículo sin trabajo"
+      etiquetaAbierta="Cancelar retiro"
+    >
       <p className="erp-muted text-sm">
         Úsalo si el cliente no aprueba la cotización o se lleva el vehículo. La
         cotización queda rechazada y se genera el acta de salida.
@@ -115,6 +118,6 @@ export function RetirarSinTrabajo({
         </div>
         <Mensajes estado={estado} />
       </form>
-    </details>
+    </Desplegable>
   );
 }

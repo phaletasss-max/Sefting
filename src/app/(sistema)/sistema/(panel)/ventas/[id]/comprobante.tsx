@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { Desplegable } from "@/components/sistema/desplegable";
 import { tiposNotaCredito } from "@/lib/sistema/cpe/pse";
 import {
   consultarComprobante,
@@ -135,8 +136,7 @@ export function PrepararNotaCredito({ venta }: { venta: string }) {
     inicial,
   );
   return (
-    <details className="mt-4">
-      <summary>Emitir nota de crédito</summary>
+    <Desplegable etiqueta="Emitir nota de crédito" etiquetaAbierta="Cancelar">
       <p className="erp-muted text-sm">
         Anula el comprobante completo ante SUNAT. Cuando sea aceptada podrás
         devolver el dinero o anular la venta, que regresa los repuestos al
@@ -165,7 +165,7 @@ export function PrepararNotaCredito({ venta }: { venta: string }) {
         </div>
         <Mensajes estado={estado} />
       </form>
-    </details>
+    </Desplegable>
   );
 }
 

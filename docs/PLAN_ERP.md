@@ -16,7 +16,7 @@ El porcentaje mide cuánto de la función pedida ya existe en código probado (m
 
 | Módulo | Avance | Qué hay | Qué falta |
 |---|---:|---|---|
-| Dashboard / vista general | 90 % | Ventas y compras del año, últimos 12 meses con diferencia, caja del día, enviados a SUNAT, más vendidos, catálogo, CxP, régimen tributario, selector Demo/RUC | Elegir otro año; exportar |
+| Dashboard / vista general | 100 % | Ventas y compras del año, últimos 12 meses (o enero a diciembre de un año cerrado), diferencia mensual en barras a favor y en contra, comparación con el mismo periodo del año anterior, caja del día, enviados a SUNAT, más vendidos, catálogo, CxP, régimen tributario, selector Demo/RUC y de año, exportación a Excel, accesos a cada módulo según el rol | — |
 | Catálogo (productos y servicios) | 80 % | Alta, edición, activo/inactivo, SKU y código de barras únicos, auditoría | Imágenes, stock inicial al crear, stock mínimo, precios por mayor |
 | Vehículos de entrada (taller) | 85 % | Visitas, órdenes de trabajo, actas, sugerencias de vehículo | Fotos y firmas de actas en Storage |
 | Mantenimientos | 75 % | Programación desde la ficha, resolución | Recordatorios fuera del panel, historial importado |
@@ -28,18 +28,20 @@ El porcentaje mide cuánto de la función pedida ya existe en código probado (m
 | Clientes | 70 % | Directorio, alta desde el vehículo, edición (DNI/RUC sin duplicados), activo/inactivo, historial de compras y vehículos | Fusión de duplicados, saldo por cliente |
 | PDF de documentos (factura, boleta, nota interna) | 75 % | Nota de venta interna, boleta y factura en A4 y ticket de 80 mm desde cada venta, con logo, IGV conciliado y total en letras. Boleta/factura se imprimen como borrador hasta que el proveedor devuelva el PDF válido | Hash y QR del proveedor (fase C), PDF de cotización y de compra |
 | Integración SUNAT (PSE/OSE) | 85 % | Adaptador JSON estilo Nubefact y modo simulado; boleta, factura y nota de crédito total (tipos 01, 02 y 06) con serie propia; enviar, consultar y guardar respuesta solo desde el servidor; una venta con comprobante aceptado solo se anula con nota de crédito aceptada | Homologar con el proveedor elegido, nota de crédito parcial, comunicación de baja, descarga de XML/CDR al almacenamiento propio |
-| Vista Demo / RUC | 45 % | Dashboard | Filtro en listados de ventas, reportes y exportaciones |
+| Vista Demo / RUC | 50 % | Dashboard y su exportación a Excel | Filtro en listados de ventas, reportes y otras exportaciones |
 | Configuración (empresa, sedes, almacenes, series) | 15 % | Régimen tributario | Pantallas de empresa, sedes, almacenes y series |
 | Permisos finos | 50 % | 4 roles, MFA de administración, auditoría | Permisos por acción (anular, aprobar) |
 | Crédito y cobranza | 0 % | — | Venta a crédito, cuotas, cobro, promesas |
 
-**Avance global estimado: ~69 %** (promedio ponderado por el uso diario: ventas, catálogo, taller, PDF y SUNAT pesan el doble). Sin contar crédito y cobranza, que el negocio aún no confirma: ~72 %.
+**Avance global estimado: ~69 %** (promedio ponderado por el uso diario: ventas, catálogo, taller, PDF y SUNAT pesan el doble). Sin contar crédito y cobranza, que el negocio aún no confirma: ~73 %.
 
 ## Base de producción
 
 ✅ El 2026-12-03 se aplicaron en Supabase las **18 migraciones** pendientes (`20261202042200` a `20261203001800`) con `supabase/aplicar-produccion-2026-12-03.sql`. `supabase/diagnostico-migraciones.sql` dice qué migraciones tiene la base. Las migraciones nuevas deben aplicarse en producción antes de promover el código que las usa; ese archivo de diagnóstico dice cuáles faltan.
 
 ✅ El 2026-12-03 también se aplicaron las 2 migraciones de la fase D (`20261203001900_correccion_registros` y `20261203002000_notas_credito`) con `supabase/aplicar-produccion-fase-d.sql`. El diagnóstico confirma las 27 migraciones del proyecto.
+
+⏳ Pendiente: `20261203002100_dashboard_anio` (dashboard por año y corrección del doble descuento de devoluciones). Se aplica con `supabase/aplicar-produccion-dashboard-anio.sql` **antes** de promover el código que la usa; el diagnóstico pasa a 28 migraciones.
 
 ## Fases siguientes
 
@@ -49,7 +51,7 @@ El porcentaje mide cuánto de la función pedida ya existe en código probado (m
 | B | ✅ **PDF de ventas** portado desde `respaldo/erp-integracion-wip` y enlazado desde cada venta | Hecho |
 | C | ✅ **Adaptador SUNAT PSE/OSE** con modo simulado, envío, consulta y guía de conexión | Hecho; falta homologar con el proveedor contratado y notas de crédito |
 | D | ✅ **Corrección de registros**: clientes, cotizaciones (corregir o rechazar), ventas de taller (anular o devolver y volver a vender), órdenes de compra (corregir o anular antes de recibir) y notas de crédito electrónicas | Hecho. Migraciones `20261203001900` y `20261203002000`, para producción en `supabase/aplicar-produccion-fase-d.sql` |
-| E | **Vista Demo/RUC en listados y reportes**, exportación a Excel/CSV | Ventas totales vs. facturadas en todo el sistema |
+| E | **Vista Demo/RUC en listados y reportes**, exportación a Excel/CSV (el dashboard ya exporta a Excel) | Ventas totales vs. facturadas en todo el sistema |
 | F | Inventario: transferencias, conteo físico y valorización (portar de la rama de respaldo) | Paridad con el ERP anterior |
 | G | Configuración (empresa, sedes, almacenes, series) y permisos por acción | Sin cambios por SQL |
 | H | Crédito y cobranza (si el negocio lo usa) | Venta a crédito con cuotas |

@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { guardarRegimen } from "./dashboard-actions";
-import { regimenes } from "./regimenes";
+import { regimenesTributarios } from "@/lib/sistema/regimenes";
 
 export function FormularioRegimen({ actual }: { actual: string | null }) {
   const [estado, action, pending] = useActionState(guardarRegimen, {
@@ -17,7 +17,7 @@ export function FormularioRegimen({ actual }: { actual: string | null }) {
           <option value="" disabled>
             Sin definir
           </option>
-          {Object.entries(regimenes).map(([valor, etiqueta]) => (
+          {Object.entries(regimenesTributarios).map(([valor, etiqueta]) => (
             <option key={valor} value={valor}>
               {etiqueta}
             </option>

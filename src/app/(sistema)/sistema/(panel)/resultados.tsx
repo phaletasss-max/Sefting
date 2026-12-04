@@ -1,3 +1,4 @@
+import { Desplegable } from "@/components/sistema/desplegable";
 import { requireAccess } from "@/lib/sistema/auth";
 import { sol } from "@/lib/sistema/taller";
 import { guardarResultado } from "./resultados-actions";
@@ -149,12 +150,11 @@ export async function Resultados({
               </dd>
             </div>
           </dl>
-          <details key={corte} className="mt-4">
-            <summary>Registrar o actualizar resultado mensual</summary>
-            <form
-              action={guardarResultado}
-              className="erp-form erp-fields mt-4"
-            >
+          <Desplegable
+            key={corte}
+            etiqueta="Registrar o actualizar resultado del mes"
+          >
+            <form action={guardarResultado} className="erp-form erp-fields">
               <input type="hidden" name="mes" value={corte} />
               <label>
                 Ventas netas sin IGV{" "}
@@ -194,7 +194,7 @@ export async function Resultados({
               </label>
               <button className="btn">Guardar resultado</button>
             </form>
-          </details>
+          </Desplegable>
         </>
       )}
     </section>

@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
+import { Desplegable } from "@/components/sistema/desplegable";
 import { requireAccess } from "@/lib/sistema/auth";
 import { dateTime, sol } from "@/lib/sistema/taller";
 import { mediosCobro } from "@/lib/sistema/ventas";
@@ -128,25 +129,31 @@ export default async function Orden({
         )}
       </section>
       {corregible && (
-        <>
-          <details className="erp-panel erp-card">
-            <summary>Corregir productos, cantidades o costos</summary>
-            <FormularioCompra
-              solicitud={orden.id}
-              proveedores={[]}
-              proveedorInicial={orden.proveedor_id}
-              edicion={lineas.data.map((linea) => ({
-                producto_id: linea.producto,
-                nombre: linea.producto_nombre,
-                unidad: "",
-                almacen: linea.almacen,
-                cantidad: String(linea.cantidad),
-                costo: String(linea.costo_unitario),
-              }))}
-            />
-          </details>
-          <FormularioAnulacionCompra compra={orden.id} />
-        </>
+        <section className="erp-panel erp-card">
+          <h2>Corregir o anular</h2>
+          <p className="erp-muted text-sm">
+            La orden aún no se recibe: puedes corregir sus líneas o anularla.
+            Ninguna de las dos acciones mueve el stock.
+          </p>
+          <div className="erp-acciones-desplegables">
+            <Desplegable etiqueta="Corregir productos, cantidades o costos">
+              <FormularioCompra
+                solicitud={orden.id}
+                proveedores={[]}
+                proveedorInicial={orden.proveedor_id}
+                edicion={lineas.data.map((linea) => ({
+                  producto_id: linea.producto,
+                  nombre: linea.producto_nombre,
+                  unidad: "",
+                  almacen: linea.almacen,
+                  cantidad: String(linea.cantidad),
+                  costo: String(linea.costo_unitario),
+                }))}
+              />
+            </Desplegable>
+            <FormularioAnulacionCompra compra={orden.id} />
+          </div>
+        </section>
       )}
       {orden.recibida_en && (
         <section className="erp-panel erp-card" id="pagos">

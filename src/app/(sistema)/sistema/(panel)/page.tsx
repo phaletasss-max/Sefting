@@ -3,11 +3,17 @@ import {
   ArrowRight,
   Boxes,
   ClipboardList,
+  FileCheck2,
+  PackageSearch,
+  ReceiptText,
   ShieldCheck,
+  ShoppingCart,
   UsersRound,
+  Wallet,
   Wrench,
 } from "lucide-react";
 import { requireAccess } from "@/lib/sistema/auth";
+import { anioActualLima, anioElegido } from "@/lib/sistema/dashboard";
 import { Resultados } from "./resultados";
 import { ResumenErp } from "./resumen-erp";
 import { VentasIndicadores } from "./ventas-indicadores";
@@ -15,13 +21,27 @@ import { VentasIndicadores } from "./ventas-indicadores";
 export default async function Dashboard({
   searchParams,
 }: {
-  searchParams: Promise<{ mes?: string; resultado?: string; vista?: string }>;
+  searchParams: Promise<{
+    mes?: string;
+    resultado?: string;
+    vista?: string;
+    anio?: string;
+  }>;
 }) {
   const { client, profile } = await requireAccess();
   const filtros = await searchParams;
   const vista = filtros.vista === "ruc" ? "ruc" : "demo";
+  const anio = anioElegido(filtros.anio, anioActualLima());
   const finanzas = profile.rol === "admin" || profile.rol === "caja";
+  const comercial = profile.rol !== "mecanico";
   const modules = [
+    {
+      href: "/sistema/ventas",
+      title: "Ventas",
+      copy: "Registra ventas de taller y mostrador, cobros y comprobantes.",
+      icon: ReceiptText,
+      visible: comercial,
+    },
     {
       href: "/sistema/taller",
       title:
@@ -37,21 +57,49 @@ export default async function Dashboard({
       title: "Clientes",
       copy: "Consulta propietarios y los vehículos asociados a cada cuenta.",
       icon: UsersRound,
-      visible: profile.rol !== "mecanico",
+      visible: comercial,
     },
     {
       href: "/sistema/cotizaciones",
       title: "Cotizaciones de servicio",
       copy: "Revisa las propuestas registradas desde las visitas.",
       icon: ClipboardList,
-      visible: profile.rol !== "mecanico",
+      visible: comercial,
+    },
+    {
+      href: "/sistema/productos",
+      title: "Productos y servicios",
+      copy: "Da de alta y corrige repuestos, insumos y servicios con su precio.",
+      icon: PackageSearch,
+      visible: comercial,
     },
     {
       href: "/sistema/inventario",
       title: "Existencias del taller",
       copy: "Consulta los repuestos e insumos disponibles para el trabajo.",
       icon: Boxes,
-      visible: profile.rol !== "mecanico",
+      visible: comercial,
+    },
+    {
+      href: "/sistema/compras",
+      title: "Compras y proveedores",
+      copy: "Emite órdenes de compra, recibe mercadería y paga a proveedores.",
+      icon: ShoppingCart,
+      visible: profile.rol === "admin",
+    },
+    {
+      href: "/sistema/caja",
+      title: "Caja y tesorería",
+      copy: "Abre y cierra turnos, y revisa el efectivo esperado.",
+      icon: Wallet,
+      visible: finanzas,
+    },
+    {
+      href: "/sistema/facturacion",
+      title: "Facturación de servicios",
+      copy: "Constancias internas, borradores de comprobantes y conexión SUNAT.",
+      icon: FileCheck2,
+      visible: finanzas,
     },
     {
       href: "/sistema/seguridad",
@@ -76,6 +124,7 @@ export default async function Dashboard({
         <ResumenErp
           client={client}
           vista={vista}
+          anio={anio}
           admin={profile.rol === "admin"}
         />
       )}

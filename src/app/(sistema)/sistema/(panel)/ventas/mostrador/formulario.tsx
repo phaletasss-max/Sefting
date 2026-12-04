@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { Desplegable } from "@/components/sistema/desplegable";
 import { sol } from "@/lib/sistema/taller";
 import { anularMostrador, buscarMostrador, guardarMostrador } from "./actions";
 import type { ProductoMostrador } from "./tipos";
@@ -192,8 +193,11 @@ export function FormularioAnulacionMostrador({ venta }: { venta: string }) {
   });
   const [motivo, setMotivo] = useState("");
   return (
-    <details className="erp-panel erp-card">
-      <summary>Anular venta sin cobros</summary>
+    <Desplegable
+      panel
+      etiqueta="Anular venta sin cobros"
+      etiquetaAbierta="Cancelar anulación"
+    >
       <p>La anulación devuelve los repuestos al almacén de origen.</p>
       <form action={anular} className="erp-form mt-4">
         <input type="hidden" name="venta" value={venta} />
@@ -217,6 +221,6 @@ export function FormularioAnulacionMostrador({ venta }: { venta: string }) {
           {estado.error}
         </p>
       )}
-    </details>
+    </Desplegable>
   );
 }

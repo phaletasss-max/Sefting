@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { Plus } from "lucide-react";
 import { z } from "zod";
+import { Desplegable } from "@/components/sistema/desplegable";
 import { requireAccess } from "@/lib/sistema/auth";
 import { advance, register } from "./actions";
 import { VehiculoMarcaModelo } from "./vehiculo-marca-modelo";
@@ -164,12 +166,20 @@ export default async function Taller({
         )}
       </section>
       {writable && (
-        <details
-          className="erp-panel erp-card"
+        <Desplegable
           id="registro-vehiculo"
-          open={params.registro === "1" || undefined}
+          abierto={params.registro === "1" || undefined}
+          primario
+          panel
+          etiqueta={
+            <>
+              <Plus size={18} aria-hidden="true" />
+              Registrar vehículo
+            </>
+          }
+          etiquetaAbierta="Cancelar"
         >
-          <summary>Registrar vehículo</summary>
+          <h2>Registrar vehículo</h2>
           <form action={register} className="erp-form erp-fields">
             <PropietarioVehiculo
               key={propietario?.id ?? "nuevo"}
@@ -199,7 +209,7 @@ export default async function Taller({
             </label>
             <button className="btn">Registrar vehículo</button>
           </form>
-        </details>
+        </Desplegable>
       )}
       <section id="tablero" className="erp-panel erp-card">
         <h2>Tablero del taller</h2>

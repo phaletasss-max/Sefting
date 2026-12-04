@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
+import { Desplegable } from "@/components/sistema/desplegable";
 import { requireAccess } from "@/lib/sistema/auth";
 import { dateTime } from "@/lib/sistema/taller";
 import { FormularioAjuste } from "./formulario-ajuste";
@@ -145,15 +146,17 @@ export default async function Kardex({
                       </td>
                       {profile.rol === "admin" && (
                         <td>
-                          <details>
-                            <summary>Ajustar saldo</summary>
+                          <Desplegable
+                            etiqueta="Ajustar saldo"
+                            className="erp-desplegable-compacto"
+                          >
                             <FormularioAjuste
                               key={ajuste.success ? ajuste.data : "nuevo"}
                               producto={fila.producto_id}
                               almacen={fila.almacen}
                               intento={randomUUID()}
                             />
-                          </details>
+                          </Desplegable>
                         </td>
                       )}
                     </tr>

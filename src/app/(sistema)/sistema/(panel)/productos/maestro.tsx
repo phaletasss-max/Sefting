@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
+import { Plus } from "lucide-react";
 import { z } from "zod";
+import { Desplegable, FilaEditable } from "@/components/sistema/desplegable";
 import { requireAccess } from "@/lib/sistema/auth";
 import { sol } from "@/lib/sistema/taller";
 import { type Articulo, FormularioArticulo } from "./formulario";
@@ -98,12 +100,22 @@ export async function MaestroArticulos({
         </p>
       )}
       {admin && (
-        <details className="erp-panel erp-card">
-          <summary>
-            {servicio ? "Registrar servicio" : "Registrar producto"}
-          </summary>
-          <FormularioArticulo key={vacio.id} articulo={vacio} nuevo />
-        </details>
+        <Desplegable
+          // Clave nueva en cada carga: tras registrar, el formulario vuelve cerrado y vacío.
+          key={vacio.id}
+          primario
+          panel
+          etiqueta={
+            <>
+              <Plus size={18} aria-hidden="true" />
+              {servicio ? "Nuevo servicio" : "Nuevo producto"}
+            </>
+          }
+          etiquetaAbierta="Cancelar"
+        >
+          <h2>{servicio ? "Registrar servicio" : "Registrar producto"}</h2>
+          <FormularioArticulo articulo={vacio} nuevo />
+        </Desplegable>
       )}
       <section className="erp-panel erp-card">
         <h2>
@@ -136,25 +148,30 @@ export async function MaestroArticulos({
               {total} {total === 1 ? "resultado" : "resultados"}
               {termino && <> para «{termino}»</>}.
             </p>
-            <ul className="space-y-3 mt-4">
+            <ul className="erp-filas">
               {articulos.map((articulo) => (
                 <li key={articulo.id}>
-                  <details>
-                    <summary>
-                      <span className="font-semibold">{articulo.nombre}</span>
-                      {" · "}
-                      {[
-                        articulo.marca,
-                        articulo.categoria,
-                        articulo.sku,
-                        articulo.precio_minorista != null
-                          ? sol.format(articulo.precio_minorista)
-                          : "Sin precio",
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                      {!articulo.activo && " · Inactivo"}
-                    </summary>
+                  <FilaEditable
+                    etiqueta={admin ? "Editar" : "Ver detalle"}
+                    datos={
+                      <>
+                        <span className="font-semibold">{articulo.nombre}</span>
+                        {!articulo.activo && " · Inactivo"}
+                        <span className="erp-muted text-sm block">
+                          {[
+                            articulo.marca,
+                            articulo.categoria,
+                            articulo.sku,
+                            articulo.precio_minorista != null
+                              ? sol.format(articulo.precio_minorista)
+                              : "Sin precio",
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </span>
+                      </>
+                    }
+                  >
                     {admin ? (
                       <FormularioArticulo articulo={articulo} nuevo={false} />
                     ) : (
@@ -166,7 +183,7 @@ export async function MaestroArticulos({
                         .
                       </p>
                     )}
-                  </details>
+                  </FilaEditable>
                 </li>
               ))}
             </ul>

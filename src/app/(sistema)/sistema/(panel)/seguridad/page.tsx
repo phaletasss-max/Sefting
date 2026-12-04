@@ -1,3 +1,4 @@
+import { FilaEditable } from "@/components/sistema/desplegable";
 import { requireAccess, type Profile } from "@/lib/sistema/auth";
 import { roles } from "@/lib/sistema/schema";
 import { editProfile, inviteProfile } from "../../actions";
@@ -100,23 +101,33 @@ export default async function Users({
       </section>
       <section className="erp-panel erp-card">
         <h2>Usuarios</h2>
-        {(profiles.data ?? []).map((profile) => (
-          <details key={profile.id}>
-            <summary>
-              {profile.nombre} · {profile.rol} ·{" "}
-              {profile.activo ? "Activo" : "Inactivo"}
-            </summary>
-            {profile.id === user.id ? (
-              <p>Tu cuenta actual se mantiene activa.</p>
-            ) : (
-              <form className="erp-form erp-fields" action={editProfile}>
-                <input type="hidden" name="id" value={profile.id} />
-                <Fields profile={profile} sites={sites.data ?? []} />
-                <button className="btn">Guardar cambios</button>
-              </form>
-            )}
-          </details>
-        ))}
+        <ul className="erp-filas">
+          {(profiles.data ?? []).map((profile) => (
+            <li key={profile.id}>
+              <FilaEditable
+                etiqueta={profile.id === user.id ? "Ver" : "Editar"}
+                datos={
+                  <>
+                    <span className="font-semibold">{profile.nombre}</span>
+                    {" · "}
+                    {profile.rol} · {profile.activo ? "Activo" : "Inactivo"}
+                    {profile.id === user.id && " · Tu cuenta"}
+                  </>
+                }
+              >
+                {profile.id === user.id ? (
+                  <p>Tu cuenta actual se mantiene activa.</p>
+                ) : (
+                  <form className="erp-form erp-fields" action={editProfile}>
+                    <input type="hidden" name="id" value={profile.id} />
+                    <Fields profile={profile} sites={sites.data ?? []} />
+                    <button className="btn">Guardar cambios</button>
+                  </form>
+                )}
+              </FilaEditable>
+            </li>
+          ))}
+        </ul>
       </section>
       <section className="erp-panel erp-card">
         <h2>Actividad reciente</h2>

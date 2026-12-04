@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { Desplegable } from "@/components/sistema/desplegable";
 import { mediosCobro } from "@/lib/sistema/ventas";
 import {
   anularCompra,
@@ -347,8 +348,7 @@ export function FormularioAnulacionCompra({ compra }: { compra: string }) {
     error: "",
   });
   return (
-    <details className="erp-panel erp-card">
-      <summary>Anular orden</summary>
+    <Desplegable etiqueta="Anular orden">
       <p className="erp-muted text-sm">
         Solo se anula una orden que aún no se recibió. No mueve el stock.
       </p>
@@ -369,6 +369,6 @@ export function FormularioAnulacionCompra({ compra }: { compra: string }) {
           </p>
         )}
       </form>
-    </details>
+    </Desplegable>
   );
 }

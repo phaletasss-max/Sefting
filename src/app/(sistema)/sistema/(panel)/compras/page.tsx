@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
+import { Plus } from "lucide-react";
 import { z } from "zod";
+import { Desplegable } from "@/components/sistema/desplegable";
 import { requireAccess } from "@/lib/sistema/auth";
 import { dateTime, sol } from "@/lib/sistema/taller";
 import { FormularioCompra, FormularioProveedor } from "./formularios";
@@ -33,6 +35,7 @@ export default async function Compras({
       .order("numero", { ascending: false })
       .range(desde, desde + 30),
   ]);
+  const solicitudProveedor = randomUUID();
   const proveedor = proveedores.data?.find(
     (item) => item.id === filtros.proveedor,
   );
@@ -44,10 +47,23 @@ export default async function Compras({
           Cuentas por pagar
         </Link>
       </header>
-      <details className="erp-panel erp-card">
-        <summary>Registrar proveedor</summary>
-        <FormularioProveedor solicitud={randomUUID()} />
-      </details>
+      <Desplegable
+        // Cada carga trae una solicitud nueva: tras registrar un proveedor el formulario se
+        // vuelve a montar vacío y el siguiente no reutiliza el identificador del anterior.
+        key={solicitudProveedor}
+        primario
+        panel
+        etiqueta={
+          <>
+            <Plus size={18} aria-hidden="true" />
+            Nuevo proveedor
+          </>
+        }
+        etiquetaAbierta="Cancelar"
+      >
+        <h2>Registrar proveedor</h2>
+        <FormularioProveedor solicitud={solicitudProveedor} />
+      </Desplegable>
       <section id="nueva-orden" className="erp-panel erp-card">
         <h2>Nueva orden de compra</h2>
         {proveedor && (

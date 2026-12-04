@@ -557,3 +557,154 @@ path.erp-serie-compras {
 .erp-grupo:hover .erp-hit {
   fill: var(--erp-tint);
 }
+.erp {
+  --erp-diferencia-favor: #257de0;
+  --erp-diferencia-contra: #ec4647;
+}
+.erp[data-theme="dark"] {
+  --erp-diferencia-favor: #338ced;
+  --erp-diferencia-contra: #eb6263;
+}
+.erp-resumen-controles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.erp-segmentado {
+  flex-wrap: wrap;
+}
+.erp-grid-graficos {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+}
+span.erp-diferencia-favor {
+  background: var(--erp-diferencia-favor);
+}
+span.erp-diferencia-contra {
+  background: var(--erp-diferencia-contra);
+}
+path.erp-diferencia-favor {
+  fill: var(--erp-diferencia-favor);
+}
+path.erp-diferencia-contra {
+  fill: var(--erp-diferencia-contra);
+}
+.erp-cero-linea {
+  stroke: var(--erp-muted);
+  stroke-width: 1;
+}
+.erp-ranking-barra {
+  display: block;
+  height: 4px;
+  min-width: 4px;
+  margin-top: 0.35rem;
+  border-radius: 2px;
+  background: var(--erp-serie-ventas);
+}
+
+/* Botones que abren formularios de alta y edición (details/summary) */
+.erp details.erp-desplegable {
+  margin: 0.75rem 0 0;
+  padding: 0;
+  border-top: 0;
+}
+.erp :is(td, dd, .erp-acciones-desplegables) > details.erp-desplegable,
+.erp details.erp-fila-editable {
+  margin-top: 0;
+}
+.erp details.erp-desplegable-panel {
+  margin-top: 1rem;
+}
+.erp-desplegable > summary {
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+}
+.erp-desplegable > summary::-webkit-details-marker {
+  display: none;
+}
+.erp-desplegable > summary.btn::after,
+.erp-fila-boton::after {
+  content: "";
+  flex: none;
+  width: 0.45rem;
+  height: 0.45rem;
+  margin: -0.2rem 0 0 0.15rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 0.15s ease;
+}
+.erp-desplegable[open] > summary.btn::after,
+.erp-desplegable[open] > summary .erp-fila-boton::after {
+  margin-top: 0.25rem;
+  transform: rotate(-135deg);
+}
+.erp-desplegable-cerrado,
+.erp-desplegable-abierto {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.erp-desplegable[open] > summary .erp-desplegable-cerrado,
+.erp-desplegable:not([open]) > summary .erp-desplegable-abierto {
+  display: none;
+}
+.erp-desplegable-cuerpo {
+  margin-top: 0.75rem;
+}
+.erp-desplegable-panel > .erp-desplegable-cuerpo {
+  padding: 1rem;
+  background: var(--erp-panel);
+  border: 1px solid var(--erp-line);
+  border-radius: 12px;
+}
+.erp-desplegable-compacto > summary,
+.erp-fila-boton {
+  min-height: 36px;
+  padding: 0.3rem 0.75rem;
+  font-size: 0.875rem;
+}
+.erp-acciones-desplegables {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+.erp-filas {
+  margin-top: 1rem;
+  border-top: 1px solid var(--erp-line);
+}
+.erp-filas > li {
+  border-bottom: 1px solid var(--erp-line);
+}
+.erp-fila-editable > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  padding: 0.6rem 0.25rem;
+}
+.erp-fila-editable > summary:hover {
+  background: var(--erp-tint);
+}
+.erp-fila-editable > .erp-desplegable-cuerpo {
+  margin: 0 0 1rem;
+  padding: 0 0.25rem;
+}
+.erp-fila-datos {
+  min-width: 0;
+}
+.erp-fila-boton {
+  flex: none;
+}
+.erp-fila-editable > summary:hover .erp-fila-boton {
+  background: var(--color-panel);
+  border-color: #bbb;
+  color: #fff;
+}
+@media (prefers-reduced-motion: reduce) {
+  .erp-desplegable > summary.btn::after,
+  .erp-fila-boton::after {
+    transition: none;
+  }
+}
