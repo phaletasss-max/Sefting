@@ -41,7 +41,7 @@ El porcentaje mide cuánto de la función pedida ya existe en código probado (m
 
 ✅ El 2026-12-03 también se aplicaron las 2 migraciones de la fase D (`20261203001900_correccion_registros` y `20261203002000_notas_credito`) con `supabase/aplicar-produccion-fase-d.sql`. El diagnóstico confirma las 27 migraciones del proyecto.
 
-⏳ Pendiente: `20261203002100_dashboard_anio` (dashboard por año y corrección del doble descuento de devoluciones). Se aplica con `supabase/aplicar-produccion-dashboard-anio.sql` **antes** de promover el código que la usa; el diagnóstico pasa a 28 migraciones.
+✅ El 2026-12-03 se aplicó `20261203002100_dashboard_anio` (dashboard por año y corrección del doble descuento de devoluciones) con `supabase/aplicar-produccion-dashboard-anio.sql`. La base tiene las 28 migraciones del proyecto.
 
 ## Fases siguientes
 
