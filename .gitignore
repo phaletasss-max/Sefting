@@ -32,3 +32,4 @@ public/media/hero/*
 # Archivos locales que nunca deben subirse (el repositorio es público)
 creds.txt
 .claude/settings.local.json
+.claude/worktrees/
