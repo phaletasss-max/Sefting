@@ -438,3 +438,122 @@
     transition: none;
   }
 }
+
+/* Vista general del dashboard */
+.erp {
+  --erp-serie-ventas: #257de0;
+  --erp-serie-compras: #f47230;
+}
+.erp[data-theme="dark"] {
+  --erp-serie-ventas: #338ced;
+  --erp-serie-compras: #e76624;
+}
+.erp-resumen {
+  display: grid;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+.erp-segmentado {
+  display: inline-flex;
+  border: 1px solid var(--erp-line);
+  border-radius: 999px;
+  padding: 3px;
+  background: var(--erp-panel);
+}
+.erp-segmentado a {
+  padding: 0.35rem 0.9rem;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--erp-muted);
+}
+.erp-segmentado a[aria-current="page"] {
+  background: var(--erp-ink);
+  color: var(--erp-panel);
+}
+.erp-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 0.75rem;
+  margin: 0;
+}
+.erp-kpi {
+  padding: 0.9rem 1rem;
+  display: grid;
+  gap: 0.2rem;
+  align-content: start;
+}
+.erp-kpi dt {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--erp-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.erp-kpi dd {
+  margin: 0;
+}
+.erp-kpi-valor {
+  font-size: 1.45rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.erp-kpi-texto {
+  font-size: 1.05rem;
+}
+.erp-inline-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: end;
+  margin-top: 0.65rem;
+}
+.erp-viz .erp-grafico {
+  width: 100%;
+  height: auto;
+  margin-top: 0.5rem;
+}
+.erp-leyenda {
+  display: flex;
+  gap: 1rem;
+  font-size: 0.85rem;
+  margin-top: 0.5rem;
+}
+.erp-leyenda li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.erp-muestra {
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 3px;
+  display: inline-block;
+}
+span.erp-serie-ventas {
+  background: var(--erp-serie-ventas);
+}
+span.erp-serie-compras {
+  background: var(--erp-serie-compras);
+}
+path.erp-serie-ventas {
+  fill: var(--erp-serie-ventas);
+}
+path.erp-serie-compras {
+  fill: var(--erp-serie-compras);
+}
+.erp-grid-linea {
+  stroke: var(--erp-line);
+  stroke-width: 1;
+}
+.erp-eje {
+  fill: var(--erp-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.erp-hit {
+  fill: transparent;
+}
+.erp-grupo:hover .erp-hit {
+  fill: var(--erp-tint);
+}
