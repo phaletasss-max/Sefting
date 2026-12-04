@@ -17,7 +17,28 @@ import {
 import { advance, registrarSalida } from "../../actions";
 import { FormularioActa, type InicialActa } from "../../formulario-acta";
 import { completarActa } from "./actions";
-import { EditarCotizacion, RetirarSinTrabajo } from "./correcciones";
+import {
+  AutorizarEntrega,
+  EditarCotizacion,
+  RetirarSinTrabajo,
+} from "./correcciones";
+
+const estadoEntrega = z.object({
+  requiere_cobro: z.boolean(),
+  venta_id: z.string().nullable(),
+  total: z.coerce.number(),
+  cobrado: z.coerce.number(),
+  saldo: z.coerce.number(),
+  habilitada: z.boolean(),
+  autorizacion: z
+    .object({
+      motivo: z.string(),
+      saldo: z.coerce.number(),
+      autorizada: z.string(),
+      autorizada_por: z.string(),
+    })
+    .nullable(),
+});
 
 const etiquetaEstado = Object.fromEntries(estadosRevision) as Record<
   string,
@@ -86,6 +107,13 @@ export default async function Visit({
     !ventaVigente.error &&
     !ventaVigente.data;
   const puedeActas = ["admin", "vendedor"].includes(profile.rol);
+  // Lo que falta para entregar: venta registrada y cobrada, o autorización del administrador.
+  const entrega =
+    state === "listo" || state === "entregado"
+      ? estadoEntrega.safeParse(
+          (await client.rpc("estado_entrega_erp", { p_visita: visit.id })).data,
+        ).data
+      : undefined;
   const actas = (acts.data ?? []).map((act) => ({
     ...act,
     revisada: revisionGuardada.safeParse(act.revision).data ?? null,
@@ -293,7 +321,46 @@ export default async function Visit({
             inicial={inicialSalida}
           />
         )}
-      {state === "listo" && puedeActas && (
+      {entrega?.autorizacion && (
+        <p className="erp-notice" role="status">
+          Entrega autorizada por {entrega.autorizacion.autorizada_por} el{" "}
+          {dateTime.format(new Date(entrega.autorizacion.autorizada))}
+          {entrega.autorizacion.saldo > 0 && (
+            <> con saldo de {sol.format(entrega.autorizacion.saldo)}</>
+          )}
+          : {entrega.autorizacion.motivo}
+        </p>
+      )}
+      {state === "listo" && entrega && !entrega.habilitada && (
+        <section className="erp-panel erp-card">
+          <h2>Pendiente de cobro</h2>
+          <p className="erp-notice" role="alert">
+            {entrega.venta_id
+              ? `Falta cobrar ${sol.format(entrega.saldo)} de ${sol.format(entrega.total)}. El vehículo se entrega cuando la venta esté pagada.`
+              : "Registra la venta del servicio y su cobro antes de entregar el vehículo."}
+          </p>
+          <div className="erp-acciones-desplegables">
+            {rolesRegistrarVenta.includes(profile.rol) && (
+              <Link
+                className="btn btn-outline"
+                href={`/sistema/ventas/nueva?visita=${visit.id}`}
+              >
+                {entrega.venta_id ? "Ver venta" : "Registrar venta"}
+              </Link>
+            )}
+            {["admin", "caja"].includes(profile.rol) && entrega.venta_id && (
+              <Link
+                className="btn btn-outline"
+                href={`/sistema/ventas?visita=${visit.id}`}
+              >
+                Registrar cobro
+              </Link>
+            )}
+            {profile.rol === "admin" && <AutorizarEntrega visita={visit.id} />}
+          </div>
+        </section>
+      )}
+      {state === "listo" && puedeActas && (entrega?.habilitada ?? true) && (
         <section className="erp-panel erp-card">
           <h2>Acta de salida y conformidad</h2>
           <p className="erp-muted text-sm">

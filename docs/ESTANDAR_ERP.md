@@ -1,6 +1,6 @@
 # Estándar funcional del ERP Sefting
 
-Fecha: 2026-12-04 · Complementa: [PLAN_ERP.md](PLAN_ERP.md) (avance) y [AUDITORIA_ERP.md](AUDITORIA_ERP.md) (comparación con el ERP anterior)
+Fecha: 2026-12-04 (ampliado el mismo día con el pedido completo de ERP de taller) · Complementa: [PLAN_ERP.md](PLAN_ERP.md) (avance) y [AUDITORIA_ERP.md](AUDITORIA_ERP.md) (comparación con el ERP anterior)
 
 Este documento fija **qué significa que el ERP esté al 100 %**. Un módulo solo cuenta como terminado cuando cumple todos sus criterios, y cada criterio se puede comprobar. Al final están los **paquetes de trabajo (PT)** en el orden en que conviene hacerlos.
 
@@ -142,7 +142,26 @@ El orden respeta las dependencias: primero el kardex valorizado, porque inventar
 | **PT-18** | Operación | Rama de producción fija en Vercel, respaldo diario verificado, monitoreo de errores, manual de usuario por rol. | — | Un push a la rama de producción publica solo; existe una restauración de prueba. |
 | **PT-19** | Crédito y cobranza | Solo si el negocio lo confirma. | PT-09 | Venta a crédito con cuotas, cobro y mora. |
 
-**Ruta crítica:** PT-01 → PT-02 → PT-03 → PT-04 → PT-07. Con esos cinco, cotizaciones, inventario y kardex quedan al estándar. Los demás pueden avanzar en paralelo.
+### Paquetes agregados por el pedido completo de ERP de taller
+
+El 2026-12-04 se comparó el sistema con un pedido de ERP de taller completo (recepción con fotos y firma, OT con tareas y cronómetro, portal del cliente, WhatsApp, etc.). Cumplía cerca del **55 %**. Lo que no estaba en los PT anteriores queda así:
+
+| PT | Nombre | Contenido | Depende de | Hecho cuando |
+|---|---|---|---|---|
+| **PT-20** | ✅ Entrega con saldo resuelto | Un vehículo con trabajo cobrable solo se entrega con la venta pagada, o con autorización del administrador (motivo, saldo, quién y cuándo). Retiros sin trabajo y trabajos sin costo no se bloquean. Migración `20261203002300_entrega_con_saldo` | — | **Hecho el 2026-12-04.** La base rechaza entregar con saldo; la visita muestra lo que falta cobrar y el botón de autorización para el administrador. |
+| **PT-21** | Orden de trabajo completa | Número correlativo `OT-000001` desde el ingreso; estados Pendiente, En diagnóstico, Esperando aprobación, Esperando repuestos, En reparación, Control de calidad, Terminado, Entregado y Cancelado; bahía o ubicación; fecha prometida; varios mecánicos; línea de tiempo | PT-03 | La OT nace con el ingreso y su línea de tiempo muestra cada cambio con usuario y hora. |
+| **PT-22** | Tareas y productividad | Tareas por OT con tiempo estándar del catálogo, cronómetro por mecánico (iniciar, pausar, terminar), reporte de horas reales contra estimadas | PT-21 | El reporte de productividad muestra horas reales y estimadas por mecánico y por mes. |
+| **PT-23** | Control de calidad y repuestos reemplazados | Checklist de calidad editable antes de pasar a Terminado; registro de las piezas retiradas y si el cliente se las lleva | PT-21 | Una OT no pasa a Terminado sin su checklist; el acta de salida lista las piezas retiradas. |
+| **PT-24** | Cotización adicional y aprobación en línea | Cotización adicional durante el trabajo (la aprobada no se edita); enlace público con token para que el cliente vea y apruebe o rechace; aprobación parcial por línea | PT-03 | El cliente aprueba desde su celular y la OT recibe solo las líneas aprobadas. |
+| **PT-25** | Portal del cliente | Enlace único por orden con estado, fotos autorizadas, cotización y avance; sin acceso al resto del sistema | PT-16, PT-24 | El enlace muestra el estado actual y deja de funcionar al vencer. |
+| **PT-26** | WhatsApp y correo | Plantillas (vehículo recibido, cotización lista, avance, listo para recoger, recordatorio de mantenimiento) con enlace al portal; primero con enlace `wa.me`, luego con la API si se contrata | PT-25 | Desde la visita se envía cada mensaje con un clic y queda registrado. |
+| **PT-27** | Vehículo y cliente completos | Versión, motor, combustible, transmisión, varios propietarios; alertas de SOAT y revisión técnica; cliente con WhatsApp, correo, dirección, notas internas y etiquetas (frecuente, flota, moroso) | — | La ficha del vehículo avisa del SOAT por vencer y el cliente muestra sus etiquetas. |
+| **PT-28** | Cobros completos | Adelantos antes de comprar repuestos, venta a crédito con cuentas por cobrar y antigüedad de deuda, USD con tipo de cambio | PT-09 | Un adelanto se descuenta del cobro final y el reporte de CxC muestra la deuda por antigüedad. |
+| **PT-29** | Descuentos con autorización | Descuentos por línea y globales; sobre un porcentaje configurable piden aprobación del administrador | PT-03, PT-12 | Un descuento mayor al tope queda pendiente hasta que el administrador lo aprueba. |
+| **PT-30** | App en el celular del mecánico | Instalable (PWA), con la lista de sus OT, cronómetro y fotos; guarda sin conexión y sincroniza después | PT-22, PT-16 | El mecánico registra un avance sin señal y aparece al reconectarse. |
+| **PT-31** | Rol de almacén | Rol con acceso a inventario, compras y proveedores, sin caja ni ventas | PT-12 | Un usuario de almacén recibe una compra pero no ve la caja. |
+
+**Ruta crítica:** PT-01 → PT-02 → PT-03 → PT-04 → PT-07. Con esos cinco, cotizaciones, inventario y kardex quedan al estándar. Para la experiencia del taller, la ruta siguiente es PT-21 → PT-22 → PT-24 → PT-25 → PT-26. Los demás pueden avanzar en paralelo.
 
 ## 7. Revisiones periódicas
 

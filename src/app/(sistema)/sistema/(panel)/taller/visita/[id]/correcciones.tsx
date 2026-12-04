@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { Desplegable } from "@/components/sistema/desplegable";
 import { FormularioActa, type InicialActa } from "../../formulario-acta";
 import {
+  autorizarEntrega,
   editarCotizacion,
   type EstadoCorreccion,
   retirarSinTrabajo,
@@ -106,6 +107,39 @@ export function RetirarSinTrabajo({
         kilometrajeMinimo={kilometraje}
         boton="Confirmar retiro y generar acta"
       />
+    </Desplegable>
+  );
+}
+
+export function AutorizarEntrega({ visita }: { visita: string }) {
+  const [estado, action, pending] = useActionState(autorizarEntrega, inicial);
+  return (
+    <Desplegable
+      etiqueta="Autorizar entrega con saldo pendiente"
+      etiquetaAbierta="Cancelar"
+    >
+      <p className="erp-muted text-sm">
+        Queda registrado quién autorizó, cuándo, el saldo y el motivo.
+      </p>
+      <form action={action} className="erp-form erp-fields">
+        <input type="hidden" name="visita" value={visita} />
+        <label className="erp-acta-span">
+          Motivo
+          <textarea
+            name="motivo"
+            required
+            minLength={5}
+            maxLength={240}
+            placeholder="Ej.: cliente de flota con crédito a 15 días"
+          />
+        </label>
+        <div>
+          <button className="btn btn-outline" disabled={pending}>
+            {pending ? "Autorizando…" : "Autorizar entrega"}
+          </button>
+        </div>
+        <Mensajes estado={estado} />
+      </form>
     </Desplegable>
   );
 }

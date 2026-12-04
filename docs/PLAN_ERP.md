@@ -18,7 +18,7 @@ El porcentaje mide cuánto de la función pedida ya existe en código probado (m
 |---|---:|---|---|
 | Dashboard / vista general | 100 % | Ventas y compras del año, últimos 12 meses (o enero a diciembre de un año cerrado), diferencia mensual en barras a favor y en contra, comparación con el mismo periodo del año anterior, caja del día, enviados a SUNAT, más vendidos, catálogo, CxP, régimen tributario, selector Demo/RUC y de año, exportación a Excel, accesos a cada módulo según el rol | — |
 | Catálogo (productos y servicios) | 80 % | Alta, edición, activo/inactivo, SKU y código de barras únicos, auditoría | Imágenes, stock inicial al crear, stock mínimo, precios por mayor |
-| Vehículos de entrada (taller) | 95 % | Visitas, órdenes de trabajo, sugerencias de vehículo. Acta de ingreso con revisión de 13 puntos (pintura, parabrisas, aros…), combustible, objetos, llaves y quién entrega. Acta de salida y conformidad con trabajos y productos entregados, conformidad del cliente y firmas de ambas partes, imprimible en A4 | Fotos de daños y firma en pantalla táctil (PT-16) |
+| Vehículos de entrada (taller) | 95 % | Visitas, órdenes de trabajo, sugerencias de vehículo. Acta de ingreso con revisión de 13 puntos (pintura, parabrisas, aros…), combustible, objetos, llaves y quién entrega. Acta de salida y conformidad con trabajos y productos entregados, conformidad del cliente y firmas de ambas partes, imprimible en A4. No se entrega un vehículo con saldo pendiente sin autorización del administrador | Fotos de daños y firma en pantalla táctil (PT-16); OT completa, tareas y control de calidad (PT-21 a PT-23) |
 | Mantenimientos | 75 % | Programación desde la ficha, resolución | Recordatorios fuera del panel, historial importado |
 | Cotizaciones | 45 % | Registro desde la visita, PDF, conversión a venta, corrección (vuelve a pedir aprobación), rechazo con retiro del vehículo y acta de salida | Líneas del catálogo, numeración, vigencia, estados y versiones, cotización de mostrador, PDF profesional, seguimiento (PT-03, PT-04) |
 | Ventas (comercial) | 80 % | Venta de taller y mostrador, cobros, anulación y devolución de ambas (la visita queda libre para registrar la venta corregida) | Ventas suspendidas, promociones, devolución parcial |
@@ -41,7 +41,7 @@ El porcentaje mide cuánto de la función pedida ya existe en código probado (m
 
 ✅ El 2026-12-03 también se aplicaron las 2 migraciones de la fase D (`20261203001900_correccion_registros` y `20261203002000_notas_credito`) con `supabase/aplicar-produccion-fase-d.sql`. El diagnóstico confirma las 27 migraciones del proyecto.
 
-✅ El 2026-12-04 se aplicó `20261203002200_actas_revision` (revisión, firmante y conformidad en las actas). La base tiene las 29 migraciones del proyecto.
+✅ El 2026-12-04 se aplicaron `20261203002200_actas_revision` (revisión, firmante y conformidad en las actas) y `20261203002300_entrega_con_saldo` (bloqueo de entrega con saldo pendiente) con `supabase/aplicar-produccion-actas-entrega.sql`. La base tiene las 30 migraciones del proyecto.
 
 ✅ El 2026-12-03 se aplicó `20261203002100_dashboard_anio` (dashboard por año y corrección del doble descuento de devoluciones) con `supabase/aplicar-produccion-dashboard-anio.sql`. La base tiene las 28 migraciones del proyecto.
 

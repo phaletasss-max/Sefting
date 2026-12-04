@@ -175,23 +175,26 @@ test("las actas guardan la revisión, quién firma y la conformidad, y se imprim
       instrucciones: "Cambiar aceite y filtro",
       garantia_dias: 30,
     });
-    await uno("select public.crear_venta_taller($1,$2)::text as r", [
-      visita,
-      JSON.stringify([
-        {
-          tipo: "servicio",
-          descripcion: "Cambio de aceite",
-          cantidad: "1",
-          precio: "80",
-        },
-        {
-          tipo: "repuesto",
-          descripcion: "Filtro de aceite",
-          cantidad: "1",
-          precio: "20",
-        },
-      ]),
-    ]);
+    const venta = await uno<string>(
+      "select public.crear_venta_taller($1,$2)::text as r",
+      [
+        visita,
+        JSON.stringify([
+          {
+            tipo: "servicio",
+            descripcion: "Cambio de aceite",
+            cantidad: "1",
+            precio: "80",
+          },
+          {
+            tipo: "repuesto",
+            descripcion: "Filtro de aceite",
+            cantidad: "1",
+            precio: "20",
+          },
+        ]),
+      ],
+    );
     await como("mecanico");
     await avanzar("listo");
     await como("vendedor");
@@ -209,6 +212,27 @@ test("las actas guardan la revisión, quién firma y la conformidad, y se imprim
       avanzar("entregado", { kilometraje: 1510, ...salida, conforme: false }),
       /observación del cliente/,
     );
+    // Con saldo pendiente no se entrega; la caja cobra y recién se puede.
+    await assert.rejects(
+      avanzar("entregado", { kilometraje: 1510, ...salida }),
+      /Falta cobrar S\/ 118\.00/,
+    );
+    const estadoEntrega = () =>
+      uno<Record<string, unknown>>(
+        "select public.estado_entrega_erp($1) as r",
+        [visita],
+      );
+    assert.deepEqual(
+      [(await estadoEntrega())?.saldo, (await estadoEntrega())?.habilitada],
+      [118, false],
+    );
+    await como("caja");
+    await db.query(
+      "select public.registrar_cobro_taller(gen_random_uuid(),$1,118,'efectivo',null)",
+      [venta],
+    );
+    await como("vendedor");
+    assert.equal((await estadoEntrega())?.habilitada, true);
     await avanzar("entregado", { kilometraje: 1510, ...salida });
 
     // La impresión reúne cliente, vehículo, ambas actas y los trabajos de la venta.

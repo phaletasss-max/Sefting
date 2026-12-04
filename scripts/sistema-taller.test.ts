@@ -173,6 +173,26 @@ test("flujo transaccional del taller y aislamiento del mecánico", async () => {
     assert.deepEqual((await db.query("select tipo from public.actas")).rows, [
       { tipo: "ingreso" },
     ]);
+    // Trabajo cobrable sin venta: no se entrega sin la autorización del administrador.
+    await assert.rejects(
+      rpc("avanzar_visita", {
+        id: visita,
+        estado: "entregado",
+        kilometraje: 132,
+      }),
+      /Registra la venta del servicio/,
+    );
+    const autorizar = (motivo: string) =>
+      db.query("select public.autorizar_entrega($1,$2)", [visita, motivo]);
+    await as(ids.mecanico, "aal1");
+    await assert.rejects(
+      autorizar("Cliente de flota"),
+      /Solo el administrador/,
+    );
+    await as(ids.admin);
+    await assert.rejects(autorizar("ok"), /motivo de la autorización/);
+    await autorizar("Cliente de flota con crédito a 15 días");
+    await assert.rejects(autorizar("Otra vez"), /no necesita autorización/);
     await rpc("avanzar_visita", {
       id: visita,
       estado: "entregado",

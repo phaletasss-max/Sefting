@@ -107,3 +107,30 @@ export async function completarActa(
   revalidatePath(`/sistema/taller/visita/${datos.data.visita}`);
   redirect(`/sistema/taller/visita/${datos.data.visita}`);
 }
+
+/** El administrador autoriza entregar el vehículo sin venta o con saldo pendiente. */
+export async function autorizarEntrega(
+  _prev: EstadoCorreccion,
+  form: FormData,
+): Promise<EstadoCorreccion> {
+  const { client } = await requireAccess(true);
+  const datos = z
+    .object({ visita: z.uuid(), motivo: texto.min(5).max(240) })
+    .safeParse(Object.fromEntries(form));
+  if (!datos.success)
+    return {
+      error: "Escribe el motivo de la autorización (5 a 240 caracteres).",
+      ok: "",
+    };
+  const { error } = await client.rpc("autorizar_entrega", {
+    p_visita: datos.data.visita,
+    p_motivo: datos.data.motivo,
+  });
+  if (error)
+    return {
+      error: mensaje(error, "No se pudo autorizar la entrega."),
+      ok: "",
+    };
+  revalidatePath(`/sistema/taller/visita/${datos.data.visita}`);
+  return { error: "", ok: "Entrega autorizada." };
+}
