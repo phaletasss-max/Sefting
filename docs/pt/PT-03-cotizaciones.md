@@ -37,11 +37,13 @@ Código actual de la zona:
 - **Depende de:** PT-03.1
 - **Hecho cuando:** el test cubre las 6 transiciones y las inválidas.
 
-### PT-03.3 ⬜ Pantalla de cotización
+### PT-03.3 🟨 Pantalla de cotización
 
 - **Interfaz:** `cotizaciones/nueva` y `cotizaciones/[id]`: buscador de productos y servicios (usar `buscar_stock_erp` y el catálogo de servicios), líneas editables con totales en vivo (el total oficial lo da la base), vigencia, condiciones; botones según el estado. Listado con filtros por estado, vendedor y fechas, y «por vencer».
 - **Depende de:** PT-03.2
 - **Hecho cuando:** se crea, envía y aprueba una cotización de 3 líneas desde la pantalla.
+
+- **Adelanto web:** listado del esquema antiguo con filtros, paginación y columnas; editor local de líneas libres con cálculo estimativo, sin operaciones de escritura. No se da por cumplida la dependencia PT-03.1/2. Falta catálogo real, persistencia y transiciones.
 
 ### PT-03.4 ⬜ Cotización desde la visita del taller
 

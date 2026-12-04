@@ -1,0 +1,236 @@
+"use client";
+import { useState } from "react";
+import {
+  estimarCotizacion,
+  estimarLinea,
+  lineaVacia,
+  type LineaBorrador,
+} from "@/lib/sistema/cotizaciones-borrador";
+const dinero = (centavos: number) =>
+  new Intl.NumberFormat("es-PE", { style: "currency", currency: "PEN" }).format(
+    centavos / 100,
+  );
+export function EditorCotizacion() {
+  const [origen, setOrigen] = useState("taller"),
+    [cliente, setCliente] = useState(""),
+    [placa, setPlaca] = useState(""),
+    [vigencia, setVigencia] = useState("7"),
+    [condiciones, setCondiciones] = useState(""),
+    [garantia, setGarantia] = useState(""),
+    [tasa, setTasa] = useState("");
+  const [lineas, setLineas] = useState([{ id: 1, ...lineaVacia() }]);
+  const [siguiente, setSiguiente] = useState(2);
+  const total = estimarCotizacion(lineas, tasa);
+  function modificar(id: number, cambio: Partial<LineaBorrador>) {
+    setLineas((old) => old.map((l) => (l.id === id ? { ...l, ...cambio } : l)));
+  }
+  return (
+    <div className="grid gap-4">
+      <section className="erp-panel erp-card">
+        <h2>Datos generales</h2>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label>
+            Origen
+            <select value={origen} onChange={(e) => setOrigen(e.target.value)}>
+              <option value="taller">Taller</option>
+              <option value="mostrador">Mostrador</option>
+            </select>
+          </label>
+          <label>
+            Cliente ficticio
+            <input
+              value={cliente}
+              maxLength={120}
+              onChange={(e) => setCliente(e.target.value)}
+            />
+          </label>
+          {origen === "taller" && (
+            <label>
+              Placa ficticia
+              <input
+                value={placa}
+                maxLength={12}
+                onChange={(e) => setPlaca(e.target.value.toUpperCase())}
+              />
+            </label>
+          )}
+          <label>
+            Vigencia (días)
+            <input
+              type="number"
+              min="1"
+              max="365"
+              value={vigencia}
+              onChange={(e) => setVigencia(e.target.value)}
+            />
+          </label>
+          <label>
+            Tasa IGV de simulación (%)
+            <input
+              inputMode="decimal"
+              value={tasa}
+              onChange={(e) => setTasa(e.target.value)}
+              placeholder="Parámetro a confirmar por contador"
+            />
+          </label>
+        </div>
+      </section>
+      <section className="erp-panel erp-card">
+        <h2>Detalle de productos y servicios</h2>
+        <p className="erp-muted">
+          Líneas libres de prueba. Precio incluye IGV cuando está gravado;
+          descuento en soles por línea. Redondeo provisional por línea a dos
+          decimales.
+        </p>
+        <div className="grid gap-3">
+          {lineas.map((l, i) => {
+            const r = estimarLinea(l, tasa);
+            return (
+              <fieldset
+                key={l.id}
+                className="erp-panel border border-slate-400/30 rounded-lg p-3"
+              >
+                <legend>Línea {i + 1}</legend>
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  <label className="sm:col-span-2">
+                    Descripción
+                    <input
+                      value={l.descripcion}
+                      maxLength={240}
+                      onChange={(e) =>
+                        modificar(l.id, { descripcion: e.target.value })
+                      }
+                    />
+                  </label>
+                  <label>
+                    Unidad
+                    <input
+                      value={l.unidad}
+                      maxLength={12}
+                      onChange={(e) =>
+                        modificar(l.id, { unidad: e.target.value })
+                      }
+                    />
+                  </label>
+                  <label>
+                    Cantidad
+                    <input
+                      inputMode="decimal"
+                      value={l.cantidad}
+                      onChange={(e) =>
+                        modificar(l.id, { cantidad: e.target.value })
+                      }
+                    />
+                  </label>
+                  <label>
+                    Precio unitario (S/)
+                    <input
+                      inputMode="decimal"
+                      value={l.precio}
+                      onChange={(e) =>
+                        modificar(l.id, { precio: e.target.value })
+                      }
+                    />
+                  </label>
+                  <label>
+                    Descuento (S/)
+                    <input
+                      inputMode="decimal"
+                      value={l.descuento}
+                      onChange={(e) =>
+                        modificar(l.id, { descuento: e.target.value })
+                      }
+                    />
+                  </label>
+                  <label>
+                    Afectación
+                    <select
+                      value={l.afectacion}
+                      onChange={(e) =>
+                        modificar(l.id, {
+                          afectacion: e.target
+                            .value as LineaBorrador["afectacion"],
+                        })
+                      }
+                    >
+                      <option value="gravado">Gravado</option>
+                      <option value="exonerado">Exonerado</option>
+                    </select>
+                  </label>
+                </div>
+                <div className="flex justify-between items-center mt-3">
+                  <p aria-live="polite">
+                    {r
+                      ? "Importe estimado: " + dinero(r.total)
+                      : "Completa los datos válidos de la línea."}
+                  </p>
+                  <button
+                    className="btn btn-outline"
+                    type="button"
+                    disabled={lineas.length === 1}
+                    onClick={() =>
+                      setLineas((old) => old.filter((x) => x.id !== l.id))
+                    }
+                  >
+                    Quitar
+                  </button>
+                </div>
+              </fieldset>
+            );
+          })}
+        </div>
+        <button
+          className="btn btn-outline"
+          type="button"
+          disabled={lineas.length >= 100}
+          onClick={() => {
+            setLineas((old) => [...old, { id: siguiente, ...lineaVacia() }]);
+            setSiguiente((n) => n + 1);
+          }}
+        >
+          Añadir línea
+        </button>
+      </section>
+      <section className="erp-panel erp-card">
+        <h2>Condiciones comerciales</h2>
+        <label>
+          Condiciones de pago y plazo
+          <textarea
+            value={condiciones}
+            onChange={(e) => setCondiciones(e.target.value)}
+            maxLength={1000}
+          />
+        </label>
+        <label>
+          Garantía
+          <textarea
+            value={garantia}
+            onChange={(e) => setGarantia(e.target.value)}
+            maxLength={500}
+          />
+        </label>
+      </section>
+      <section className="erp-panel erp-card">
+        <h2>Totales estimados (no oficiales)</h2>
+        {total ? (
+          <dl className="grid grid-cols-2 gap-2">
+            <dt>Subtotal</dt>
+            <dd>{dinero(total.subtotal)}</dd>
+            <dt>IGV</dt>
+            <dd>{dinero(total.igv)}</dd>
+            <dt>Descuento</dt>
+            <dd>{dinero(total.descuento)}</dd>
+            <dt className="font-bold">Total</dt>
+            <dd className="font-bold">{dinero(total.total)}</dd>
+          </dl>
+        ) : (
+          <p>Indica una tasa de simulación y completa todas las líneas.</p>
+        )}
+        <p className="erp-muted">
+          El guardado, envío, aprobación, renovación, PDF oficial y conversión a
+          venta requieren PT-03.1 y PT-03.2.
+        </p>
+      </section>
+    </div>
+  );
+}

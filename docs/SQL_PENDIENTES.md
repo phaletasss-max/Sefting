@@ -36,3 +36,6 @@ Las vistas laterales usan las mismas zonas persistidas de la migración 31: no r
 ## Avance web de evidencias
 
 La ruta /sistema/actas/evidencias es un laboratorio autenticado sin persistencia. Utiliza solamente datos ficticios; imágenes Blob locales y trazos de canvas se pierden al salir. No se integran en las actas oficiales, no se crean filas ni se envían archivos. El control de tipo y tamaño del navegador es orientativo y no reemplaza la inspección real del contenido. Para completar PT-16.1/3/4 faltan las migraciones, políticas privadas de Storage, RPC con permisos, validación y compresión del servidor, vínculo transaccional con el acta y pruebas de acceso y PDF. Mantener la firma en papel hasta entonces.
+
+## Cotizaciones PT-03 (pendiente de diseño SQL)
+Se mantiene la tabla antigua y sus RPC. El editor web es un borrador local sin efectos comerciales. PT-03.1 debe definir tablas de cabecera/líneas, correlativos, vigencia, migración histórica y compatibilidad con las RPC antiguas del taller; PT-03.2 define estados, versiones y aprobación. El contador debe confirmar tasa y método de redondeo. No existe todavía un paquete SQL para cotizaciones; no modificar las 31 migraciones previas.
