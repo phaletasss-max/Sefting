@@ -121,3 +121,18 @@ export async function anularMostrador(
     };
   redirect(`/sistema/ventas/${venta}?anulada=1`);
 }
+
+/** Consulta de solo lectura antes de retomar un carrito de esta pestaña. */
+export async function verificarSuspendida(id: string) {
+  const { client, profile } = await requireAccess();
+  if (!rolesRegistrarVenta.includes(profile.rol)) notFound();
+  const p = z.uuid().safeParse(id);
+  if (!p.success) return { estado: "error" as const };
+  const q = await client
+    .from("ventas_taller")
+    .select("id")
+    .eq("id", p.data)
+    .maybeSingle();
+  if (q.error) return { estado: "error" as const };
+  return { estado: q.data ? ("registrada" as const) : ("disponible" as const) };
+}

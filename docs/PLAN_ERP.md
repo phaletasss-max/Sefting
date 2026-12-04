@@ -67,6 +67,8 @@ PT-28.2: reporte web de CxC con antigüedad, Excel y enlaces a estado de cuenta;
 
 PT-28.3: laboratorio de ventas/cobros PEN-USD con tasas por operación y saldo en moneda original. PT-28: tres partes con adelanto web, sin cierre operativo. Pendiente integración SQL y criterio contable.
 
+PT-09.1: suspensión local integrada al formulario de mostrador, recuperación y revalidación del catálogo. Sin persistencia centralizada ni cierre operativo; pendiente SQL y prueba manual.
+
 ## Base de producción
 
 ✅ El 2026-12-03 se aplicaron en Supabase las **18 migraciones** pendientes (`20261202042200` a `20261203001800`) con `supabase/aplicar-produccion-2026-12-03.sql`. `supabase/diagnostico-migraciones.sql` dice qué migraciones tiene la base. Las migraciones nuevas deben aplicarse en producción antes de promover el código que las usa; ese archivo de diagnóstico dice cuáles faltan.

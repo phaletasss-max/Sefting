@@ -63,3 +63,7 @@ PT-15.2: consulta web del saldo de ventas existente, con PDF; no agrega SQL. Par
 PT-28.2: reporte de solo lectura de ventas pendientes existentes, con límite explícito de 500 ventas. Futuro RPC de agregación consistente por cliente y antigüedad, sin límite de consulta, con ajustes fiscales y adelantos aplicados. No se modifica SQL ni se habilita crédito.
 
 PT-28.3: laboratorio PEN/USD sin persistencia. Futuro SQL: moneda original, importes originales, tipo de cambio y fecha/fuente por documento y cobro, equivalentes PEN, saldo en moneda original, redondeo e idempotencia; validar con contador tratamiento de diferencias y tipo de cambio fiscal. Depende de PT-03.1. No se cambia el esquema en este bloque.
+
+## PT-09.1 Ventas suspendidas
+
+Adelanto integrado al formulario real con almacenamiento temporal de esta pestaña por operador/cliente, no centralizado. Futuro SQL: cabecera y líneas de borrador con propietario, estado, fechas y cliente; RLS propietario/admin, RPC guardar/retomar/anular/convertir con bloqueo e idempotencia, sin stock ni caja hasta confirmar. Al confirmar revalidar cliente, precio y existencia y vincular una única venta. Sin migración nueva.

@@ -46,7 +46,12 @@ export default async function Mostrador({
           </Link>
         </p>
       ) : (
-        <FormularioMostrador id={randomUUID()} cliente={cliente?.id ?? ""} />
+        <FormularioMostrador
+          key={profile.id + ":" + (cliente?.id ?? "")}
+          id={randomUUID()}
+          cliente={cliente?.id ?? ""}
+          operador={profile.id}
+        />
       )}
     </>
   );

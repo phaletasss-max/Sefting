@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Estado | ⬜ pendiente |
+| Estado | 🟨 adelanto web |
 | Prioridad | Fase 1 · Núcleo: cotización, caja, bancos, ventas, compras y régimen |
 | Zona | Zona 2 · Comercial |
 | Partes | 3 |
@@ -22,12 +22,14 @@ Código actual de la zona:
 
 ## Partes
 
-### PT-09.1 ⬜ Ventas suspendidas
+### PT-09.1 🟨 Ventas suspendidas
 
 - **Base:** guardar una venta de mostrador sin cobrar ni mover stock, y retomarla después (solo quien la creó o admin).
 - **Interfaz:** botón «Suspender» y lista de suspendidas en `ventas/mostrador`.
 - **Depende de:** —
 - **Hecho cuando:** una venta suspendida se retoma y se cobra.
+
+- **Adelanto web:** suspensión real de carritos en el formulario de mostrador, sessionStorage por operador/cliente, máximo 10 y caducidad 8 h. Recuperación con comprobación de venta ya registrada y actualización explícita de precios/stock antes de confirmar por el RPC existente. No reserva ni escribe al suspender. No comparte carritos entre equipos/usuarios, no ofrece recuperación admin de otros operadores, no es persistencia de negocio. Pendientes esquema/RLS/auditoría, manejo transaccional y prueba autenticada completa.
 
 ### PT-09.2 ⬜ Devolución parcial
 
