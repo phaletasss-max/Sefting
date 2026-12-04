@@ -7,6 +7,7 @@ import { dateTime, sol } from "@/lib/sistema/taller";
 import { columnasTurno, rolesCaja, type Turno } from "../datos";
 import { FormularioCierre, FormularioMovimiento } from "../formularios";
 import { ArqueoBorrador } from "../arqueo-borrador";
+import { ReaperturaPrueba } from "../reapertura";
 
 export default async function DetalleTurno({
   params,
@@ -47,6 +48,15 @@ export default async function DetalleTurno({
     notFound();
   }
   const turno = cabecera.data as Turno;
+  const otro =
+    turno.cerrada && profile.rol === "admin"
+      ? await client
+          .from("resumen_turnos_caja")
+          .select("id")
+          .eq("operador_id", turno.operador_id)
+          .is("cerrada", null)
+          .limit(1)
+      : null;
   const movimientoConfirmado = movimientos.data?.some(
     (movimiento) => movimiento.id === filtros.movimiento,
   );
@@ -133,6 +143,19 @@ export default async function DetalleTurno({
       {!turno.cerrada && (
         <ArqueoBorrador esperado={Math.round(turno.efectivo_esperado * 100)} />
       )}
+      {turno.cerrada &&
+        profile.rol === "admin" &&
+        (otro?.error ? (
+          <p role="alert" className="erp-notice">
+            No se pudo comprobar si hay otro turno abierto.
+          </p>
+        ) : (
+          <ReaperturaPrueba
+            cerrada={turno.cerrada}
+            otroAbierto={!!otro?.data?.length}
+            ahora={new Date().toISOString()}
+          />
+        ))}
       <section className="erp-panel erp-card" id="movimientos">
         <h2>Movimientos de efectivo</h2>
         {movimientoConfirmado && <p role="status">Movimiento registrado.</p>}

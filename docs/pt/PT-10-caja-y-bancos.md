@@ -33,7 +33,7 @@ Código actual de la zona:
 
 - **Adelanto web:** conteo auxiliar por denominación en el detalle del turno abierto, validación en céntimos, esperado/contado/diferencia, explicación requerida para validar el borrador. El cierre real existente sigue sin cambios: no guarda denominaciones ni explicación. PDF de resumen del cierre existente con logo y RUC, sin inventar denominaciones. Pendientes RPC, PDF del arqueo detallado y revisión autenticada.
 
-### PT-10.2 ⬜ Reabrir turno con aprobación
+### PT-10.2 🟨 Reabrir turno con aprobación
 
 - **Base:** solo admin reabre un turno cerrado del mismo día, con motivo; queda en auditoría.
 - **Depende de:** —
@@ -46,11 +46,15 @@ Código actual de la zona:
 - **Depende de:** PT-10.1
 - **Hecho cuando:** un depósito sale de la caja y entra a la cuenta.
 
-### PT-10.4 ⬜ Medios de pago separados
+### PT-10.4 🟨 Medios de pago separados
 
 - **Base:** distinguir `yape` y `plin` dentro de billetera (sin romper los cobros existentes, que quedan como billetera), con número de operación obligatorio.
 - **Depende de:** —
 - **Hecho cuando:** el cierre de caja suma Yape y Plin por separado.
+
+## Adelanto web de administración
+
+Historial de turnos con operador, estado, diferencia, fechas de apertura, perfiles de columnas y paginación. Evaluación auxiliar de reapertura solo admin, mismo día Lima, motivo y sin otro turno abierto. Simulación local de medios con Yape y Plin separados y operación obligatoria; billetera histórica independiente. No reabre ni crea cobros reales. Pendientes RPC y auditoría transaccional, persistencia y revisión manual.
 
 ## Al terminar este PT
 

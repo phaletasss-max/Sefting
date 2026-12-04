@@ -49,3 +49,5 @@ Flujo comercial: simulación local de estados y versiones, conversión e indicad
 ## Caja PT-10.1 (pendiente de diseño SQL)
 
 El cierre vigente guarda contado, esperado y diferencia, no denominaciones ni explicación. El futuro RPC deberá recalcular ambos importes bajo el bloqueo existente, validar cantidades enteras y límites, exigir motivo de diferencia, preservar auditoría e idempotencia y conservar cierres históricos. El conteo auxiliar no sustituye al RPC actual. No se agrega SQL en este bloque.
+
+PT-10.2/4: futura reapertura solo admin con motivo, bloqueo del operador, mismo día Lima y registro histórico del cierre anterior; distinguir Yape/Plin con operación obligatoria sin reclasificar billeteras antiguas. El simulador no modifica RPC ni registra cobros. Sin SQL nuevo.
