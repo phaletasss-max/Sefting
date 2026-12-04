@@ -61,7 +61,7 @@ Se implementó el acceso por Supabase Auth, cambio obligatorio de contraseña, M
 
 Las pruebas automatizadas de PostgreSQL validan permisos por rol, MFA, desactivación y auditoría. Chromium verificó el acceso simulado, la protección de rutas, cookies httpOnly, cambios de tema y cierre de sesión a 1440, 1280, 1024 y 390 px. La entrega de correos y el enrolamiento real de TOTP quedan pendientes de un entorno Auth de pruebas. La migración administrativa no se ha aplicado a producción.
 
-[Instalación del sistema](SISTEMA.md) · [Matriz de paridad](PARIDAD.md)
+[Instalación del sistema](SISTEMA.md) · [Referencia del sistema anterior](REFERENCIA_SISTEMA_ANTERIOR.md)
 
 ## Sistema fase 2 en desarrollo
 

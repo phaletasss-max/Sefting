@@ -23,7 +23,7 @@
 - Fase 1. Confirmar buzón de la administradora, SMTP y redirecciones de Supabase Auth en el entorno de pruebas.
 - Configurar un entorno Auth de pruebas para verificar la entrega de correo y el enrolamiento TOTP con usuarios desechables.
 - Aplicar migraciones y crear la primera cuenta en producción solo tras aprobar la salida.
-- Validar permisos operativos reales, plantillas de documentos, recordatorios, fecha de corte y conciliación. La matriz de avance está en PARIDAD.md.
+- Validar permisos operativos reales, plantillas de documentos, recordatorios, fecha de corte y conciliación. El avance está en PLAN_ERP.md y los planes de trabajo en pt/README.md.
 
 - Completar fotos y firmas de actas en Storage privado, ítems de trabajo y repuestos, garantías por ítem, importación histórica de mantenimientos y envío de recordatorios fuera del panel. La garantía actual es por orden.
 - Validar las plantillas finales, el envío autenticado por correo y los correlativos del sistema anterior antes de generar documentos definitivos.

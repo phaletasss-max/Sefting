@@ -1,6 +1,6 @@
 # Plan del ERP Sefting · avance y fases pendientes
 
-Fecha: 2026-12-04 · Rama base: `feat/sistema-fase-2` · Detalle por función: [AUDITORIA_ERP.md](AUDITORIA_ERP.md) · Qué es el 100 % y paquetes de trabajo: [ESTANDAR_ERP.md](ESTANDAR_ERP.md)
+Fecha: 2026-12-04 · Rama base: `feat/sistema-fase-2` · Referencia del sistema anterior: [REFERENCIA_SISTEMA_ANTERIOR.md](REFERENCIA_SISTEMA_ANTERIOR.md) · Qué es el 100 % y paquetes de trabajo: [ESTANDAR_ERP.md](ESTANDAR_ERP.md)
 
 ## Decisiones tomadas
 

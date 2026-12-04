@@ -4,7 +4,7 @@ Esta guía es para quien siga programando el sistema, sea una persona o un asist
 
 ## Qué es
 
-ERP interno del taller mecánico Sefting E.I.R.L. (Arequipa, Perú): taller (visitas, actas, órdenes de trabajo), cotizaciones, ventas, caja, compras, inventario, facturación electrónica SUNAT por PSE/OSE y dashboard. Interfaz y mensajes en español; moneda en soles.
+ERP interno del taller mecánico Sefting E.I.R.L. (Huancayo, Perú): taller (visitas, actas, órdenes de trabajo), cotizaciones, ventas, caja, compras, inventario, facturación electrónica SUNAT por PSE/OSE y dashboard. Interfaz y mensajes en español; moneda en soles.
 
 - Producción: https://sefting.vercel.app (el panel vive en `/sistema`).
 - Rama de trabajo: `feat/sistema-fase-2`. Es la que se publica en producción.
@@ -15,7 +15,9 @@ ERP interno del taller mecánico Sefting E.I.R.L. (Arequipa, Perú): taller (vis
 1. [docs/pt/README.md](docs/pt/README.md): los 32 planes de trabajo (un archivo por PT, divididos en partes que se validan solas) y el orden de trabajo. **Empieza aquí.** La prioridad es la Fase 1: cotización, caja, bancos, ventas, compras y régimen tributario.
 2. [docs/ESTANDAR_ERP.md](docs/ESTANDAR_ERP.md): qué significa que un módulo esté al 100 % (definición de terminado).
 3. [docs/PLAN_ERP.md](docs/PLAN_ERP.md): avance por módulo y estado de la base de producción.
-4. [docs/AUDITORIA_ERP.md](docs/AUDITORIA_ERP.md): comparación con el ERP anterior (Apps Script).
+4. [docs/REFERENCIA_SISTEMA_ANTERIOR.md](docs/REFERENCIA_SISTEMA_ANTERIOR.md): qué tenía el sistema anterior de Sefting (Apps Script) y dónde queda cada función en el ERP nuevo.
+
+**Importante:** el ERP se construye según lo que necesita el taller (el estándar y los PT). **No** es una migración ni una copia del Apps Script anterior: ese sistema solo sirve de referencia de lo que usaba el negocio y como fuente de datos para importar. Si un PT y el sistema anterior difieren, manda el PT.
 
 Toma **una parte a la vez**, en el orden de `docs/pt/README.md`, y respeta su «Depende de». Antes de programar, lee el SQL existente: `supabase/migrations/` completo es la base de datos actual (la misma que producción).
 

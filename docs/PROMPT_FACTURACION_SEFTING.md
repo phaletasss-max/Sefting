@@ -1,6 +1,6 @@
 # Prompt de implementación · Facturación Sefting
 
-Implementa Facturación en el ERP privado de Sefting. Lee [FACTURACION-SEFTING.md](FACTURACION-SEFTING.md), [SUNAT-ACTIVACION.md](SUNAT-ACTIVACION.md), [SISTEMA.md](SISTEMA.md), [AVANCE.md](AVANCE.md) y las migraciones antes de editar. Usa Apps Script como referencia de paridad operativa y conserva el flujo de visitas del taller. Trabaja en una rama nueva desde la versión administrativa acordada. Abre un PR con pruebas y capturas ficticias. Respeta las aprobaciones separadas de migraciones remotas y despliegue de producción.
+Implementa Facturación en el ERP privado de Sefting. Lee [FACTURACION-SEFTING.md](FACTURACION-SEFTING.md), [SUNAT-ACTIVACION.md](SUNAT-ACTIVACION.md), [SISTEMA.md](SISTEMA.md), [AVANCE.md](AVANCE.md) y las migraciones antes de editar. Usa el sistema anterior (Apps Script) solo como referencia de lo que usaba el negocio ([REFERENCIA_SISTEMA_ANTERIOR.md](REFERENCIA_SISTEMA_ANTERIOR.md)), no como algo a copiar, y conserva el flujo de visitas del taller. Trabaja en una rama nueva desde la versión administrativa acordada. Abre un PR con pruebas y capturas ficticias. Respeta las aprobaciones separadas de migraciones remotas y despliegue de producción.
 
 ## Primera entrega ejecutable sin credenciales SUNAT
 

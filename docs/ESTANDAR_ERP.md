@@ -1,6 +1,6 @@
 # Estándar funcional del ERP Sefting
 
-Fecha: 2026-12-04 (ampliado el mismo día con el pedido completo de ERP de taller) · Complementa: [PLAN_ERP.md](PLAN_ERP.md) (avance) y [AUDITORIA_ERP.md](AUDITORIA_ERP.md) (comparación con el ERP anterior)
+Fecha: 2026-12-04 (ampliado el mismo día con el pedido completo de ERP de taller) · Complementa: [PLAN_ERP.md](PLAN_ERP.md) (avance) y [REFERENCIA_SISTEMA_ANTERIOR.md](REFERENCIA_SISTEMA_ANTERIOR.md) (lo que tenía el sistema anterior, solo como referencia)
 
 Este documento fija **qué significa que el ERP esté al 100 %**. Un módulo solo cuenta como terminado cuando cumple todos sus criterios, y cada criterio se puede comprobar. Al final están los **paquetes de trabajo (PT)** en el orden en que conviene hacerlos.
 
@@ -168,7 +168,7 @@ El 2026-12-04 se comparó el sistema con un pedido de ERP de taller completo (re
 
 ## 7. Revisiones periódicas
 
-Además de las auditorías por módulo ([AUDITORIA_ERP.md](AUDITORIA_ERP.md)), cada cierre de mes se revisa:
+Cada cierre de mes se revisa:
 
 - `diagnostico_erp` sin alertas, y el inventario valorizado cuadra con el kardex (desde PT-01).
 - Comprobantes pendientes o rechazados por SUNAT resueltos.
