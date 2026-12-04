@@ -1,0 +1,203 @@
+import { randomUUID } from "node:crypto";
+import Link from "next/link";
+import { z } from "zod";
+import { requireAccess } from "@/lib/sistema/auth";
+import { sol } from "@/lib/sistema/taller";
+import { type Articulo, FormularioArticulo } from "./formulario";
+
+const POR_PAGINA = 30;
+
+const fila = z.object({
+  id: z.string(),
+  nombre: z.string(),
+  categoria: z.string(),
+  marca: z.string(),
+  descripcion: z.string(),
+  unidad: z.string(),
+  tipo: z.enum(["almacenable", "servicio"]),
+  activo: z.boolean(),
+  costo: z.coerce.number().nullable(),
+  precio_minorista: z.coerce.number().nullable(),
+  sku: z.string().nullable(),
+  codigo_barras: z.string().nullable(),
+  total: z.coerce.number(),
+});
+
+export type FiltrosMaestro = { q?: string; pagina?: string; creado?: string };
+
+export async function MaestroArticulos({
+  tipo,
+  filtros,
+}: {
+  tipo: "almacenable" | "servicio";
+  filtros: FiltrosMaestro;
+}) {
+  const { client, profile } = await requireAccess();
+  const admin = profile.rol === "admin";
+  const servicio = tipo === "servicio";
+  const ruta = servicio ? "/sistema/servicios" : "/sistema/productos";
+  const termino = z
+    .string()
+    .trim()
+    .max(80)
+    .catch("")
+    .parse(filtros.q ?? "");
+  const pagina = z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(10000)
+    .catch(1)
+    .parse(filtros.pagina);
+  const { data, error } = await client.rpc("listar_productos_erp", {
+    p_tipo: tipo,
+    p_termino: termino,
+    p_limite: POR_PAGINA,
+    p_desde: (pagina - 1) * POR_PAGINA,
+  });
+  const filas = z.array(fila).safeParse(data);
+  const total = filas.success ? (filas.data[0]?.total ?? 0) : 0;
+  const articulos: Articulo[] = filas.success
+    ? filas.data.map((item) => ({
+        id: item.id,
+        tipo: item.tipo,
+        nombre: item.nombre,
+        categoria: item.categoria,
+        marca: item.marca,
+        descripcion: item.descripcion,
+        unidad: item.unidad,
+        sku: item.sku,
+        codigo_barras: item.codigo_barras,
+        costo: item.costo,
+        precio_minorista: item.precio_minorista,
+        activo: item.activo,
+      }))
+    : [];
+  const enlace = (n: number) =>
+    `${ruta}?${new URLSearchParams({ ...(termino ? { q: termino } : {}), pagina: String(n) })}`;
+  const vacio: Articulo = {
+    id: `prd-${randomUUID()}`,
+    tipo,
+    nombre: "",
+    categoria: "",
+    marca: "",
+    descripcion: "",
+    unidad: "",
+    sku: null,
+    codigo_barras: null,
+    costo: null,
+    precio_minorista: null,
+    activo: true,
+  };
+
+  return (
+    <>
+      {filtros.creado && (
+        <p className="erp-notice" role="status">
+          {servicio ? "Servicio registrado." : "Producto registrado."}
+        </p>
+      )}
+      {admin && (
+        <details className="erp-panel erp-card">
+          <summary>
+            {servicio ? "Registrar servicio" : "Registrar producto"}
+          </summary>
+          <FormularioArticulo key={vacio.id} articulo={vacio} nuevo />
+        </details>
+      )}
+      <section className="erp-panel erp-card">
+        <h2>
+          {servicio
+            ? "Catálogo de servicios"
+            : "Catálogo de repuestos e insumos"}
+        </h2>
+        <form className="erp-form erp-fields" action={ruta} method="get">
+          <label>
+            {servicio ? "Nombre o categoría" : "Nombre, marca, SKU o código"}
+            <input
+              name="q"
+              type="search"
+              maxLength={80}
+              defaultValue={termino}
+            />
+          </label>
+          <div>
+            <button className="btn">Buscar</button>
+          </div>
+        </form>
+        {error || !filas.success ? (
+          <p role="alert">
+            No se pudo cargar el catálogo. Si el error continúa, revisa en
+            Diagnóstico que las migraciones estén aplicadas.
+          </p>
+        ) : articulos.length ? (
+          <>
+            <p>
+              {total} {total === 1 ? "resultado" : "resultados"}
+              {termino && <> para «{termino}»</>}.
+            </p>
+            <ul className="space-y-3 mt-4">
+              {articulos.map((articulo) => (
+                <li key={articulo.id}>
+                  <details>
+                    <summary>
+                      <span className="font-semibold">{articulo.nombre}</span>
+                      {" · "}
+                      {[
+                        articulo.marca,
+                        articulo.categoria,
+                        articulo.sku,
+                        articulo.precio_minorista != null
+                          ? sol.format(articulo.precio_minorista)
+                          : "Sin precio",
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                      {!articulo.activo && " · Inactivo"}
+                    </summary>
+                    {admin ? (
+                      <FormularioArticulo articulo={articulo} nuevo={false} />
+                    ) : (
+                      <p>
+                        {articulo.descripcion || "Sin descripción."} Unidad:{" "}
+                        {articulo.unidad}
+                        {articulo.codigo_barras &&
+                          ` · Código: ${articulo.codigo_barras}`}
+                        .
+                      </p>
+                    )}
+                  </details>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : (
+          <p>
+            {termino
+              ? "No hay coincidencias para esa búsqueda."
+              : servicio
+                ? "Aún no hay servicios registrados."
+                : "Aún no hay productos registrados."}
+          </p>
+        )}
+        {(pagina > 1 || pagina * POR_PAGINA < total) && (
+          <nav
+            aria-label="Páginas del catálogo"
+            className="flex flex-wrap gap-3 mt-4"
+          >
+            {pagina > 1 && (
+              <Link className="btn btn-outline" href={enlace(pagina - 1)}>
+                Anterior
+              </Link>
+            )}
+            {pagina * POR_PAGINA < total && (
+              <Link className="btn btn-outline" href={enlace(pagina + 1)}>
+                Siguiente
+              </Link>
+            )}
+          </nav>
+        )}
+      </section>
+    </>
+  );
+}

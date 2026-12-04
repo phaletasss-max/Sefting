@@ -14,48 +14,79 @@ const modulos = [
   ["caja", "Caja y pagos a proveedores"],
   ["reportes", "Indicadores y cierres mensuales"],
   ["documentos_internos", "Documentos internos"],
+  ["catalogo", "Catálogo de productos y servicios"],
 ] as const;
 
 export default async function Diagnostico() {
   const { client } = await requireAccess(true);
   const { data, error } = await client.rpc("diagnostico_erp");
   const entorno = process.env.VERCEL_ENV;
-  const etiquetaEntorno = entorno === "production" ? "Producción" : entorno === "preview" ? "Vista previa" : "Desarrollo";
+  const etiquetaEntorno =
+    entorno === "production"
+      ? "Producción"
+      : entorno === "preview"
+        ? "Vista previa"
+        : "Desarrollo";
   const sha = process.env.VERCEL_GIT_COMMIT_SHA;
-  const version = sha && /^[a-f0-9]{40}$/.test(sha) ? sha.slice(0, 7) : undefined;
-  const estadoDisponible = !error && data && typeof data === "object" && !Array.isArray(data);
+  const version =
+    sha && /^[a-f0-9]{40}$/.test(sha) ? sha.slice(0, 7) : undefined;
+  const estadoDisponible =
+    !error && data && typeof data === "object" && !Array.isArray(data);
 
   return (
     <>
       <header className="erp-section-header">
         <div>
           <h1>Estado del ERP</h1>
-          <p className="erp-muted">Entorno de la aplicación · {etiquetaEntorno}{version && ` · ${version}`}</p>
+          <p className="erp-muted">
+            Entorno de la aplicación · {etiquetaEntorno}
+            {version && ` · ${version}`}
+          </p>
         </div>
-        <Link className="btn btn-outline" href="/sistema">Volver al panel</Link>
+        <Link className="btn btn-outline" href="/sistema">
+          Volver al panel
+        </Link>
       </header>
       <section className="erp-panel erp-card">
         <h2>Base de datos conectada</h2>
-        <p className="erp-muted">Comprueba las tablas y operaciones requeridas por esta versión.</p>
+        <p className="erp-muted">
+          Comprueba las tablas y operaciones requeridas por esta versión.
+        </p>
         {estadoDisponible ? (
           <dl className="erp-grid mt-4">
             {modulos.map(([clave, modulo]) => (
               <div className="erp-panel erp-card" key={clave}>
                 <dt>{modulo}</dt>
-                <dd className="font-semibold">{data[clave] === true ? "Esquema disponible" : "Requiere revisión"}</dd>
+                <dd className="font-semibold">
+                  {data[clave] === true
+                    ? "Esquema disponible"
+                    : "Requiere revisión"}
+                </dd>
               </div>
             ))}
           </dl>
         ) : (
-          <p className="erp-notice" role="alert">No se pudo ejecutar el diagnóstico. Revisa la conexión y las migraciones aplicadas al entorno.</p>
+          <p className="erp-notice" role="alert">
+            No se pudo ejecutar el diagnóstico. Revisa la conexión y las
+            migraciones aplicadas al entorno.
+          </p>
         )}
       </section>
       <section className="erp-panel erp-card">
         <h2>Verificación operativa</h2>
         <ul className="space-y-2">
-          <li>Validar el flujo de ingreso, venta, cobro y cierre con los roles del taller.</li>
-          <li>Confirmar qué base de datos usa cada entorno antes de registrar datos del cliente.</li>
-          <li>Verificar la emisión fiscal con el emisor habilitado y una respuesta aceptada en el ambiente que corresponda.</li>
+          <li>
+            Validar el flujo de ingreso, venta, cobro y cierre con los roles del
+            taller.
+          </li>
+          <li>
+            Confirmar qué base de datos usa cada entorno antes de registrar
+            datos del cliente.
+          </li>
+          <li>
+            Verificar la emisión fiscal con el emisor habilitado y una respuesta
+            aceptada en el ambiente que corresponda.
+          </li>
         </ul>
       </section>
     </>
