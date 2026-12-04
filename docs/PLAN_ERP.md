@@ -35,6 +35,10 @@ El porcentaje mide cuánto de la función pedida ya existe en código probado (m
 
 **Avance global estimado: ~68 %** (promedio ponderado por el uso diario: ventas, catálogo, taller, PDF y SUNAT pesan el doble). Sin contar crédito y cobranza, que el negocio aún no confirma: ~72 %. Baja un punto respecto al 2026-12-03 porque cotizaciones e inventario se miden ahora contra el estándar; el taller sube con las actas.
 
+## Actas: ampliación PT-16.2 (2026-12-04)
+
+En rama de desarrollo: inspección gráfica de 11 zonas, tipo y nota por daño; historial independiente de ingreso/salida, PDF con mapa, descarga y plantillas manuales. Las 26 pruebas, typecheck, lint y build pasaron. Se generó y probó `supabase/aplicar-produccion-actas-danos.sql`. No se incrementa el porcentaje del taller ni se declara terminado el PT hasta revisar visualmente el formulario/PDF; faltan fotos, firmas táctiles y la puesta en producción. No ejecutar la publicación antes de aplicar el SQL.
+
 ## Base de producción
 
 ✅ El 2026-12-03 se aplicaron en Supabase las **18 migraciones** pendientes (`20261202042200` a `20261203001800`) con `supabase/aplicar-produccion-2026-12-03.sql`. `supabase/diagnostico-migraciones.sql` dice qué migraciones tiene la base. Las migraciones nuevas deben aplicarse en producción antes de promover el código que las usa; ese archivo de diagnóstico dice cuáles faltan.

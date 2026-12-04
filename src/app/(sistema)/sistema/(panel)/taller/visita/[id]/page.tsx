@@ -16,6 +16,7 @@ import {
 } from "@/lib/sistema/ventas";
 import { advance, registrarSalida } from "../../actions";
 import { FormularioActa, type InicialActa } from "../../formulario-acta";
+import { describirDano } from "@/lib/sistema/danos-vehiculo";
 import { completarActa } from "./actions";
 import {
   AutorizarEntrega,
@@ -176,8 +177,9 @@ export default async function Visit({
               target="_blank"
               rel="noopener"
             >
-              Imprimir acta
+              Ver / imprimir acta
             </a>
+            <a className="btn btn-outline" href={"/sistema/documento/"+act.tipo+"/"+visit.id+"?descargar=1"}>Descargar PDF</a>
             <p>
               {dateTime.format(new Date(act.registrada))} · {act.kilometraje} km
               {act.combustible && <> · Combustible {act.combustible}</>}
@@ -193,13 +195,14 @@ export default async function Visit({
                   ))}
                 </ul>
               ) : (
-                <p>Revisión: todo en buen estado.</p>
+                <p>Revisión general: sin daños o faltantes marcados en la lista de control.</p>
               )
             ) : (
               <p className="erp-muted">
                 Acta registrada sin la revisión del vehículo.
               </p>
             )}
+            {act.revisada?.danos !== undefined && <div><h3>Daños de carrocería ({act.revisada.danos.length})</h3>{act.revisada.danos.length?<ol className="erp-acta-resumen">{act.revisada.danos.map((d,i)=><li key={i}>{describirDano(d)}</li>)}</ol>:<p>Sin daños registrados en el mapa.</p>}</div>}
             {act.revisada?.detalle && <p>{act.revisada.detalle}</p>}
             {act.revisada?.objetos && (
               <p>Objetos en el vehículo: {act.revisada.objetos}</p>

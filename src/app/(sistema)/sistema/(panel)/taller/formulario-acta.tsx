@@ -1,6 +1,8 @@
 "use client";
 
 import { useActionState } from "react";
+import { InspeccionDanos } from "./inspeccion-danos";
+import { validarDanos, type DanoVehiculo } from "@/lib/sistema/danos-vehiculo";
 import {
   calidadesFirmante,
   estadoActaInicial,
@@ -46,6 +48,10 @@ export function FormularioActa({
   const v = estado.valores;
   const valor = (nombre: string, otro?: string | number | null) =>
     v?.[nombre] ?? (otro == null ? "" : String(otro));
+  let danos = inicial.revision?.danos ?? [];
+  try { if(v?.danos !== undefined) danos=validarDanos(JSON.parse(v.danos)); } catch { /* conserva la revisión anterior */ }
+  let borrador: (DanoVehiculo & {indice:number|null})|undefined;
+  try { if(v?.dano_borrador) { const d=JSON.parse(v.dano_borrador); const [validado]=validarDanos([d]); borrador={...validado,indice:Number.isInteger(d.indice)&&d.indice>=0&&d.indice<danos.length?d.indice:null}; } } catch { /* error de validación */ }
   const salida = tipo === "salida";
   const quien = salida ? "recibe" : "entrega";
 
@@ -185,6 +191,7 @@ export function FormularioActa({
         </label>
       </fieldset>
 
+      <InspeccionDanos inicial={danos} borrador={borrador} />
       <fieldset className="erp-acta-span erp-acta-grupo">
         <legend>Quién {quien} el vehículo por el cliente</legend>
         <label>

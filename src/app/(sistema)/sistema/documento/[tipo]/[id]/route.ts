@@ -12,7 +12,7 @@ const path = z.object({
   tipo: z.enum(["ingreso", "salida", "cotizacion", "orden"]),
 });
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ tipo: string; id: string }> },
 ) {
   const parsed = path.safeParse(await params);
@@ -40,7 +40,7 @@ export async function GET(
     return new Response(Buffer.from(pdf), {
       headers: {
         "Content-Type": "application/pdf",
-        "Content-Disposition": `inline; filename="acta-${tipo}-${datos.data.vehiculo.placa}.pdf"`,
+        "Content-Disposition": (new URL(request.url).searchParams.get("descargar")==="1"?"attachment":"inline")+"; filename=\"acta-"+tipo+"-"+datos.data.vehiculo.placa+".pdf\"",
         "Cache-Control": "private, no-store",
       },
     });

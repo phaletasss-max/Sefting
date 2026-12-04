@@ -56,7 +56,7 @@ Dentro de cada fase, una parte solo se empieza si las de su línea «Depende de�
 | [PT-13 · Demo/RUC y Excel en todo el sistema](PT-13-demo-ruc-y-excel.md) | 5 | 3 | 0 | ⬜ |
 | [PT-14 · SUNAT en producción](PT-14-sunat-en-produccion.md) | 5 | 4 | 0 | ⬜ |
 | [PT-15 · Clientes completos](PT-15-clientes.md) | 5 | 2 | 0 | ⬜ |
-| [PT-16 · Evidencia: fotos, diagrama y firma](PT-16-evidencia-fotos-y-firma.md) | 3 | 4 | 0 | ⬜ |
+| [PT-16 · Evidencia: fotos, diagrama y firma](PT-16-evidencia-fotos-y-firma.md) | 3 | 4 | 0 | 🟨 |
 | [PT-17 · Recordatorios de mantenimiento](PT-17-recordatorios-mantenimiento.md) | 3 | 2 | 0 | ⬜ |
 | [PT-18 · Operación](PT-18-operacion.md) | 5 | 5 | 0 | ⬜ |
 | [PT-19 · Crédito y cobranza ⏸](PT-19-credito-y-cobranza.md) | 5 | 3 | 0 | ⏸ |

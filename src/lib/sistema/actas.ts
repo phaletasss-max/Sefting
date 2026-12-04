@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { validarDanos, type DanoVehiculo } from "./danos-vehiculo.ts";
 
 /** Puntos que se revisan al recibir y al entregar un vehículo (mismo orden que en el acta impresa). */
 export const puntosRevision = [
@@ -58,6 +59,9 @@ export const revisionGuardada = z.object({
   detalle: z.string(),
   objetos: z.string(),
   llaves: z.number().int().nullable(),
+  danos: z.custom<DanoVehiculo[]>((valor) => {
+   try { validarDanos(valor); return true; } catch { return false; }
+  }).optional(),
 });
 export type Revision = z.infer<typeof revisionGuardada>;
 
@@ -140,6 +144,10 @@ export function actaDesdeFormulario(
       ok: false,
       error: "Indica el nombre y la calidad de quien firma por el cliente.",
     };
+  if (valores.dano_pendiente === "si") return {ok:false,error:"Añade o cancela el daño pendiente."};
+  let danos: DanoVehiculo[] | undefined;
+  try { if (valores.danos !== undefined) danos=validarDanos(JSON.parse(valores.danos)); }
+  catch { return {ok:false,error:"Revisa las zonas, tipos y observaciones de los daños."}; }
   const datos: Record<string, unknown> = {
     combustible: d.combustible,
     revision: {
@@ -147,6 +155,7 @@ export function actaDesdeFormulario(
       detalle: d.detalle,
       objetos: d.objetos,
       llaves: d.llaves,
+      ...(danos === undefined ? {} : { danos }),
     },
     firmante_nombre: nombre,
     firmante_documento: d.firmante_documento,

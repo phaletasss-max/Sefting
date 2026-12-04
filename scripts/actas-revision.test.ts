@@ -119,6 +119,7 @@ test("las actas guardan la revisión, quién firma y la conformidad, y se imprim
       /Revisa todos los puntos/,
     );
     const conDano = acta("ingreso", {
+      danos: JSON.stringify([{zona:"izquierdo_delantero",tipo:"rayon",observacion:"Rayón de 15 cm"},{zona:"izquierdo_delantero",tipo:"abolladura",observacion:"Golpe leve"}]),
       revision_pintura: "danado",
       revision_aros: "falta",
       detalle: "Rayón en la puerta trasera izquierda; falta el aro de repuesto",
@@ -140,6 +141,8 @@ test("las actas guardan la revisión, quién firma y la conformidad, y se imprim
       ingresar({ ...conDano, combustible: "medio" }),
       /combustible inválido/,
     );
+    await assert.rejects(ingresar({...conDano,revision:{...(conDano.revision as object),danos:[{zona:"inventada",tipo:"rayon",observacion:"x"}]}}),/zona y un tipo/);
+    await assert.rejects(ingresar({...conDano,revision:{...(conDano.revision as object),danos:[{zona:"capo",tipo:"rayon",observacion:"  "}]}}),/observación/);
     const visita = await ingresar(conDano);
     assert.ok(visita);
     await db.exec("reset role");
@@ -199,6 +202,7 @@ test("las actas guardan la revisión, quién firma y la conformidad, y se imprim
     await avanzar("listo");
     await como("vendedor");
     const salida = acta("salida", {
+      danos: JSON.stringify([{zona:"izquierdo_delantero",tipo:"rayon",observacion:"Rayón de 15 cm"}]),
       revision_pintura: "danado",
       revision_aros: "falta",
       detalle: "Mismo rayón del ingreso; aro de repuesto sigue faltando",
@@ -241,6 +245,8 @@ test("las actas guardan la revisión, quién firma y la conformidad, y se imprim
       await uno("select public.acta_visita_erp($1) as r", [visita]),
     );
     assert.equal(datos.vehiculo.placa, "ABC123");
+    assert.equal("danos" in datos.actas[0].revision && datos.actas[0].revision.danos?.length,2);
+    assert.equal("danos" in datos.actas[1].revision && datos.actas[1].revision.danos?.length,1);
     assert.deepEqual(
       datos.actas.map((a) => [
         a.tipo,
