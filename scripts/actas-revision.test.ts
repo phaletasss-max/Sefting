@@ -8,6 +8,8 @@ import {
   datosActaVisita,
   puntosRevision,
 } from "../src/lib/sistema/actas.ts";
+import { PDFDocument } from "pdf-lib";
+import { prepararLogo } from "../src/lib/sistema/documentos-venta/logo.ts";
 import { renderActa } from "../src/lib/sistema/actas-pdf.ts";
 
 const ids = {
@@ -81,7 +83,7 @@ test("las actas guardan la revisión, quién firma y la conformidad, y se imprim
       false,
     );
 
-    await como("vendedor");
+    await como("admin");
     const vehiculo = await uno<string>(
       "select public.registrar_vehiculo($1)::text as r",
       [
@@ -119,7 +121,18 @@ test("las actas guardan la revisión, quién firma y la conformidad, y se imprim
       /Revisa todos los puntos/,
     );
     const conDano = acta("ingreso", {
-      danos: JSON.stringify([{zona:"izquierdo_delantero",tipo:"rayon",observacion:"Rayón de 15 cm"},{zona:"izquierdo_delantero",tipo:"abolladura",observacion:"Golpe leve"}]),
+      danos: JSON.stringify([
+        {
+          zona: "izquierdo_delantero",
+          tipo: "rayon",
+          observacion: "Rayón de 15 cm",
+        },
+        {
+          zona: "izquierdo_delantero",
+          tipo: "abolladura",
+          observacion: "Golpe leve",
+        },
+      ]),
       revision_pintura: "danado",
       revision_aros: "falta",
       detalle: "Rayón en la puerta trasera izquierda; falta el aro de repuesto",
@@ -141,8 +154,35 @@ test("las actas guardan la revisión, quién firma y la conformidad, y se imprim
       ingresar({ ...conDano, combustible: "medio" }),
       /combustible inválido/,
     );
-    await assert.rejects(ingresar({...conDano,revision:{...(conDano.revision as object),danos:[{zona:"inventada",tipo:"rayon",observacion:"x"}]}}),/zona y un tipo/);
-    await assert.rejects(ingresar({...conDano,revision:{...(conDano.revision as object),danos:[{zona:"capo",tipo:"rayon",observacion:"  "}]}}),/observación/);
+    await assert.rejects(
+      ingresar({
+        ...conDano,
+        revision: {
+          ...(conDano.revision as object),
+          danos: [{ zona: "inventada", tipo: "rayon", observacion: "x" }],
+        },
+      }),
+      /zona y un tipo/,
+    );
+    await assert.rejects(
+      ingresar({
+        ...conDano,
+        revision: {
+          ...(conDano.revision as object),
+          danos: [{ zona: "capo", tipo: "rayon", observacion: "  " }],
+        },
+      }),
+      /observación/,
+    );
+    await assert.rejects(
+      ingresar({ ...conDano, kilometraje: 999 }),
+      /Kilometraje inferior/,
+    );
+    await como("caja");
+    await assert.rejects(ingresar(conDano), /no autorizada/i);
+    await como("mecanico");
+    await assert.rejects(ingresar(conDano), /no autorizada/i);
+    await como("admin");
     const visita = await ingresar(conDano);
     assert.ok(visita);
     await db.exec("reset role");
@@ -158,7 +198,7 @@ test("las actas guardan la revisión, quién firma y la conformidad, y se imprim
         llaves: "2",
         firmante_documento: "45678912",
         firmante_calidad: "conductor",
-        registrada_por: ids.vendedor,
+        registrada_por: ids.admin,
       },
     );
 
@@ -202,7 +242,13 @@ test("las actas guardan la revisión, quién firma y la conformidad, y se imprim
     await avanzar("listo");
     await como("vendedor");
     const salida = acta("salida", {
-      danos: JSON.stringify([{zona:"izquierdo_delantero",tipo:"rayon",observacion:"Rayón de 15 cm"}]),
+      danos: JSON.stringify([
+        {
+          zona: "izquierdo_delantero",
+          tipo: "rayon",
+          observacion: "Rayón de 15 cm",
+        },
+      ]),
       revision_pintura: "danado",
       revision_aros: "falta",
       detalle: "Mismo rayón del ingreso; aro de repuesto sigue faltando",
@@ -245,8 +291,16 @@ test("las actas guardan la revisión, quién firma y la conformidad, y se imprim
       await uno("select public.acta_visita_erp($1) as r", [visita]),
     );
     assert.equal(datos.vehiculo.placa, "ABC123");
-    assert.equal("danos" in datos.actas[0].revision && datos.actas[0].revision.danos?.length,2);
-    assert.equal("danos" in datos.actas[1].revision && datos.actas[1].revision.danos?.length,1);
+    assert.equal(
+      "danos" in datos.actas[0].revision &&
+        datos.actas[0].revision.danos?.length,
+      2,
+    );
+    assert.equal(
+      "danos" in datos.actas[1].revision &&
+        datos.actas[1].revision.danos?.length,
+      1,
+    );
     assert.deepEqual(
       datos.actas.map((a) => [
         a.tipo,
@@ -255,7 +309,7 @@ test("las actas guardan la revisión, quién firma y la conformidad, y se imprim
         a.registrada_por,
       ]),
       [
-        ["ingreso", "conductor", null, "Perfil vendedor"],
+        ["ingreso", "conductor", null, "Perfil admin"],
         ["salida", "representante", true, "Perfil vendedor"],
       ],
     );
@@ -271,6 +325,39 @@ test("las actas guardan la revisión, quién firma y la conformidad, y se imprim
       const pdf = Buffer.from(await renderActa(datos, tipo));
       assert.equal(pdf.subarray(0, 5).toString(), "%PDF-");
       assert.ok(pdf.length > 2000);
+    }
+    const logo = await prepararLogo({}, false);
+    assert.ok(logo);
+    const extensa = structuredClone(datos);
+    const rev = extensa.actas[0].revision;
+    assert.ok("items" in rev);
+    if ("items" in rev)
+      rev.danos = Array.from({ length: 30 }, () => ({
+        zona: "capo",
+        tipo: "hueco",
+        observacion: "X".repeat(300),
+      }));
+    for (const tipo of ["ingreso", "salida"] as const) {
+      const pdf = await PDFDocument.load(await renderActa(extensa, tipo, logo));
+      assert.ok(pdf.getPageCount() > 1);
+      assert.ok(
+        pdf
+          .getPages()
+          .every(
+            (p) =>
+              Math.abs(p.getWidth() - 595.28) < 1 &&
+              Math.abs(p.getHeight() - 841.89) < 1,
+          ),
+      );
+      const plantilla = await PDFDocument.load(
+        await renderActa(
+          { ...datos, actas: [], trabajos: [], orden: null, cotizacion: null },
+          tipo,
+          logo,
+          true,
+        ),
+      );
+      assert.ok(plantilla.getPageCount() >= 1);
     }
     await como("mecanico");
     await assert.rejects(
@@ -354,6 +441,15 @@ test("las actas guardan la revisión, quién firma y la conformidad, y se imprim
       [visita3],
     );
 
+    await como("admin");
+    const listado = await db.query(
+      "select id,tipo,visita_id,registrada,kilometraje,conforme,vehiculo_id,cliente_id from public.actas order by registrada desc,id limit 25",
+    );
+    assert.ok(listado.rows.length >= 5);
+    const sinConforme = await db.query(
+      "select id from public.actas where tipo='salida' and conforme is null",
+    );
+    assert.ok(sinConforme.rows.length >= 1);
     // El diagnóstico sigue completo.
     await como("admin");
     const diagnostico = await uno<Record<string, boolean>>(

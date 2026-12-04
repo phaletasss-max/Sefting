@@ -57,6 +57,10 @@ Estados actuales de la visita: ingresado → cotizado → aprobado → en_proces
 
 Laboratorio autenticado con selección de las cinco fotos principales, detalle opcional, comparación lado a lado y dos lienzos táctiles con opción de papel. No persistente, no integra firmas ni fotos a actas oficiales. Pendientes backend, Storage, RPC, revisión manual y PDF con evidencia. Ver [SQL pendientes](../SQL_PENDIENTES.md).
 
+## Validación administrativa
+
+Véase [matriz de aceptación](../ACTAS_PRUEBA_ADMIN.md). El cierre permanece pendiente de revisión visual autenticada, aplicación de SQL y persistencia privada de evidencias.
+
 ## Al terminar este PT
 
 Cuando todas sus partes estén ✅ (validadas con `npm test`, `npm run typecheck`, `npm run lint`, `npm run build` y su revisión manual), renombra este archivo a `PT-16-evidencia-fotos-y-firma-listo.md` con `git mv`, cambia su estado a «✅ listo» y actualiza la tabla de [README.md](README.md).

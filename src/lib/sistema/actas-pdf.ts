@@ -72,8 +72,20 @@ function partir(valor: string, fuente: PDFFont, tamano: number, ancho: number) {
       const prueba = actual ? `${actual} ${palabra}` : palabra;
       if (actual && fuente.widthOfTextAtSize(prueba, tamano) > ancho) {
         lineas.push(actual);
-        actual = palabra;
-      } else actual = prueba;
+        actual = "";
+      }
+      if (fuente.widthOfTextAtSize(palabra, tamano) > ancho) {
+        for (const letra of palabra) {
+          if (
+            actual &&
+            fuente.widthOfTextAtSize(actual + letra, tamano) > ancho
+          ) {
+            lineas.push(actual);
+            actual = "";
+          }
+          actual += letra;
+        }
+      } else actual = actual ? actual + " " + palabra : palabra;
     }
     if (actual) lineas.push(actual);
   }
