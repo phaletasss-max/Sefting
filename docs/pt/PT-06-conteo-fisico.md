@@ -1,0 +1,48 @@
+# PT-06 · Conteo físico
+
+| | |
+|---|---|
+| Estado | ⬜ pendiente |
+| Prioridad | Fase 2 · Inventario, kardex y costo |
+| Zona | Zona 1 · Almacén |
+| Partes | 3 |
+
+Índice de todos los PT y orden de trabajo: [README.md](README.md) · Estándar: [ESTANDAR_ERP.md](../ESTANDAR_ERP.md) · Reglas del repositorio: [AGENTS.md](../../AGENTS.md)
+
+## Contexto en el código
+
+Módulos: inventario, kardex, compras y proveedores. Estándar: [ESTANDAR_ERP.md § 3 y § 4](../ESTANDAR_ERP.md#3-estándar-de-inventario).
+
+Código actual de la zona:
+
+- Base: `supabase/migrations/20261203000500_stock_operativo.sql` (`movimientos_stock_erp`, `stock_operativo_saldos`, `privado.mover_stock_erp`, `kardex_stock_erp`, `ajustar_stock_erp`), `20261203000600_compras_erp.sql`, `20261201005120_catalogo_empresa.sql` (`productos`, `existencias`), `20261203001500_maestros_productos.sql`.
+- Pantallas: `src/app/(sistema)/sistema/(panel)/inventario/` (stock y `kardex/`), `compras/`, `cxp/`, `productos/`.
+- Tests: `scripts/stock-operativo.test.ts`, `scripts/compras-erp.test.ts`, `scripts/maestros-productos.test.ts`.
+
+Hoy el stock es el saldo importado (`existencias.fisico`) más `stock_operativo_saldos.ajuste_neto`, y los movimientos no guardan costo.
+
+## Partes
+
+### PT-06.1 ⬜ Toma de inventario
+
+- **Base:** `conteos_erp` (almacén, categoría opcional, estado abierto → contado → aprobado o anulado) y sus líneas con el saldo teórico congelado al abrir.
+- **Test:** abrir, registrar cantidades y ver las diferencias.
+- **Depende de:** PT-01.3
+- **Hecho cuando:** las diferencias se calculan contra el saldo del momento de apertura.
+
+### PT-06.2 ⬜ Aprobación y ajuste
+
+- **Base:** al aprobar (solo admin) se generan los movimientos 28 por cada diferencia, valorizados al promedio.
+- **Test:** tras aprobar, el stock es igual a lo contado.
+- **Depende de:** PT-06.1
+- **Hecho cuando:** el kardex muestra los ajustes con el número de conteo.
+
+### PT-06.3 ⬜ Pantalla con lector
+
+- **Interfaz:** `inventario/conteos/`: captura rápida por código de barras o SKU (el lector actúa como teclado), lista de diferencias valorizadas, aprobar o anular.
+- **Depende de:** PT-06.2
+- **Hecho cuando:** se cuenta un almacén de prueba con el lector.
+
+## Al terminar este PT
+
+Cuando todas sus partes estén ✅ (validadas con `npm test`, `npm run typecheck`, `npm run lint`, `npm run build` y su revisión manual), renombra este archivo a `PT-06-conteo-fisico-listo.md` con `git mv`, cambia su estado a «✅ listo» y actualiza la tabla de [README.md](README.md).

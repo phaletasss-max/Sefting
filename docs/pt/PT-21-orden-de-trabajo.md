@@ -1,0 +1,65 @@
+# PT-21 · Orden de trabajo completa
+
+| | |
+|---|---|
+| Estado | ⬜ pendiente |
+| Prioridad | Fase 3 · Taller |
+| Zona | Zona 3 · Taller |
+| Partes | 5 |
+
+Índice de todos los PT y orden de trabajo: [README.md](README.md) · Estándar: [ESTANDAR_ERP.md](../ESTANDAR_ERP.md) · Reglas del repositorio: [AGENTS.md](../../AGENTS.md)
+
+## Contexto en el código
+
+Módulos: recepción, vehículos, órdenes de trabajo, salida y mantenimientos.
+
+Código actual de la zona:
+
+- Base: `20261202040630_0_taller.sql` (`visitas`, `ordenes_trabajo`, `actas`, `ingresar_visita`, `avanzar_visita`), `20261202040631_0_mantenimientos.sql`, `20261203000200_mantenimiento_desde_vehiculo.sql`, `20261203001200_repuestos_taller.sql`, `20261203002200_actas_revision.sql`, `20261203002300_entrega_con_saldo.sql`.
+- Pantallas: `src/app/(sistema)/sistema/(panel)/taller/` (tablero, `vehiculo/[id]`, `visita/[id]`, `formulario-acta.tsx`), `actas/`, y el PDF en `src/lib/sistema/actas-pdf.ts`.
+- Tests: `scripts/sistema-taller.test.ts`, `actas-revision.test.ts`, `sistema-mantenimiento.test.ts`, `registro-propietario.test.ts`.
+
+Estados actuales de la visita: ingresado → cotizado → aprobado → en_proceso → listo → entregado.
+
+## Partes
+
+### PT-21.1 ⬜ Número de OT desde el ingreso
+
+- **Base:** la OT nace con el ingreso (no al aprobar) con número correlativo `OT-000001` (secuencia propia); las visitas existentes reciben número en orden de fecha. La OT guarda motivo de ingreso y problemas que reporta el cliente.
+- **Interfaz:** el número se ve en la visita, el tablero, las actas y los PDF.
+- **Test:** `sistema-taller`: dos ingresos tienen números consecutivos.
+- **Depende de:** —
+- **Hecho cuando:** toda visita tiene su número de OT.
+
+### PT-21.2 ⬜ Estados completos
+
+- **Base:** estados Pendiente, En diagnóstico, Esperando aprobación, Esperando repuestos, En reparación, Control de calidad, Terminado, Entregado y Cancelado, con sus transiciones válidas y el rol que puede hacer cada una. Mapear los estados actuales (ingresado → Pendiente, cotizado → Esperando aprobación, aprobado/en_proceso → En reparación, listo → Terminado). Cancelado libera reservas y exige motivo.
+- **Test:** matriz de transiciones válidas e inválidas por rol.
+- **Depende de:** PT-21.1
+- **Hecho cuando:** el tablero muestra las columnas de los 9 estados.
+
+### PT-21.3 ⬜ Bahía, fecha prometida y varios mecánicos
+
+- **Base:** `bahias` (patio, bahía 1, bahía 2, elevador, lavado; editable en PT-11), `ubicacion` y `fecha_prometida` en la OT, y `ot_mecanicos` (varios por OT, uno responsable).
+- **Interfaz:** asignación en la visita; tablero filtrable por bahía; alerta de OT vencidas (fecha prometida pasada).
+- **Depende de:** PT-21.2
+- **Hecho cuando:** el tablero muestra qué vehículo está en cada bahía.
+
+### PT-21.4 ⬜ Línea de tiempo
+
+- **Base:** `ot_eventos` (cambio de estado, asignación, cotización, cobro, nota) con usuario y hora, escrito por las funciones existentes.
+- **Interfaz:** línea de tiempo en la visita.
+- **Depende de:** PT-21.2
+- **Hecho cuando:** cada cambio de la OT aparece en su línea de tiempo.
+
+### PT-21.5 ⬜ Días en taller y vehículos sin recoger
+
+- **Base:** días en taller por visita (desde el ingreso) y días desde que quedó Terminado sin recoger. Parámetro de días de gracia y, si el negocio lo decide, cobro de cochera por día (servicio del catálogo que se agrega a la venta con autorización).
+- **Interfaz:** columna «Días» en el tablero, alerta de vehículos terminados sin recoger y aviso al cliente (PT-26). El acta de ingreso (PT-20) respalda el estado en que se dejó el vehículo.
+- **Test:** una visita terminada hace más días que la gracia aparece en la alerta.
+- **Depende de:** PT-21.2
+- **Hecho cuando:** el tablero muestra cuántos días lleva cada vehículo y cuáles esperan ser recogidos.
+
+## Al terminar este PT
+
+Cuando todas sus partes estén ✅ (validadas con `npm test`, `npm run typecheck`, `npm run lint`, `npm run build` y su revisión manual), renombra este archivo a `PT-21-orden-de-trabajo-listo.md` con `git mv`, cambia su estado a «✅ listo» y actualiza la tabla de [README.md](README.md).

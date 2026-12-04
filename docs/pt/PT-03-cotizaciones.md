@@ -1,4 +1,15 @@
-# Zona 2 · Comercial
+# PT-03 · Cotizaciones con líneas
+
+| | |
+|---|---|
+| Estado | ⬜ pendiente |
+| Prioridad | Fase 1 · Núcleo: cotización, caja, bancos, ventas, compras y régimen |
+| Zona | Zona 2 · Comercial |
+| Partes | 7 |
+
+Índice de todos los PT y orden de trabajo: [README.md](README.md) · Estándar: [ESTANDAR_ERP.md](../ESTANDAR_ERP.md) · Reglas del repositorio: [AGENTS.md](../../AGENTS.md)
+
+## Contexto en el código
 
 Módulos: cotizaciones, ventas, descuentos y clientes. Estándar: [ESTANDAR_ERP.md § 2](../ESTANDAR_ERP.md#2-estándar-de-cotizaciones).
 
@@ -9,9 +20,7 @@ Código actual de la zona:
 - Lógica compartida: `src/lib/sistema/ventas.ts`, `src/lib/sistema/documentos-venta/`.
 - Tests: `scripts/ventas-taller.test.ts`, `ventas-mostrador.test.ts`, `correccion-registros.test.ts`, `documentos-venta.test.ts`.
 
----
-
-## PT-03 · Cotizaciones con líneas
+## Partes
 
 ### PT-03.1 ⬜ Esquema nuevo de cotización
 
@@ -61,101 +70,6 @@ Código actual de la zona:
 - **Depende de:** PT-03.2
 - **Hecho cuando:** el dashboard muestra la tasa de aprobación del mes.
 
----
+## Al terminar este PT
 
-## PT-04 · Reservas y consumo
-
-### PT-04.1 ⬜ Reserva al aprobar
-
-- **Base:** `reservas_stock_erp` (producto, almacén, cantidad, origen cotización u OT, estado activa → consumida o liberada). Aprobar una cotización reserva sus repuestos; rechazarla, vencerla o anularla libera la reserva.
-- **Test:** disponible = físico − reservado; no se vende en mostrador lo reservado.
-- **Depende de:** PT-03.2, PT-02.3
-- **Hecho cuando:** un repuesto reservado no se puede vender en mostrador.
-
-### PT-04.2 ⬜ Consumo en la OT
-
-- **Base:** los repuestos de taller (hoy en `20261203001200_repuestos_taller.sql`) salen como consumo código 10 al costo promedio y consumen la reserva.
-- **Depende de:** PT-04.1, PT-01.3
-- **Hecho cuando:** el kardex muestra el consumo con el número de OT.
-
-### PT-04.3 ⬜ Disponible en pantallas
-
-- **Interfaz:** inventario, venta de mostrador y cotización muestran físico, reservado y disponible.
-- **Depende de:** PT-04.1
-- **Hecho cuando:** las tres pantallas muestran el disponible.
-
----
-
-## PT-09 · Ventas completas
-
-### PT-09.1 ⬜ Ventas suspendidas
-
-- **Base:** guardar una venta de mostrador sin cobrar ni mover stock, y retomarla después (solo quien la creó o admin).
-- **Interfaz:** botón «Suspender» y lista de suspendidas en `ventas/mostrador`.
-- **Depende de:** —
-- **Hecho cuando:** una venta suspendida se retoma y se cobra.
-
-### PT-09.2 ⬜ Devolución parcial
-
-- **Base:** devolver parte de las unidades de una venta (taller o mostrador), reponer stock al costo de salida y ajustar el saldo y los cobros.
-- **Test:** devolver 1 de 3 unidades.
-- **Depende de:** PT-01.3
-- **Hecho cuando:** el stock sube 1 y la venta queda con 2 unidades.
-
-### PT-09.3 ⬜ Nota de crédito parcial
-
-- **Base:** la devolución parcial de una venta con comprobante aceptado emite una NC parcial (tipo 07 o 06 según el proveedor) por el importe devuelto.
-- **Depende de:** PT-09.2, PT-14.1
-- **Hecho cuando:** el proveedor acepta la NC parcial en el ambiente de pruebas.
-
----
-
-## PT-29 · Descuentos con autorización
-
-### PT-29.1 ⬜ Tope configurable
-
-- **Base:** parámetro `descuento_maximo_sin_autorizacion` (por defecto 10 %). Una cotización o venta con un descuento mayor queda `pendiente de autorización`.
-- **Depende de:** PT-03.2, PT-11.1
-- **Hecho cuando:** un descuento de 15 % no se puede enviar ni cobrar sin autorización.
-
-### PT-29.2 ⬜ Autorizar descuentos
-
-- **Base y pantalla:** el admin ve los descuentos pendientes y los aprueba o rechaza con motivo; queda en auditoría.
-- **Depende de:** PT-29.1
-- **Hecho cuando:** el descuento aprobado deja continuar la cotización o la venta.
-
----
-
-## PT-15 · Clientes completos
-
-### PT-15.1 ⬜ Fusión de duplicados
-
-- **Base:** `fusionar_clientes(p_conservar, p_eliminar)` (solo admin): mueve vehículos, visitas, ventas y cotizaciones al cliente conservado y desactiva el otro, con auditoría.
-- **Test:** después de fusionar, el cliente conservado tiene todo el historial.
-- **Depende de:** —
-- **Hecho cuando:** se fusionan dos clientes desde `clientes/`.
-
-### PT-15.2 ⬜ Estado de cuenta
-
-- **Base:** saldo por cliente (ventas − cobros − notas de crédito) y movimientos por fecha.
-- **Interfaz:** pestaña «Estado de cuenta» en el cliente, con PDF.
-- **Depende de:** —
-- **Hecho cuando:** el saldo del cliente cuadra con sus ventas y cobros.
-
----
-
-## PT-27 (parte cliente) · Ficha de cliente
-
-### PT-27.1 ⬜ Datos de contacto y etiquetas
-
-- **Base:** en `clientes`: `whatsapp`, `correo`, `direccion`, `notas_internas` y `etiquetas` (frecuente, flota, moroso, más las que se creen).
-- **Interfaz:** edición en `clientes/` y filtro por etiqueta.
-- **Test:** `correccion-registros`: se guardan y validan (correo válido, WhatsApp con prefijo 51).
-- **Depende de:** —
-- **Hecho cuando:** el listado de clientes filtra por etiqueta.
-
-### PT-27.2 ⬜ Historial completo del cliente
-
-- **Interfaz:** en el cliente, pestañas de vehículos, cotizaciones, ventas, cobros y deuda pendiente.
-- **Depende de:** PT-27.1, PT-15.2
-- **Hecho cuando:** desde el cliente se llega a cualquier documento suyo.
+Cuando todas sus partes estén ✅ (validadas con `npm test`, `npm run typecheck`, `npm run lint`, `npm run build` y su revisión manual), renombra este archivo a `PT-03-cotizaciones-listo.md` con `git mv`, cambia su estado a «✅ listo» y actualiza la tabla de [README.md](README.md).

@@ -1,0 +1,36 @@
+# PT-20 · Actas de ingreso y salida, y entrega con saldo resuelto
+
+| | |
+|---|---|
+| Estado | ✅ listo |
+| Prioridad | Hecho |
+| Zona | Zona 3 · Taller |
+| Partes | 2 |
+
+Índice de todos los PT y orden de trabajo: [README.md](README.md) · Estándar: [ESTANDAR_ERP.md](../ESTANDAR_ERP.md) · Reglas del repositorio: [AGENTS.md](../../AGENTS.md)
+
+## Contexto en el código
+
+Módulos: recepción, vehículos, órdenes de trabajo, salida y mantenimientos.
+
+Código actual de la zona:
+
+- Base: `20261202040630_0_taller.sql` (`visitas`, `ordenes_trabajo`, `actas`, `ingresar_visita`, `avanzar_visita`), `20261202040631_0_mantenimientos.sql`, `20261203000200_mantenimiento_desde_vehiculo.sql`, `20261203001200_repuestos_taller.sql`, `20261203002200_actas_revision.sql`, `20261203002300_entrega_con_saldo.sql`.
+- Pantallas: `src/app/(sistema)/sistema/(panel)/taller/` (tablero, `vehiculo/[id]`, `visita/[id]`, `formulario-acta.tsx`), `actas/`, y el PDF en `src/lib/sistema/actas-pdf.ts`.
+- Tests: `scripts/sistema-taller.test.ts`, `actas-revision.test.ts`, `sistema-mantenimiento.test.ts`, `registro-propietario.test.ts`.
+
+Estados actuales de la visita: ingresado → cotizado → aprobado → en_proceso → listo → entregado.
+
+## Partes
+
+### PT-20.1 ✅ Actas con revisión, firmante y conformidad (2026-12-04)
+
+Acta de ingreso con revisión de 13 puntos, combustible, objetos, llaves y quién entrega. Acta de salida y conformidad con trabajos y productos, conformidad y firmas de ambas partes, en PDF A4. Migración `20261203002200`.
+
+### PT-20.2 ✅ Entrega con saldo resuelto (2026-12-04)
+
+Un trabajo cobrable solo se entrega con la venta pagada o con autorización del administrador. Migración `20261203002300`.
+
+## Terminado
+
+Terminado y publicado el 2026-12-04 (commits `3180929` y `9dce1fc`). Las dos migraciones están aplicadas en producción. Lo que sigue en el taller (fotos, diagrama, firma en pantalla, OT completa) está en PT-16 y PT-21 a PT-23.

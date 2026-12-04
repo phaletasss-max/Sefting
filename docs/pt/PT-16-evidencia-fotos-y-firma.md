@@ -1,0 +1,54 @@
+# PT-16 · Evidencia: fotos, diagrama y firma
+
+| | |
+|---|---|
+| Estado | ⬜ pendiente |
+| Prioridad | Fase 3 · Taller |
+| Zona | Zona 3 · Taller |
+| Partes | 4 |
+
+Índice de todos los PT y orden de trabajo: [README.md](README.md) · Estándar: [ESTANDAR_ERP.md](../ESTANDAR_ERP.md) · Reglas del repositorio: [AGENTS.md](../../AGENTS.md)
+
+## Contexto en el código
+
+Módulos: recepción, vehículos, órdenes de trabajo, salida y mantenimientos.
+
+Código actual de la zona:
+
+- Base: `20261202040630_0_taller.sql` (`visitas`, `ordenes_trabajo`, `actas`, `ingresar_visita`, `avanzar_visita`), `20261202040631_0_mantenimientos.sql`, `20261203000200_mantenimiento_desde_vehiculo.sql`, `20261203001200_repuestos_taller.sql`, `20261203002200_actas_revision.sql`, `20261203002300_entrega_con_saldo.sql`.
+- Pantallas: `src/app/(sistema)/sistema/(panel)/taller/` (tablero, `vehiculo/[id]`, `visita/[id]`, `formulario-acta.tsx`), `actas/`, y el PDF en `src/lib/sistema/actas-pdf.ts`.
+- Tests: `scripts/sistema-taller.test.ts`, `actas-revision.test.ts`, `sistema-mantenimiento.test.ts`, `registro-propietario.test.ts`.
+
+Estados actuales de la visita: ingresado → cotizado → aprobado → en_proceso → listo → entregado.
+
+## Partes
+
+### PT-16.1 ⬜ Fotos en Storage
+
+- **Base:** bucket privado `evidencias` en Supabase Storage con políticas por rol; tabla `fotos_visita` (visita, momento ingreso/avance/salida, tipo: frente, posterior, izquierda, derecha, tablero, daño; ruta; visible al cliente sí o no). Validar tipo (jpg, png, webp) y tamaño (≤ 8 MB) en el servidor, y reducir a 1600 px con sharp.
+- **Interfaz:** subir desde la cámara del celular en el formulario de ingreso; las 4 caras y el tablero son obligatorios al ingresar.
+- **Test:** rechazar un archivo que no es imagen.
+- **Depende de:** —
+- **Hecho cuando:** el ingreso guarda las 5 fotos obligatorias.
+
+### PT-16.2 ⬜ Diagrama del vehículo
+
+- **Interfaz:** silueta del vehículo (vista superior y lados) donde se marcan los daños con un toque; las marcas se guardan en `actas.revision` y se dibujan en el PDF.
+- **Depende de:** —
+- **Hecho cuando:** el acta impresa muestra el diagrama con las marcas.
+
+### PT-16.3 ⬜ Firma en pantalla
+
+- **Interfaz:** lienzo de firma (dedo o lápiz) para el cliente y para el personal; se guarda como PNG en Storage y se imprime en el acta. Se conserva la opción de firmar en papel.
+- **Depende de:** PT-16.1
+- **Hecho cuando:** el acta impresa lleva las dos firmas digitales.
+
+### PT-16.4 ⬜ Comparación en la salida
+
+- **Interfaz:** al registrar la salida, se muestran lado a lado las fotos del ingreso y se toman las de salida.
+- **Depende de:** PT-16.1
+- **Hecho cuando:** la salida muestra las fotos del ingreso.
+
+## Al terminar este PT
+
+Cuando todas sus partes estén ✅ (validadas con `npm test`, `npm run typecheck`, `npm run lint`, `npm run build` y su revisión manual), renombra este archivo a `PT-16-evidencia-fotos-y-firma-listo.md` con `git mv`, cambia su estado a «✅ listo» y actualiza la tabla de [README.md](README.md).

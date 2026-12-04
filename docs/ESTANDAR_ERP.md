@@ -118,7 +118,7 @@ El kardex lista los movimientos (producto, almacén, variación, tipo y fecha). 
 
 ## 6. Paquetes de trabajo (PT) para llegar al 100 %
 
-Cada PT está dividido en partes pequeñas, por zona, en [docs/pt/](pt/README.md). Ahí está el orden de trabajo y cómo validar cada parte.
+Cada PT tiene su archivo en [docs/pt/](pt/README.md), dividido en partes pequeñas que se validan solas; al terminarlo se renombra a `-listo.md`. Ahí está el orden de trabajo vigente, que da prioridad al núcleo (cotización, caja, bancos, ventas, compras y régimen tributario).
 
 El orden respeta las dependencias: primero el kardex valorizado, porque inventario, compras, ventas y resultados dependen de él. Cada PT termina con su migración aplicada en producción, el diagnóstico actualizado y [PLAN_ERP.md](PLAN_ERP.md) al día.
 
@@ -162,8 +162,9 @@ El 2026-12-04 se comparó el sistema con un pedido de ERP de taller completo (re
 | **PT-29** | Descuentos con autorización | Descuentos por línea y globales; sobre un porcentaje configurable piden aprobación del administrador | PT-03, PT-12 | Un descuento mayor al tope queda pendiente hasta que el administrador lo aprueba. |
 | **PT-30** | App en el celular del mecánico | Instalable (PWA), con la lista de sus OT, cronómetro y fotos; guarda sin conexión y sincroniza después | PT-22, PT-16 | El mecánico registra un avance sin señal y aparece al reconectarse. |
 | **PT-31** | Rol de almacén | Rol con acceso a inventario, compras y proveedores, sin caja ni ventas | PT-12 | Un usuario de almacén recibe una compra pero no ve la caja. |
+| **PT-32** | Régimen tributario en todo el ERP | Historial del régimen, parámetros por año (UIT y topes confirmados por el contador), comprobantes permitidos según el régimen, alertas de tope, Registro de Ventas y de Compras, obligaciones del régimen | — | Con Nuevo RUS no se puede emitir una factura, y el dashboard avisa al acercarse al tope del régimen. |
 
-**Ruta crítica:** PT-01 → PT-02 → PT-03 → PT-04 → PT-07. Con esos cinco, cotizaciones, inventario y kardex quedan al estándar. Para la experiencia del taller, la ruta siguiente es PT-21 → PT-22 → PT-24 → PT-25 → PT-26. Los demás pueden avanzar en paralelo.
+**Orden vigente:** el de [docs/pt/README.md](pt/README.md), que empieza por el núcleo (PT-03, PT-10, PT-28, PT-09, PT-08 y PT-32). Ruta técnica del inventario: PT-01 → PT-02 → PT-03 → PT-04 → PT-07. Con esos cinco, cotizaciones, inventario y kardex quedan al estándar. Para la experiencia del taller, la ruta siguiente es PT-21 → PT-22 → PT-24 → PT-25 → PT-26. Los demás pueden avanzar en paralelo.
 
 ## 7. Revisiones periódicas
 

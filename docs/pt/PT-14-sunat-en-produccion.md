@@ -1,0 +1,52 @@
+# PT-14 · SUNAT en producción
+
+| | |
+|---|---|
+| Estado | ⬜ pendiente |
+| Prioridad | Fase 5 · Administración y plataforma |
+| Zona | Zona 4 · Caja y facturación |
+| Partes | 4 |
+
+Índice de todos los PT y orden de trabajo: [README.md](README.md) · Estándar: [ESTANDAR_ERP.md](../ESTANDAR_ERP.md) · Reglas del repositorio: [AGENTS.md](../../AGENTS.md)
+
+## Contexto en el código
+
+Módulos: caja, cobros, crédito y comprobantes SUNAT.
+
+Código actual de la zona:
+
+- Base: `20261203000700_caja_erp.sql` (turnos y movimientos), `20261203001000_caja_pagos_proveedor.sql`, `20261203000400_ventas_taller.sql` (`registrar_cobro_taller`, medios efectivo, tarjeta, transferencia y billetera), `20261203001400_cpe_ventas.sql`, `20261203001700_documentos_venta.sql`, `20261203001800_respuesta_cpe.sql`, `20261203002000_notas_credito.sql`.
+- Pantallas: `src/app/(sistema)/sistema/(panel)/caja/`, `facturacion/`, `ventas/`.
+- Lógica: `src/lib/sistema/cpe/` (adaptador PSE/OSE con modo simulado), `src/lib/sistema/documentos-venta/` (PDF A4 y ticket).
+- Tests: `scripts/caja-erp.test.ts`, `cpe-pse.test.ts`, `documentos-venta.test.ts`.
+- Guía SUNAT: `docs/SUNAT-ACTIVACION.md`, `docs/FACTURACION-SEFTING.md`.
+
+## Partes
+
+### PT-14.1 ⬜ Homologar el proveedor
+
+- **Tarea:** elegir el PSE/OSE, configurar URL y token en Vercel (nunca en el código), y pasar las pruebas del proveedor con boleta, factura y NC. Ajustar el adaptador de `src/lib/sistema/cpe/` a sus respuestas reales.
+- **Depende de:** decisión del negocio sobre el proveedor ⏸
+- **Hecho cuando:** una factura real queda aceptada por SUNAT.
+
+### PT-14.2 ⬜ Comunicación de baja
+
+- **Base:** anular un comprobante aceptado por baja (cuando corresponda) en lugar de NC, con su ticket y consulta de estado.
+- **Depende de:** PT-14.1
+- **Hecho cuando:** una baja queda aceptada en el ambiente de pruebas.
+
+### PT-14.3 ⬜ XML y CDR guardados
+
+- **Base:** guardar XML, CDR y PDF del proveedor en un bucket privado de Storage, con descarga desde la venta.
+- **Depende de:** PT-14.1
+- **Hecho cuando:** el CDR de una factura se descarga desde el sistema.
+
+### PT-14.4 ⬜ Reenvío y pendientes
+
+- **Base:** reintento automático de comprobantes pendientes y alerta de rechazados en el dashboard.
+- **Depende de:** PT-14.1
+- **Hecho cuando:** un pendiente se reenvía sin intervención.
+
+## Al terminar este PT
+
+Cuando todas sus partes estén ✅ (validadas con `npm test`, `npm run typecheck`, `npm run lint`, `npm run build` y su revisión manual), renombra este archivo a `PT-14-sunat-en-produccion-listo.md` con `git mv`, cambia su estado a «✅ listo» y actualiza la tabla de [README.md](README.md).

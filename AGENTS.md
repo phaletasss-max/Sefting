@@ -12,12 +12,12 @@ ERP interno del taller mecánico Sefting E.I.R.L. (Arequipa, Perú): taller (vis
 
 ## Dónde está el trabajo pendiente
 
-1. [docs/pt/README.md](docs/pt/README.md): paquetes de trabajo divididos por zona y en partes que se validan solas. **Empieza aquí.**
+1. [docs/pt/README.md](docs/pt/README.md): los 32 planes de trabajo (un archivo por PT, divididos en partes que se validan solas) y el orden de trabajo. **Empieza aquí.** La prioridad es la Fase 1: cotización, caja, bancos, ventas, compras y régimen tributario.
 2. [docs/ESTANDAR_ERP.md](docs/ESTANDAR_ERP.md): qué significa que un módulo esté al 100 % (definición de terminado).
 3. [docs/PLAN_ERP.md](docs/PLAN_ERP.md): avance por módulo y estado de la base de producción.
 4. [docs/AUDITORIA_ERP.md](docs/AUDITORIA_ERP.md): comparación con el ERP anterior (Apps Script).
 
-Toma **una parte a la vez**, en el orden de `docs/pt/README.md`, y respeta su «Depende de».
+Toma **una parte a la vez**, en el orden de `docs/pt/README.md`, y respeta su «Depende de». Antes de programar, lee el SQL existente: `supabase/migrations/` completo es la base de datos actual (la misma que producción).
 
 ## Stack
 
@@ -87,7 +87,8 @@ Las cuatro verificaciones deben pasar antes de cada commit.
 ## Git
 
 - Trabajar en `feat/sistema-fase-2` o en una rama que salga de ella; **un commit por parte de PT**, con mensaje en español que diga qué hace y por qué (ver `git log`).
-- Al terminar una parte: marcarla ✅ en `docs/pt/`, actualizar el porcentaje en `docs/PLAN_ERP.md` y el resumen de `docs/pt/README.md`.
+- Al terminar una parte: marcarla ✅ en su archivo `docs/pt/PT-NN-*.md`, actualizar la tabla de `docs/pt/README.md` y el porcentaje en `docs/PLAN_ERP.md`.
+- Cuando un PT tiene **todas** sus partes ✅, renombrarlo con `git mv` a `PT-NN-nombre-listo.md` y poner su estado en «✅ listo».
 - Nunca subir: `creds.txt`, `.env*`, `PROMPT_CODEX_*.md`, `candidate_*`, `audit_recipe.py`, `build_candidate.py`, archivos de `legacy-data/`, ni las ramas locales `respaldo/*` (contienen datos privados). Agregar archivos por nombre, no con `git add -A`.
 - La publicación en producción (Vercel) la hace el responsable del proyecto: requiere su 2FA.
 

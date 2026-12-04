@@ -1,0 +1,45 @@
+# PT-24 · Aprobación en línea y cotización adicional
+
+| | |
+|---|---|
+| Estado | ⬜ pendiente |
+| Prioridad | Fase 4 · Cliente y comunicación |
+| Zona | Zona 5 · Cliente y comunicación |
+| Partes | 2 |
+
+Índice de todos los PT y orden de trabajo: [README.md](README.md) · Estándar: [ESTANDAR_ERP.md](../ESTANDAR_ERP.md) · Reglas del repositorio: [AGENTS.md](../../AGENTS.md)
+
+## Contexto en el código
+
+Módulos: aprobación de cotizaciones en línea, portal del cliente y mensajes por WhatsApp y correo.
+
+Esta zona abre una superficie **pública** (sin sesión). Reglas de seguridad para todas sus partes:
+
+- El acceso es por un token aleatorio de al menos 32 bytes, guardado solo como hash en la base, con vencimiento y posibilidad de revocarlo.
+- Las funciones públicas son `security definer`, reciben el token y devuelven solo los datos de esa orden. Nunca exponen IDs internos de otros registros.
+- Limitar intentos por IP (el proyecto ya usa Turnstile en el sitio público: ver `README.md`).
+- No mostrar precios de costo, notas internas ni fotos no autorizadas.
+- Test obligatorio: con un token de otra orden, vencido o revocado no se ve nada.
+
+Código relacionado: `src/proxy.ts` (separación entre el sistema y el sitio público), `src/app/(sistema)/sistema/`, `src/lib/sistema/surface.ts`, `scripts/sistema-surface.test.ts`.
+
+## Partes
+
+### PT-24.1 ⬜ Cotización adicional
+
+- **Base:** durante el trabajo se crea una cotización adicional enlazada a la OT (la aprobada no se edita). Mientras espera respuesta, la OT pasa a «Esperando aprobación».
+- **Test:** la adicional aprobada suma sus líneas a la venta de la OT.
+- **Depende de:** PT-03.5, PT-21.2
+- **Hecho cuando:** una falla nueva se cotiza aparte y se agrega a la venta al aprobarse.
+
+### PT-24.2 ⬜ Enlace de aprobación
+
+- **Base:** `enlaces_cliente` (token en hash, cotización u OT, vence, revocado). Funciones públicas `ver_cotizacion_publica(token)` y `responder_cotizacion_publica(token, decisión, líneas aprobadas, nombre)`.
+- **Interfaz:** página pública `/c/[token]` con la cotización, botones Aprobar y Rechazar, y aprobación parcial por línea; registra nombre, fecha, IP y agente.
+- **Test:** las reglas de seguridad de esta zona.
+- **Depende de:** PT-24.1
+- **Hecho cuando:** el cliente aprueba desde su celular y la OT recibe solo las líneas aprobadas.
+
+## Al terminar este PT
+
+Cuando todas sus partes estén ✅ (validadas con `npm test`, `npm run typecheck`, `npm run lint`, `npm run build` y su revisión manual), renombra este archivo a `PT-24-aprobacion-en-linea-listo.md` con `git mv`, cambia su estado a «✅ listo» y actualiza la tabla de [README.md](README.md).

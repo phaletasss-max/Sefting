@@ -1,4 +1,15 @@
-# Zona 5 · Cliente y comunicación
+# PT-26 · WhatsApp y correo
+
+| | |
+|---|---|
+| Estado | ⬜ pendiente |
+| Prioridad | Fase 4 · Cliente y comunicación |
+| Zona | Zona 5 · Cliente y comunicación |
+| Partes | 4 |
+
+Índice de todos los PT y orden de trabajo: [README.md](README.md) · Estándar: [ESTANDAR_ERP.md](../ESTANDAR_ERP.md) · Reglas del repositorio: [AGENTS.md](../../AGENTS.md)
+
+## Contexto en el código
 
 Módulos: aprobación de cotizaciones en línea, portal del cliente y mensajes por WhatsApp y correo.
 
@@ -12,51 +23,7 @@ Esta zona abre una superficie **pública** (sin sesión). Reglas de seguridad pa
 
 Código relacionado: `src/proxy.ts` (separación entre el sistema y el sitio público), `src/app/(sistema)/sistema/`, `src/lib/sistema/surface.ts`, `scripts/sistema-surface.test.ts`.
 
----
-
-## PT-24 · Aprobación en línea y cotización adicional
-
-### PT-24.1 ⬜ Cotización adicional
-
-- **Base:** durante el trabajo se crea una cotización adicional enlazada a la OT (la aprobada no se edita). Mientras espera respuesta, la OT pasa a «Esperando aprobación».
-- **Test:** la adicional aprobada suma sus líneas a la venta de la OT.
-- **Depende de:** PT-03.5, PT-21.2
-- **Hecho cuando:** una falla nueva se cotiza aparte y se agrega a la venta al aprobarse.
-
-### PT-24.2 ⬜ Enlace de aprobación
-
-- **Base:** `enlaces_cliente` (token en hash, cotización u OT, vence, revocado). Funciones públicas `ver_cotizacion_publica(token)` y `responder_cotizacion_publica(token, decisión, líneas aprobadas, nombre)`.
-- **Interfaz:** página pública `/c/[token]` con la cotización, botones Aprobar y Rechazar, y aprobación parcial por línea; registra nombre, fecha, IP y agente.
-- **Test:** las reglas de seguridad de esta zona.
-- **Depende de:** PT-24.1
-- **Hecho cuando:** el cliente aprueba desde su celular y la OT recibe solo las líneas aprobadas.
-
----
-
-## PT-25 · Portal del cliente
-
-### PT-25.1 ⬜ Estado de la orden
-
-- **Base:** `ver_orden_publica(token)`: placa, estado, fecha prometida, avance y línea de tiempo resumida (sin nombres del personal si no se autoriza).
-- **Interfaz:** página pública `/o/[token]`, sencilla y pensada para celular.
-- **Depende de:** PT-21.4
-- **Hecho cuando:** el enlace muestra el estado actual de la orden.
-
-### PT-25.2 ⬜ Fotos autorizadas y documentos
-
-- **Interfaz:** en el portal, fotos marcadas como visibles, cotizaciones (con enlace a PT-24), acta de salida y garantía en PDF.
-- **Depende de:** PT-25.1, PT-16.1
-- **Hecho cuando:** el cliente ve las fotos autorizadas y descarga su acta.
-
-### PT-25.3 ⬜ Vencimiento y revocación
-
-- **Base y pantalla:** el enlace vence a los 30 días de la entrega; el personal lo revoca o regenera desde la visita.
-- **Depende de:** PT-25.1
-- **Hecho cuando:** un enlace revocado deja de funcionar al instante.
-
----
-
-## PT-26 · WhatsApp y correo
+## Partes
 
 ### PT-26.1 ⬜ Plantillas
 
@@ -82,3 +49,7 @@ Código relacionado: `src/proxy.ts` (separación entre el sistema y el sitio pú
 - **Tarea:** si el negocio contrata WhatsApp Business API, enviar automáticamente los mensajes de estado y los recordatorios (PT-17.2).
 - **Depende de:** decisión del negocio
 - **Hecho cuando:** el aviso de «listo para recoger» se envía solo al pasar a Terminado.
+
+## Al terminar este PT
+
+Cuando todas sus partes estén ✅ (validadas con `npm test`, `npm run typecheck`, `npm run lint`, `npm run build` y su revisión manual), renombra este archivo a `PT-26-whatsapp-y-correo-listo.md` con `git mv`, cambia su estado a «✅ listo» y actualiza la tabla de [README.md](README.md).

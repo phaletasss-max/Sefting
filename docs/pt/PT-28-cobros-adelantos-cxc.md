@@ -1,0 +1,48 @@
+# PT-28 · Cobros, adelantos y cuentas por cobrar
+
+| | |
+|---|---|
+| Estado | ⬜ pendiente |
+| Prioridad | Fase 1 · Núcleo: cotización, caja, bancos, ventas, compras y régimen |
+| Zona | Zona 4 · Caja y facturación |
+| Partes | 3 |
+
+Índice de todos los PT y orden de trabajo: [README.md](README.md) · Estándar: [ESTANDAR_ERP.md](../ESTANDAR_ERP.md) · Reglas del repositorio: [AGENTS.md](../../AGENTS.md)
+
+## Contexto en el código
+
+Módulos: caja, cobros, crédito y comprobantes SUNAT.
+
+Código actual de la zona:
+
+- Base: `20261203000700_caja_erp.sql` (turnos y movimientos), `20261203001000_caja_pagos_proveedor.sql`, `20261203000400_ventas_taller.sql` (`registrar_cobro_taller`, medios efectivo, tarjeta, transferencia y billetera), `20261203001400_cpe_ventas.sql`, `20261203001700_documentos_venta.sql`, `20261203001800_respuesta_cpe.sql`, `20261203002000_notas_credito.sql`.
+- Pantallas: `src/app/(sistema)/sistema/(panel)/caja/`, `facturacion/`, `ventas/`.
+- Lógica: `src/lib/sistema/cpe/` (adaptador PSE/OSE con modo simulado), `src/lib/sistema/documentos-venta/` (PDF A4 y ticket).
+- Tests: `scripts/caja-erp.test.ts`, `cpe-pse.test.ts`, `documentos-venta.test.ts`.
+- Guía SUNAT: `docs/SUNAT-ACTIVACION.md`, `docs/FACTURACION-SEFTING.md`.
+
+## Partes
+
+### PT-28.1 ⬜ Adelantos
+
+- **Base:** cobro a cuenta de una cotización aprobada u OT antes de la venta (para comprar repuestos); al registrar la venta se aplica como pago. Si se anula, se devuelve o queda como saldo a favor.
+- **Test:** un adelanto de S/ 100 deja la venta de S/ 300 con saldo S/ 200, y la entrega (PT-20) lo respeta.
+- **Depende de:** PT-03.2
+- **Hecho cuando:** el adelanto aparece en la venta y en la caja del día en que se cobró.
+
+### PT-28.2 ⬜ Cuentas por cobrar
+
+- **Base:** ventas con saldo pendiente forman la CxC por cliente, con antigüedad (0–30, 31–60, 61–90, más de 90 días).
+- **Interfaz:** `cxc/` con filtros y Excel; en el dashboard, total por cobrar.
+- **Depende de:** PT-15.2
+- **Hecho cuando:** el reporte de CxC cuadra con los saldos de las ventas.
+
+### PT-28.3 ⬜ Dólares
+
+- **Base:** moneda en cotizaciones, ventas y cobros (PEN o USD) con tipo de cambio del día registrado; los reportes convierten a soles.
+- **Depende de:** PT-03.1
+- **Hecho cuando:** una venta en USD se cobra en soles con el tipo de cambio del día.
+
+## Al terminar este PT
+
+Cuando todas sus partes estén ✅ (validadas con `npm test`, `npm run typecheck`, `npm run lint`, `npm run build` y su revisión manual), renombra este archivo a `PT-28-cobros-adelantos-cxc-listo.md` con `git mv`, cambia su estado a «✅ listo» y actualiza la tabla de [README.md](README.md).
