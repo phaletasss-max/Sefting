@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { requireAccess } from "@/lib/sistema/auth";
 import { dateTime, labels } from "@/lib/sistema/taller";
-import { enter } from "../../actions";
+import { registrarIngreso } from "../../actions";
+import { FormularioActa } from "../../formulario-acta";
 export default async function Vehicle({
   params,
   searchParams,
@@ -68,32 +69,18 @@ export default async function Vehicle({
         !visits.data?.some((visit) => !visit.salida) && (
           <section id="registrar-ingreso" className="erp-panel erp-card">
             <h2>Registrar ingreso</h2>
-            <form action={enter} className="erp-form erp-fields">
-              <input type="hidden" name="vehiculo_id" value={item.id} />
-              <label>
-                Kilometraje
-                <input
-                  type="number"
-                  name="kilometraje"
-                  min={item.kilometraje}
-                  defaultValue={item.kilometraje}
-                  required
-                />
-              </label>
-              <label>
-                Combustible
-                <select name="combustible">
-                  {["vacío", "1/4", "1/2", "3/4", "lleno"].map((n) => (
-                    <option key={n}>{n}</option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Daños y observaciones
-                <textarea name="observaciones" maxLength={2000} />
-              </label>
-              <button className="btn">Generar acta de ingreso</button>
-            </form>
+            <p className="erp-muted text-sm">
+              Revisa el vehículo con quien lo deja. Al registrar se genera el
+              acta de ingreso para imprimirla y firmarla.
+            </p>
+            <FormularioActa
+              accion={registrarIngreso}
+              tipo="ingreso"
+              ocultos={{ vehiculo_id: item.id }}
+              inicial={{ kilometraje: item.kilometraje }}
+              kilometrajeMinimo={item.kilometraje}
+              boton="Generar acta de ingreso"
+            />
           </section>
         )}
       <section className="erp-panel erp-card">

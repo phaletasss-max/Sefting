@@ -1,6 +1,11 @@
 "use server";
 import { z } from "zod";
 import { redirect } from "next/navigation";
+import {
+  actaDesdeFormulario,
+  valoresFormulario,
+  type EstadoActa,
+} from "@/lib/sistema/actas";
 import { requireAccess } from "@/lib/sistema/auth";
 import { normalizarDocumentoCliente } from "@/lib/sistema/documentos-cliente";
 
@@ -32,12 +37,6 @@ const vehicle = z
       normalizarDocumentoCliente(data.documento),
     ),
   );
-const ingress = z.object({
-  vehiculo_id: z.uuid(),
-  kilometraje: km,
-  combustible: z.enum(["vacío", "1/4", "1/2", "3/4", "lleno"]),
-  observaciones: notes,
-});
 const id = z.uuid();
 const transition = z.discriminatedUnion("estado", [
   z.object({
@@ -55,12 +54,6 @@ const transition = z.discriminatedUnion("estado", [
     garantia_dias: z.coerce.number().int().min(0).max(3650),
   }),
   z.object({ id, estado: z.literal("listo") }),
-  z.object({
-    id,
-    estado: z.literal("entregado"),
-    kilometraje: km,
-    observaciones: notes,
-  }),
 ]);
 export async function register(form: FormData) {
   const { client } = await requireAccess();
@@ -100,14 +93,67 @@ export async function buscarPropietariosPorDocumento(value: string) {
   if (result.error) return { estado: "error" } as const;
   return { estado: "consultado", propietarios: result.data } as const;
 }
-export async function enter(form: FormData) {
+/** Mensaje de la base si es de validación o permiso; si no, el genérico. */
+function mensajeBase(error: { code?: string; message: string }, otro: string) {
+  return error.code === "22023" || error.code === "42501"
+    ? `${error.message}.`
+    : otro;
+}
+
+const ingresoActa = z.object({
+  vehiculo_id: z.uuid(),
+  kilometraje: km,
+  observaciones: notes.default(""),
+});
+export async function registrarIngreso(
+  previo: EstadoActa,
+  form: FormData,
+): Promise<EstadoActa> {
   const { client } = await requireAccess();
-  const data = ingress.safeParse(Object.fromEntries(form));
-  if (!data.success) redirect("/sistema/taller?error=1");
-  const result = await client.rpc("ingresar_visita", { p: data.data });
+  const valores = valoresFormulario(form);
+  const fallo = (error: string) => ({
+    error,
+    valores,
+    intento: previo.intento + 1,
+  });
+  const base = ingresoActa.safeParse(valores);
+  if (!base.success) return fallo("Revisa el kilometraje de ingreso.");
+  const acta = actaDesdeFormulario(valores, "ingreso");
+  if (!acta.ok) return fallo(acta.error);
+  const result = await client.rpc("ingresar_visita", {
+    p: { ...base.data, ...acta.datos },
+  });
   if (result.error)
-    redirect("/sistema/taller/vehiculo/" + data.data.vehiculo_id + "?error=1");
+    return fallo(mensajeBase(result.error, "No se pudo registrar el ingreso."));
   redirect("/sistema/taller/visita/" + result.data);
+}
+
+const salidaActa = z.object({
+  id,
+  kilometraje: km,
+  observaciones: notes.default(""),
+});
+export async function registrarSalida(
+  previo: EstadoActa,
+  form: FormData,
+): Promise<EstadoActa> {
+  const { client } = await requireAccess();
+  const valores = valoresFormulario(form);
+  const fallo = (error: string) => ({
+    error,
+    valores,
+    intento: previo.intento + 1,
+  });
+  const base = salidaActa.safeParse(valores);
+  if (!base.success) return fallo("Revisa el kilometraje de salida.");
+  const acta = actaDesdeFormulario(valores, "salida");
+  if (!acta.ok) return fallo(acta.error);
+  const result = await client.rpc("avanzar_visita", {
+    p: { ...base.data, estado: "entregado", ...acta.datos },
+  });
+  if (result.error)
+    return fallo(mensajeBase(result.error, "No se pudo registrar la salida."));
+  redirect("/sistema/taller/visita/" + base.data.id);
 }
 export async function advance(form: FormData) {
   const { client, profile } = await requireAccess();

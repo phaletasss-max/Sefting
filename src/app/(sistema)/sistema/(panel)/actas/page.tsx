@@ -35,7 +35,11 @@ export default async function Acts() {
               <tbody>
                 {result.data.map((item) => (
                   <tr key={item.id}>
-                    <td>{item.tipo === "ingreso" ? "Ingreso" : "Salida"}</td>
+                    <td>
+                      {item.tipo === "ingreso"
+                        ? "Ingreso"
+                        : "Salida y conformidad"}
+                    </td>
                     <td>{dateTime.format(new Date(item.registrada))}</td>
                     <td>{item.kilometraje} km</td>
                     <td>
@@ -54,8 +58,10 @@ export default async function Acts() {
                             "/" +
                             item.visita_id
                           }
+                          target="_blank"
+                          rel="noopener"
                         >
-                          Descargar PDF
+                          Imprimir
                         </a>
                       </div>
                     </td>

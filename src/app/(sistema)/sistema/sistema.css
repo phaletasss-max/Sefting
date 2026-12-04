@@ -708,3 +708,65 @@ path.erp-diferencia-contra {
     transition: none;
   }
 }
+.erp-acta-span {
+  grid-column: 1 / -1;
+}
+.erp-acta-grupo {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  align-items: end;
+  border: 1px solid var(--erp-line);
+  border-radius: 0.5rem;
+  padding: 0.6rem 0.85rem 0.9rem;
+  min-width: 0;
+}
+.erp-acta-grupo legend {
+  font-weight: 700;
+  padding: 0 0.35rem;
+}
+.erp-acta-grupo p {
+  margin: 0;
+}
+.erp-revision {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+.erp-revision th,
+.erp-revision td {
+  padding: 0.4rem 0.5rem;
+  border-bottom: 1px solid var(--erp-line);
+  text-align: center;
+}
+.erp-revision tbody th,
+.erp-revision thead th:first-child {
+  text-align: left;
+  font-weight: 500;
+}
+.erp-revision thead th {
+  font-size: 0.8rem;
+  color: var(--erp-muted);
+}
+.erp-revision input,
+.erp-opciones input {
+  width: 1.15rem;
+  height: 1.15rem;
+  accent-color: #a01839;
+}
+.erp-form .erp-opciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+}
+.erp-form .erp-opciones label {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-weight: 500;
+}
+.erp-acta-resumen {
+  margin: 0.35rem 0 0;
+  padding-left: 1.1rem;
+  list-style: disc;
+}

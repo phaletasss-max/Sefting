@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { Desplegable } from "@/components/sistema/desplegable";
+import { FormularioActa, type InicialActa } from "../../formulario-acta";
 import {
   editarCotizacion,
   type EstadoCorreccion,
@@ -80,11 +81,12 @@ export function EditarCotizacion({
 export function RetirarSinTrabajo({
   visita,
   kilometraje,
+  inicial,
 }: {
   visita: string;
   kilometraje: number;
+  inicial: InicialActa;
 }) {
-  const [estado, action, pending] = useActionState(retirarSinTrabajo, inicial);
   return (
     <Desplegable
       panel
@@ -93,31 +95,17 @@ export function RetirarSinTrabajo({
     >
       <p className="erp-muted text-sm">
         Úsalo si el cliente no aprueba la cotización o se lleva el vehículo. La
-        cotización queda rechazada y se genera el acta de salida.
+        cotización queda rechazada y se genera el acta de salida y conformidad.
       </p>
-      <form action={action} className="erp-form erp-fields">
-        <input type="hidden" name="visita" value={visita} />
-        <label>
-          Motivo
-          <textarea name="motivo" required minLength={3} maxLength={240} />
-        </label>
-        <label>
-          Kilometraje de salida
-          <input
-            name="kilometraje"
-            type="number"
-            min={kilometraje}
-            defaultValue={kilometraje}
-            required
-          />
-        </label>
-        <div>
-          <button className="btn btn-outline" disabled={pending}>
-            {pending ? "Registrando…" : "Confirmar retiro"}
-          </button>
-        </div>
-        <Mensajes estado={estado} />
-      </form>
+      <FormularioActa
+        accion={retirarSinTrabajo}
+        tipo="salida"
+        modo="retiro"
+        ocultos={{ visita }}
+        inicial={{ ...inicial, kilometraje }}
+        kilometrajeMinimo={kilometraje}
+        boton="Confirmar retiro y generar acta"
+      />
     </Desplegable>
   );
 }

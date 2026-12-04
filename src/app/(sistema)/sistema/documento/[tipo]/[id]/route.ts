@@ -3,6 +3,9 @@ import { readFile } from "node:fs/promises";
 import { requireAccess } from "@/lib/sistema/auth";
 import { documentPdf } from "@/lib/sistema/pdf";
 import { dateTime, sol } from "@/lib/sistema/taller";
+import { datosActaVisita } from "@/lib/sistema/actas";
+import { renderActa } from "@/lib/sistema/actas-pdf";
+import { prepararLogo } from "@/lib/sistema/documentos-venta/logo";
 
 const path = z.object({
   id: z.uuid(),
@@ -18,6 +21,30 @@ export async function GET(
   const { tipo, id } = parsed.data;
   if (profile.rol === "mecanico" && tipo !== "orden")
     return new Response(null, { status: 404 });
+  if (tipo === "ingreso" || tipo === "salida") {
+    const { data, error } = await client.rpc("acta_visita_erp", {
+      p_visita: id,
+    });
+    const datos = datosActaVisita.safeParse(data);
+    if (
+      error ||
+      !datos.success ||
+      !datos.data.actas.some((a) => a.tipo === tipo)
+    )
+      return new Response(null, { status: 404 });
+    const pdf = await renderActa(
+      datos.data,
+      tipo,
+      await prepararLogo({}, false),
+    );
+    return new Response(Buffer.from(pdf), {
+      headers: {
+        "Content-Type": "application/pdf",
+        "Content-Disposition": `inline; filename="acta-${tipo}-${datos.data.vehiculo.placa}.pdf"`,
+        "Cache-Control": "private, no-store",
+      },
+    });
+  }
   let lines: string[], title: string;
   if (tipo === "orden") {
     const { data } = await client

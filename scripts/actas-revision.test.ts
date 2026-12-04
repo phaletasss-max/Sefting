@@ -1,0 +1,336 @@
+import assert from "node:assert/strict";
+import { readdir, readFile } from "node:fs/promises";
+import { test } from "node:test";
+import { PGlite } from "@electric-sql/pglite";
+import { createAuthFixture } from "./sistema-auth-fixture.ts";
+import {
+  actaDesdeFormulario,
+  datosActaVisita,
+  puntosRevision,
+} from "../src/lib/sistema/actas.ts";
+import { renderActa } from "../src/lib/sistema/actas-pdf.ts";
+
+const ids = {
+  admin: "00000000-0000-4000-8000-000000000701",
+  vendedor: "00000000-0000-4000-8000-000000000702",
+  caja: "00000000-0000-4000-8000-000000000703",
+  mecanico: "00000000-0000-4000-8000-000000000704",
+};
+
+/** Campos de formulario con todos los puntos «bien» salvo los indicados. */
+function campos(cambios: Record<string, string> = {}) {
+  return {
+    combustible: "1/2",
+    ...Object.fromEntries(
+      puntosRevision.map(([clave]) => [`revision_${clave}`, "bien"]),
+    ),
+    ...cambios,
+  };
+}
+
+function acta(tipo: "ingreso" | "salida", cambios: Record<string, string>) {
+  const resultado = actaDesdeFormulario(campos(cambios), tipo);
+  assert.ok(resultado.ok, resultado.ok ? "" : resultado.error);
+  return resultado.datos;
+}
+
+test("las actas guardan la revisión, quién firma y la conformidad, y se imprimen", async () => {
+  const db = await PGlite.create();
+  const como = async (rol: keyof typeof ids) => {
+    await db.exec("reset role; set role authenticated");
+    await db.query(
+      "select set_config('request.jwt.claim.sub',$1,false),set_config('request.jwt.claims',$2,false)",
+      [ids[rol], JSON.stringify({ aal: "aal2" })],
+    );
+  };
+  const uno = async <T>(sql: string, valores: unknown[] = []) =>
+    (await db.query<{ r: T }>(sql, valores)).rows[0]?.r;
+
+  try {
+    await db.exec(
+      "create role anon; create role authenticated; create role service_role bypassrls;",
+    );
+    await createAuthFixture(db);
+    for (const archivo of (await readdir("supabase/migrations"))
+      .filter((x) => x.endsWith(".sql"))
+      .sort())
+      await db.exec(await readFile(`supabase/migrations/${archivo}`, "utf8"));
+    for (const [rol, id] of Object.entries(ids)) {
+      await db.query("insert into auth.users(id) values ($1)", [id]);
+      await db.query(
+        "insert into public.perfiles (id,nombre,rol,debe_cambiar_password) values ($1,$2,$3,false)",
+        [id, `Perfil ${rol}`, rol],
+      );
+    }
+
+    // El formulario exige describir los daños y quién recibe en la salida.
+    assert.deepEqual(
+      actaDesdeFormulario(campos({ revision_aros: "falta" }), "ingreso"),
+      { ok: false, error: "Describe los daños o faltantes marcados." },
+    );
+    assert.equal(actaDesdeFormulario(campos(), "salida").ok, false);
+    assert.equal(
+      actaDesdeFormulario(
+        campos({
+          firmante_nombre: "Rosa Díaz",
+          firmante_calidad: "conductor",
+          conforme: "no",
+        }),
+        "salida",
+      ).ok,
+      false,
+    );
+
+    await como("vendedor");
+    const vehiculo = await uno<string>(
+      "select public.registrar_vehiculo($1)::text as r",
+      [
+        {
+          cliente_id: "",
+          nombre: "Transportes Andinos SAC",
+          documento: "20601234567",
+          telefono: "959111222",
+          placa: "ABC123",
+          marca: "Toyota",
+          modelo: "Hilux",
+          kilometraje: 1000,
+          anio: "2020",
+          color: "Blanco",
+          vin: "",
+        },
+      ],
+    );
+
+    // Ingreso: la base rechaza una revisión incompleta o daños sin describir.
+    const ingresar = (datos: object) =>
+      uno<string>("select public.ingresar_visita($1) as r", [
+        {
+          vehiculo_id: vehiculo,
+          kilometraje: 1500,
+          observaciones: "",
+          ...datos,
+        },
+      ]);
+    await assert.rejects(
+      ingresar({
+        combustible: "1/2",
+        revision: { items: { pintura: "bien" } },
+      }),
+      /Revisa todos los puntos/,
+    );
+    const conDano = acta("ingreso", {
+      revision_pintura: "danado",
+      revision_aros: "falta",
+      detalle: "Rayón en la puerta trasera izquierda; falta el aro de repuesto",
+      objetos: "Tarjeta de propiedad",
+      llaves: "2",
+      firmante_nombre: "Rosa Díaz",
+      firmante_documento: "4567 8912",
+      firmante_calidad: "conductor",
+      combustible: "1/4",
+    });
+    await assert.rejects(
+      ingresar({
+        ...conDano,
+        revision: { ...(conDano.revision as object), detalle: "" },
+      }),
+      /Describe los daños/,
+    );
+    await assert.rejects(
+      ingresar({ ...conDano, combustible: "medio" }),
+      /combustible inválido/,
+    );
+    const visita = await ingresar(conDano);
+    assert.ok(visita);
+    await db.exec("reset role");
+    assert.deepEqual(
+      (
+        await db.query(
+          "select combustible, revision->'items'->>'aros' as aros, revision->>'llaves' as llaves, firmante_documento, firmante_calidad, registrada_por from public.actas where tipo='ingreso'",
+        )
+      ).rows[0],
+      {
+        combustible: "1/4",
+        aros: "falta",
+        llaves: "2",
+        firmante_documento: "45678912",
+        firmante_calidad: "conductor",
+        registrada_por: ids.vendedor,
+      },
+    );
+
+    // Trabajo, venta y entrega con conformidad.
+    await como("vendedor");
+    const avanzar = (estado: string, extra: object = {}) =>
+      db.query("select public.avanzar_visita($1)", [
+        { id: visita, estado, ...extra },
+      ]);
+    await avanzar("cotizado", {
+      descripcion: "Cambio de aceite",
+      subtotal: "100",
+    });
+    await avanzar("aprobado");
+    await avanzar("en_proceso", {
+      operador_id: ids.mecanico,
+      instrucciones: "Cambiar aceite y filtro",
+      garantia_dias: 30,
+    });
+    await uno("select public.crear_venta_taller($1,$2)::text as r", [
+      visita,
+      JSON.stringify([
+        {
+          tipo: "servicio",
+          descripcion: "Cambio de aceite",
+          cantidad: "1",
+          precio: "80",
+        },
+        {
+          tipo: "repuesto",
+          descripcion: "Filtro de aceite",
+          cantidad: "1",
+          precio: "20",
+        },
+      ]),
+    ]);
+    await como("mecanico");
+    await avanzar("listo");
+    await como("vendedor");
+    const salida = acta("salida", {
+      revision_pintura: "danado",
+      revision_aros: "falta",
+      detalle: "Mismo rayón del ingreso; aro de repuesto sigue faltando",
+      combustible: "1/4",
+      firmante_nombre: "Luis Quispe",
+      firmante_documento: "",
+      firmante_calidad: "representante",
+      conforme: "si",
+    });
+    await assert.rejects(
+      avanzar("entregado", { kilometraje: 1510, ...salida, conforme: false }),
+      /observación del cliente/,
+    );
+    await avanzar("entregado", { kilometraje: 1510, ...salida });
+
+    // La impresión reúne cliente, vehículo, ambas actas y los trabajos de la venta.
+    await como("caja");
+    const datos = datosActaVisita.parse(
+      await uno("select public.acta_visita_erp($1) as r", [visita]),
+    );
+    assert.equal(datos.vehiculo.placa, "ABC123");
+    assert.deepEqual(
+      datos.actas.map((a) => [
+        a.tipo,
+        a.firmante_calidad,
+        a.conforme,
+        a.registrada_por,
+      ]),
+      [
+        ["ingreso", "conductor", null, "Perfil vendedor"],
+        ["salida", "representante", true, "Perfil vendedor"],
+      ],
+    );
+    assert.deepEqual(
+      datos.trabajos.map((t) => [t.tipo, t.descripcion, t.cantidad]),
+      [
+        ["servicio", "Cambio de aceite", 1],
+        ["repuesto", "Filtro de aceite", 1],
+      ],
+    );
+    assert.equal(datos.orden?.mecanico, "Perfil mecanico");
+    for (const tipo of ["ingreso", "salida"] as const) {
+      const pdf = Buffer.from(await renderActa(datos, tipo));
+      assert.equal(pdf.subarray(0, 5).toString(), "%PDF-");
+      assert.ok(pdf.length > 2000);
+    }
+    await como("mecanico");
+    await assert.rejects(
+      db.query("select public.acta_visita_erp($1)", [visita]),
+      /Acceso denegado/,
+    );
+
+    // Un acta registrada sin revisión se completa una sola vez.
+    await como("vendedor");
+    const visita2 = await uno<string>(
+      "select public.ingresar_visita($1) as r",
+      [
+        {
+          vehiculo_id: vehiculo,
+          kilometraje: 1600,
+          combustible: "lleno",
+          observaciones: "",
+        },
+      ],
+    );
+    const completa = acta("ingreso", { combustible: "lleno" });
+    await db.query("select public.completar_acta($1,'ingreso',$2)", [
+      visita2,
+      completa,
+    ]);
+    await assert.rejects(
+      db.query("select public.completar_acta($1,'ingreso',$2)", [
+        visita2,
+        completa,
+      ]),
+      /ya tiene su revisión/,
+    );
+    await assert.rejects(
+      db.query("select public.completar_acta($1,'salida',$2)", [
+        visita2,
+        completa,
+      ]),
+      /Acta no encontrada/,
+    );
+
+    // Retiro sin trabajo con su conformidad; la versión anterior sigue funcionando.
+    await db.query("select public.retirar_sin_trabajo($1,$2,$3,$4)", [
+      visita2,
+      "No aceptó el presupuesto",
+      1600,
+      acta("salida", {
+        combustible: "lleno",
+        firmante_nombre: "Rosa Díaz",
+        firmante_calidad: "propietario",
+        conforme: "si",
+      }),
+    ]);
+    await db.exec("reset role");
+    assert.deepEqual(
+      (
+        await db.query(
+          "select observaciones, conforme, firmante_calidad from public.actas where visita_id=$1 and tipo='salida'",
+          [visita2],
+        )
+      ).rows[0],
+      {
+        observaciones: "Retiro sin trabajo: No aceptó el presupuesto",
+        conforme: true,
+        firmante_calidad: "propietario",
+      },
+    );
+    await como("vendedor");
+    const visita3 = await uno<string>(
+      "select public.ingresar_visita($1) as r",
+      [
+        {
+          vehiculo_id: vehiculo,
+          kilometraje: 1700,
+          combustible: "1/2",
+          observaciones: "",
+        },
+      ],
+    );
+    await db.query(
+      "select public.retirar_sin_trabajo($1,'Solo consulta',1700)",
+      [visita3],
+    );
+
+    // El diagnóstico sigue completo.
+    await como("admin");
+    const diagnostico = await uno<Record<string, boolean>>(
+      "select public.diagnostico_erp() as r",
+    );
+    assert.ok(diagnostico && Object.values(diagnostico).every(Boolean));
+  } finally {
+    await db.close();
+  }
+});

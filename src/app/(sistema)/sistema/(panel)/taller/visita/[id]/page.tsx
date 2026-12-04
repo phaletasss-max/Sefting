@@ -1,14 +1,28 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
+import {
+  estadosRevision,
+  etiquetaCalidad,
+  puntosRevision,
+  revisionGuardada,
+} from "@/lib/sistema/actas";
 import { requireAccess } from "@/lib/sistema/auth";
+import { Desplegable } from "@/components/sistema/desplegable";
 import { dateTime, labels, sol } from "@/lib/sistema/taller";
 import {
   estadosCotizacionAprobada,
   rolesRegistrarVenta,
 } from "@/lib/sistema/ventas";
-import { advance } from "../../actions";
+import { advance, registrarSalida } from "../../actions";
+import { FormularioActa, type InicialActa } from "../../formulario-acta";
+import { completarActa } from "./actions";
 import { EditarCotizacion, RetirarSinTrabajo } from "./correcciones";
+
+const etiquetaEstado = Object.fromEntries(estadosRevision) as Record<
+  string,
+  string
+>;
 export default async function Visit({
   params,
   searchParams,
@@ -24,7 +38,9 @@ export default async function Visit({
       client.from("visitas").select("*").eq("id", id.data).maybeSingle(),
       client
         .from("actas")
-        .select("tipo,kilometraje,combustible,observaciones,registrada")
+        .select(
+          "tipo,kilometraje,combustible,observaciones,registrada,revision,firmante_nombre,firmante_documento,firmante_calidad,conforme,observacion_cliente",
+        )
         .eq("visita_id", id.data)
         .order("registrada"),
       client
@@ -62,13 +78,27 @@ export default async function Visit({
     cotizado: "Registrar aprobación",
     aprobado: "Asignar y generar orden",
     en_proceso: "Marcar listo",
-    listo: "Generar acta de salida",
+    listo: "Generar acta de salida y conformidad",
     entregado: "",
   };
   const puedeCorregir =
     ["admin", "vendedor"].includes(profile.rol) &&
     !ventaVigente.error &&
     !ventaVigente.data;
+  const puedeActas = ["admin", "vendedor"].includes(profile.rol);
+  const actas = (acts.data ?? []).map((act) => ({
+    ...act,
+    revisada: revisionGuardada.safeParse(act.revision).data ?? null,
+  }));
+  const actaIngreso = actas.find((act) => act.tipo === "ingreso");
+  // La salida parte de cómo entró el vehículo y de quién lo dejó.
+  const inicialSalida: InicialActa = {
+    combustible: actaIngreso?.combustible,
+    revision: actaIngreso?.revisada,
+    firmante_nombre: actaIngreso?.firmante_nombre,
+    firmante_documento: actaIngreso?.firmante_documento,
+    firmante_calidad: actaIngreso?.firmante_calidad,
+  };
   const assigned = Array.isArray(workers.data)
     ? workers.data.find((worker) => worker.id === orders.data?.operador_id)
     : null;
@@ -97,22 +127,95 @@ export default async function Visit({
           No se pudo registrar el cambio. Revisa los datos y el estado actual.
         </p>
       )}
-      {acts.data?.map((act) => (
-        <section className="erp-panel erp-card" key={act.tipo}>
-          <h2>Acta de {act.tipo}</h2>
-          <a
-            className="underline"
-            href={"/sistema/documento/" + act.tipo + "/" + visit.id}
-          >
-            Descargar acta PDF
-          </a>
-          <p>
-            {dateTime.format(new Date(act.registrada))} · {act.kilometraje} km
-          </p>
-          {act.combustible && <p>Combustible: {act.combustible}</p>}
-          {act.observaciones && <p>{act.observaciones}</p>}
-        </section>
-      ))}
+      {actas.map((act) => {
+        const titulo =
+          act.tipo === "ingreso"
+            ? "Acta de ingreso"
+            : "Acta de salida y conformidad";
+        const observados = act.revisada
+          ? puntosRevision.filter(
+              ([clave]) =>
+                act.revisada?.items[clave] &&
+                act.revisada.items[clave] !== "bien",
+            )
+          : [];
+        return (
+          <section className="erp-panel erp-card" key={act.tipo}>
+            <h2>{titulo}</h2>
+            <a
+              className="btn btn-outline"
+              href={"/sistema/documento/" + act.tipo + "/" + visit.id}
+              target="_blank"
+              rel="noopener"
+            >
+              Imprimir acta
+            </a>
+            <p>
+              {dateTime.format(new Date(act.registrada))} · {act.kilometraje} km
+              {act.combustible && <> · Combustible {act.combustible}</>}
+            </p>
+            {act.revisada ? (
+              observados.length ? (
+                <ul className="erp-acta-resumen">
+                  {observados.map(([clave, etiqueta]) => (
+                    <li key={clave}>
+                      {etiqueta}:{" "}
+                      {etiquetaEstado[act.revisada?.items[clave] ?? ""]}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p>Revisión: todo en buen estado.</p>
+              )
+            ) : (
+              <p className="erp-muted">
+                Acta registrada sin la revisión del vehículo.
+              </p>
+            )}
+            {act.revisada?.detalle && <p>{act.revisada.detalle}</p>}
+            {act.revisada?.objetos && (
+              <p>Objetos en el vehículo: {act.revisada.objetos}</p>
+            )}
+            {act.firmante_nombre && (
+              <p>
+                {act.tipo === "ingreso" ? "Entregó" : "Recibió"}:{" "}
+                {act.firmante_nombre}
+                {act.firmante_documento && <> ({act.firmante_documento})</>}
+                {act.firmante_calidad && (
+                  <> · {etiquetaCalidad[act.firmante_calidad]}</>
+                )}
+              </p>
+            )}
+            {act.conforme !== null && (
+              <p>
+                {act.conforme
+                  ? "El cliente recibió conforme."
+                  : "El cliente recibió con observaciones."}
+                {act.observacion_cliente && <> {act.observacion_cliente}</>}
+              </p>
+            )}
+            {act.observaciones && <p>{act.observaciones}</p>}
+            {puedeActas && !act.revisada && (
+              <Desplegable
+                etiqueta="Completar revisión del acta"
+                etiquetaAbierta="Cancelar"
+              >
+                <FormularioActa
+                  accion={completarActa}
+                  tipo={act.tipo as "ingreso" | "salida"}
+                  modo="completar"
+                  ocultos={{ visita: visit.id, tipo: act.tipo }}
+                  inicial={{
+                    ...(act.tipo === "salida" ? inicialSalida : {}),
+                    combustible: act.combustible,
+                  }}
+                  boton="Guardar revisión"
+                />
+              </Desplegable>
+            )}
+          </section>
+        );
+      })}
       {quotes.data && (
         <section className="erp-panel erp-card">
           <h2>Cotización</h2>
@@ -187,9 +290,27 @@ export default async function Visit({
           <RetirarSinTrabajo
             visita={visit.id}
             kilometraje={visit.kilometraje}
+            inicial={inicialSalida}
           />
         )}
-      {next && profile.rol !== "caja" && (
+      {state === "listo" && puedeActas && (
+        <section className="erp-panel erp-card">
+          <h2>Acta de salida y conformidad</h2>
+          <p className="erp-muted text-sm">
+            Revisa el vehículo con el cliente antes de entregarlo. Luego imprime
+            el acta para que la firmen ambas partes.
+          </p>
+          <FormularioActa
+            accion={registrarSalida}
+            tipo="salida"
+            ocultos={{ id: visit.id }}
+            inicial={{ ...inicialSalida, kilometraje: visit.kilometraje }}
+            kilometrajeMinimo={visit.kilometraje}
+            boton="Generar acta de salida y conformidad"
+          />
+        </section>
+      )}
+      {next && state !== "listo" && profile.rol !== "caja" && (
         <section className="erp-panel erp-card">
           <form action={advance} className="erp-form erp-fields">
             <input type="hidden" name="id" value={visit.id} />
@@ -240,24 +361,6 @@ export default async function Visit({
                     defaultValue={0}
                     required
                   />
-                </label>
-              </>
-            )}
-            {state === "listo" && (
-              <>
-                <label>
-                  Kilometraje de salida
-                  <input
-                    name="kilometraje"
-                    type="number"
-                    min={visit.kilometraje}
-                    defaultValue={visit.kilometraje}
-                    required
-                  />
-                </label>
-                <label>
-                  Observaciones
-                  <textarea name="observaciones" maxLength={2000} />
                 </label>
               </>
             )}

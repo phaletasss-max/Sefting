@@ -1,0 +1,287 @@
+"use client";
+
+import { useActionState } from "react";
+import {
+  calidadesFirmante,
+  estadoActaInicial,
+  estadosRevision,
+  nivelesCombustible,
+  puntosRevision,
+  type EstadoActa,
+  type Revision,
+} from "@/lib/sistema/actas";
+
+export type InicialActa = {
+  kilometraje?: number;
+  combustible?: string | null;
+  revision?: Revision | null;
+  firmante_nombre?: string | null;
+  firmante_documento?: string | null;
+  firmante_calidad?: string | null;
+};
+
+/**
+ * Formulario de un acta de ingreso o de salida.
+ * «modo»: ingreso o salida normal, retiro sin trabajo (pide el motivo) o completar
+ * un acta ya registrada (sin kilometraje ni observaciones).
+ */
+export function FormularioActa({
+  accion,
+  tipo,
+  modo = tipo,
+  ocultos,
+  inicial = {},
+  kilometrajeMinimo = 0,
+  boton,
+}: {
+  accion: (estado: EstadoActa, form: FormData) => Promise<EstadoActa>;
+  tipo: "ingreso" | "salida";
+  modo?: "ingreso" | "salida" | "retiro" | "completar";
+  ocultos: Record<string, string>;
+  inicial?: InicialActa;
+  kilometrajeMinimo?: number;
+  boton: string;
+}) {
+  const [estado, action, pending] = useActionState(accion, estadoActaInicial);
+  const v = estado.valores;
+  const valor = (nombre: string, otro?: string | number | null) =>
+    v?.[nombre] ?? (otro == null ? "" : String(otro));
+  const salida = tipo === "salida";
+  const quien = salida ? "recibe" : "entrega";
+
+  return (
+    <form
+      key={estado.intento}
+      action={action}
+      className="erp-form erp-fields erp-acta"
+    >
+      {Object.entries(ocultos).map(([nombre, contenido]) => (
+        <input key={nombre} type="hidden" name={nombre} value={contenido} />
+      ))}
+      {modo === "retiro" && (
+        <label className="erp-acta-span">
+          Motivo del retiro
+          <textarea
+            name="motivo"
+            required
+            minLength={3}
+            maxLength={240}
+            defaultValue={valor("motivo")}
+          />
+        </label>
+      )}
+      {modo !== "completar" && (
+        <label>
+          {salida ? "Kilometraje de salida" : "Kilometraje de ingreso"}
+          <input
+            name="kilometraje"
+            type="number"
+            inputMode="numeric"
+            min={kilometrajeMinimo}
+            defaultValue={valor("kilometraje", inicial.kilometraje)}
+            required
+          />
+        </label>
+      )}
+      <label>
+        Combustible
+        <select
+          name="combustible"
+          defaultValue={valor("combustible", inicial.combustible ?? "1/2")}
+          required
+        >
+          {nivelesCombustible.map((nivel) => (
+            <option key={nivel} value={nivel}>
+              {nivel === "vacío"
+                ? "Vacío (reserva)"
+                : nivel === "lleno"
+                  ? "Lleno"
+                  : nivel}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        Llaves entregadas
+        <input
+          name="llaves"
+          type="number"
+          inputMode="numeric"
+          min={0}
+          max={99}
+          defaultValue={valor("llaves", inicial.revision?.llaves)}
+        />
+      </label>
+
+      <fieldset className="erp-acta-span erp-acta-grupo">
+        <legend>
+          {salida
+            ? "Estado del vehículo al entregarlo"
+            : "Estado del vehículo al recibirlo"}
+        </legend>
+        <p className="erp-muted text-sm erp-acta-span">
+          Marca «Con daño» o «Falta» en lo que corresponda y descríbelo abajo
+          {salida && inicial.revision
+            ? "; viene marcado como estaba al ingreso"
+            : ""}
+          .
+        </p>
+        <div className="erp-table-wrap erp-acta-span">
+          <table className="erp-revision">
+            <thead>
+              <tr>
+                <th scope="col">Punto</th>
+                {estadosRevision.map(([clave, etiqueta]) => (
+                  <th scope="col" key={clave}>
+                    {etiqueta}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {puntosRevision.map(([clave, etiqueta]) => {
+                const marcado = valor(
+                  `revision_${clave}`,
+                  inicial.revision?.items[clave] ?? "bien",
+                );
+                return (
+                  <tr key={clave}>
+                    <th scope="row">{etiqueta}</th>
+                    {estadosRevision.map(([estadoPunto, nombreEstado]) => (
+                      <td key={estadoPunto}>
+                        <input
+                          type="radio"
+                          name={`revision_${clave}`}
+                          value={estadoPunto}
+                          defaultChecked={marcado === estadoPunto}
+                          aria-label={`${etiqueta}: ${nombreEstado}`}
+                          required
+                        />
+                      </td>
+                    ))}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <label className="erp-acta-span">
+          Daños y faltantes
+          <textarea
+            name="detalle"
+            maxLength={1000}
+            placeholder="Ej.: rayón en la puerta trasera izquierda; falta el aro delantero derecho"
+            defaultValue={valor("detalle", inicial.revision?.detalle)}
+          />
+        </label>
+        <label className="erp-acta-span">
+          Objetos y documentos que quedan en el vehículo
+          <input
+            name="objetos"
+            maxLength={500}
+            placeholder="Ej.: tarjeta de propiedad, SOAT, botiquín"
+            defaultValue={valor("objetos", inicial.revision?.objetos)}
+          />
+        </label>
+      </fieldset>
+
+      <fieldset className="erp-acta-span erp-acta-grupo">
+        <legend>Quién {quien} el vehículo por el cliente</legend>
+        <label>
+          Nombre completo
+          <input
+            name="firmante_nombre"
+            maxLength={120}
+            required={salida}
+            autoComplete="off"
+            defaultValue={valor("firmante_nombre", inicial.firmante_nombre)}
+          />
+        </label>
+        <label>
+          DNI o RUC
+          <input
+            name="firmante_documento"
+            maxLength={20}
+            inputMode="numeric"
+            autoComplete="off"
+            defaultValue={valor(
+              "firmante_documento",
+              inicial.firmante_documento,
+            )}
+          />
+        </label>
+        <label>
+          En calidad de
+          <select
+            name="firmante_calidad"
+            required={salida}
+            defaultValue={valor("firmante_calidad", inicial.firmante_calidad)}
+          >
+            <option value="">Selecciona</option>
+            {calidadesFirmante.map(([clave, etiqueta]) => (
+              <option key={clave} value={clave}>
+                {etiqueta}
+              </option>
+            ))}
+          </select>
+        </label>
+      </fieldset>
+
+      {salida && (
+        <fieldset className="erp-acta-span erp-acta-grupo">
+          <legend>Conformidad del cliente</legend>
+          <div className="erp-opciones erp-acta-span" role="radiogroup">
+            <label>
+              <input
+                type="radio"
+                name="conforme"
+                value="si"
+                required
+                defaultChecked={valor("conforme", "si") === "si"}
+              />
+              Recibe conforme
+            </label>
+            <label>
+              <input
+                type="radio"
+                name="conforme"
+                value="no"
+                defaultChecked={valor("conforme") === "no"}
+              />
+              Recibe con observaciones
+            </label>
+          </div>
+          <label className="erp-acta-span">
+            Observaciones del cliente
+            <textarea
+              name="observacion_cliente"
+              maxLength={500}
+              defaultValue={valor("observacion_cliente")}
+            />
+          </label>
+        </fieldset>
+      )}
+
+      {(modo === "ingreso" || modo === "salida") && (
+        <label className="erp-acta-span">
+          Otras observaciones
+          <textarea
+            name="observaciones"
+            maxLength={2000}
+            defaultValue={valor("observaciones")}
+          />
+        </label>
+      )}
+      {estado.error && (
+        <p className="erp-notice erp-acta-span" role="alert">
+          {estado.error}
+        </p>
+      )}
+      <div className="erp-acta-span">
+        <button className="btn" disabled={pending}>
+          {pending ? "Registrando…" : boton}
+        </button>
+      </div>
+    </form>
+  );
+}

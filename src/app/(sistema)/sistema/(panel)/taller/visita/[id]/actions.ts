@@ -1,7 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { z } from "zod";
+import {
+  actaDesdeFormulario,
+  valoresFormulario,
+  type EstadoActa,
+} from "@/lib/sistema/actas";
 import { requireAccess } from "@/lib/sistema/auth";
 
 export type EstadoCorreccion = { error: string; ok: string };
@@ -42,29 +48,62 @@ export async function editarCotizacion(
 }
 
 export async function retirarSinTrabajo(
-  _prev: EstadoCorreccion,
+  previo: EstadoActa,
   form: FormData,
-): Promise<EstadoCorreccion> {
+): Promise<EstadoActa> {
   const { client } = await requireAccess();
+  const valores = valoresFormulario(form);
+  const fallo = (error: string) => ({
+    error,
+    valores,
+    intento: previo.intento + 1,
+  });
   const datos = z
     .object({
       visita: z.uuid(),
       motivo: texto.min(3).max(240),
       kilometraje: z.coerce.number().int().min(0).max(5_000_000),
     })
-    .safeParse(Object.fromEntries(form));
+    .safeParse(valores);
   if (!datos.success)
-    return { error: "Escribe el motivo y el kilometraje de salida.", ok: "" };
+    return fallo("Escribe el motivo y el kilometraje de salida.");
+  const acta = actaDesdeFormulario(valores, "salida");
+  if (!acta.ok) return fallo(acta.error);
   const { error } = await client.rpc("retirar_sin_trabajo", {
     p_visita: datos.data.visita,
     p_motivo: datos.data.motivo,
     p_kilometraje: datos.data.kilometraje,
+    p_salida: acta.datos,
   });
-  if (error)
-    return {
-      error: mensaje(error, "No se pudo registrar el retiro."),
-      ok: "",
-    };
+  if (error) return fallo(mensaje(error, "No se pudo registrar el retiro."));
   revalidatePath(`/sistema/taller/visita/${datos.data.visita}`);
-  return { error: "", ok: "Retiro registrado con su acta de salida." };
+  redirect(`/sistema/taller/visita/${datos.data.visita}`);
+}
+
+/** Registra la revisión de un acta que se guardó sin ella (una sola vez). */
+export async function completarActa(
+  previo: EstadoActa,
+  form: FormData,
+): Promise<EstadoActa> {
+  const { client } = await requireAccess();
+  const valores = valoresFormulario(form);
+  const fallo = (error: string) => ({
+    error,
+    valores,
+    intento: previo.intento + 1,
+  });
+  const datos = z
+    .object({ visita: z.uuid(), tipo: z.enum(["ingreso", "salida"]) })
+    .safeParse(valores);
+  if (!datos.success) return fallo("Acta no válida.");
+  const acta = actaDesdeFormulario(valores, datos.data.tipo);
+  if (!acta.ok) return fallo(acta.error);
+  const { error } = await client.rpc("completar_acta", {
+    p_visita: datos.data.visita,
+    p_tipo: datos.data.tipo,
+    p: acta.datos,
+  });
+  if (error) return fallo(mensaje(error, "No se pudo completar el acta."));
+  revalidatePath(`/sistema/taller/visita/${datos.data.visita}`);
+  redirect(`/sistema/taller/visita/${datos.data.visita}`);
 }

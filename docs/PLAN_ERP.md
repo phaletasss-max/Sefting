@@ -1,6 +1,6 @@
 # Plan del ERP Sefting · avance y fases pendientes
 
-Fecha: 2026-12-03 · Rama base: `feat/sistema-fase-2` · Detalle por función: [AUDITORIA_ERP.md](AUDITORIA_ERP.md)
+Fecha: 2026-12-04 · Rama base: `feat/sistema-fase-2` · Detalle por función: [AUDITORIA_ERP.md](AUDITORIA_ERP.md) · Qué es el 100 % y paquetes de trabajo: [ESTANDAR_ERP.md](ESTANDAR_ERP.md)
 
 ## Decisiones tomadas
 
@@ -12,19 +12,19 @@ Fecha: 2026-12-03 · Rama base: `feat/sistema-fase-2` · Detalle por función: [
 
 ## Avance estimado por módulo
 
-El porcentaje mide cuánto de la función pedida ya existe en código probado (migración, interfaz y test). No incluye la puesta en producción.
+El porcentaje mide cuánto de la función pedida ya existe en código probado (migración, interfaz y test). No incluye la puesta en producción. Desde el 2026-12-04, cotizaciones e inventario se miden contra el estándar de [ESTANDAR_ERP.md](ESTANDAR_ERP.md), que es más exigente; por eso bajan.
 
 | Módulo | Avance | Qué hay | Qué falta |
 |---|---:|---|---|
 | Dashboard / vista general | 100 % | Ventas y compras del año, últimos 12 meses (o enero a diciembre de un año cerrado), diferencia mensual en barras a favor y en contra, comparación con el mismo periodo del año anterior, caja del día, enviados a SUNAT, más vendidos, catálogo, CxP, régimen tributario, selector Demo/RUC y de año, exportación a Excel, accesos a cada módulo según el rol | — |
 | Catálogo (productos y servicios) | 80 % | Alta, edición, activo/inactivo, SKU y código de barras únicos, auditoría | Imágenes, stock inicial al crear, stock mínimo, precios por mayor |
-| Vehículos de entrada (taller) | 85 % | Visitas, órdenes de trabajo, actas, sugerencias de vehículo | Fotos y firmas de actas en Storage |
+| Vehículos de entrada (taller) | 95 % | Visitas, órdenes de trabajo, sugerencias de vehículo. Acta de ingreso con revisión de 13 puntos (pintura, parabrisas, aros…), combustible, objetos, llaves y quién entrega. Acta de salida y conformidad con trabajos y productos entregados, conformidad del cliente y firmas de ambas partes, imprimible en A4 | Fotos de daños y firma en pantalla táctil (PT-16) |
 | Mantenimientos | 75 % | Programación desde la ficha, resolución | Recordatorios fuera del panel, historial importado |
-| Cotizaciones | 70 % | Registro desde la visita, PDF, conversión a venta, corrección (vuelve a pedir aprobación), rechazo con retiro del vehículo y acta de salida | Cotizaciones de mostrador, vigencia y seguimiento |
+| Cotizaciones | 45 % | Registro desde la visita, PDF, conversión a venta, corrección (vuelve a pedir aprobación), rechazo con retiro del vehículo y acta de salida | Líneas del catálogo, numeración, vigencia, estados y versiones, cotización de mostrador, PDF profesional, seguimiento (PT-03, PT-04) |
 | Ventas (comercial) | 80 % | Venta de taller y mostrador, cobros, anulación y devolución de ambas (la visita queda libre para registrar la venta corregida) | Ventas suspendidas, promociones, devolución parcial |
 | Compras (comercial) | 80 % | Proveedores, órdenes, corrección y anulación antes de recibir, recepción, pagos, CxP | Devolución a proveedor, CxP manual |
 | Caja | 75 % | Turnos, movimientos, pagos a proveedores, efectivo esperado | Reabrir turno, cuentas bancarias |
-| Inventario | 60 % | Stock por almacén, kardex, ajustes | Transferencias, conteo físico, valorización (en rama de respaldo) |
+| Inventario y kardex | 40 % | Stock por almacén, kardex en cantidades, ajustes, descuento por venta, compra y devolución | Kardex valorizado con costo promedio, stock mínimo y alertas, reservas, transferencias, conteo físico, formatos 12.1 y 13.1, costo de ventas (PT-01, PT-02, PT-04 a PT-07) |
 | Clientes | 70 % | Directorio, alta desde el vehículo, edición (DNI/RUC sin duplicados), activo/inactivo, historial de compras y vehículos | Fusión de duplicados, saldo por cliente |
 | PDF de documentos (factura, boleta, nota interna) | 75 % | Nota de venta interna, boleta y factura en A4 y ticket de 80 mm desde cada venta, con logo, IGV conciliado y total en letras. Boleta/factura se imprimen como borrador hasta que el proveedor devuelva el PDF válido | Hash y QR del proveedor (fase C), PDF de cotización y de compra |
 | Integración SUNAT (PSE/OSE) | 85 % | Adaptador JSON estilo Nubefact y modo simulado; boleta, factura y nota de crédito total (tipos 01, 02 y 06) con serie propia; enviar, consultar y guardar respuesta solo desde el servidor; una venta con comprobante aceptado solo se anula con nota de crédito aceptada | Homologar con el proveedor elegido, nota de crédito parcial, comunicación de baja, descarga de XML/CDR al almacenamiento propio |
@@ -33,7 +33,7 @@ El porcentaje mide cuánto de la función pedida ya existe en código probado (m
 | Permisos finos | 50 % | 4 roles, MFA de administración, auditoría | Permisos por acción (anular, aprobar) |
 | Crédito y cobranza | 0 % | — | Venta a crédito, cuotas, cobro, promesas |
 
-**Avance global estimado: ~69 %** (promedio ponderado por el uso diario: ventas, catálogo, taller, PDF y SUNAT pesan el doble). Sin contar crédito y cobranza, que el negocio aún no confirma: ~73 %.
+**Avance global estimado: ~68 %** (promedio ponderado por el uso diario: ventas, catálogo, taller, PDF y SUNAT pesan el doble). Sin contar crédito y cobranza, que el negocio aún no confirma: ~72 %. Baja un punto respecto al 2026-12-03 porque cotizaciones e inventario se miden ahora contra el estándar; el taller sube con las actas.
 
 ## Base de producción
 
@@ -41,9 +41,13 @@ El porcentaje mide cuánto de la función pedida ya existe en código probado (m
 
 ✅ El 2026-12-03 también se aplicaron las 2 migraciones de la fase D (`20261203001900_correccion_registros` y `20261203002000_notas_credito`) con `supabase/aplicar-produccion-fase-d.sql`. El diagnóstico confirma las 27 migraciones del proyecto.
 
+✅ El 2026-12-04 se aplicó `20261203002200_actas_revision` (revisión, firmante y conformidad en las actas). La base tiene las 29 migraciones del proyecto.
+
 ✅ El 2026-12-03 se aplicó `20261203002100_dashboard_anio` (dashboard por año y corrección del doble descuento de devoluciones) con `supabase/aplicar-produccion-dashboard-anio.sql`. La base tiene las 28 migraciones del proyecto.
 
 ## Fases siguientes
+
+Las fases E a H siguen vigentes; el detalle y el orden recomendado están en los paquetes de trabajo de [ESTANDAR_ERP.md](ESTANDAR_ERP.md#6-paquetes-de-trabajo-pt-para-llegar-al-100-) (ruta crítica: PT-01 → PT-02 → PT-03 → PT-04 → PT-07).
 
 | Fase | Contenido | Resultado esperado |
 |---|---|---|
@@ -52,6 +56,6 @@ El porcentaje mide cuánto de la función pedida ya existe en código probado (m
 | C | ✅ **Adaptador SUNAT PSE/OSE** con modo simulado, envío, consulta y guía de conexión | Hecho; falta homologar con el proveedor contratado y notas de crédito |
 | D | ✅ **Corrección de registros**: clientes, cotizaciones (corregir o rechazar), ventas de taller (anular o devolver y volver a vender), órdenes de compra (corregir o anular antes de recibir) y notas de crédito electrónicas | Hecho. Migraciones `20261203001900` y `20261203002000`, para producción en `supabase/aplicar-produccion-fase-d.sql` |
 | E | **Vista Demo/RUC en listados y reportes**, exportación a Excel/CSV (el dashboard ya exporta a Excel) | Ventas totales vs. facturadas en todo el sistema |
-| F | Inventario: transferencias, conteo físico y valorización (portar de la rama de respaldo) | Paridad con el ERP anterior |
+| F | Inventario y cotizaciones al estándar: PT-01 a PT-07 de [ESTANDAR_ERP.md](ESTANDAR_ERP.md) | Kardex valorizado, cotizaciones con líneas, transferencias y conteo |
 | G | Configuración (empresa, sedes, almacenes, series) y permisos por acción | Sin cambios por SQL |
 | H | Crédito y cobranza (si el negocio lo usa) | Venta a crédito con cuotas |

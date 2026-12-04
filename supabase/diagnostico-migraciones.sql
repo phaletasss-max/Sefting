@@ -35,6 +35,7 @@ select migracion, aplicada from (values
   ('20261203001800_respuesta_cpe',               exists (select 1 from fn where esquema = 'public' and nombre = 'registrar_respuesta_cpe')),
   ('20261203001900_correccion_registros',        exists (select 1 from fn where esquema = 'public' and nombre = 'actualizar_cliente')),
   ('20261203002000_notas_credito',               to_regclass('public.notas_credito_erp') is not null),
-  ('20261203002100_dashboard_anio',              to_regprocedure('public.dashboard_erp(text, integer)') is not null)
+  ('20261203002100_dashboard_anio',              to_regprocedure('public.dashboard_erp(text, integer)') is not null),
+  ('20261203002200_actas_revision',              to_regprocedure('public.acta_visita_erp(uuid)') is not null)
 ) as m(migracion, aplicada)
 order by migracion;
