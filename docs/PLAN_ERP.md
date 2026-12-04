@@ -59,6 +59,8 @@ PT-10: historial administrativo de caja, filtros y paginación; evaluación auxi
 
 PT-10.3: laboratorio web de cuentas, depósitos, transferencias y conciliación. Las cuatro partes de PT-10 tienen adelanto web; quedan pendientes las dependencias SQL y pruebas operativas. Sin aumento del porcentaje operativo.
 
+PT-28.1: laboratorio web de adelantos, aplicación a venta, devolución y saldo a favor. Depende de cotización aprobada persistida y SQL; sin cambios operativos ni porcentaje oficial.
+
 ## Base de producción
 
 ✅ El 2026-12-03 se aplicaron en Supabase las **18 migraciones** pendientes (`20261202042200` a `20261203001800`) con `supabase/aplicar-produccion-2026-12-03.sql`. `supabase/diagnostico-migraciones.sql` dice qué migraciones tiene la base. Las migraciones nuevas deben aplicarse en producción antes de promover el código que las usa; ese archivo de diagnóstico dice cuáles faltan.

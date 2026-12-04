@@ -94,6 +94,11 @@ export default async function Ventas({
           </Link>
         )}
       </header>
+      {["admin", "caja"].includes(profile.rol) && (
+        <Link className="btn btn-outline" href="/sistema/ventas/adelantos">
+          Adelantos (prueba)
+        </Link>
+      )}
       {canCreate && (
         <section className="erp-panel erp-card">
           <h2>Cotizaciones aprobadas pendientes de venta</h2>

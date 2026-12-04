@@ -53,3 +53,7 @@ El cierre vigente guarda contado, esperado y diferencia, no denominaciones ni ex
 PT-10.2/4: futura reapertura solo admin con motivo, bloqueo del operador, mismo día Lima y registro histórico del cierre anterior; distinguir Yape/Plin con operación obligatoria sin reclasificar billeteras antiguas. El simulador no modifica RPC ni registra cobros. Sin SQL nuevo.
 
 PT-10.3: laboratorio de cuentas bancarias en PEN. Futuro esquema cuentas y libro de movimientos con apertura, depósito vinculado al turno, transferencia con dos extremos atómicos, referencias de operación, conciliación independiente por cuenta y período, reversión y auditoría. Pendiente diseño SQL; no se registra nada real.
+
+## PT-28.1 Adelantos (pendiente de diseño SQL)
+
+Laboratorio local, sin persistencia. Futuro RPC de adelanto contra cotización aprobada u OT: vincular cliente, cotización/OT, medio, fecha, turno o cuenta bancaria; proteger saldo e idempotencia; aplicar a venta en la misma transacción sin duplicar caja; resolver anulación con devolución auditada o saldo a favor trazable. Distinguir tratamiento tributario de anticipos con contador. No modifica entrega existente. Depende de PT-03.2. Sin migración nueva.
