@@ -73,6 +73,8 @@ PT-08.1: PDF de orden existente con conciliación de líneas y evaluación auxil
 
 Actas: solicitud del negocio de simplificar formatos, eliminar diagrama y tablas de inspección del documento principal, y listar en salida los servicios ejecutados con la descripción de cotización y conformidad del receptor. Pendiente aprobación del nuevo modelo; no se modifican actas en este bloque.
 
+Prioridad revisada por el negocio: [flujo de taller y documentos](FLUJO_TALLER_PRIORIDAD.md). Actas compactas con detalle de venta verificado y anexo detallado opcional; pendiente cambio de secuencia de ingreso, persistencia por línea y validación de negocio. Sin porcentaje nuevo.
+
 ## Base de producción
 
 ✅ El 2026-12-03 se aplicaron en Supabase las **18 migraciones** pendientes (`20261202042200` a `20261203001800`) con `supabase/aplicar-produccion-2026-12-03.sql`. `supabase/diagnostico-migraciones.sql` dice qué migraciones tiene la base. Las migraciones nuevas deben aplicarse en producción antes de promover el código que las usa; ese archivo de diagnóstico dice cuáles faltan.

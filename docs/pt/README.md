@@ -13,6 +13,10 @@ Cada PT es un archivo. Cada parte de un PT es el trabajo de una sesión: se prog
 - Cuando **todas** sus partes están ✅, el archivo se renombra con `git mv` a `PT-NN-nombre-listo.md`, su estado pasa a «✅ listo» y se actualiza la tabla de abajo.
 - Así, `ls docs/pt/*-listo.md` muestra lo terminado y el resto es lo pendiente.
 
+## Prioridad revisada: flujo completo del taller
+
+Prevalece [FLUJO_TALLER_PRIORIDAD.md](../FLUJO_TALLER_PRIORIDAD.md): retomar PT-03, PT-21, PT-23 y ampliación del PT-20 antes de otros módulos. El cierre histórico del PT-20 sigue documentado, la ampliación solicitada no está cerrada.
+
 ## Prioridad: primero el núcleo del ERP del taller
 
 El taller necesita primero lo que mueve el dinero y los documentos: **cotización, caja, bancos, ventas, compras y el régimen tributario**. Las actas de ingreso y de salida ya están hechas (PT-20).

@@ -49,9 +49,27 @@ export function FormularioActa({
   const valor = (nombre: string, otro?: string | number | null) =>
     v?.[nombre] ?? (otro == null ? "" : String(otro));
   let danos = inicial.revision?.danos ?? [];
-  try { if(v?.danos !== undefined) danos=validarDanos(JSON.parse(v.danos)); } catch { /* conserva la revisión anterior */ }
-  let borrador: (DanoVehiculo & {indice:number|null})|undefined;
-  try { if(v?.dano_borrador) { const d=JSON.parse(v.dano_borrador); const [validado]=validarDanos([d]); borrador={...validado,indice:Number.isInteger(d.indice)&&d.indice>=0&&d.indice<danos.length?d.indice:null}; } } catch { /* error de validación */ }
+  try {
+    if (v?.danos !== undefined) danos = validarDanos(JSON.parse(v.danos));
+  } catch {
+    /* conserva la revisión anterior */
+  }
+  let borrador: (DanoVehiculo & { indice: number | null }) | undefined;
+  try {
+    if (v?.dano_borrador) {
+      const d = JSON.parse(v.dano_borrador);
+      const [validado] = validarDanos([d]);
+      borrador = {
+        ...validado,
+        indice:
+          Number.isInteger(d.indice) && d.indice >= 0 && d.indice < danos.length
+            ? d.indice
+            : null,
+      };
+    }
+  } catch {
+    /* error de validación */
+  }
   const salida = tipo === "salida";
   const quien = salida ? "recibe" : "entrega";
 
@@ -244,7 +262,7 @@ export function FormularioActa({
                 name="conforme"
                 value="si"
                 required
-                defaultChecked={valor("conforme", "si") === "si"}
+                defaultChecked={valor("conforme") === "si"}
               />
               Recibe conforme
             </label>
@@ -271,7 +289,9 @@ export function FormularioActa({
 
       {(modo === "ingreso" || modo === "salida") && (
         <label className="erp-acta-span">
-          Otras observaciones
+          {salida
+            ? "Recomendaciones y observaciones de salida"
+            : "Solicitud breve del cliente y observaciones"}
           <textarea
             name="observaciones"
             maxLength={2000}

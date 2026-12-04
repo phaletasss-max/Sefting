@@ -1,0 +1,12 @@
+# Prioridad: documentos y flujo de taller
+
+Requisito del negocio: diagnóstico y solicitud → cotización desglosada → autorización del cliente → acta de ingreso breve → ejecución por línea → venta/comprobante → conformidad con las mismas líneas de venta, sin precios, recomendaciones y firmas.
+
+- No incluir trabajos pospuestos como ejecutados. No afirmar atención del 100 % de lo cotizado si el cliente difirió líneas. Guardar la decisión y motivo.
+- Ingreso: placa, cliente, km, combustible, llaves, observación visual breve, referencia de cotización aprobada y trabajos autorizados, firmas. El detalle de inspección puede imprimirse aparte con detalle=1.
+- Salida: cantidad, unidad y descripción de cada línea de la venta vigente, a partir del mismo RPC y transformación de documento de venta. No completar con el texto presupuestado cuando no hay venta. Mostrar conformidad registrada, no predeterminada, receptor y responsable, observaciones/recomendaciones y firmas. Las fechas actuales son ingreso y entrega, no necesariamente inicio/fin técnico.
+- Las referencias UUID no son correlativos de acta/servicio/OT. No inventarlos. Los documentos se generan desde registros vigentes; falta congelar el documento al firmar y conservar versiones.
+- La implementación actual inicia la visita/acta antes de cotizar. No se puede presentar una aprobación posterior como anterior al ingreso. Pendiente una recepción preliminar/diagnóstico que no emita acta de ingreso hasta autorizar, con alternativa documentada para retiro sin trabajo.
+- Próxima integración SQL: PT-03.1/2/4/5, PT-21, PT-23 y ampliación PT-20: líneas autorizadas inmutables, ejecución y diferimiento con motivo, conversión solo de líneas ejecutadas/entregadas, garantía e integridad de comprobantes, correlativos, inicio/fin técnico, recomendaciones específicas, firma y snapshot de salida. Revisar en PGlite con permisos y flujo completo. No aplicar en producción hasta autorización.
+- La boleta/factura conserva sus reglas fiscales y el control existente de entrega con saldo resuelto. El nuevo PDF no emite ni certifica un CPE.
+- Ejemplos y pruebas exclusivamente ficticios. No incorporar al repositorio el documento recibido del cliente.

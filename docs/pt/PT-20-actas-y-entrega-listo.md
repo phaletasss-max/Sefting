@@ -34,3 +34,7 @@ Un trabajo cobrable solo se entrega con la venta pagada o con autorización del 
 ## Terminado
 
 Terminado y publicado el 2026-12-04 (commits `3180929` y `9dce1fc`). Las dos migraciones están aplicadas en producción. Lo que sigue en el taller (fotos, diagrama, firma en pantalla, OT completa) está en PT-16 y PT-21 a PT-23.
+
+## Ampliación solicitada por el negocio (en curso)
+
+El cierre original permanece documentado. Nuevo alcance: PDF compacto de ingreso y conformidad desde detalle de venta, con anexo de inspección opcional. Falta secuencia de aprobación previa al ingreso, ejecución por línea, correlativos y snapshot firmado. Ver [flujo priorizado](../FLUJO_TALLER_PRIORIDAD.md). No declarar la ampliación terminada.

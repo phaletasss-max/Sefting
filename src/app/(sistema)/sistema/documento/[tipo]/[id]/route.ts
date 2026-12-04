@@ -5,6 +5,16 @@ import { documentPdf } from "@/lib/sistema/pdf";
 import { dateTime } from "@/lib/sistema/taller";
 import { datosActaVisita } from "@/lib/sistema/actas";
 import { renderActa } from "@/lib/sistema/actas-pdf";
+import { renderActaCompacta } from "@/lib/sistema/acta-compacta-pdf";
+import {
+  lineasConformidad,
+  coincideDetalle,
+  type ReferenciasActa,
+} from "@/lib/sistema/acta-comercial";
+import {
+  datosDocumentoVenta,
+  ventaParaDocumento,
+} from "@/lib/sistema/documentos-venta/desde-venta";
 import { prepararLogo } from "@/lib/sistema/documentos-venta/logo";
 import { renderCotizacion } from "@/lib/sistema/cotizacion-pdf";
 
@@ -33,11 +43,100 @@ export async function GET(
       !datos.data.actas.some((a) => a.tipo === tipo)
     )
       return new Response(null, { status: 404 });
-    const pdf = await renderActa(
-      datos.data,
-      tipo,
-      await prepararLogo({}, false),
-    );
+    const logo = await prepararLogo({}, false);
+    if (
+      !logo ||
+      !datos.data.empresa?.nombre ||
+      !/^\d{11}$/.test(datos.data.empresa.ruc)
+    )
+      return new Response("Configura razón social, RUC y logo", {
+        status: 409,
+      });
+    const detalle = new URL(request.url).searchParams.get("detalle") === "1";
+    let pdf: Uint8Array;
+    if (detalle) pdf = await renderActa(datos.data, tipo, logo);
+    else {
+      const [acta, orden, cotizacion, venta] = await Promise.all([
+        client
+          .from("actas")
+          .select("id")
+          .eq("visita_id", id)
+          .eq("tipo", tipo)
+          .maybeSingle(),
+        client
+          .from("ordenes_trabajo")
+          .select("id")
+          .eq("visita_id", id)
+          .maybeSingle(),
+        client
+          .from("cotizaciones")
+          .select("id")
+          .eq("visita_id", id)
+          .maybeSingle(),
+        tipo === "salida"
+          ? client
+              .from("ventas_taller")
+              .select("id")
+              .eq("visita_id", id)
+              .is("anulada", null)
+              .maybeSingle()
+          : Promise.resolve({ data: null, error: null }),
+      ]);
+      if (
+        acta.error ||
+        orden.error ||
+        cotizacion.error ||
+        venta.error ||
+        !acta.data
+      )
+        return new Response("No se pudo verificar las referencias del acta", {
+          status: 409,
+        });
+      const refs: ReferenciasActa = {
+        acta: acta.data.id,
+        orden: orden.data?.id,
+        cotizacion: cotizacion.data?.id,
+      };
+      if (venta.data) {
+        const q = await client.rpc("documento_venta_erp", {
+            p_venta: venta.data.id,
+          }),
+          v = datosDocumentoVenta.safeParse(q.data);
+        if (
+          q.error ||
+          !v.success ||
+          v.data.venta.id !== venta.data.id ||
+          !coincideDetalle(datos.data, v.data)
+        )
+          return new Response(
+            "No se pudo conciliar el detalle de la venta con el acta",
+            { status: 409 },
+          );
+        const lineas = lineasConformidad(v.data);
+        if (!lineas)
+          return new Response(
+            "Venta anulada, devuelta o sin detalle verificable",
+            { status: 409 },
+          );
+        refs.lineas = lineas;
+        refs.venta = ventaParaDocumento(v.data, "nota").numeracion ?? undefined;
+        const c = v.data.cpe;
+        if (c)
+          refs.comprobante =
+            c.serie +
+            "-" +
+            c.numero +
+            " (" +
+            c.estado +
+            ", " +
+            c.ambiente +
+            ")";
+      } else if (tipo === "salida" && datos.data.trabajos.length)
+        return new Response("El detalle de venta cambió. Actualiza el acta.", {
+          status: 409,
+        });
+      pdf = await renderActaCompacta(datos.data, tipo, logo, refs);
+    }
     return new Response(Buffer.from(pdf), {
       headers: {
         "Content-Type": "application/pdf",
