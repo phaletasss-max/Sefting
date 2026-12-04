@@ -49,3 +49,47 @@ export type ReferenciasActa = {
   comprobante?: string;
   lineas?: LineaConformidad[];
 };
+
+/** La conformidad física no demuestra que se ejecutó el 100 % de una cotización. */
+export function textoConstancia(
+  datos: DatosActaVisita,
+  referencias: ReferenciasActa,
+  plantilla = false,
+): string[] {
+  if (plantilla)
+    return [
+      "Mediante el presente documento, se deja constancia de la entrega del vehículo, sus llaves y los servicios y repuestos consignados, por parte de " +
+        (datos.empresa?.nombre ?? "SEFTING") +
+        " (RUC N.° " +
+        (datos.empresa?.ruc ?? "____________") +
+        ").",
+      "Se registra la conformidad u observaciones del receptor. En constancia, se suscribe el presente documento para los fines administrativos correspondientes. La firma no implica renuncia a reclamar.",
+    ];
+  const acta = datos.actas.find((a) => a.tipo === "salida");
+  const empresa =
+    (datos.empresa?.nombre ?? "SEFTING") +
+    " (RUC N.° " +
+    (datos.empresa?.ruc ?? "No registrado") +
+    ")";
+  const cliente = datos.cliente.nombre;
+  const detalle = referencias.lineas?.length
+    ? " y los servicios realizados y repuestos entregados según el detalle de venta consignado"
+    : "";
+  const conformidad =
+    acta?.conforme === true
+      ? "El receptor declara recibir conforme."
+      : acta?.conforme === false
+        ? "El receptor recibe con las observaciones registradas."
+        : "La conformidad del receptor no consta en el registro.";
+  return [
+    "Mediante el presente documento, se deja constancia de que " +
+      empresa +
+      " ha devuelto a " +
+      cliente +
+      " el vehículo con las llaves registradas" +
+      detalle +
+      ", en la fecha y hora indicadas.",
+    conformidad +
+      " En constancia, se suscribe el presente documento para los fines administrativos correspondientes. La firma no implica renuncia a reclamar.",
+  ];
+}

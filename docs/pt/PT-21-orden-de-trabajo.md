@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Estado | ⬜ pendiente |
+| Estado | 🟨 en curso |
 | Prioridad | Fase 3 · Taller |
 | Zona | Zona 3 · Taller |
 | Partes | 5 |
@@ -23,13 +23,15 @@ Estados actuales de la visita: ingresado → cotizado → aprobado → en_proces
 
 ## Partes
 
-### PT-21.1 ⬜ Número de OT desde el ingreso
+### PT-21.1 🟨 Número de OT desde el ingreso
 
 - **Base:** la OT nace con el ingreso (no al aprobar) con número correlativo `OT-000001` (secuencia propia); las visitas existentes reciben número en orden de fecha. La OT guarda motivo de ingreso y problemas que reporta el cliente.
 - **Interfaz:** el número se ve en la visita, el tablero, las actas y los PDF.
 - **Test:** `sistema-taller`: dos ingresos tienen números consecutivos.
 - **Depende de:** —
 - **Hecho cuando:** toda visita tiene su número de OT.
+
+- Adelanto documental: PDF de la orden existente con logo, RUC, marca de agua, placa y referencias reales. No inventa correlativo ni modifica roles. Falta secuencia propia, datos de diagnóstico, líneas y validación operativa.
 
 ### PT-21.2 ⬜ Estados completos
 

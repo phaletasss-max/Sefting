@@ -65,7 +65,7 @@ Dentro de cada fase, una parte solo se empieza si las de su línea «Depende de�
 | [PT-18 · Operación](PT-18-operacion.md) | 5 | 5 | 0 | ⬜ |
 | [PT-19 · Crédito y cobranza ⏸](PT-19-credito-y-cobranza.md) | 5 | 3 | 0 | ⏸ |
 | [PT-20 · Actas de ingreso y salida, y entrega con saldo resuelto](PT-20-actas-y-entrega-listo.md) | Hecho | 2 | 2 | ✅ |
-| [PT-21 · Orden de trabajo completa](PT-21-orden-de-trabajo.md) | 3 | 5 | 0 | ⬜ |
+| [PT-21 · Orden de trabajo completa](PT-21-orden-de-trabajo.md) | 3 | 5 | 0 | 🟨 |
 | [PT-22 · Tareas y productividad](PT-22-tareas-y-productividad.md) | 3 | 3 | 0 | ⬜ |
 | [PT-23 · Control de calidad y repuestos reemplazados](PT-23-control-de-calidad.md) | 3 | 2 | 0 | ⬜ |
 | [PT-24 · Aprobación en línea y cotización adicional](PT-24-aprobacion-en-linea.md) | 4 | 2 | 0 | ⬜ |

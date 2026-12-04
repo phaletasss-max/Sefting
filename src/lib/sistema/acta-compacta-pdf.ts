@@ -1,7 +1,8 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont } from "pdf-lib";
 import { revisionDe, etiquetaCalidad, type DatosActaVisita } from "./actas.ts";
 import { describirDano } from "./danos-vehiculo.ts";
-import type { ReferenciasActa } from "./acta-comercial.ts";
+import { textoConstancia, type ReferenciasActa } from "./acta-comercial.ts";
+import { marcaAguaEmpresa } from "./marca-agua-pdf.ts";
 const vino = rgb(0.49, 0.07, 0.16),
   tinta = rgb(0.12, 0.14, 0.17),
   gris = rgb(0.4, 0.4, 0.4),
@@ -84,6 +85,7 @@ export async function renderActaCompacta(
     p.drawText(limpio(s, f), { x, y: yy, size: t, font: f, color: c });
   }
   function header() {
+    marcaAguaEmpresa(p, img);
     const esc = Math.min(145 / img.width, 40 / img.height);
     p.drawImage(img, {
       x: m,
@@ -379,10 +381,7 @@ export async function renderActaCompacta(
       renglones(1);
     } else parrafo("Sin recomendaciones registradas.", 9);
     seccion("Constancia de entrega y recepción final");
-    parrafo(
-      "Se deja constancia de la devolución física del vehículo en la fecha y hora indicadas, con las llaves registradas, y de la comunicación del detalle consignado. La firma no implica renuncia a reclamar.",
-      9,
-    );
+    for (const texto of textoConstancia(d, ref, plantilla)) parrafo(texto, 9);
     parrafo(
       plantilla
         ? "[ ] Recibe conforme   [ ] Recibe con observaciones"

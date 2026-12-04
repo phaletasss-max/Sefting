@@ -4,6 +4,7 @@ import { PDFDocument } from "pdf-lib";
 import {
   lineasConformidad,
   coincideDetalle,
+  textoConstancia,
 } from "../src/lib/sistema/acta-comercial.ts";
 import { renderActaCompacta } from "../src/lib/sistema/acta-compacta-pdf.ts";
 import { prepararLogo } from "../src/lib/sistema/documentos-venta/logo.ts";
@@ -172,4 +173,20 @@ test("ocho líneas habituales y referencias completas caben en A4", async () => 
     },
   );
   assert.equal((await PDFDocument.load(bytes)).getPageCount(), 1);
+});
+
+test("constancia usa empresa y cliente reales del registro sin afirmar cumplimiento total", () => {
+  const texto = textoConstancia(d, { lineas: lineasConformidad(v)! }).join(" ");
+  assert.match(texto, /Empresa ficticia/);
+  assert.match(texto, /Cliente ficticio/);
+  assert.match(texto, /recibir conforme/);
+  assert.match(texto, /detalle de venta/);
+  assert.doesNotMatch(texto, /100\s*%/);
+  const no = { ...d, actas: d.actas.map((a) => ({ ...a, conforme: false })) };
+  assert.match(textoConstancia(no, {}).join(" "), /observaciones registradas/);
+  assert.doesNotMatch(textoConstancia(no, {}).join(" "), /recibir conforme/);
+  assert.doesNotMatch(
+    textoConstancia({ ...d, actas: [] }, {}, true).join(" "),
+    /declara recibir conforme/,
+  );
 });

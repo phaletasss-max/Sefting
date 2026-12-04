@@ -1,4 +1,5 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont } from "pdf-lib";
+import { marcaAguaEmpresa } from "./marca-agua-pdf.ts";
 export type EmpresaCotizacion = {
   nombre: string;
   ruc: string;
@@ -105,6 +106,7 @@ export async function renderCotizacion(
   function cabecera() {
     let x = m;
     if (imagen) {
+      marcaAguaEmpresa(p, imagen);
       const esc = Math.min(95 / imagen.width, 48 / imagen.height);
       p.drawImage(imagen, {
         x: m,

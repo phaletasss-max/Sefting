@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { readFile } from "node:fs/promises";
+import { getCompany } from "@/lib/db/public";
 import { requireAccess } from "@/lib/sistema/auth";
 import { documentPdf } from "@/lib/sistema/pdf";
 import { dateTime } from "@/lib/sistema/taller";
@@ -153,23 +153,52 @@ export async function GET(
       },
     });
   }
-  let lines: string[], title: string;
   if (tipo === "orden") {
-    const { data } = await client
+    const { data, error } = await client
       .from("ordenes_trabajo")
-      .select("placa,descripcion,creada,garantia_dias,garantia_hasta")
+      .select("id,placa,descripcion,creada,garantia_dias,garantia_hasta")
       .eq("visita_id", id)
       .maybeSingle();
+    if (error)
+      return new Response("No se pudo consultar la orden", { status: 500 });
     if (!data) return new Response(null, { status: 404 });
-    title = "Orden de trabajo";
-    lines = [
+    const lines = [
+      "Referencia de orden: " + data.id,
+      "Referencia de servicio: " + id,
       `Placa: ${data.placa}`,
       `Fecha: ${dateTime.format(new Date(data.creada))}`,
       data.descripcion,
     ];
     if (data.garantia_dias) lines.push(`Garantía: ${data.garantia_dias} días`);
     if (data.garantia_hasta)
-      lines.push(`Vigencia hasta: ${data.garantia_hasta}`);
+      lines.push("Vigencia hasta: " + data.garantia_hasta);
+    lines.push(
+      "Detalle de la orden registrada. Las líneas autorizadas y ejecutadas aún no se guardan individualmente en este esquema.",
+      "Responsable: __________________________",
+    );
+    const empresa = await getCompany(),
+      logo = await prepararLogo({}, false);
+    if (!logo || !empresa.name.trim() || !/^\d{11}$/.test(empresa.ruc))
+      return new Response("Configura razón social, RUC y logo", {
+        status: 409,
+      });
+    const pdf = await documentPdf("Orden de trabajo", lines, logo, {
+      nombre: empresa.name,
+      ruc: empresa.ruc,
+    });
+    return new Response(Buffer.from(pdf), {
+      headers: {
+        "Content-Type": "application/pdf",
+        "Content-Disposition":
+          (new URL(request.url).searchParams.get("descargar") === "1"
+            ? "attachment"
+            : "inline") +
+          '; filename="orden-' +
+          id.slice(0, 8) +
+          '.pdf"',
+        "Cache-Control": "private, no-store",
+      },
+    });
   } else if (tipo === "cotizacion") {
     const [q, contexto] = await Promise.all([
       client
@@ -244,35 +273,6 @@ export async function GET(
         "Cache-Control": "private, no-store",
       },
     });
-  } else {
-    const { data } = await client
-      .from("actas")
-      .select("registrada,kilometraje,combustible,observaciones")
-      .eq("visita_id", id)
-      .eq("tipo", tipo)
-      .maybeSingle();
-    if (!data) return new Response(null, { status: 404 });
-    title = "Acta de " + tipo;
-    lines = [
-      dateTime.format(new Date(data.registrada)),
-      `Kilometraje: ${data.kilometraje} km`,
-    ];
-    if (data.combustible) lines.push("Combustible: " + data.combustible);
-    if (data.observaciones) lines.push(data.observaciones);
   }
-  const logo = await readFile("public/media/favicon-sefting.png").catch(
-    () => undefined,
-  );
-  const pdf = await documentPdf(
-    title,
-    [...lines, "Referencia interna: " + id],
-    logo,
-  );
-  return new Response(Buffer.from(pdf), {
-    headers: {
-      "Content-Type": "application/pdf",
-      "Content-Disposition": `attachment; filename="${tipo}-${id.slice(0, 8)}.pdf"`,
-      "Cache-Control": "private, no-store",
-    },
-  });
+  return new Response(null, { status: 404 });
 }

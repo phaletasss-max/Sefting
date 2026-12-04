@@ -71,3 +71,7 @@ Adelanto integrado al formulario real con almacenamiento temporal de esta pesta�
 ## PT-08.1 Aprobación de compras
 
 PDF de orden existente y evaluación auxiliar del tope. Pendiente SQL de borrador, por aprobar, aprobada y recibida; tope configurable y autorización admin sobre tope, bloqueo de edición y recepción sin aprobación, auditoría e idempotencia. No ampliar rol vendedor ni exponer costos hasta integrar permisos. Sin migración nueva.
+
+## Integración documental prioritaria (PT-03, PT-20, PT-21, PT-23)
+
+Ver [contrato consolidado](CONTRATO_INTEGRACION_TALLER.md). Los formatos aprobados se generan a partir de las lecturas existentes; falta persistir las relaciones, el estado de ejecución, los correlativos y las versiones de documento. No hay migración nueva para este bloque.

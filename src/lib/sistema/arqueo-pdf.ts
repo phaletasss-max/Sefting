@@ -28,7 +28,6 @@ export async function renderArqueo(
   return documentPdf(
     "Resumen de cierre de caja",
     [
-      empresa.nombre + " | RUC: " + empresa.ruc,
       "Turno: " + c.id,
       "Operador: " + c.operador,
       "Apertura: " + fecha(c.abierta),
@@ -51,5 +50,6 @@ export async function renderArqueo(
       "Firma del responsable: __________________________",
     ],
     logo,
+    empresa,
   );
 }

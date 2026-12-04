@@ -14,3 +14,7 @@ Requisito del negocio: diagnóstico y solicitud → cotización desglosada → a
 ## Refinamiento de formatos
 
 Cabecera empresarial, datos en fichas de dos columnas, tabla de conformidad de tres columnas con bordes, encabezado repetido y filas alternas. UUID completos etiquetados como referencias, nunca como correlativos. Recomendaciones y constancia final separadas. Las plantillas manuales incluyen campos de venta/comprobante y fecha de firma. La secuencia y snapshots pendientes no cambian.
+
+## Aprobación del negocio
+
+Formato aprobado por el cliente. Constancia dinámica basada en empresa, cliente, recepción y detalle vigente; no afirma cumplimiento del 100 % sin comprobar las líneas autorizadas. Marca de agua tenue del logo original en actas compactas, cotizaciones y generador PDF interno común. Orden existente con logo, RUC y referencias reales; no se añade información comercial al acceso del mecánico. Pendiente el detalle por línea y documentos inmutables.

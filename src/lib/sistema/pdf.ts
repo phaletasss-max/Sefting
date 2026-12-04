@@ -1,4 +1,5 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont } from "pdf-lib";
+import { marcaAguaEmpresa } from "./marca-agua-pdf.ts";
 
 function printable(text: string, font: PDFFont) {
   return [...text.replace(/\s+/g, " ")]
@@ -45,7 +46,16 @@ export async function documentPdf(
   const burgundy = rgb(0.49, 0.07, 0.16);
   function newPage() {
     const p = document.addPage([595.28, 841.89]);
-    if (image) p.drawImage(image, { x: 44, y: 776, width: 30, height: 30 });
+    if (image) {
+      marcaAguaEmpresa(p, image);
+      const escala = Math.min(34 / image.width, 34 / image.height);
+      p.drawImage(image, {
+        x: 44,
+        y: 806 - image.height * escala,
+        width: image.width * escala,
+        height: image.height * escala,
+      });
+    }
     p.drawText(empresa ? printable(empresa.nombre, bold) : "SEFTING", {
       x: image ? 83 : 44,
       y: 785,
