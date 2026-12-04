@@ -50,7 +50,7 @@ Dentro de cada fase, una parte solo se empieza si las de su línea «Depende de�
 | [PT-07 · Costo de ventas y utilidad](PT-07-costo-de-ventas-y-utilidad.md) | 2 | 4 | 0 | ⬜ |
 | [PT-08 · Compras completas](PT-08-compras.md) | 1 | 4 | 0 | ⬜ |
 | [PT-09 · Ventas completas](PT-09-ventas.md) | 1 | 3 | 0 | ⬜ |
-| [PT-10 · Caja y bancos](PT-10-caja-y-bancos.md) | 1 | 4 | 0 | ⬜ |
+| [PT-10 · Caja y bancos](PT-10-caja-y-bancos.md) | 1 | 4 | 0 | 🟨 |
 | [PT-11 · Configuración](PT-11-configuracion.md) | 5 | 4 | 0 | ⬜ |
 | [PT-12 · Permisos por acción](PT-12-permisos-por-accion.md) | 5 | 3 | 0 | ⬜ |
 | [PT-13 · Demo/RUC y Excel en todo el sistema](PT-13-demo-ruc-y-excel.md) | 5 | 3 | 0 | ⬜ |

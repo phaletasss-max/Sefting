@@ -6,6 +6,7 @@ import { requireAccess } from "@/lib/sistema/auth";
 import { dateTime, sol } from "@/lib/sistema/taller";
 import { columnasTurno, rolesCaja, type Turno } from "../datos";
 import { FormularioCierre, FormularioMovimiento } from "../formularios";
+import { ArqueoBorrador } from "../arqueo-borrador";
 
 export default async function DetalleTurno({
   params,
@@ -110,7 +111,28 @@ export default async function DetalleTurno({
           caja.
         </p>
         {!turno.cerrada && <FormularioCierre turno={turno.id} />}
+        {turno.cerrada && (
+          <div className="flex flex-wrap gap-3">
+            <a
+              className="btn btn-outline"
+              href={"/sistema/documento/arqueo/" + turno.id}
+              target="_blank"
+              rel="noopener"
+            >
+              Ver / imprimir cierre
+            </a>
+            <a
+              className="btn btn-outline"
+              href={"/sistema/documento/arqueo/" + turno.id + "?descargar=1"}
+            >
+              Descargar PDF
+            </a>
+          </div>
+        )}
       </section>
+      {!turno.cerrada && (
+        <ArqueoBorrador esperado={Math.round(turno.efectivo_esperado * 100)} />
+      )}
       <section className="erp-panel erp-card" id="movimientos">
         <h2>Movimientos de efectivo</h2>
         {movimientoConfirmado && <p role="status">Movimiento registrado.</p>}

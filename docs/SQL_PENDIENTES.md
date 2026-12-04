@@ -45,3 +45,7 @@ PDF de cotizaciones: reutiliza las lecturas existentes. El documento histórico 
 Catálogo de cotizaciones: se reutilizan RPC de lectura existentes, sin SQL adicional. Futuro esquema: persistir identificador de producto/servicio, descripción y precio de la versión, afectación confirmada, unidad y eventual reserva separada.
 
 Flujo comercial: simulación local de estados y versiones, conversión e indicadores. Pendiente definir RPC transaccionales, vigencia oficial en Lima, idempotencia, autorización y registro de aprobaciones, versiones inmutables y conversión sin duplicar operaciones. No se añaden migraciones.
+
+## Caja PT-10.1 (pendiente de diseño SQL)
+
+El cierre vigente guarda contado, esperado y diferencia, no denominaciones ni explicación. El futuro RPC deberá recalcular ambos importes bajo el bloqueo existente, validar cantidades enteras y límites, exigir motivo de diferencia, preservar auditoría e idempotencia y conservar cierres históricos. El conteo auxiliar no sustituye al RPC actual. No se agrega SQL en este bloque.

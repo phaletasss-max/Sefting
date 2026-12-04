@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Estado | ⬜ pendiente |
+| Estado | 🟨 adelanto web |
 | Prioridad | Fase 1 · Núcleo: cotización, caja, bancos, ventas, compras y régimen |
 | Zona | Zona 4 · Caja y facturación |
 | Partes | 4 |
@@ -23,13 +23,15 @@ Código actual de la zona:
 
 ## Partes
 
-### PT-10.1 ⬜ Arqueo por denominación
+### PT-10.1 🟨 Arqueo por denominación
 
 - **Base:** al cerrar el turno se registran billetes y monedas por denominación (200, 100, 50, 20, 10 soles; 5, 2, 1, 0.50, 0.20, 0.10); la base calcula lo contado y la diferencia con lo esperado. Una diferencia exige explicación.
 - **Interfaz:** formulario de cierre en `caja/` y PDF del arqueo.
 - **Test:** `caja-erp`: cierre con diferencia sin explicación se rechaza.
 - **Depende de:** —
 - **Hecho cuando:** el cierre muestra contado, esperado y diferencia.
+
+- **Adelanto web:** conteo auxiliar por denominación en el detalle del turno abierto, validación en céntimos, esperado/contado/diferencia, explicación requerida para validar el borrador. El cierre real existente sigue sin cambios: no guarda denominaciones ni explicación. PDF de resumen del cierre existente con logo y RUC, sin inventar denominaciones. Pendientes RPC, PDF del arqueo detallado y revisión autenticada.
 
 ### PT-10.2 ⬜ Reabrir turno con aprobación
 
