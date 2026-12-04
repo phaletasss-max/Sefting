@@ -41,11 +41,13 @@ Código actual de la zona:
 
 - **Adelanto web:** reporte autenticado de saldos de ventas existentes, agrupación por identificador de cliente, tramos desde fecha de venta en Lima, búsqueda, paginación, Excel y enlace desde dashboard. Límite 500 ventas pendientes con conteo exacto; no publica totales parciales. Pendiente agregación transaccional sin límite, ajustes fiscales, anticipos integrados y revisión manual.
 
-### PT-28.3 ⬜ Dólares
+### PT-28.3 🟨 Dólares
 
 - **Base:** moneda en cotizaciones, ventas y cobros (PEN o USD) con tipo de cambio del día registrado; los reportes convierten a soles.
 - **Depende de:** PT-03.1
 - **Hecho cuando:** una venta en USD se cobra en soles con el tipo de cambio del día.
+
+- **Adelanto web:** laboratorio local de venta y cobro PEN/USD, tasa explícita por operación y fecha ficticia, deuda en moneda original, equivalencia PEN y diferencia referencial. Conversión decimal exacta, redondeo half-up por operación, bloqueo de sobrepago. No modifica cotizaciones, caja, CxC ni CPE reales. Pendiente PT-03.1, criterio contable/tributario, persistencia y revisión manual. Las tres partes del PT tienen adelanto web; 0/3 operativas completas.
 
 ## Al terminar este PT
 

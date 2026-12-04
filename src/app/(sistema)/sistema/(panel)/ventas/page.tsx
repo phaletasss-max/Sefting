@@ -97,6 +97,9 @@ export default async function Ventas({
       <Link className="btn btn-outline" href="/sistema/cxc">
         Cuentas por cobrar
       </Link>
+      <Link className="btn btn-outline" href="/sistema/ventas/moneda">
+        PEN / USD (prueba)
+      </Link>
       {["admin", "caja"].includes(profile.rol) && (
         <Link className="btn btn-outline" href="/sistema/ventas/adelantos">
           Adelantos (prueba)

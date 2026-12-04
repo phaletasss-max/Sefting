@@ -61,3 +61,5 @@ Laboratorio local, sin persistencia. Futuro RPC de adelanto contra cotización a
 PT-15.2: consulta web del saldo de ventas existente, con PDF; no agrega SQL. Para cierre operativo, RPC de estado de cuenta en una sola instantánea, paginación de movimientos, agregación completa por cliente, integración de anticipos y ajustes fiscales conforme a PT-28. No se restan notas de crédito por segunda vez; anulaciones y devoluciones se reflejan en la vista vigente.
 
 PT-28.2: reporte de solo lectura de ventas pendientes existentes, con límite explícito de 500 ventas. Futuro RPC de agregación consistente por cliente y antigüedad, sin límite de consulta, con ajustes fiscales y adelantos aplicados. No se modifica SQL ni se habilita crédito.
+
+PT-28.3: laboratorio PEN/USD sin persistencia. Futuro SQL: moneda original, importes originales, tipo de cambio y fecha/fuente por documento y cobro, equivalentes PEN, saldo en moneda original, redondeo e idempotencia; validar con contador tratamiento de diferencias y tipo de cambio fiscal. Depende de PT-03.1. No se cambia el esquema en este bloque.
