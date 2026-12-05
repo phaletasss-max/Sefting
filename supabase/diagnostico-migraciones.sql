@@ -59,6 +59,14 @@ select migracion, aplicada from (values
     exists (select 1 from col where tabla = 'public.visitas' and columna = 'cotizacion_aprobada_id')
     and to_regprocedure('public.aprobar_cotizacion(uuid,text,text)') is not null
     and to_regprocedure('public.avanzar_visita(jsonb)') is not null),
+  ('20261207040100_regimen_historial',        to_regprocedure('public.cambiar_regimen_tributario(text,date,text,boolean)') is not null),
+  ('20261207040200_comprobantes_regimen',     to_regprocedure('public.comprobantes_permitidos_erp()') is not null),
+  ('20261207040300_topes_regimen',            to_regprocedure('public.topes_regimen_erp(text)') is not null),
+  ('20261207040400_registros_ventas_compras', to_regprocedure('public.registro_ventas_erp(text)') is not null),
+  ('20261207040500_obligaciones_regimen',     to_regprocedure('public.obligaciones_empresa_erp(integer)') is not null),
+  ('20261207040600_ventas_suspendidas',       to_regprocedure('public.suspender_venta_erp(uuid,uuid,jsonb)') is not null),
+  ('20261207040700_aprobacion_compras',       to_regprocedure('public.enviar_compra_aprobacion(uuid)') is not null),
+  ('20261207040800_cxp_manual_historial_costos', to_regprocedure('public.registrar_cxp_manual(uuid,uuid,text,text,text,date,date,numeric)') is not null),
   ('20261207050000_configuracion_empresa',    to_regprocedure('public.actualizar_empresa_erp(jsonb)') is not null),
   ('20261207050100_parametros_erp',           to_regprocedure('public.actualizar_parametros_erp(jsonb)') is not null),
   ('20261207050200_catalogos_editables',      to_regprocedure('public.guardar_punto_checklist_erp(uuid,text,text,integer,boolean)') is not null),

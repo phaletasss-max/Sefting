@@ -2,7 +2,7 @@
 
 Fecha: 2026-12-04 · Estándar que los origina: [ESTANDAR_ERP.md](../ESTANDAR_ERP.md) · Avance por módulo: [PLAN_ERP.md](../PLAN_ERP.md) · Reglas del repositorio: [AGENTS.md](../../AGENTS.md)
 
-Hay **32 planes de trabajo** (PT-01 a PT-32), con **108 partes** en total. **1 PT está terminado** (PT-20) y 12 partes están hechas.
+Hay **32 planes de trabajo** (PT-01 a PT-32), con **108 partes** en total. **2 PT están terminados** (PT-20 y PT-32) y 20 partes están hechas.
 
 Cada PT es un archivo. Cada parte de un PT es el trabajo de una sesión: se programa, se prueba y se valida sola, con su propio commit.
 
@@ -52,8 +52,8 @@ Dentro de cada fase, una parte solo se empieza si las de su línea «Depende de�
 | [PT-05 · Transferencias entre almacenes](PT-05-transferencias.md)                                 | 2     |      2 |   0 | ⬜     |
 | [PT-06 · Conteo físico](PT-06-conteo-fisico.md)                                                   | 2     |      3 |   0 | ⬜     |
 | [PT-07 · Costo de ventas y utilidad](PT-07-costo-de-ventas-y-utilidad.md)                         | 2     |      4 |   0 | ⬜     |
-| [PT-08 · Compras completas](PT-08-compras.md)                                                     | 1     |      4 |   0 | 🟨     |
-| [PT-09 · Ventas completas](PT-09-ventas.md)                                                       | 1     |      3 |   0 | 🟨     |
+| [PT-08 · Compras completas](PT-08-compras.md)                                                     | 1     |      4 |   2 | 🟨     |
+| [PT-09 · Ventas completas](PT-09-ventas.md)                                                       | 1     |      3 |   1 | 🟨     |
 | [PT-10 · Caja y bancos](PT-10-caja-y-bancos.md)                                                   | 1     |      4 |   0 | 🟨     |
 | [PT-11 · Configuración](PT-11-configuracion.md)                                                   | 5     |      4 |   3 | 🟨     |
 | [PT-12 · Permisos por acción](PT-12-permisos-por-accion.md)                                       | 5     |      3 |   0 | ⬜     |
@@ -76,7 +76,7 @@ Dentro de cada fase, una parte solo se empieza si las de su línea «Depende de�
 | [PT-29 · Descuentos con autorización](PT-29-descuentos-con-autorizacion.md)                       | 5     |      2 |   0 | ⬜     |
 | [PT-30 · App del mecánico](PT-30-app-del-mecanico.md)                                             | 5     |      2 |   0 | ⬜     |
 | [PT-31 · Rol de almacén](PT-31-rol-de-almacen.md)                                                 | 5     |      1 |   0 | ⬜     |
-| [PT-32 · Régimen tributario en todo el ERP](PT-32-regimen-tributario.md)                          | 1     |      5 |   0 | ⬜     |
+| [PT-32 · Régimen tributario en todo el ERP](PT-32-regimen-tributario-listo.md)                    | 1     |      5 |   5 | ✅     |
 
 Estados: ⬜ pendiente · 🟨 en curso · ✅ listo · ⏸ en espera de una decisión del negocio
 

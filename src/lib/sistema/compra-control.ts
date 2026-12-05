@@ -29,30 +29,6 @@ export const lineaCompra = z.object({
 });
 export type CabeceraCompra = z.infer<typeof cabeceraCompra>;
 export type LineaCompra = z.infer<typeof lineaCompra>;
-export function centimosCompra(s: string) {
-  if (!/^\d{1,12}(?:[.,]\d{1,2})?$/.test(s)) return null;
-  const [a, b = ""] = s.replace(",", ".").split(".");
-  const n = Number(a) * 100 + Number(b.padEnd(2, "0"));
-  return Number.isSafeInteger(n) && n >= 0 && n <= maximo ? n : null;
-}
-export function evaluarTopeCompra(
-  total: number,
-  tope: string,
-  rol: "admin" | "vendedor",
-) {
-  const limite = centimosCompra(tope);
-  if (
-    limite === null ||
-    !Number.isSafeInteger(total) ||
-    total <= 0 ||
-    total > maximo
-  )
-    return null;
-  return {
-    requiereAdmin: total > limite,
-    puedeAprobar: rol === "admin" || total <= limite,
-  };
-}
 export function validarDocumentoCompra(
   c: CabeceraCompra,
   lineas: LineaCompra[],

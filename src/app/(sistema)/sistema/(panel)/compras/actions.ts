@@ -136,7 +136,9 @@ export async function recibirCompra(_prev: { error: string }, form: FormData) {
       error:
         error.code === "23505"
           ? "Esa referencia ya se registró para este proveedor."
-          : "No se pudo recibir la orden. Revisa los productos y los almacenes.",
+          : error.code === "22023"
+            ? `${error.message}.`
+            : "No se pudo recibir la orden. Revisa los productos y los almacenes.",
     };
   redirect(`/sistema/compras/${datos.data.id}?recibida=1`);
 }

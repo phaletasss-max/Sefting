@@ -11,8 +11,8 @@ begin;
 
 do $$
 begin
-  if not (to_regprocedure('public.aprobar_cotizacion(uuid,text,text)') is not null and exists (select 1 from information_schema.columns where table_schema='public' and table_name='visitas' and column_name='cotizacion_aprobada_id')) then
-    raise exception 'Falta una migración anterior (20261206000400_cotizacion_visita). Aplica primero las migraciones previas.';
+  if not (to_regprocedure('public.registrar_cxp_manual(uuid,uuid,text,text,text,date,date,numeric)') is not null) then
+    raise exception 'Falta una migración anterior (20261207040800_cxp_manual_historial_costos). Aplica primero las migraciones previas.';
   end if;
   if to_regprocedure('public.actualizar_empresa_erp(jsonb)') is not null then
     raise exception 'Estas migraciones ya se aplicaron (al menos en parte). Revisa la pantalla Diagnóstico antes de continuar.';

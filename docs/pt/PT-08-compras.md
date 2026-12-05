@@ -23,14 +23,14 @@ Hoy el stock es el saldo importado (`existencias.fisico`) más `stock_operativo_
 
 ## Partes
 
-### PT-08.1 🟨 Orden de compra con aprobación
+### PT-08.1 ✅ Orden de compra con aprobación
 
 - **Base:** estados borrador → por aprobar → aprobada → recibida; sobre un monto configurable, solo admin aprueba.
 - **Test:** `compras-erp`: un vendedor no aprueba una orden sobre el tope.
 - **Depende de:** —
 - **Hecho cuando:** una orden grande queda «por aprobar» hasta que el admin la aprueba.
 
-- **Adelanto web:** PDF A4 de orden registrada con logo, razón social, RUC, proveedor, líneas, estado registrado y total conciliado, exclusivo admin. Evaluación auxiliar del tope de aprobación con rol ficticio; no cambia permisos ni recepción vigente. Pendiente esquema de estados, tope persistido, RPC y prueba autenticada.
+- **Hecho:** migración `20261207040700_aprobacion_compras.sql` (estado de aprobación en `compras_erp`, tope con historial en `tope_aprobacion_compras`, `enviar_compra_aprobacion`, `aprobar_compra_erp`, `devolver_compra_borrador`, `guardar_tope_aprobacion_compra`; la recepción y los cambios de líneas se bloquean con disparadores fuera de su estado). Interfaz en `compras/` (tope en el listado, sección «Aprobación» en la orden). Test: `scripts/compras-aprobacion.test.ts` (va aparte de `compras-erp`, que solo aplica las migraciones hasta caja). Se quitó la evaluación auxiliar del tope. Las compras siguen siendo solo de administración: el tope distingue la aprobación automática de la manual del admin, sin ampliar el rol vendedor.
 
 ### PT-08.2 ⬜ Recepción parcial
 
@@ -44,12 +44,13 @@ Hoy el stock es el saldo importado (`existencias.fisico`) más `stock_operativo_
 - **Depende de:** PT-01.3
 - **Hecho cuando:** la devolución baja el stock y la deuda con el proveedor.
 
-### PT-08.4 ⬜ CxP manual e historial de precios
+### PT-08.4 ✅ CxP manual e historial de precios
 
 - **Base:** registrar cuentas por pagar sin compra (servicios, alquiler), con vencimiento; consulta del último costo por proveedor y producto.
 - **Interfaz:** en `cxp/` y en la ficha del producto.
 - **Depende de:** —
 - **Hecho cuando:** la CxP manual aparece en el listado con su vencimiento.
+- **Hecho:** migración `20261207040800_cxp_manual_historial_costos.sql` (`cxp_manual_erp`, `pagos_cxp_manual_erp`, vista `resumen_cxp_manual_erp`, `registrar_cxp_manual`, `pagar_cxp_manual`, `anular_cxp_manual`, `historial_costos_erp`). Interfaz: sección «Cuentas sin compra» en `cxp/` y «Último costo por proveedor» en la ficha del producto (admin). Test: `scripts/cxp-manual.test.ts`. Pendiente fuera de esta parte: los totales de CxP del dashboard aún cuentan solo las compras.
 
 ## Al terminar este PT
 

@@ -6,7 +6,7 @@ import { Desplegable } from "@/components/sistema/desplegable";
 import { requireAccess } from "@/lib/sistema/auth";
 import { dateTime, sol } from "@/lib/sistema/taller";
 import { mediosCobro } from "@/lib/sistema/ventas";
-import { EvaluacionCompra } from "../evaluacion";
+import { AccionAprobacion, FormularioDevolverBorrador } from "../aprobacion";
 import {
   FormularioAnulacionCompra,
   FormularioCompra,
@@ -32,7 +32,7 @@ export default async function Orden({
     client
       .from("compras_erp")
       .select(
-        "id,numero,proveedor_id,proveedor_nombre,total,creada_en,recibida_en,vence,referencia_proveedor,anulada,motivo_anulacion",
+        "id,numero,proveedor_id,proveedor_nombre,total,creada_en,recibida_en,vence,referencia_proveedor,anulada,motivo_anulacion,aprobacion,aprobada,aprobacion_automatica,tope_aplicado,motivo_devolucion",
       )
       .eq("id", id.data)
       .maybeSingle(),
@@ -58,11 +58,12 @@ export default async function Orden({
   if (cabecera.error) return <p role="alert">No se pudo consultar la orden.</p>;
   if (!cabecera.data) notFound();
   const orden = cabecera.data;
+  const anulable =
+    profile.rol === "admin" && !orden.recibida_en && !orden.anulada;
   const corregible =
-    profile.rol === "admin" &&
-    !orden.recibida_en &&
-    !orden.anulada &&
-    !lineas.error;
+    anulable && orden.aprobacion === "borrador" && !lineas.error;
+  const tope =
+    orden.tope_aplicado === null ? null : sol.format(orden.tope_aplicado);
   return (
     <>
       <Link
@@ -95,7 +96,52 @@ export default async function Orden({
           </a>
         </div>
       )}
-      {corregible && <EvaluacionCompra total={orden.total} />}
+      {profile.rol === "admin" && !orden.anulada && (
+        <section className="erp-panel erp-card">
+          <h2>Aprobación</h2>
+          {orden.aprobacion === "aprobada" ? (
+            <p>
+              Aprobada
+              {orden.aprobada &&
+                ` el ${dateTime.format(new Date(orden.aprobada))}`}
+              {orden.aprobacion_automatica
+                ? ` sin revisión: no supera el tope de ${tope}.`
+                : tope
+                  ? ` por un administrador: supera el tope de ${tope}.`
+                  : "."}
+            </p>
+          ) : orden.aprobacion === "por_aprobar" ? (
+            <>
+              <p>
+                Por aprobar:{" "}
+                {tope
+                  ? `el total supera el tope de ${tope}.`
+                  : "no hay tope de aprobación configurado."}{" "}
+                Un administrador debe aprobarla antes de recibirla.
+              </p>
+              <div className="erp-acciones-desplegables">
+                <AccionAprobacion compra={orden.id} accion="aprobar" />
+                <FormularioDevolverBorrador compra={orden.id} />
+              </div>
+            </>
+          ) : (
+            <>
+              <p>
+                Borrador: revisa las líneas y envíala a aprobación. Si el total
+                no supera el tope, se aprueba sola.
+              </p>
+              {orden.motivo_devolucion && (
+                <p className="erp-notice" role="status">
+                  Devuelta a borrador: {orden.motivo_devolucion}
+                </p>
+              )}
+              {!lineas.error && lineas.data.length > 0 && (
+                <AccionAprobacion compra={orden.id} accion="enviar" />
+              )}
+            </>
+          )}
+        </section>
+      )}
       {orden.anulada && (
         <p className="erp-notice" role="status">
           Orden anulada el {dateTime.format(new Date(orden.anulada))} ·{" "}
@@ -135,6 +181,8 @@ export default async function Orden({
             {orden.referencia_proveedor && ` · ${orden.referencia_proveedor}`}
             {orden.vence && ` · Vence ${orden.vence}`}
           </p>
+        ) : orden.aprobacion !== "aprobada" ? (
+          <p>Se podrá recibir cuando la orden esté aprobada.</p>
         ) : profile.rol === "admin" &&
           !lineas.error &&
           lineas.data.length > 0 ? (
@@ -148,29 +196,32 @@ export default async function Orden({
           <p>Pendiente de recepción.</p>
         )}
       </section>
-      {corregible && (
+      {anulable && (
         <section className="erp-panel erp-card">
-          <h2>Corregir o anular</h2>
+          <h2>{corregible ? "Corregir o anular" : "Anular"}</h2>
           <p className="erp-muted text-sm">
-            La orden aún no se recibe: puedes corregir sus líneas o anularla.
-            Ninguna de las dos acciones mueve el stock.
+            {corregible
+              ? "La orden aún no se recibe: puedes corregir sus líneas o anularla. Ninguna de las dos acciones mueve el stock."
+              : "Para corregir sus líneas, devuélvela antes a borrador. Anularla no mueve el stock."}
           </p>
           <div className="erp-acciones-desplegables">
-            <Desplegable etiqueta="Corregir productos, cantidades o costos">
-              <FormularioCompra
-                solicitud={orden.id}
-                proveedores={[]}
-                proveedorInicial={orden.proveedor_id}
-                edicion={lineas.data.map((linea) => ({
-                  producto_id: linea.producto,
-                  nombre: linea.producto_nombre,
-                  unidad: "",
-                  almacen: linea.almacen,
-                  cantidad: String(linea.cantidad),
-                  costo: String(linea.costo_unitario),
-                }))}
-              />
-            </Desplegable>
+            {corregible && (
+              <Desplegable etiqueta="Corregir productos, cantidades o costos">
+                <FormularioCompra
+                  solicitud={orden.id}
+                  proveedores={[]}
+                  proveedorInicial={orden.proveedor_id}
+                  edicion={lineas.data.map((linea) => ({
+                    producto_id: linea.producto,
+                    nombre: linea.producto_nombre,
+                    unidad: "",
+                    almacen: linea.almacen,
+                    cantidad: String(linea.cantidad),
+                    costo: String(linea.costo_unitario),
+                  }))}
+                />
+              </Desplegable>
+            )}
             <FormularioAnulacionCompra compra={orden.id} />
           </div>
         </section>

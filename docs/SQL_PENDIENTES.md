@@ -11,7 +11,8 @@ Al 05/12/2026, los paquetes están validados en bases locales. El responsable de
 | 33    | `20261206000200_cotizaciones_estados.sql`  | [aplicar-produccion-cotizaciones-estados.sql](../supabase/aplicar-produccion-cotizaciones-estados.sql)   | Registra estados y versiones de las cotizaciones con líneas.                        | Pendiente de aplicación |
 | 34    | `20261206000300_cotizaciones_pantalla.sql` | [aplicar-produccion-cotizaciones-pantalla.sql](../supabase/aplicar-produccion-cotizaciones-pantalla.sql) | Calcula importes en vivo y habilita filtros de vendedor y próximo vencimiento.      | Pendiente de aplicación |
 | 35    | `20261206000400_cotizacion_visita.sql`     | [aplicar-produccion-cotizacion-visita.sql](../supabase/aplicar-produccion-cotizacion-visita.sql)         | Vincula a la visita la versión con líneas aprobada.                                 | Pendiente de aplicación |
-| 36-40 | `20261207050000` a `20261207050400` (configuración, parámetros, catálogos editables, Demo/RUC, exportaciones) | [aplicar-produccion-configuracion.sql](../supabase/aplicar-produccion-configuracion.sql) | Empresa y logo editables, series y parámetros, puntos del acta y catálogos editables, vista Demo/RUC de ventas y exportaciones a Excel (PT-11.1, 11.3, 11.4, 13.1, 13.2). Reemplaza `privado.revision_acta` conservando los daños de la 31. | Pendiente de aplicación |
+| 36-43 | `20261207040100` a `20261207040800` (régimen tributario, ventas suspendidas, aprobación de compras, CxP manual) | [aplicar-produccion-regimen-compras.sql](../supabase/aplicar-produccion-regimen-compras.sql) | Historial del régimen y parámetros por año, comprobantes permitidos, topes, Registro de Ventas y Compras, obligaciones (PT-32); ventas suspendidas (PT-09.1); orden de compra con aprobación (PT-08.1); CxP manual e historial de costos (PT-08.4). Reemplaza `public.actualizar_regimen_tributario`. | Pendiente de aplicación |
+| 44-48 | `20261207050000` a `20261207050400` (configuración, parámetros, catálogos editables, Demo/RUC, exportaciones) | [aplicar-produccion-configuracion.sql](../supabase/aplicar-produccion-configuracion.sql) | Empresa y logo editables, series y parámetros, puntos del acta y catálogos editables, vista Demo/RUC de ventas y exportaciones a Excel (PT-11.1, 11.3, 11.4, 13.1, 13.2). Reemplaza `privado.revision_acta` conservando los daños de la 31. | Pendiente de aplicación |
 
 ### 31 — Inspección de daños
 
@@ -109,8 +110,14 @@ El maestro existente permite altas, edición y desactivación. Falta unidad fisc
 
 PT-21.4/5: seguimiento de registros y días calendario calculados desde datos actuales; pendiente ot_eventos inmutable con actor, transición y fecha; fecha prometida, días de gracia, alertas y paginación completa. No confundir hitos de registros vigentes con auditoría. SQL y Supabase se difieren íntegramente a la fase final.
 
-### 36-40 — Configuración, Demo/RUC y exportaciones
+### 44-48 — Configuración, Demo/RUC y exportaciones
 
-- Requiere `20261206000400_cotizacion_visita`. Un solo paquete transaccional con las cinco migraciones; probado en PGlite: se aplica una vez y rechaza la segunda.
+- Requiere el paquete 36-43 (`20261207040800_cxp_manual_historial_costos`); se niega a correr antes. Un solo paquete transaccional con las cinco migraciones; probado en PGlite: se aplica una vez y rechaza la segunda.
 - Tras aplicarlo, el logo puede subirse desde Configuración → Empresa; si no hay logo en la base, los PDF siguen usando el archivo actual.
 - Pasos manuales de operación (PT-18.2 restauración de prueba, PT-18.4 alerta de errores en Vercel, PT-18.5 capturas y `supabase/datos-ejemplo.sql` solo en un proyecto de pruebas): ver `docs/manual/operacion.md`.
+
+### 36-43 — Régimen tributario, ventas suspendidas y compras
+
+- Requiere `20261206000400_cotizacion_visita`. Aplicar **antes** del paquete 44-48. Probado en PGlite: se aplica una vez y rechaza la segunda.
+- Ningún tope, UIT ni obligación queda fijo: se cargan como parámetros con fuente y fecha. **El contador debe confirmar** la UIT y los topes del año, desde qué mes rige el régimen migrado, si los topes se miden con o sin IGV y sobre qué ventas, el formato PLE o SIRE, el IGV de compras (hoy estimado), las obligaciones y si una factura emitida antes de pasar a NRUS admite nota de crédito.
+- Pendiente del negocio: cuándo caducan las ventas suspendidas. La CxP manual aún no entra en los totales del dashboard.

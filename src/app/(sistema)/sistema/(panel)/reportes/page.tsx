@@ -60,6 +60,14 @@ export default async function Reports() {
       <Link href="/sistema/taller#tablero" className="btn btn-outline mt-5">
         Ver tablero del taller
       </Link>
+      {["admin", "caja"].includes(profile.rol) && (
+        <Link
+          href="/sistema/reportes/registros"
+          className="btn btn-outline mt-5 ml-3"
+        >
+          Registro de Ventas y de Compras
+        </Link>
+      )}
     </>
   );
 }

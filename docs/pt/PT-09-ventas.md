@@ -22,14 +22,14 @@ Código actual de la zona:
 
 ## Partes
 
-### PT-09.1 🟨 Ventas suspendidas
+### PT-09.1 ✅ Ventas suspendidas
 
 - **Base:** guardar una venta de mostrador sin cobrar ni mover stock, y retomarla después (solo quien la creó o admin).
 - **Interfaz:** botón «Suspender» y lista de suspendidas en `ventas/mostrador`.
 - **Depende de:** —
 - **Hecho cuando:** una venta suspendida se retoma y se cobra.
 
-- **Adelanto web:** suspensión real de carritos en el formulario de mostrador, sessionStorage por operador/cliente, máximo 10 y caducidad 8 h. Recuperación con comprobación de venta ya registrada y actualización explícita de precios/stock antes de confirmar por el RPC existente. No reserva ni escribe al suspender. No comparte carritos entre equipos/usuarios, no ofrece recuperación admin de otros operadores, no es persistencia de negocio. Pendientes esquema/RLS/auditoría, manejo transaccional y prueba autenticada completa.
+- **Hecho:** migración `20261207040600_ventas_suspendidas` (cabecera y líneas versionadas con RLS propietario/admin, `suspender_venta_erp`, `retomar_venta_suspendida`, `anular_venta_suspendida`, `listar_ventas_suspendidas_erp` y disparador que la marca convertida al registrar la venta con su mismo id; sin stock ni caja hasta confirmar). El formulario de mostrador guarda en la base y retoma con precio y stock actuales; se quitó la simulación en sessionStorage. Test `scripts/ventas-suspendidas-erp.test.ts`. Sin caducidad automática: decisión del negocio pendiente.
 
 ### PT-09.2 ⬜ Devolución parcial
 

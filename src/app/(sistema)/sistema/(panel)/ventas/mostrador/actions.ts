@@ -91,8 +91,9 @@ export async function guardarMostrador(
   });
   if (error || !data) {
     return {
-      error:
-        error?.code === "22023"
+      error: /suspend/i.test(error?.message ?? "")
+        ? `${error?.message}.`
+        : error?.code === "22023"
           ? "Ha cambiado el precio, el stock o los datos de la venta. Revisa el carrito y vuelve a consultar el catálogo."
           : "No se pudo confirmar la venta. Revisa las existencias y vuelve a intentar desde este formulario.",
     };
@@ -122,17 +123,83 @@ export async function anularMostrador(
   redirect(`/sistema/ventas/${venta}?anulada=1`);
 }
 
-/** Consulta de solo lectura antes de retomar un carrito de esta pestaña. */
-export async function verificarSuspendida(id: string) {
+const urlMostrador = (cliente: string, extra = "") => {
+  const q = new URLSearchParams();
+  if (cliente) q.set("cliente", cliente);
+  if (extra) q.set("aviso", extra);
+  const texto = q.toString();
+  return `/sistema/ventas/mostrador${texto ? `?${texto}` : ""}`;
+};
+
+/** Guarda el carrito en la base sin registrar la venta, sin mover stock ni caja (PT-09.1). */
+export async function suspenderMostrador(
+  _previo: { error: string },
+  form: FormData,
+) {
   const { client, profile } = await requireAccess();
   if (!rolesRegistrarVenta.includes(profile.rol)) notFound();
-  const p = z.uuid().safeParse(id);
-  if (!p.success) return { estado: "error" as const };
-  const q = await client
-    .from("ventas_taller")
-    .select("id")
-    .eq("id", p.data)
-    .maybeSingle();
-  if (q.error) return { estado: "error" as const };
-  return { estado: q.data ? ("registrada" as const) : ("disponible" as const) };
+  const id = z.uuid().safeParse(form.get("id"));
+  const dueño = z
+    .union([z.uuid(), z.literal("")])
+    .safeParse(form.get("cliente"));
+  const productos = form.getAll("producto");
+  const almacenes = form.getAll("almacen");
+  const cantidades = form.getAll("cantidad");
+  const detalle = z
+    .array(linea.omit({ precio: true }))
+    .min(1)
+    .max(20)
+    .safeParse(
+      productos.map((producto, i) => ({
+        producto,
+        almacen: almacenes[i],
+        cantidad: cantidades[i],
+      })),
+    );
+  if (!id.success || !dueño.success || !detalle.success)
+    return {
+      error: "Revisa los productos y las cantidades antes de suspender.",
+    };
+  const { error } = await client.rpc("suspender_venta_erp", {
+    p_id: id.data,
+    p_cliente: dueño.data || null,
+    p_items: detalle.data,
+  });
+  if (error)
+    return {
+      error:
+        error.code === "22023" || error.code === "42501"
+          ? `${error.message}.`
+          : "No se pudo suspender la venta. El carrito sigue en edición.",
+    };
+  redirect(urlMostrador(dueño.data, "suspendida"));
+}
+
+export async function anularSuspendida(
+  _previo: { error: string },
+  form: FormData,
+) {
+  const { client, profile } = await requireAccess();
+  if (!rolesRegistrarVenta.includes(profile.rol)) notFound();
+  const data = z
+    .object({
+      id: z.uuid(),
+      cliente: z.union([z.uuid(), z.literal("")]),
+      motivo: z.string().trim().min(3).max(240),
+    })
+    .safeParse(Object.fromEntries(form));
+  if (!data.success)
+    return { error: "Escribe el motivo de la anulación (3 a 240 caracteres)." };
+  const { error } = await client.rpc("anular_venta_suspendida", {
+    p_id: data.data.id,
+    p_motivo: data.data.motivo,
+  });
+  if (error)
+    return {
+      error:
+        error.code === "22023" || error.code === "42501"
+          ? `${error.message}.`
+          : "No se pudo anular la venta suspendida.",
+    };
+  redirect(urlMostrador(data.data.cliente, "anulada"));
 }

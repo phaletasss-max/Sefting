@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { PDFDocument } from "pdf-lib";
 import {
-  evaluarTopeCompra,
   validarDocumentoCompra,
   type CabeceraCompra,
   type LineaCompra,
@@ -29,18 +28,6 @@ const l: LineaCompra = {
   costo_unitario: 12.5,
   subtotal: 25.01,
 };
-test("tope ficticio: vendedor dentro del límite, admin para exceso", () => {
-  assert.deepEqual(evaluarTopeCompra(2501, "25.01", "vendedor"), {
-    requiereAdmin: false,
-    puedeAprobar: true,
-  });
-  assert.deepEqual(evaluarTopeCompra(2501, "25", "vendedor"), {
-    requiereAdmin: true,
-    puedeAprobar: false,
-  });
-  assert.equal(evaluarTopeCompra(2501, "25", "admin")?.puedeAprobar, true);
-  assert.equal(evaluarTopeCompra(2501, "", "admin"), null);
-});
 test("documento rechaza inconsistencias, duplicados y detalle vacío", () => {
   assert.ok(validarDocumentoCompra(c, [l]));
   assert.equal(validarDocumentoCompra({ ...c, total: 25 }, [l]), false);

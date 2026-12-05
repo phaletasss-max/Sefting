@@ -11,6 +11,7 @@ import {
 } from "@/lib/sistema/facturacion";
 import { dateTime, sol } from "@/lib/sistema/taller";
 import { EstadoFiscalVisita } from "@/components/sistema/estado-fiscal-visita";
+import { leerComprobantesPermitidos } from "@/lib/sistema/comprobantes-regimen";
 import { FormularioDocumento } from "./formulario";
 
 const pageSize = 25;
@@ -76,6 +77,9 @@ export default async function Facturacion({
     | null
     | undefined;
   const formularioId = visit ? randomUUID() : null;
+  const permitidos = leerComprobantesPermitidos(
+    visit ? (await client.rpc("comprobantes_permitidos_erp")).data : null,
+  );
   const documentos = (result.data ?? []) as DocumentoServicio[];
   const paginaUrl = (n: number) =>
     "/sistema/facturacion?" +
@@ -136,6 +140,8 @@ export default async function Facturacion({
             receptor={visit.vehiculos?.clientes?.nombre ?? ""}
             documento={visit.vehiculos?.clientes?.documento ?? ""}
             detalle={(cotizacion?.data?.descripcion ?? "").slice(0, 1000)}
+            permitidos={permitidos.permitidos}
+            explicacion={permitidos.explicacion}
           />
         </section>
       )}
