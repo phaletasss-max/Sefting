@@ -22,9 +22,7 @@ export async function MisOrdenes({
 }) {
   const { data, error } = await client
     .from("ordenes_trabajo")
-    .select(
-      "id,codigo,visita_id,placa,estado,descripcion,motivo_ingreso,operador_id",
-    )
+    .select("id,codigo,visita_id,placa,estado,descripcion,motivo_ingreso")
     .order("creada", { ascending: false })
     .limit(60);
   const ordenes = [...(data ?? [])].sort(
@@ -68,8 +66,9 @@ export async function MisOrdenes({
             visita={order.visita_id}
             orden={order.id}
             transiciones={transicionesOrden(order.estado, profile.rol, {
-              asignado: order.operador_id === profile.id,
-              enProceso: !!order.operador_id,
+              // La lectura ya filtra a las órdenes en las que está asignado.
+              asignado: true,
+              enProceso: !!order.descripcion,
             })}
           />
         </article>

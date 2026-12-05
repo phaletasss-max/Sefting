@@ -9,6 +9,83 @@ import {
   type EstadoActa,
 } from "@/lib/sistema/actas";
 import { requireAccess } from "@/lib/sistema/auth";
+import { desdeFechaLocalLima } from "@/lib/sistema/orden-trabajo";
+
+/** Asigna los mecánicos de la orden y su responsable. */
+export async function asignarMecanicosOrden(
+  previo: EstadoOrden,
+  form: FormData,
+): Promise<EstadoOrden> {
+  const { client } = await requireAccess();
+  const datos = valores(form);
+  const mecanicos = form
+    .getAll("mecanicos")
+    .filter((x): x is string => typeof x === "string");
+  const parsed = z
+    .object({
+      visita: z.uuid(),
+      orden: z.uuid(),
+      responsable: z.union([z.uuid(), z.literal("")]).default(""),
+      mecanicos: z.array(z.uuid()).max(6),
+    })
+    .safeParse({ ...datos, mecanicos });
+  if (!parsed.success)
+    return resultado(
+      previo,
+      datos,
+      "Elige hasta 6 mecánicos y su responsable.",
+    );
+  const { error } = await client.rpc("asignar_mecanicos_ot", {
+    p_orden: parsed.data.orden,
+    p_mecanicos: parsed.data.mecanicos,
+    p_responsable: parsed.data.responsable || null,
+  });
+  if (error)
+    return resultado(
+      previo,
+      datos,
+      mensaje(error, "No se pudo asignar a los mecánicos."),
+    );
+  refrescar(parsed.data.visita);
+  return resultado(previo, datos, "", "Mecánicos asignados.");
+}
+
+/** Bahía o ubicación del vehículo y fecha prometida al cliente. */
+export async function ubicarOrden(
+  previo: EstadoOrden,
+  form: FormData,
+): Promise<EstadoOrden> {
+  const { client } = await requireAccess();
+  const datos = valores(form);
+  const parsed = z
+    .object({
+      visita: z.uuid(),
+      orden: z.uuid(),
+      bahia: z.union([z.uuid(), z.literal("")]).default(""),
+      fecha_prometida: z.string().default(""),
+    })
+    .safeParse(datos);
+  const fecha = parsed.success
+    ? parsed.data.fecha_prometida
+      ? desdeFechaLocalLima(parsed.data.fecha_prometida)
+      : ""
+    : null;
+  if (!parsed.success || fecha === null)
+    return resultado(previo, datos, "Revisa la bahía y la fecha prometida.");
+  const { error } = await client.rpc("ubicar_ot", {
+    p_orden: parsed.data.orden,
+    p_bahia: parsed.data.bahia || null,
+    p_fecha_prometida: fecha || null,
+  });
+  if (error)
+    return resultado(
+      previo,
+      datos,
+      mensaje(error, "No se pudo guardar la ubicación."),
+    );
+  refrescar(parsed.data.visita);
+  return resultado(previo, datos, "", "Ubicación y fecha guardadas.");
+}
 
 /** Resultado de un formulario de la orden de trabajo: conserva lo escrito si falla. */
 export type EstadoOrden = {

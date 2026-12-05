@@ -97,3 +97,31 @@ export function puedeCancelarOrden(estado: string, rol: Rol) {
     ["pendiente", "en_diagnostico", "esperando_aprobacion"].includes(estado)
   );
 }
+
+const partesLima = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "America/Lima",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+/** Valor para un campo datetime-local en hora de Lima («2026-12-05T15:30»). */
+export function fechaLocalLima(iso: string | null | undefined) {
+  if (!iso) return "";
+  const fecha = new Date(iso);
+  if (!Number.isFinite(fecha.getTime())) return "";
+  const p = Object.fromEntries(
+    partesLima.formatToParts(fecha).map((x) => [x.type, x.value]),
+  );
+  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
+}
+
+/** Fecha de un campo datetime-local, interpretada en hora de Lima (UTC−5, sin horario de verano). */
+export function desdeFechaLocalLima(valor: string) {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(valor)) return null;
+  const fecha = new Date(valor + ":00-05:00");
+  return Number.isFinite(fecha.getTime()) ? fecha.toISOString() : null;
+}

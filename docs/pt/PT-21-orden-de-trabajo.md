@@ -42,12 +42,13 @@ Estados actuales de la visita: ingresado → cotizado → aprobado → en_proces
 - **Hecho cuando:** el tablero muestra las columnas de los 9 estados.
 - ✅ Hecho: migración `20261207020200_ot_estados` (estado de la OT sincronizado por trigger con la visita, `cambiar_estado_ot` con matriz por rol, `cancelar_ot` con motivo, `retirar_vehiculo_cancelado`, `tablero_taller_erp`); tablero con 9 columnas, botones de estado en la visita y en la vista del mecánico; test `scripts/orden-estados.test.ts`. Liberar reservas al cancelar queda para PT-04 (aún no hay reservas).
 
-### PT-21.3 ⬜ Bahía, fecha prometida y varios mecánicos
+### PT-21.3 ✅ Bahía, fecha prometida y varios mecánicos
 
 - **Base:** `bahias` (patio, bahía 1, bahía 2, elevador, lavado; editable en PT-11), `ubicacion` y `fecha_prometida` en la OT, y `ot_mecanicos` (varios por OT, uno responsable).
 - **Interfaz:** asignación en la visita; tablero filtrable por bahía; alerta de OT vencidas (fecha prometida pasada).
 - **Depende de:** PT-21.2
 - **Hecho cuando:** el tablero muestra qué vehículo está en cada bahía.
+- ✅ Hecho: migración `20261207020300_ot_bahias_mecanicos` (`bahias` con 5 ubicaciones y bahías exclusivas, `bahia_id` y `fecha_prometida` en la OT, `ot_mecanicos` con responsable y retiro sin borrar, `asignar_mecanicos_ot`, `ubicar_ot`, lectura del mecánico extendida a los asignados); asignación en la visita, tablero con ocupación y filtro por bahía y alerta de vencidas; test `scripts/orden-asignacion.test.ts`. La edición del catálogo de bahías queda para PT-11.
 
 ### PT-21.4 🟨 Línea de tiempo
 

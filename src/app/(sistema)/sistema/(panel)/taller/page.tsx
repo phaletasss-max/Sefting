@@ -25,6 +25,7 @@ export default async function Taller({
     cliente?: string;
     error?: string;
     registro?: string;
+    bahia?: string;
   }>;
 }) {
   const { client, profile } = await requireAccess();
@@ -173,7 +174,7 @@ export default async function Taller({
           </form>
         </Desplegable>
       )}
-      <TableroTaller client={client} />
+      <TableroTaller client={client} bahia={params.bahia} />
     </>
   );
 }

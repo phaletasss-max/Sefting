@@ -6,9 +6,11 @@ import type { Transicion } from "@/lib/sistema/orden-trabajo";
 import { FormularioActa, type InicialActa } from "../formulario-acta";
 import {
   actualizarIngresoOrden,
+  asignarMecanicosOrden,
   cambiarEstadoOrden,
   cancelarOrden,
   retirarVehiculoCancelado,
+  ubicarOrden,
   type EstadoOrden,
 } from "./actions";
 
@@ -73,6 +75,114 @@ export function CambiarEstadoOrden({
       </div>
       <Mensajes estado={estado} />
     </div>
+  );
+}
+
+export function AsignarOrden({
+  visita,
+  orden,
+  mecanicos,
+  asignados,
+  responsable,
+  bahias,
+  bahia,
+  fechaPrometida,
+}: {
+  visita: string;
+  orden: string;
+  mecanicos: { id: string; nombre: string }[];
+  asignados: string[];
+  responsable: string | null;
+  bahias: { id: string; nombre: string; ocupada: string | null }[];
+  bahia: string | null;
+  fechaPrometida: string;
+}) {
+  const [asignacion, asignar, asignando] = useActionState(
+    asignarMecanicosOrden,
+    inicial,
+  );
+  const [ubicacion, ubicar, ubicando] = useActionState(ubicarOrden, inicial);
+  return (
+    <Desplegable
+      etiqueta="Mecánicos, bahía y fecha prometida"
+      etiquetaAbierta="Cerrar"
+    >
+      <form
+        key={"m" + asignacion.intento}
+        action={asignar}
+        className="erp-form erp-fields"
+      >
+        <input type="hidden" name="visita" value={visita} />
+        <input type="hidden" name="orden" value={orden} />
+        <fieldset className="erp-acta-span">
+          <legend>Mecánicos asignados (marca al responsable)</legend>
+          {mecanicos.length === 0 && (
+            <p className="erp-muted">No hay mecánicos activos.</p>
+          )}
+          {mecanicos.map((m) => (
+            <div key={m.id} className="flex flex-wrap items-center gap-3">
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  name="mecanicos"
+                  value={m.id}
+                  defaultChecked={asignados.includes(m.id)}
+                />
+                {m.nombre}
+              </label>
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="radio"
+                  name="responsable"
+                  value={m.id}
+                  defaultChecked={responsable === m.id}
+                />
+                Responsable
+              </label>
+            </div>
+          ))}
+        </fieldset>
+        <button className="btn" disabled={asignando}>
+          {asignando ? "Guardando…" : "Guardar mecánicos"}
+        </button>
+        <Mensajes estado={asignacion} />
+      </form>
+      <form
+        key={"u" + ubicacion.intento}
+        action={ubicar}
+        className="erp-form erp-fields mt-4"
+      >
+        <input type="hidden" name="visita" value={visita} />
+        <input type="hidden" name="orden" value={orden} />
+        <label>
+          Bahía o ubicación
+          <select
+            name="bahia"
+            defaultValue={ubicacion.valores?.bahia ?? bahia ?? ""}
+          >
+            <option value="">Sin asignar</option>
+            {bahias.map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.nombre}
+                {b.ocupada ? ` · ocupada por ${b.ocupada}` : ""}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Fecha prometida (hora de Lima)
+          <input
+            type="datetime-local"
+            name="fecha_prometida"
+            defaultValue={ubicacion.valores?.fecha_prometida ?? fechaPrometida}
+          />
+        </label>
+        <button className="btn" disabled={ubicando}>
+          {ubicando ? "Guardando…" : "Guardar ubicación"}
+        </button>
+        <Mensajes estado={ubicacion} />
+      </form>
+    </Desplegable>
   );
 }
 

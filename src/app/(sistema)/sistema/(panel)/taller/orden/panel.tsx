@@ -3,11 +3,13 @@ import { dateTime } from "@/lib/sistema/taller";
 import {
   esEstadoOrden,
   etiquetasOrden,
+  fechaLocalLima,
   puedeCancelarOrden,
   transicionesOrden,
 } from "@/lib/sistema/orden-trabajo";
 import type { InicialActa } from "../formulario-acta";
 import {
+  AsignarOrden,
   CambiarEstadoOrden,
   CancelarOrden,
   EditarIngresoOrden,
@@ -36,7 +38,7 @@ export async function PanelOrden({
   const { data: orden, error } = await client
     .from("ordenes_trabajo")
     .select(
-      "id,codigo,estado,estado_desde,descripcion,motivo_ingreso,problemas_reportados,operador_id,garantia_dias,garantia_hasta,creada,finalizada,cancelada,motivo_cancelacion",
+      "id,codigo,estado,estado_desde,descripcion,motivo_ingreso,problemas_reportados,operador_id,garantia_dias,garantia_hasta,creada,finalizada,cancelada,motivo_cancelacion,bahia_id,fecha_prometida",
     )
     .eq("visita_id", visita.id)
     .maybeSingle();
@@ -47,19 +49,54 @@ export async function PanelOrden({
       </p>
     );
   if (!orden) return null;
-  const mecanicos = orden.operador_id
-    ? await client.rpc("mecanicos_taller")
-    : null;
-  const responsable = Array.isArray(mecanicos?.data)
-    ? (mecanicos.data as { id: string; nombre: string }[]).find(
-        (m) => m.id === orden.operador_id,
-      )?.nombre
-    : null;
   const edita = ["admin", "vendedor"].includes(profile.rol);
   const abierta = !visita.salida;
+  const [mecanicosQ, asignadosQ, bahiasQ, ocupadasQ] = await Promise.all([
+    client.rpc("mecanicos_taller"),
+    client
+      .from("ot_mecanicos")
+      .select("mecanico_id,responsable")
+      .eq("orden_id", orden.id)
+      .is("retirado", null),
+    client
+      .from("bahias")
+      .select("id,nombre")
+      .eq("activo", true)
+      .order("orden")
+      .order("nombre"),
+    client
+      .from("ordenes_trabajo")
+      .select("id,codigo,placa,bahia_id,visita:visitas!inner(salida)")
+      .not("bahia_id", "is", null)
+      .is("visita.salida", null)
+      .limit(200),
+  ]);
+  const mecanicos = Array.isArray(mecanicosQ.data)
+    ? (mecanicosQ.data as { id: string; nombre: string }[])
+    : [];
+  const nombre = (id: string) =>
+    mecanicos.find((m) => m.id === id)?.nombre ?? "Mecánico inactivo";
+  const asignados = asignadosQ.data ?? [];
+  const responsable = orden.operador_id ? nombre(orden.operador_id) : null;
+  const ayudantes = asignados
+    .filter((a) => !a.responsable)
+    .map((a) => nombre(a.mecanico_id));
+  const bahias = (bahiasQ.data ?? []).map((b) => ({
+    ...b,
+    ocupada:
+      (ocupadasQ.data ?? [])
+        .filter((o) => o.bahia_id === b.id && o.id !== orden.id)
+        .map((o) => `${o.codigo} (${o.placa})`)
+        .join(", ") || null,
+  }));
+  const bahiaActual = bahias.find((b) => b.id === orden.bahia_id)?.nombre;
+  const vencida =
+    !!orden.fecha_prometida &&
+    !["terminado", "entregado", "cancelado"].includes(orden.estado) &&
+    new Date(orden.fecha_prometida) < new Date();
   const transiciones = abierta
     ? transicionesOrden(orden.estado, profile.rol, {
-        asignado: orden.operador_id === profile.id,
+        asignado: asignados.some((a) => a.mecanico_id === profile.id),
         enProceso: visita.estado === "en_proceso",
       })
     : [];
@@ -122,6 +159,29 @@ export async function PanelOrden({
             <dd>{responsable}</dd>
           </div>
         )}
+        {ayudantes.length > 0 && (
+          <div>
+            <dt className="font-medium">Mecánicos de apoyo</dt>
+            <dd>{ayudantes.join(", ")}</dd>
+          </div>
+        )}
+        <div>
+          <dt className="font-medium">Bahía o ubicación</dt>
+          <dd>{bahiaActual ?? "Sin asignar"}</dd>
+        </div>
+        <div>
+          <dt className="font-medium">Fecha prometida</dt>
+          <dd>
+            {orden.fecha_prometida
+              ? dateTime.format(new Date(orden.fecha_prometida))
+              : "Sin fecha"}
+            {vencida && (
+              <strong className="erp-notice ml-2" role="status">
+                Vencida
+              </strong>
+            )}
+          </dd>
+        </div>
         {orden.garantia_hasta && (
           <div>
             <dt className="font-medium">Garantía</dt>
@@ -137,6 +197,18 @@ export async function PanelOrden({
         transiciones={transiciones}
       />
       <div className="erp-acciones-desplegables mt-3">
+        {edita && abierta && orden.estado !== "cancelado" && (
+          <AsignarOrden
+            visita={visita.id}
+            orden={orden.id}
+            mecanicos={mecanicos}
+            asignados={asignados.map((a) => a.mecanico_id)}
+            responsable={orden.operador_id}
+            bahias={bahias}
+            bahia={orden.bahia_id}
+            fechaPrometida={fechaLocalLima(orden.fecha_prometida)}
+          />
+        )}
         {edita && abierta && (
           <EditarIngresoOrden
             visita={visita.id}
