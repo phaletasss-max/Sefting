@@ -93,6 +93,17 @@ export default async function RegimenTributario({
             cuando el contador los confirma.
           </p>
         </div>
+        <div className="flex flex-wrap gap-3">
+          <Link
+            className="btn btn-outline"
+            href="/sistema/regimen/obligaciones"
+          >
+            Obligaciones del régimen
+          </Link>
+          <Link className="btn btn-outline" href="/sistema/reportes/registros">
+            Registro de Ventas y de Compras
+          </Link>
+        </div>
       </header>
 
       <section className="erp-panel erp-card">

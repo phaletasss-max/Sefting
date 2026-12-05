@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Estado | ⬜ pendiente |
+| Estado | ✅ listo |
 | Prioridad | Fase 1 · Núcleo: cotización, caja, bancos, ventas, compras y régimen |
 | Zona | Zona 4 · Caja y facturación y Zona 6 · Administración y plataforma |
 | Partes | 5 |
@@ -63,7 +63,9 @@ El régimen debe cambiar lo que el sistema permite emitir, lo que avisa y lo que
 - **Depende de:** PT-32.1, PT-14.1 para cuadrar con los comprobantes aceptados
 - **Hecho cuando:** el contador importa o revisa un mes exportado y lo aprueba.
 
-### PT-32.5 ⬜ Obligaciones del régimen
+### PT-32.5 ✅ Obligaciones del régimen
+
+- **Hecho:** migración `20261207040500_obligaciones_regimen` (tabla editable con rango de ingresos en soles o UIT, enlace a la exportación del ERP, confirmación del contador y retiro con motivo; `obligaciones_empresa_erp(anio)`), pantalla `/sistema/regimen/obligaciones` y test `scripts/obligaciones-regimen.test.ts`. Pendiente del contador: cargar y confirmar las obligaciones reales y decidir si el rango se mide con los ingresos del año en curso (hoy) o del año anterior.
 
 - **Base:** `obligaciones_regimen (regimen, desde_ingresos, hasta_ingresos, obligacion, enlace_reporte)` editable, cargada y confirmada por el contador: qué registros y libros corresponden según el régimen y los ingresos del año (por ejemplo, registros de ventas y compras, libro diario simplificado o contabilidad completa, y el registro de inventario en unidades físicas o valorizado de PT-07.3).
 - **Interfaz:** pantalla «Obligaciones del régimen» que lista lo que corresponde a la empresa este año, con enlace a la exportación disponible en el ERP o la indicación de que la lleva el contador.
