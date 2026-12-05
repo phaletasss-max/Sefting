@@ -4,6 +4,7 @@ import type { requireAccess } from "@/lib/sistema/auth";
 import { dateTime } from "@/lib/sistema/taller";
 import { diasTaller } from "@/lib/sistema/seguimiento-taller";
 import { estadosOrden, etiquetasOrden } from "@/lib/sistema/orden-trabajo";
+import { DiasGracia } from "./formularios";
 
 type Client = Awaited<ReturnType<typeof requireAccess>>["client"];
 
@@ -22,6 +23,18 @@ const fila = z.object({
   fecha_prometida: z.string().nullable(),
   vencida: z.boolean().nullable(),
   mecanicos: z.array(z.string()),
+  dias_taller: z.number().nullable(),
+  dias_sin_recoger: z.number().nullable(),
+});
+const sinRecoger = z.object({
+  visita_id: z.string(),
+  codigo: z.string(),
+  placa: z.string(),
+  estado: z.string(),
+  cliente: z.string(),
+  telefono: z.string().nullable(),
+  dias_sin_recoger: z.number(),
+  fuera_de_gracia: z.boolean(),
 });
 const bahia = z.object({
   id: z.string(),
@@ -40,6 +53,8 @@ const bahia = z.object({
 export const datosTablero = z.object({
   total_abiertas: z.number(),
   total_entregadas: z.number(),
+  dias_gracia: z.number(),
+  sin_recoger: z.array(sinRecoger),
   bahias: z.array(bahia),
   abiertas: z.array(fila),
   entregadas: z.array(fila),
@@ -55,9 +70,11 @@ function textoDias(dias: number | null) {
 export async function TableroTaller({
   client,
   bahia: filtro,
+  admin = false,
 }: {
   client: Client;
   bahia?: string;
+  admin?: boolean;
 }) {
   const { data, error } = await client.rpc("tablero_taller_erp");
   const tablero = datosTablero.safeParse(data);
@@ -67,6 +84,9 @@ export async function TableroTaller({
     : undefined;
   const vencidas = tablero.success
     ? tablero.data.abiertas.filter((f) => f.vencida)
+    : [];
+  const atrasados = tablero.success
+    ? tablero.data.sin_recoger.filter((f) => f.fuera_de_gracia)
     : [];
   return (
     <section id="tablero" className="erp-panel erp-card">
@@ -111,6 +131,31 @@ export async function TableroTaller({
               ))}
             </div>
           )}
+          {atrasados.length > 0 && (
+            <div className="erp-notice mt-2" role="alert">
+              <strong>
+                Vehículos sin recoger después de {tablero.data.dias_gracia}{" "}
+                {tablero.data.dias_gracia === 1 ? "día" : "días"} de gracia:
+              </strong>
+              <ul>
+                {atrasados.map((f) => (
+                  <li key={f.visita_id}>
+                    <Link
+                      className="underline"
+                      href={"/sistema/taller/visita/" + f.visita_id}
+                    >
+                      {f.codigo} · {f.placa}
+                    </Link>{" "}
+                    · {f.cliente}
+                    {f.telefono && <> ({f.telefono})</>} ·{" "}
+                    {textoDias(f.dias_sin_recoger)} desde que{" "}
+                    {f.estado === "cancelado" ? "se canceló" : "terminó"}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {admin && <DiasGracia dias={tablero.data.dias_gracia} />}
           <h3 className="mt-3 font-semibold">Bahías</h3>
           <ul className="erp-acciones-desplegables mt-2">
             {tablero.data.bahias.map((b) => (
@@ -169,8 +214,10 @@ export async function TableroTaller({
                         <p className="erp-muted text-xs">
                           {dateTime.format(new Date(item.ingreso))} ·{" "}
                           {textoDias(
-                            diasTaller(item.ingreso, item.salida ?? ahora),
-                          )}
+                            item.dias_taller ??
+                              diasTaller(item.ingreso, item.salida ?? ahora),
+                          )}{" "}
+                          en taller
                         </p>
                         {(item.bahia || item.mecanicos.length > 0) && (
                           <p className="text-xs">
@@ -194,6 +241,8 @@ export async function TableroTaller({
                         {item.estado === "terminado" && !item.salida && (
                           <p className="text-sm font-medium">
                             Pendiente de entrega
+                            {item.dias_sin_recoger !== null &&
+                              ` · ${textoDias(item.dias_sin_recoger)} sin recoger`}
                           </p>
                         )}
                         {item.estado === "cancelado" && !item.salida && (

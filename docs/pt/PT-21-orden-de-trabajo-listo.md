@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Estado | 🟨 en curso |
+| Estado | ✅ listo |
 | Prioridad | Fase 3 · Taller |
 | Zona | Zona 3 · Taller |
 | Partes | 5 |
@@ -60,7 +60,7 @@ Estados actuales de la visita: ingresado → cotizado → aprobado → en_proces
 - Adelanto funcional: seguimiento cronológico de fechas existentes de visita, actas, cotización, orden y venta vigente, sin inventar aprobación ni eventos. Precarga descripción de cotización al asignar orden. Pendiente bitácora inmutable, actores y eventos adicionales.
 - ✅ Hecho: migración `20261207020400_ot_eventos` (bitácora `ot_eventos` inmutable por trigger, escrita por triggers sobre orden, mecánicos, cotizaciones, cobros y actas; `agregar_nota_ot`; `nombres_actores_ot`; hechos anteriores cargados como históricos sin usuario); la visita muestra la línea de tiempo con usuario y hora (reemplaza el seguimiento calculado) y el mecánico agrega notas; test `scripts/orden-eventos.test.ts`.
 
-### PT-21.5 🟨 Días en taller y vehículos sin recoger
+### PT-21.5 ✅ Días en taller y vehículos sin recoger
 
 - **Base:** días en taller por visita (desde el ingreso) y días desde que quedó Terminado sin recoger. Parámetro de días de gracia y, si el negocio lo decide, cobro de cochera por día (servicio del catálogo que se agrega a la venta con autorización).
 - **Interfaz:** columna «Días» en el tablero, alerta de vehículos terminados sin recoger y aviso al cliente (PT-26). El acta de ingreso (PT-20) respalda el estado en que se dejó el vehículo.
@@ -69,6 +69,7 @@ Estados actuales de la visita: ingresado → cotizado → aprobado → en_proces
 - **Hecho cuando:** el tablero muestra cuántos días lleva cada vehículo y cuáles esperan ser recogidos.
 
 - Adelanto funcional: tablero de abiertas separado de las últimas entregadas, antigüedad en días calendario Lima y aviso de pendientes de entrega. Límite visible de 120 abiertas; faltan fecha prometida, días desde finalización, gracia configurable y avisos.
+- ✅ Hecho: migración `20261207020500_ot_dias_taller` (`parametros_taller` con días de gracia configurables por administración, `vehiculos_sin_recoger_erp`, tablero con días en taller y días sin recoger en días calendario de Lima); tablero con columna de días, alerta de terminados sin recoger y formulario de gracia; test `scripts/orden-dias.test.ts`. El cobro de cochera y el aviso al cliente (PT-26) quedan pendientes de decisión del negocio.
 
 ## Al terminar este PT
 

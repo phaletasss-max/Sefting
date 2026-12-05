@@ -174,7 +174,11 @@ export default async function Taller({
           </form>
         </Desplegable>
       )}
-      <TableroTaller client={client} bahia={params.bahia} />
+      <TableroTaller
+        client={client}
+        bahia={params.bahia}
+        admin={profile.rol === "admin"}
+      />
     </>
   );
 }
