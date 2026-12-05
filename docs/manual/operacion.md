@@ -1,0 +1,63 @@
+# Operación: respaldo, restauración y monitoreo
+
+Volver al [índice del manual](README.md). Para el responsable del proyecto (requiere sus accesos a Supabase y Vercel; ninguna clave va en el repositorio).
+
+## Respaldo y restauración de prueba (PT-18.2)
+
+### 1. Confirmar el respaldo de Supabase
+
+1. Supabase → proyecto de producción → **Database** → **Backups**.
+2. Anota el plan y lo que muestra: respaldos diarios (planes pagados) y, si está activo, *Point in Time Recovery*.
+3. Si el plan **no** tiene respaldos diarios, usa el respaldo propio del paso 2.
+
+### 2. Respaldo propio con `pg_dump` (opcional o si el plan no lo incluye)
+
+En una computadora de confianza con PostgreSQL 15 o superior instalado:
+
+```bash
+# La cadena de conexión está en Supabase → Connect → Session pooler. No la guardes en archivos del repo.
+pg_dump "$SUPABASE_DB_URL" --format=custom --no-owner --no-privileges \
+  --schema=public --schema=privado --schema=auth \
+  --file "sefting-$(date +%Y%m%d).dump"
+# Cifrar antes de guardarlo fuera de la computadora:
+gpg --symmetric --cipher-algo AES256 "sefting-$(date +%Y%m%d).dump"
+```
+
+Guarda el `.gpg` en un lugar distinto de Supabase (disco externo o nube privada) y la frase de cifrado en el gestor de contraseñas. Borra el `.dump` sin cifrar.
+
+### 3. Restauración de prueba (hacerla al menos una vez por trimestre)
+
+1. Crea un proyecto Supabase **aparte** (nunca sobre producción).
+2. Opción A (respaldo de Supabase): **Backups** → *Restore to new project*, si el plan lo ofrece.
+3. Opción B (`pg_dump`): descifra y restaura en el proyecto de prueba:
+   ```bash
+   gpg --decrypt sefting-AAAAMMDD.dump.gpg > sefting.dump
+   pg_restore --dbname "$PRUEBA_DB_URL" --no-owner --no-privileges --clean --if-exists sefting.dump
+   ```
+4. Verifica: en el SQL Editor del proyecto de prueba ejecuta `supabase/diagnostico-migraciones.sql` (todas las filas en `true`) y compara conteos con producción:
+   ```sql
+   select (select count(*) from public.clientes) clientes,
+          (select count(*) from public.ventas_taller) ventas,
+          (select count(*) from public.auditoria) auditoria;
+   ```
+5. Anota el resultado en la tabla de abajo y elimina el proyecto de prueba (contiene datos reales).
+
+| Fecha | Origen (Supabase / pg_dump) | Diagnóstico OK | Conteos iguales | Responsable |
+|---|---|---|---|---|
+| — | — | — | — | — |
+
+## Monitoreo de errores (PT-18.4)
+
+`src/instrumentation.ts` registra cada error no controlado del servidor (páginas, rutas y server actions) como una línea `[sefting-error] {...}` en la salida de errores, sin cuerpos, cookies ni la consulta de la URL. Vercel guarda esas líneas en sus registros. Falta activar la alerta (requiere la cuenta del responsable):
+
+1. Vercel → proyecto → **Observability** (o **Logs**): confirma que se ven los registros de las funciones.
+2. Filtra por el texto `[sefting-error]` y configura una alerta por correo para esas líneas (Vercel → **Settings** → **Notifications** / *Alerts*, según el plan). Si el plan no lo incluye, conecta un servicio externo (por ejemplo Sentry) con su variable de entorno solo en Vercel, nunca en el repositorio.
+3. Prueba: en un *preview*, provoca un error (por ejemplo, abre una ruta de exportación con la base desconectada) y confirma que llega la alerta. Anota la fecha:
+
+| Fecha | Entorno | Alerta recibida | Responsable |
+|---|---|---|---|
+| — | — | — | — |
+
+## CI (PT-18.3)
+
+`.github/workflows/ci.yml` corre `npm test`, `npm run typecheck`, `npm run lint` y `npm run build` en cada push y pull request, sin secretos. Para exigirlo antes de unir cambios: GitHub → **Settings** → **Branches** → regla de la rama de producción → *Require status checks* → «Test, tipos, lint y build».
