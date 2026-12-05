@@ -32,9 +32,9 @@ test("mostrador conserva el precio con IGV, revierte stock y protege los cobros"
       );
     }
     await db.exec(`
-      insert into public.productos (legacy_id,nombre,categoria,marca,descripcion,unidad,tipo,activo,precio_minorista)
-      values ('REP-A','Repuesto A','Categoría','Prueba','','UND','almacenable',true,2.25),
-        ('REP-B','Repuesto B','Categoría','Prueba','','UND','almacenable',true,1.00);
+      insert into public.productos (legacy_id,nombre,categoria,marca,descripcion,unidad,tipo,activo,precio_minorista,costo)
+      values ('REP-A','Repuesto A','Categoría','Prueba','','UND','almacenable',true,2.25,1.2),
+        ('REP-B','Repuesto B','Categoría','Prueba','','UND','almacenable',true,1.00,null);
       insert into public.existencias values ('ST-1','REP-A','SEDE1',6),('ST-2','REP-B','SEDE1',1);
       insert into public.productos (legacy_id,nombre,categoria,marca,descripcion,unidad,tipo,activo,precio_minorista)
       select 'SIN-STOCK-' || n, 'Repuesto 0 ' || n, 'Categoría', 'Prueba', '', 'UND', 'almacenable', true, 1.00
@@ -70,6 +70,17 @@ test("mostrador conserva el precio con IGV, revierte stock y protege los cobros"
           "select existencia from public.buscar_stock_erp('REP-A') where almacen = 'SEDE1'",
         )
       ).rows[0]?.existencia;
+    // Saldo valorizado del kardex (PT-01.3): se lee como superusuario y se vuelve a la sesión.
+    const valorizado = async (volver: string) => {
+      await db.exec("reset role");
+      const fila = (
+        await db.query<{ cantidad: string; valor: string }>(
+          "select cantidad::float::text as cantidad, valor::text from public.saldos_stock_erp where producto_id='REP-A' and almacen='SEDE1'",
+        )
+      ).rows[0];
+      await usar(volver);
+      return fila;
+    };
     const anular = (id: string) =>
       db.query(
         "select public.anular_venta_mostrador($1,'Venta solicitada por error')",
@@ -80,7 +91,14 @@ test("mostrador conserva el precio con IGV, revierte stock y protege los cobros"
       "select precio from public.buscar_productos_mostrador('REP-A')",
     );
     assert.equal(Number(catalogo.rows[0]?.precio), 2.25);
-    assert.equal((await db.query("select * from public.buscar_productos_mostrador('Repuesto')")).rows.length, 2);
+    assert.equal(
+      (
+        await db.query(
+          "select * from public.buscar_productos_mostrador('Repuesto')",
+        )
+      ).rows.length,
+      2,
+    );
     await assert.rejects(
       crear(venta, [{ ...itemA, precio: "2.24" }]),
       /precio mostrado/,
@@ -95,6 +113,21 @@ test("mostrador conserva el precio con IGV, revierte stock y protege los cobros"
     await crear(venta, [itemA]);
     await crear(venta, [itemA]);
     assert.equal(Number(await stock()), 3);
+    assert.deepEqual(await valorizado(vendedor), {
+      cantidad: "3",
+      valor: "3.60",
+    });
+    await db.exec("reset role");
+    assert.deepEqual(
+      (
+        await db.query(
+          "select costo_unitario::float as unitario, costo_total::text as total from public.costos_venta_erp where venta_id=$1",
+          [venta],
+        )
+      ).rows,
+      [{ unitario: 1.2, total: "3.60" }],
+    );
+    await usar(vendedor);
     await assert.rejects(
       crear(venta, [{ ...itemA, cantidad: "2" }]),
       /otra venta/,
@@ -137,6 +170,7 @@ test("mostrador conserva el precio con IGV, revierte stock y protege los cobros"
     );
     await usar(admin);
     assert.equal(Number(await stock()), 6);
+    assert.deepEqual(await valorizado(admin), { cantidad: "6", valor: "7.20" });
     await crear(segunda, [{ ...itemA, cantidad: "1" }]);
     await db.query(
       "select public.registrar_cobro_taller($1,$2,1,'efectivo',null)",

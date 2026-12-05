@@ -45,7 +45,9 @@ Base de todo el inventario. Método: **promedio ponderado móvil**.
 - **Depende de:** PT-01.1
 - **Hecho cuando:** el stock en pantalla es el mismo antes y después de la migración, y el diagnóstico marca `stock_cuadra`.
 
-### PT-01.3 ⬜ Compras, ventas y devoluciones con costo
+### PT-01.3 ✅ Compras, ventas y devoluciones con costo
+
+> Hecho: migración `20261207010200_costo_lineas_venta`. Compras (02) y devoluciones o anulaciones (05) toman su costo en `mover_stock_erp` sin cambiar las funciones de compra, venta ni devolución; cada línea de venta guarda el costo de su salida (01) en `costos_venta_erp` (tabla 1:1 con la línea, solo admin, para no mostrar costos a vendedor y caja), llenada por triggers, así también la cubre cualquier venta nueva (p. ej. desde cotización). El kardex exige costo (`not null`) y el diagnóstico cuenta `lineas_venta_sin_costo`. Tests `kardex-costos`, `ventas-mostrador` y `ventas-taller`.
 
 - **Base:** la recepción de compra entra con `lineas_compra_erp.costo_unitario` (código 02). La venta de mostrador y la de taller salen al promedio vigente (01) y guardan su costo en la línea de venta (`costo_unitario`, para PT-07). Las devoluciones de cliente reingresan al costo con que salieron (05). Las anulaciones revierten con el mismo costo del movimiento original.
 - **Test:** ampliar `compras-erp`, `ventas-mostrador` y `ventas-taller`: después de cada flujo, el saldo valorizado es el esperado.

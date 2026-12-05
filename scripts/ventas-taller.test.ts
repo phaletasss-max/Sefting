@@ -115,6 +115,18 @@ test("venta aprobada con detalle, cobros idempotentes y totales por rol", async 
       (await db.query("select id from public.ventas_taller_items")).rows.length,
       2,
     );
+    // Sin repuestos de inventario, las líneas de taller cuestan 0 (PT-01.3).
+    await db.exec("reset role");
+    assert.deepEqual(
+      (
+        await db.query(
+          "select count(*)::int as lineas, sum(costo_total)::text as costo from public.costos_venta_erp where venta_id=$1",
+          [venta],
+        )
+      ).rows,
+      [{ lineas: 2, costo: "0.00" }],
+    );
+    await usar("vendedor");
 
     const idCobro = "00000000-0000-4000-8000-000000000055";
     const idFinal = "00000000-0000-4000-8000-000000000056";
