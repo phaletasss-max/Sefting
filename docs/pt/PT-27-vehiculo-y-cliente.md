@@ -55,12 +55,13 @@ Estados actuales de la visita: ingresado → cotizado → aprobado → en_proces
 - **Hecho cuando:** se editan desde la ficha.
 - **✅ 2026-12-05:** migración `20261207030400_vehiculos_datos_tecnicos` (versión, motor, combustible y transmisión con valores cerrados; `actualizar_ficha_vehiculo` para admin y vendedor). Campos en el registro del vehículo y formulario «Editar ficha técnica» en su ficha. Test en `vehiculo-ficha.test.ts`.
 
-### PT-27.4 ⬜ Varios propietarios
+### PT-27.4 ✅ Varios propietarios
 
 - **Base:** `propietarios_vehiculo` (vehículo, cliente, desde, hasta, principal); el `cliente_id` actual pasa a ser el principal.
 - **Test:** `registro-propietario`: cambio de propietario conserva el historial del vehículo.
 - **Depende de:** —
 - **Hecho cuando:** un vehículo de flota muestra a la empresa y al conductor.
+- **✅ 2026-12-05:** migración `20261207030500_propietarios_vehiculo` (vínculos con desde/hasta, propietario principal único y conductores o encargados; `cambiar_propietario_vehiculo`, `vincular_cliente_vehiculo`, `desvincular_cliente_vehiculo`; trigger que da principal a cada vehículo nuevo). Visitas y mantenimientos pasan a llave simple al vehículo para conservar el cliente de cada visita; un trigger exige que las visitas nuevas sean del propietario actual. Sección «Propietario y conductores» en la ficha del vehículo y vínculos en la ficha del cliente. Test en `registro-propietario.test.ts`.
 
 ### PT-27.5 ⬜ SOAT y revisión técnica
 

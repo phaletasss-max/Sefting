@@ -6,6 +6,7 @@ import { dateTime, sol } from "@/lib/sistema/taller";
 import { numeroVenta } from "@/lib/sistema/ventas";
 import { FormularioCliente } from "./formulario";
 import { FormularioContacto } from "./contacto";
+import { etiquetaRelacion } from "@/lib/sistema/propietarios";
 
 export default async function Cliente({
   params,
@@ -16,7 +17,7 @@ export default async function Cliente({
   const id = z.uuid().safeParse((await params).id);
   if (!id.success || !["admin", "vendedor", "caja"].includes(profile.rol))
     notFound();
-  const [cliente, vehiculos, visitas, etiquetas] = await Promise.all([
+  const [cliente, vehiculos, visitas, etiquetas, vinculos] = await Promise.all([
     client
       .from("clientes")
       .select(
@@ -31,6 +32,14 @@ export default async function Cliente({
       .order("placa"),
     client.from("visitas").select("id").eq("cliente_id", id.data).limit(500),
     client.rpc("etiquetas_clientes"),
+    // PT-27.4: vehículos que conduce o tuvo, además de los que hoy son suyos.
+    client
+      .from("propietarios_vehiculo")
+      .select("id,relacion,principal,hasta,vehiculo:vehiculos(id,placa)")
+      .eq("cliente_id", id.data)
+      .or("principal.eq.false,hasta.not.is.null")
+      .order("desde", { ascending: false })
+      .limit(100),
   ]);
   const idsVisitas = (visitas.data ?? []).map((v) => v.id as string);
   const filtroVentas = idsVisitas.length
@@ -167,6 +176,28 @@ export default async function Cliente({
           </ul>
         ) : (
           <p>Sin vehículos registrados.</p>
+        )}
+        {!!vinculos.data?.length && (
+          <ul className="space-y-1 erp-muted">
+            {vinculos.data.map((v) => {
+              const veh = Array.isArray(v.vehiculo)
+                ? v.vehiculo[0]
+                : v.vehiculo;
+              return (
+                <li key={v.id}>
+                  {v.hasta
+                    ? `Fue ${v.principal ? "propietario" : v.relacion} de `
+                    : `${etiquetaRelacion[v.relacion]} de `}
+                  <Link
+                    className="underline"
+                    href={`/sistema/taller/vehiculo/${veh?.id}`}
+                  >
+                    {veh?.placa}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
         )}
       </section>
     </>
