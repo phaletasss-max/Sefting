@@ -5,6 +5,7 @@ import {
   transicionesOrden,
 } from "@/lib/sistema/orden-trabajo";
 import { AgregarNotaOrden, CambiarEstadoOrden } from "./formularios";
+import { MisTareas } from "./mis-tareas";
 import { PiezasRetiradas } from "./piezas";
 
 type Acceso = Awaited<ReturnType<typeof requireAccess>>;
@@ -38,6 +39,7 @@ export async function MisOrdenes({
           No se pudo completar la operación.
         </p>
       )}
+      <MisTareas client={client} />
       {!ordenes.length && <p>No tienes órdenes asignadas.</p>}
       {ordenes.map((order) => (
         <article className="erp-panel erp-card" key={order.id}>

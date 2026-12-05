@@ -173,3 +173,37 @@ export async function fijarTiempoEstandar(
   revalidatePath("/sistema/taller/tiempos");
   return resultado(previo, datos, "", "Tiempo estándar guardado.");
 }
+
+/** Cronómetro del mecánico: iniciar, pausar o terminar una tarea (PT-22.2). */
+export async function cronometroTarea(
+  previo: EstadoOrden,
+  form: FormData,
+): Promise<EstadoOrden> {
+  const { client } = await requireAccess();
+  const datos = valores(form);
+  const parsed = z
+    .object({
+      visita: z.uuid(),
+      tarea: z.uuid(),
+      accion: z.enum(["iniciar", "pausar", "terminar"]),
+    })
+    .safeParse(datos);
+  if (!parsed.success)
+    return resultado(previo, datos, "Elige iniciar, pausar o terminar.");
+  const { error } = await client.rpc(`${parsed.data.accion}_tarea_ot`, {
+    p_tarea: parsed.data.tarea,
+  });
+  if (error)
+    return resultado(
+      previo,
+      datos,
+      mensaje(error, "No se pudo registrar el tiempo."),
+    );
+  refrescar(parsed.data.visita);
+  const ok = {
+    iniciar: "Cronómetro iniciado.",
+    pausar: "Cronómetro en pausa.",
+    terminar: "Tarea terminada.",
+  }[parsed.data.accion];
+  return resultado(previo, datos, "", ok);
+}

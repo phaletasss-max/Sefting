@@ -30,13 +30,14 @@ Estados actuales de la visita: ingresado → cotizado → aprobado → en_proces
 - **Hecho cuando:** una OT tiene tareas con tiempo estimado.
 - ✅ Hecho: migración `20261207020800_ot_tareas` (`tiempos_estandar` por servicio del catálogo en tabla propia, fijado por administración con `fijar_tiempo_estandar`; `ot_tareas` con servicio, mecánico asignado a la orden, minutos estándar y estado; `agregar_tarea_ot` copia nombre y tiempo del servicio; `actualizar_tarea_ot`; `anular_tarea_ot` con motivo; notas en la línea de tiempo); tareas en la visita y pantalla `taller/tiempos`; test `scripts/orden-tareas.test.ts`.
 
-### PT-22.2 ⬜ Cronómetro por mecánico
+### PT-22.2 ✅ Cronómetro por mecánico
 
 - **Base:** `ot_tiempos` (tarea, mecánico, inicio, fin); un mecánico tiene a lo sumo un cronómetro activo; pausar cierra el tramo.
 - **Interfaz:** botones iniciar, pausar y terminar en la vista del mecánico (`taller/`), pensados para celular.
 - **Test:** un segundo inicio con uno activo se rechaza.
 - **Depende de:** PT-22.1
 - **Hecho cuando:** el mecánico registra el tiempo de una tarea desde el celular.
+- ✅ Hecho: migración `20261207020900_ot_tiempos` (`ot_tiempos` con un solo cronómetro activo por mecánico por índice único parcial, tramos que solo se cierran una vez y nunca se borran; `iniciar_tarea_ot`, `pausar_tarea_ot`, `terminar_tarea_ot` y `mis_tareas_erp`; los cronómetros se cierran solos si la orden sale de diagnóstico o reparación); «Mis tareas» con botones grandes y reloj en vivo en la vista del mecánico; test `scripts/orden-tiempos.test.ts`.
 
 ### PT-22.3 ⬜ Reporte de productividad
 
