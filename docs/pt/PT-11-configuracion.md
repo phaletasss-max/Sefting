@@ -22,13 +22,14 @@ Código actual de la zona:
 
 ## Partes
 
-### PT-11.1 ⬜ Datos de la empresa y logo
+### PT-11.1 ✅ Datos de la empresa y logo
 
 - **Base:** edición de `empresa` (razón social, nombre comercial, RUC, dirección, teléfonos, cuenta bancaria para cotizaciones) solo por admin; logo en Storage.
 - **Interfaz:** `configuracion/empresa`; todos los PDF toman el logo y los datos de aquí (`documentos-venta/logo.ts`, `actas-pdf.ts`).
 - **Test:** un vendedor no puede editar la empresa.
 - **Depende de:** —
 - **Hecho cuando:** cambiar el logo se refleja en todos los PDF sin tocar código.
+- **Hecho:** migración `20261207050000_configuracion_empresa` (`empresa_erp`, `actualizar_empresa_erp`, `registrar_logo_empresa_erp`, `retirar_logo_empresa_erp`, tabla `empresa_logos` con historial y vista `empresa_logo_publico`); pantalla `configuracion/empresa`; `prepararLogo({}, …)` toma el logo cargado sin cambiar ninguna ruta de PDF y vuelve al archivo `public/media/logo-sefting.webp` si no hay logo o la base no responde. El logo se guarda en la base (PNG ≤ 1 MB) y no en Storage para no depender de buckets ni claves. Test: `scripts/configuracion-empresa.test.ts`.
 
 ### PT-11.2 ⬜ Sedes, almacenes y bahías
 

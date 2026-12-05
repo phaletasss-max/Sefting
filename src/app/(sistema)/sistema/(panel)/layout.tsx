@@ -32,7 +32,7 @@ export default async function Panel({
                   (!["facturacion", "caja", "cxp"].includes(id) ||
                     ["admin", "caja"].includes(profile.rol)) &&
                   (profile.rol === "admin" ||
-                    !["seguridad", "config", "compras"].includes(id)) &&
+                    !["seguridad", "configuracion", "compras"].includes(id)) &&
                   (profile.rol !== "mecanico" ||
                     ["dashboard", "taller"].includes(id)),
               );

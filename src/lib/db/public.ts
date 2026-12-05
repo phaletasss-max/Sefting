@@ -30,7 +30,8 @@ const readCompany = unstable_cache(
     return companyContract.parse(result.data);
   },
   ["sefting-empresa-publica"],
-  { revalidate: 3600 },
+  // Configuración → Empresa renueva la etiqueta al guardar (updateTag("empresa")).
+  { revalidate: 3600, tags: ["empresa"] },
 );
 
 const publicUrl = () =>
