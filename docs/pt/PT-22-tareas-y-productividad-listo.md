@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Estado | 🟨 en curso |
+| Estado | ✅ listo |
 | Prioridad | Fase 3 · Taller |
 | Zona | Zona 3 · Taller |
 | Partes | 3 |
@@ -39,11 +39,12 @@ Estados actuales de la visita: ingresado → cotizado → aprobado → en_proces
 - **Hecho cuando:** el mecánico registra el tiempo de una tarea desde el celular.
 - ✅ Hecho: migración `20261207020900_ot_tiempos` (`ot_tiempos` con un solo cronómetro activo por mecánico por índice único parcial, tramos que solo se cierran una vez y nunca se borran; `iniciar_tarea_ot`, `pausar_tarea_ot`, `terminar_tarea_ot` y `mis_tareas_erp`; los cronómetros se cierran solos si la orden sale de diagnóstico o reparación); «Mis tareas» con botones grandes y reloj en vivo en la vista del mecánico; test `scripts/orden-tiempos.test.ts`.
 
-### PT-22.3 ⬜ Reporte de productividad
+### PT-22.3 ✅ Reporte de productividad
 
 - **Base y pantalla:** horas reales contra estimadas por mecánico, por mes y por servicio; costo de mano de obra si se configura un costo por hora (alimenta la utilidad de PT-07).
 - **Depende de:** PT-22.2
 - **Hecho cuando:** el reporte muestra la eficiencia de cada mecánico en el mes.
+- ✅ Hecho: migración `20261207021000_ot_productividad` (`costo_hora_mano_obra` en `parametros_taller` con `actualizar_costo_hora_taller`; `productividad_taller_erp(mes)` solo para administración: horas estándar contra reales por mecánico y por servicio de las tareas terminadas en el mes de Lima, el estándar de una tarea compartida se reparte según el tiempo de cada mecánico, tareas sin tiempo aparte, y costo de mano de obra si hay costo por hora); pantalla `taller/productividad`; test `scripts/orden-productividad.test.ts`. Llevar ese costo a la utilidad queda para PT-07.
 
 ## Al terminar este PT
 

@@ -5,6 +5,7 @@ import { Desplegable } from "@/components/sistema/desplegable";
 import type { EstadoOrden } from "./actions";
 import { Mensajes } from "./formularios";
 import {
+  actualizarCostoHora,
   actualizarTareaOrden,
   agregarTareaOrden,
   anularTareaOrden,
@@ -195,6 +196,37 @@ export function TiempoEstandar({ servicio }: { servicio: Servicio }) {
           aria-label={"Minutos estándar de " + servicio.nombre}
           defaultValue={
             estado.valores?.minutos ?? String(servicio.minutos ?? "")
+          }
+        />
+      </label>
+      <button className="btn btn-outline" disabled={pending}>
+        Guardar
+      </button>
+      <Mensajes estado={estado} />
+    </form>
+  );
+}
+
+export function CostoHora({ costo }: { costo: number | null }) {
+  const [estado, action, pending] = useActionState(
+    actualizarCostoHora,
+    inicial,
+  );
+  return (
+    <form
+      key={estado.intento}
+      action={action}
+      className="erp-form flex flex-wrap items-end gap-2"
+    >
+      <label>
+        Costo por hora (S/)
+        <input
+          name="costo"
+          inputMode="decimal"
+          pattern="\d{1,5}(\.\d{1,2})?"
+          size={8}
+          defaultValue={
+            estado.valores?.costo ?? (costo === null ? "" : String(costo))
           }
         />
       </label>

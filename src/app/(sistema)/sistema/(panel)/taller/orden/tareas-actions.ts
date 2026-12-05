@@ -207,3 +207,32 @@ export async function cronometroTarea(
   }[parsed.data.accion];
   return resultado(previo, datos, "", ok);
 }
+
+/** Costo por hora de mano de obra para el reporte de productividad (solo administración). */
+export async function actualizarCostoHora(
+  previo: EstadoOrden,
+  form: FormData,
+): Promise<EstadoOrden> {
+  const { client } = await requireAccess(true);
+  const datos = valores(form);
+  const parsed = z
+    .object({ costo: texto.regex(/^(\d{1,5}(\.\d{1,2})?)?$/) })
+    .safeParse(datos);
+  if (!parsed.success)
+    return resultado(
+      previo,
+      datos,
+      "Escribe el costo por hora en soles (hasta 2 decimales) o déjalo vacío.",
+    );
+  const { error } = await client.rpc("actualizar_costo_hora_taller", {
+    p_costo: parsed.data.costo === "" ? null : parsed.data.costo,
+  });
+  if (error)
+    return resultado(
+      previo,
+      datos,
+      mensaje(error, "No se pudo guardar el costo por hora."),
+    );
+  revalidatePath("/sistema/taller/productividad");
+  return resultado(previo, datos, "", "Costo por hora guardado.");
+}
