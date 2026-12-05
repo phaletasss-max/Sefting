@@ -23,7 +23,9 @@ El régimen debe cambiar lo que el sistema permite emitir, lo que avisa y lo que
 
 ## Partes
 
-### PT-32.1 ⬜ Historial del régimen y parámetros por año
+### PT-32.1 ✅ Historial del régimen y parámetros por año
+
+- **Hecho:** migración `20261207040100_regimen_historial` (historial con anulación, parámetros por año con fuente, reemplazo y confirmación del contador; `regimen_periodo_erp`), pantalla `/sistema/regimen` en el grupo Sistema (solo admin) y test `scripts/regimen-tributario.test.ts`. Pendiente del contador: cargar y confirmar la UIT y los topes, y confirmar desde qué mes rige el régimen migrado.
 
 - **Base:** `regimen_empresa_historial (desde, regimen, registrado_por, motivo)` para saber qué régimen regía en cada periodo; los reportes usan el del periodo, no el actual. `parametros_tributarios (anio, clave, valor, fuente, confirmado_por)` con la UIT del año y los topes de cada régimen. Cambiar de régimen pide confirmación y queda en auditoría.
 - **Interfaz:** en Configuración, el régimen actual, su historial y la tabla de parámetros del año (solo admin), con una marca de «confirmado por el contador».

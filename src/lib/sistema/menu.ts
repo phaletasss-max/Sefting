@@ -14,6 +14,7 @@ export const menu = [
   ["reportes", "Reporte del taller", "Gestión"],
   ["promociones", "Promociones", "Finanzas"],
   ["seguridad", "Seguridad y auditoría", "Sistema"],
+  ["regimen", "Régimen tributario", "Sistema"],
   ["config", "Configuración", "Sistema"],
 ] as const;
 
@@ -32,4 +33,5 @@ export const modulosHabilitados = new Set<string>([
   "reportes",
   "facturacion",
   "seguridad",
+  "regimen",
 ]);
