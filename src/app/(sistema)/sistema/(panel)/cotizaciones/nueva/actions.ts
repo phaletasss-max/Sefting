@@ -6,7 +6,9 @@ import { notFound, redirect } from "next/navigation";
 import { requireAccess } from "@/lib/sistema/auth";
 import {
   formularioCotizacion,
+  formularioEdicionCotizacion,
   leerLineasCotizacion,
+  puedeGestionarCotizaciones,
   type EstadoBorradorCotizacion,
   type ResultadoClientesCotizacion,
 } from "@/lib/sistema/cotizaciones";
@@ -30,13 +32,14 @@ export async function guardarCotizacion(
   form: FormData,
 ): Promise<EstadoBorradorCotizacion> {
   const { client, profile } = await requireAccess();
-  if (!["admin", "vendedor"].includes(profile.rol)) notFound();
+  if (!puedeGestionarCotizaciones(profile.rol)) notFound();
 
   function texto(campo: string) {
     const valor = form.get(campo);
     return typeof valor === "string" ? valor : "";
   }
   const solicitud = texto("id");
+  const edicion = texto("edicion");
   const clienteId = texto("cliente");
   const lineas = leerLineasCotizacion(form.get("lineas"));
   const valores = {
@@ -51,16 +54,26 @@ export async function guardarCotizacion(
     lineas,
   };
   const fallo = (error: string) => ({ error, valores });
-  const datos = formularioCotizacion.safeParse({
-    id: solicitud,
-    visita: texto("visita"),
-    cliente: clienteId,
-    cliente_libre: valores.clienteLibre,
+  const contenido = {
     vigencia: valores.vigencia,
     condiciones: valores.condiciones,
     garantia: valores.garantia,
     lineas,
-  });
+  };
+  const datos = edicion
+    ? formularioEdicionCotizacion.safeParse({
+        id: edicion,
+        solicitud,
+        revision: texto("revision"),
+        ...contenido,
+      })
+    : formularioCotizacion.safeParse({
+        id: solicitud,
+        visita: texto("visita"),
+        cliente: clienteId,
+        cliente_libre: valores.clienteLibre,
+        ...contenido,
+      });
   if (!datos.success) {
     const [problema] = datos.error.issues;
     const indice = problema.path[1];
@@ -72,16 +85,27 @@ export async function guardarCotizacion(
   }
 
   const d = datos.data;
-  const { data, error } = await client.rpc("crear_borrador_cotizacion_erp", {
-    p_id: d.id,
-    p_visita: d.visita,
-    p_cliente: d.cliente,
-    p_cliente_libre: d.cliente_libre || null,
+  const cambios = {
     p_vigencia: d.vigencia,
     p_condiciones: d.condiciones,
     p_garantia: d.garantia,
     p_lineas: d.lineas,
-  });
+  };
+  const { data, error } =
+    "solicitud" in d
+      ? await client.rpc("guardar_borrador", {
+          p_id: d.id,
+          p_solicitud: d.solicitud,
+          p_revision: d.revision,
+          ...cambios,
+        })
+      : await client.rpc("crear_cotizacion", {
+          p_id: d.id,
+          p_visita: d.visita,
+          p_cliente: d.cliente,
+          p_cliente_libre: d.cliente_libre || null,
+          ...cambios,
+        });
   if (error?.code === "22023" || error?.code === "42501")
     return fallo(error.message);
   const guardada = z.uuid().safeParse(data);
@@ -89,7 +113,9 @@ export async function guardarCotizacion(
     return fallo("No se pudo guardar la cotización. Vuelve a intentar.");
 
   revalidatePath("/sistema/cotizaciones");
-  if (d.visita) revalidatePath(`/sistema/taller/visita/${d.visita}`);
+  const visita = z.uuid().safeParse(texto("visita")).data;
+  if (visita) revalidatePath(`/sistema/taller/visita/${visita}`);
+  if ("solicitud" in d) revalidatePath(`/sistema/cotizaciones/${d.id}`);
   redirect(`/sistema/cotizaciones/${guardada.data}`);
 }
 
@@ -98,7 +124,7 @@ export async function buscarClientesCotizacion(
   form: FormData,
 ): Promise<ResultadoClientesCotizacion> {
   const { client, profile } = await requireAccess();
-  if (!["admin", "vendedor"].includes(profile.rol)) notFound();
+  if (!puedeGestionarCotizaciones(profile.rol)) notFound();
   const termino = terminoBusqueda.safeParse(form.get("cliente_termino"));
   if (!termino.success) return { clientes: [], aviso: avisoTermino };
 
@@ -124,7 +150,7 @@ export async function buscarCatalogoCotizacion(
   form: FormData,
 ): Promise<ResultadoCatalogo> {
   const { client, profile } = await requireAccess();
-  if (!["admin", "vendedor"].includes(profile.rol)) notFound();
+  if (!puedeGestionarCotizaciones(profile.rol)) notFound();
   const consulta = z
     .object({
       termino: terminoBusqueda,

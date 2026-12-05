@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { requireAccess } from "@/lib/sistema/auth";
 import { contextoCotizacion } from "@/lib/sistema/contexto-cotizacion";
+import { puedeGestionarCotizaciones } from "@/lib/sistema/cotizaciones";
 import { EditorCotizacion } from "./editor";
 export default async function Nueva({
   searchParams,
@@ -11,7 +12,7 @@ export default async function Nueva({
   searchParams: Promise<{ visita?: string }>;
 }) {
   const { client, profile } = await requireAccess();
-  if (!["admin", "vendedor"].includes(profile.rol)) notFound();
+  if (!puedeGestionarCotizaciones(profile.rol)) notFound();
   const { visita } = await searchParams;
   let contexto = null;
   if (visita !== undefined) {

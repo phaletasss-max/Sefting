@@ -4,10 +4,11 @@
 
 ## Inventario de paquetes pendientes
 
-| Orden | Migración                             | SQL para producción                                                                            | Función                                                                             | Estado                  |
-| ----- | ------------------------------------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ----------------------- |
-| 31    | `20261204000100_actas_danos.sql`      | [aplicar-produccion-actas-danos.sql](../supabase/aplicar-produccion-actas-danos.sql)           | Conserva en `actas.revision.danos` una lista de daños por zona, tipo y observación. | Pendiente de aplicación |
-| 32    | `20261206000100_cotizaciones_erp.sql` | [aplicar-produccion-cotizaciones-erp.sql](../supabase/aplicar-produccion-cotizaciones-erp.sql) | Migra presupuestos históricos y guarda borradores con líneas y totales en SQL.      | Pendiente de aplicación |
+| Orden | Migración                                 | SQL para producción                                                                                    | Función                                                                             | Estado                  |
+| ----- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- | ----------------------- |
+| 31    | `20261204000100_actas_danos.sql`          | [aplicar-produccion-actas-danos.sql](../supabase/aplicar-produccion-actas-danos.sql)                   | Conserva en `actas.revision.danos` una lista de daños por zona, tipo y observación. | Pendiente de aplicación |
+| 32    | `20261206000100_cotizaciones_erp.sql`     | [aplicar-produccion-cotizaciones-erp.sql](../supabase/aplicar-produccion-cotizaciones-erp.sql)         | Migra presupuestos históricos y guarda borradores con líneas y totales en SQL.      | Pendiente de aplicación |
+| 33    | `20261206000200_cotizaciones_estados.sql` | [aplicar-produccion-cotizaciones-estados.sql](../supabase/aplicar-produccion-cotizaciones-estados.sql) | Registra estados y versiones de las cotizaciones con líneas.                        | Pendiente de aplicación |
 
 ### 31 — Inspección de daños
 
@@ -23,7 +24,13 @@
 - Requiere `20261204000100_actas_danos`. El paquete se ejecuta en una transacción y registra la versión en el historial de Supabase.
 - Migra cada presupuesto global como versión 1 y una línea libre con sus importes originales. Conserva los UUID de cotizaciones y la relación con las ventas existentes. La tabla anterior queda archivada en `privado` y la vista `public.cotizaciones` sirve la lectura de compatibilidad del taller.
 - El editor guarda con `crear_borrador_cotizacion_erp`. La base valida los permisos, calcula el importe por línea y registra la auditoría. Aplica el cálculo de IGV del ERP vigente a las líneas gravadas. Las exoneradas conservan su total como subtotal.
-- PGlite valida la primera aplicación sobre la base anterior, el rechazo de la segunda y la consulta de las ventas y actas vinculadas. Los estados comerciales y la edición de los borradores corresponden a PT-03.2.
+- PGlite valida la primera aplicación sobre la base anterior, el rechazo de la segunda y la consulta de las ventas y actas vinculadas.
+
+### 33 — Estados y versiones de cotización (PT-03.2)
+
+- Requiere `20261206000100_cotizaciones_erp`. El paquete registra la versión en el historial de Supabase y rechaza una segunda aplicación.
+- El editor guarda cambios, registra envío y respuesta, y crea versiones al editar una enviada o renovar una vencida. Las versiones anteriores se pueden consultar con sus líneas e importes.
+- Los estados comerciales se aplican a cotizaciones con líneas. Los presupuestos globales siguen su circuito de taller hasta integrar PT-03.4.
 
 ## Procedimiento futuro
 
@@ -47,7 +54,7 @@ La ruta /sistema/actas/evidencias es un laboratorio autenticado sin persistencia
 
 ## Cotizaciones PT-03 (siguientes partes)
 
-PT-03.2 define las transiciones, las versiones inmutables y el registro de aprobación. La numeración, la vigencia en Lima y el alta idempotente están en la migración 32. El PDF del presupuesto global lee sus importes almacenados. PT-03.6 incorpora el PDF para cotizaciones con líneas. La reserva de stock y la conversión a venta se completan en sus PT correspondientes.
+PT-03.3 completa la pantalla de cotización y sus filtros. PT-03.4 conecta la aprobación por líneas con la visita. La conversión a venta, el PDF de cotizaciones con líneas y el seguimiento se completan en PT-03.5 a PT-03.7.
 
 ## Caja PT-10.1 (pendiente de diseño SQL)
 

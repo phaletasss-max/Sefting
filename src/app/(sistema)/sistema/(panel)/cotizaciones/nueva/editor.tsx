@@ -5,7 +5,10 @@ import { Desplegable } from "@/components/sistema/desplegable";
 import type { ContextoCotizacion } from "@/lib/sistema/contexto-cotizacion";
 import {
   lineaVacia,
+  origenesCotizacion,
+  textosEdicionCotizacion,
   type ClienteCotizacion,
+  type CotizacionParaEditar,
   type EstadoBorradorCotizacion,
   type LineaBorrador,
 } from "@/lib/sistema/cotizaciones";
@@ -174,10 +177,12 @@ function BuscarCatalogo({
 }
 
 export function EditorCotizacion({
-  contexto,
+  contexto = null,
+  edicion,
   solicitud,
 }: {
-  contexto: ContextoCotizacion | null;
+  contexto?: ContextoCotizacion | null;
+  edicion?: CotizacionParaEditar;
   solicitud: string;
 }) {
   const [estado, guardar, guardando] = useActionState(
@@ -185,20 +190,27 @@ export function EditorCotizacion({
     estadoInicial,
   );
   const [id] = useState(estado.valores?.solicitud ?? solicitud);
+  const [revision] = useState(edicion?.revision);
   const [cliente, setCliente] = useState(estado.valores?.cliente ?? null);
   const [clienteLibre, setClienteLibre] = useState(
     estado.valores?.clienteLibre ?? "",
   );
-  const [vigencia, setVigencia] = useState(estado.valores?.vigencia ?? "7");
-  const [condiciones, setCondiciones] = useState(
-    estado.valores?.condiciones ?? "",
+  const [vigencia, setVigencia] = useState(
+    estado.valores?.vigencia ?? edicion?.vigencia ?? "7",
   );
-  const [garantia, setGarantia] = useState(estado.valores?.garantia ?? "");
+  const [condiciones, setCondiciones] = useState(
+    estado.valores?.condiciones ?? edicion?.condiciones ?? "",
+  );
+  const [garantia, setGarantia] = useState(
+    estado.valores?.garantia ?? edicion?.garantia ?? "",
+  );
   const [lineas, setLineas] = useState(() =>
-    (estado.valores?.lineas ?? [lineaVacia()]).map((linea, i) => ({
-      ...linea,
-      id: i + 1,
-    })),
+    (estado.valores?.lineas ?? edicion?.lineas ?? [lineaVacia()]).map(
+      (linea, i) => ({
+        ...linea,
+        id: i + 1,
+      }),
+    ),
   );
 
   function agregar(linea: LineaBorrador) {
@@ -231,8 +243,19 @@ export function EditorCotizacion({
     <>
       <section className="erp-panel erp-card">
         <h2>Datos generales</h2>
-        <p className="erp-muted">{contexto ? "Taller" : "Mostrador"}</p>
-        {contexto ? (
+        <p className="erp-muted">
+          {
+            origenesCotizacion[
+              edicion?.origen ?? (contexto ? "taller" : "mostrador")
+            ]
+          }
+        </p>
+        {edicion ? (
+          <div>
+            <p>{edicion.cliente}</p>
+            {edicion.placa && <p>{edicion.placa}</p>}
+          </div>
+        ) : contexto ? (
           <div>
             <p>{contexto.cliente}</p>
             <p>{contexto.vehiculo}</p>
@@ -454,7 +477,13 @@ export function EditorCotizacion({
 
       <form id={formulario} action={guardar} className="erp-form mt-4">
         <input type="hidden" name="id" value={id} />
-        <input type="hidden" name="visita" value={contexto?.visita ?? ""} />
+        <input type="hidden" name="edicion" value={edicion?.id ?? ""} />
+        <input type="hidden" name="revision" value={revision ?? ""} />
+        <input
+          type="hidden"
+          name="visita"
+          value={edicion?.visita ?? contexto?.visita ?? ""}
+        />
         <input type="hidden" name="cliente" value={cliente?.id ?? ""} />
         <input
           type="hidden"
@@ -476,7 +505,11 @@ export function EditorCotizacion({
           </p>
         )}
         <button className="btn justify-self-start" disabled={guardando}>
-          {guardando ? "Guardando…" : "Guardar borrador"}
+          {guardando
+            ? "Guardando…"
+            : edicion
+              ? textosEdicionCotizacion[edicion.modo].guardar
+              : "Guardar borrador"}
         </button>
       </form>
     </>

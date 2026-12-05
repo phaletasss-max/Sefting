@@ -5,6 +5,7 @@ import { dateTime, sol } from "@/lib/sistema/taller";
 import {
   estadosCotizacion,
   filtrosCotizaciones,
+  puedeGestionarCotizaciones,
   rangoCotizaciones,
 } from "@/lib/sistema/cotizaciones";
 
@@ -15,12 +16,20 @@ export default async function Quotes({
 }) {
   const { client, profile } = await requireAccess();
   if (profile.rol === "mecanico") notFound();
+  const { error: errorVigencia } = await client.rpc("vencer_cotizaciones");
+  if (errorVigencia)
+    return (
+      <p className="erp-notice" role="alert">
+        No se pudo actualizar la vigencia de las cotizaciones. Vuelve a
+        intentar.
+      </p>
+    );
   const f = filtrosCotizaciones(await searchParams);
   const rango = rangoCotizaciones(f.pagina);
   let q = client
     .from("resumen_cotizaciones_erp")
     .select(
-      "id,codigo,version,visita_id,cliente,placa,descripcion,creada,subtotal,igv,total,estado,presupuesto_global,motivo_rechazo",
+      "id,codigo,version,visita_id,cliente,placa,descripcion,creada,subtotal,igv,total,estado,presupuesto_global,motivo_rechazo,reemplazada_por",
       { count: "exact" },
     );
   if (f.buscar) {
@@ -60,7 +69,7 @@ export default async function Quotes({
       <p className="erp-label">COMERCIAL</p>
       <h1>Cotizaciones</h1>
       <div className="flex flex-wrap gap-3">
-        {["admin", "vendedor"].includes(profile.rol) && (
+        {puedeGestionarCotizaciones(profile.rol) && (
           <>
             <Link className="btn" href="/sistema/cotizaciones/nueva">
               Nueva cotización de mostrador
@@ -166,6 +175,7 @@ export default async function Quotes({
                             {x.codigo}
                           </Link>
                           {x.version > 1 && <p>Versión {x.version}</p>}
+                          {x.reemplazada_por && <p>Reemplazada</p>}
                         </th>
                         <td>{dateTime.format(new Date(x.creada))}</td>
                         <td>{x.placa ?? "—"}</td>

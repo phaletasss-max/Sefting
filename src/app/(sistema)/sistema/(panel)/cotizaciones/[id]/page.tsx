@@ -5,9 +5,14 @@ import { requireAccess } from "@/lib/sistema/auth";
 import {
   estadosCotizacion,
   fechaVigenciaCotizacion,
+  mediosAprobacionCotizacion,
+  modoEdicionCotizacion,
   origenesCotizacion,
+  puedeGestionarCotizaciones,
+  textosEdicionCotizacion,
 } from "@/lib/sistema/cotizaciones";
 import { dateTime, sol } from "@/lib/sistema/taller";
+import { TransicionesCotizacion } from "./transiciones";
 
 const cantidad = new Intl.NumberFormat("es-PE", { maximumFractionDigits: 3 });
 type Linea = {
@@ -32,10 +37,20 @@ export default async function DetalleCotizacion({
   const id = z.uuid().safeParse((await params).id);
   if (!id.success || profile.rol === "mecanico") notFound();
 
+  const { error: errorVigencia } = await client.rpc("vencer_cotizaciones", {
+    p_id: id.data,
+  });
+  if (errorVigencia)
+    return (
+      <p className="erp-notice" role="alert">
+        No se pudo actualizar la vigencia. Vuelve a intentar.
+      </p>
+    );
+
   const { data: c, error } = await client
     .from("resumen_cotizaciones_erp")
     .select(
-      "codigo,version,origen,visita_id,creada,vence,estado,condiciones,garantia,subtotal,igv,total,presupuesto_global,motivo_rechazo,cliente,placa,lineas",
+      "codigo,version,origen,visita_id,creada,vence,estado,condiciones,garantia,subtotal,igv,total,presupuesto_global,motivo_rechazo,cliente,placa,lineas,reemplazada_por,enviada_en,aprobada_en,aprobada_nombre,aprobada_medio,rechazada_en",
     )
     .eq("id", id.data)
     .maybeSingle();
@@ -47,7 +62,16 @@ export default async function DetalleCotizacion({
     );
   if (!c) notFound();
 
+  const historial = await client
+    .from("resumen_cotizaciones_erp")
+    .select("id,version,estado,reemplazada_por")
+    .eq("codigo", c.codigo)
+    .order("version", { ascending: false });
+  const versiones = historial.data ?? [];
   const lineas: Linea[] = c.lineas;
+  const modo = puedeGestionarCotizaciones(profile.rol)
+    ? modoEdicionCotizacion(c)
+    : null;
   const pdf =
     c.presupuesto_global && c.visita_id
       ? "/sistema/documento/cotizacion/" + c.visita_id
@@ -60,6 +84,14 @@ export default async function DetalleCotizacion({
       </Link>
       <h1>Cotización {c.codigo}</h1>
       <div className="flex flex-wrap gap-3">
+        {modo && (
+          <Link
+            className="btn btn-outline"
+            href={`/sistema/cotizaciones/${id.data}/editar`}
+          >
+            {textosEdicionCotizacion[modo].titulo}
+          </Link>
+        )}
         {c.visita_id && (
           <Link
             className="btn btn-outline"
@@ -79,6 +111,17 @@ export default async function DetalleCotizacion({
           </a>
         )}
       </div>
+
+      {(modo === "borrador" || modo === "version") && (
+        <section className="erp-panel erp-card">
+          <h2>Registro comercial</h2>
+          <TransicionesCotizacion
+            id={id.data}
+            visita={c.visita_id}
+            estado={modo === "borrador" ? "borrador" : "enviada"}
+          />
+        </section>
+      )}
 
       <section className="erp-panel erp-card">
         <h2>Datos de la cotización</h2>
@@ -103,6 +146,7 @@ export default async function DetalleCotizacion({
             <dt>Estado</dt>
             <dd>
               {estadosCotizacion[c.estado as keyof typeof estadosCotizacion]}
+              {c.reemplazada_por && " · Reemplazada"}
             </dd>
           </div>
           <div>
@@ -119,14 +163,99 @@ export default async function DetalleCotizacion({
               {fechaVigenciaCotizacion.format(new Date(c.vence + "T00:00:00Z"))}
             </dd>
           </div>
+          {c.enviada_en && (
+            <div>
+              <dt>Fecha de envío</dt>
+              <dd>{dateTime.format(new Date(c.enviada_en))}</dd>
+            </div>
+          )}
+          {c.aprobada_en && (
+            <div>
+              <dt>Fecha de aprobación</dt>
+              <dd>{dateTime.format(new Date(c.aprobada_en))}</dd>
+            </div>
+          )}
+          {c.aprobada_nombre && (
+            <div>
+              <dt>Aprobada por</dt>
+              <dd>{c.aprobada_nombre}</dd>
+            </div>
+          )}
+          {c.aprobada_medio && (
+            <div>
+              <dt>Medio de aprobación</dt>
+              <dd>
+                {
+                  mediosAprobacionCotizacion[
+                    c.aprobada_medio as keyof typeof mediosAprobacionCotizacion
+                  ]
+                }
+              </dd>
+            </div>
+          )}
+          {c.rechazada_en && (
+            <div>
+              <dt>Fecha de rechazo</dt>
+              <dd>{dateTime.format(new Date(c.rechazada_en))}</dd>
+            </div>
+          )}
         </dl>
         {c.motivo_rechazo && (
-          <p className="erp-notice mt-3">{c.motivo_rechazo}</p>
+          <div className="mt-3">
+            <h3>Motivo del rechazo</h3>
+            <p className="whitespace-pre-wrap break-words">
+              {c.motivo_rechazo}
+            </p>
+          </div>
+        )}
+        {c.reemplazada_por && (
+          <Link
+            className="underline"
+            href={`/sistema/cotizaciones/${c.reemplazada_por}`}
+          >
+            Ver versión siguiente
+          </Link>
         )}
         {c.presupuesto_global && (
           <p className="erp-muted mt-3">Presupuesto global del taller.</p>
         )}
       </section>
+
+      {historial.error && (
+        <p className="erp-notice" role="alert">
+          No se pudo consultar el historial de versiones.
+        </p>
+      )}
+      {versiones.length > 1 && (
+        <section className="erp-panel erp-card">
+          <h2>Historial de versiones</h2>
+          <ul className="grid gap-2">
+            {versiones.map((version) => (
+              <li key={version.id}>
+                {version.id === id.data ? (
+                  <span aria-current="page" className="font-semibold">
+                    Versión {version.version}
+                  </span>
+                ) : (
+                  <Link
+                    className="underline"
+                    href={`/sistema/cotizaciones/${version.id}`}
+                  >
+                    Versión {version.version}
+                  </Link>
+                )}
+                {" · "}
+                {
+                  estadosCotizacion[
+                    version.estado as keyof typeof estadosCotizacion
+                  ]
+                }
+                {version.reemplazada_por && " · Reemplazada"}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="erp-panel erp-card">
         <h2>Productos y servicios</h2>

@@ -14,6 +14,37 @@ export const origenesCotizacion = {
   mostrador: "Mostrador",
 } as const;
 
+export const mediosAprobacionCotizacion = {
+  firma: "Firma",
+  whatsapp: "WhatsApp",
+  correo: "Correo",
+  llamada: "Llamada",
+} as const;
+
+export const textosEdicionCotizacion = {
+  borrador: { titulo: "Editar borrador", guardar: "Guardar cambios" },
+  version: { titulo: "Crear nueva versión", guardar: "Guardar nueva versión" },
+  renovacion: { titulo: "Renovar cotización", guardar: "Guardar renovación" },
+} as const;
+
+export type ModoEdicionCotizacion = keyof typeof textosEdicionCotizacion;
+
+export function modoEdicionCotizacion(cotizacion: {
+  estado: string;
+  presupuesto_global: boolean;
+  reemplazada_por: string | null;
+}): ModoEdicionCotizacion | null {
+  if (cotizacion.presupuesto_global || cotizacion.reemplazada_por) return null;
+  if (cotizacion.estado === "borrador") return "borrador";
+  if (cotizacion.estado === "enviada") return "version";
+  if (cotizacion.estado === "vencida") return "renovacion";
+  return null;
+}
+
+export function puedeGestionarCotizaciones(rol: string) {
+  return rol === "admin" || rol === "vendedor";
+}
+
 export const fechaVigenciaCotizacion = new Intl.DateTimeFormat("es-PE", {
   dateStyle: "medium",
   timeZone: "UTC",
@@ -104,9 +135,32 @@ const linea = lineaEditable
     "Selecciona el artículo del catálogo o convierte la línea en una línea libre.",
   );
 
+const solicitud = z.uuid({
+  error: "Vuelve a abrir el formulario de cotización.",
+});
+const contenidoEditable = {
+  vigencia: z.coerce
+    .number({ error: errorVigencia })
+    .int(errorVigencia)
+    .min(1, errorVigencia)
+    .max(365, errorVigencia),
+  condiciones: z
+    .string()
+    .trim()
+    .max(1000, "Las condiciones admiten hasta 1000 caracteres."),
+  garantia: z
+    .string()
+    .trim()
+    .max(500, "La garantía admite hasta 500 caracteres."),
+  lineas: z
+    .array(linea, { error: errorLineas })
+    .min(1, errorLineas)
+    .max(100, errorLineas),
+};
+
 export const formularioCotizacion = z
   .object({
-    id: z.uuid({ error: "Vuelve a abrir el formulario de cotización." }),
+    id: solicitud,
     visita: idOpcional,
     cliente: idOpcional,
     cliente_libre: z
@@ -117,23 +171,7 @@ export const formularioCotizacion = z
         (nombre) => !nombre || nombre.length >= 2,
         "Escribe al menos dos caracteres en el nombre del cliente.",
       ),
-    vigencia: z.coerce
-      .number({ error: errorVigencia })
-      .int(errorVigencia)
-      .min(1, errorVigencia)
-      .max(365, errorVigencia),
-    condiciones: z
-      .string()
-      .trim()
-      .max(1000, "Las condiciones admiten hasta 1000 caracteres."),
-    garantia: z
-      .string()
-      .trim()
-      .max(500, "La garantía admite hasta 500 caracteres."),
-    lineas: z
-      .array(linea, { error: errorLineas })
-      .min(1, errorLineas)
-      .max(100, errorLineas),
+    ...contenidoEditable,
   })
   .refine(
     ({ visita, cliente, cliente_libre }) =>
@@ -146,6 +184,67 @@ export const formularioCotizacion = z
         "Selecciona un cliente registrado o escribe el nombre para Clientes varios.",
     },
   );
+
+export const formularioEdicionCotizacion = z.object({
+  id: solicitud,
+  solicitud,
+  revision: z.coerce
+    .number()
+    .int()
+    .min(1, "Vuelve a abrir la versión de la cotización."),
+  ...contenidoEditable,
+});
+
+export const formularioTransicionCotizacion = z.discriminatedUnion(
+  "accion",
+  [
+    z.object({ id: solicitud, accion: z.literal("enviar") }),
+    z.object({
+      id: solicitud,
+      accion: z.literal("aprobar"),
+      nombre: z
+        .string()
+        .trim()
+        .min(2, "Indica quién aprobó la cotización.")
+        .max(120, "El nombre admite hasta 120 caracteres."),
+      medio: z.enum(["firma", "whatsapp", "correo", "llamada"], {
+        error: "Selecciona el medio de aprobación.",
+      }),
+    }),
+    z.object({
+      id: solicitud,
+      accion: z.literal("rechazar"),
+      motivo: z
+        .string()
+        .trim()
+        .min(3, "Escribe el motivo del rechazo.")
+        .max(240, "El motivo admite hasta 240 caracteres."),
+    }),
+  ],
+  { error: "Selecciona una acción válida." },
+);
+
+export type AccionCotizacion = z.infer<
+  typeof formularioTransicionCotizacion
+>["accion"];
+export type EstadoTransicionCotizacion = {
+  error: string;
+  valores: { nombre: string; medio: string; motivo: string };
+};
+
+export type CotizacionParaEditar = {
+  id: string;
+  revision: number;
+  modo: ModoEdicionCotizacion;
+  origen: keyof typeof origenesCotizacion;
+  visita: string | null;
+  cliente: string;
+  placa: string | null;
+  vigencia: string;
+  condiciones: string;
+  garantia: string;
+  lineas: LineaBorrador[];
+};
 
 export type ClienteCotizacion = { id: string; nombre: string };
 export type ResultadoClientesCotizacion = {

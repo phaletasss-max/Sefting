@@ -2,7 +2,7 @@
 
 |           |                                                                      |
 | --------- | -------------------------------------------------------------------- |
-| Estado    | 🟨 en curso · esquema y guardado de borrador validados               |
+| Estado    | 🟨 en curso · esquema, estados y versiones validados                 |
 | Prioridad | Fase 1 · Núcleo: cotización, caja, bancos, ventas, compras y régimen |
 | Zona      | Zona 2 · Comercial                                                   |
 | Partes    | 7                                                                    |
@@ -32,12 +32,14 @@ Código actual de la zona:
 - La migración `20261206000100_cotizaciones_erp` conserva los UUID, los importes y el estado de cada cotización histórica. Los presupuestos globales del taller operan sobre el esquema nuevo. El editor guarda por RPC borradores de taller y mostrador con líneas de catálogo o libres. El listado y el detalle consultan los importes calculados en SQL. [SQL pendiente de producción](../SQL_PENDIENTES.md)
 - Chrome contra PGlite verificó el guardado, la conservación de los datos tras un error de SQL y la consulta tras recargar. Se revisaron los accesos por rol y el detalle en tema claro de escritorio y oscuro a 390 px.
 
-### PT-03.2 🟨 Estados y versiones
+### PT-03.2 ✅ Estados y versiones
 
 - **Base:** funciones `crear_cotizacion`, `guardar_borrador`, `enviar_cotizacion`, `aprobar_cotizacion` (quién, cuándo, medio: firma, WhatsApp, correo, llamada), `rechazar_cotizacion` (motivo obligatorio), y una tarea que marca `vencida` al consultar. Editar una enviada crea una versión nueva y deja la anterior de consulta. Una aprobada no se edita.
 - **Test:** cada transición válida e inválida; una aprobada rechaza la edición.
 - **Depende de:** PT-03.1
 - **Hecho cuando:** el test cubre las 6 transiciones y las inválidas.
+- El borrador admite edición. Al cambiar una enviada o renovar una vencida se abre una nueva versión del mismo número y se conserva la anterior para consulta. La vigencia se evalúa en la fecha de Lima.
+- El panel registra el envío, la aprobación con nombre y medio, y el rechazo con motivo. PGlite cubre los estados, la conservación del historial, los permisos y los reintentos. [SQL pendiente de producción](../SQL_PENDIENTES.md)
 
 ### PT-03.3 🟨 Pantalla de cotización
 
@@ -45,7 +47,7 @@ Código actual de la zona:
 - **Depende de:** PT-03.2
 - **Hecho cuando:** se crea, envía y aprueba una cotización de 3 líneas desde la pantalla.
 
-- **Avance:** listado con filtros, paginación y columnas sobre el esquema nuevo. El alta guarda borradores con líneas libres o artículos activos de catálogo. Faltan la edición de borradores, los totales en vivo y las acciones comerciales de PT-03.2.
+- El alta y la edición guardan borradores con líneas libres o artículos activos de catálogo. El detalle permite operar según el estado y navegar por versiones. Faltan los totales en vivo, los filtros de seguimiento y la vista de cotizaciones por vencer.
 
 ### PT-03.4 🟨 Cotización desde la visita del taller
 

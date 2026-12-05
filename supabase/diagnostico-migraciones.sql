@@ -42,6 +42,13 @@ select migracion, aplicada from (values
   ('20261206000100_cotizaciones_erp', to_regclass('public.cotizaciones_erp') is not null
     and to_regclass('public.cotizacion_lineas_erp') is not null
     and to_regclass('public.resumen_cotizaciones_erp') is not null
-    and to_regprocedure('public.crear_borrador_cotizacion_erp(uuid,uuid,uuid,text,integer,text,text,jsonb)') is not null)
+    and to_regprocedure('public.crear_borrador_cotizacion_erp(uuid,uuid,uuid,text,integer,text,text,jsonb)') is not null),
+  ('20261206000200_cotizaciones_estados',
+    to_regprocedure('public.crear_cotizacion(uuid,uuid,uuid,text,integer,text,text,jsonb)') is not null
+    and to_regprocedure('public.guardar_borrador(uuid,uuid,integer,integer,text,text,jsonb)') is not null
+    and to_regprocedure('public.enviar_cotizacion(uuid)') is not null
+    and to_regprocedure('public.aprobar_cotizacion(uuid,text,text)') is not null
+    and to_regprocedure('public.rechazar_cotizacion(uuid,text)') is not null
+    and to_regprocedure('public.vencer_cotizaciones(uuid)') is not null)
 ) as m(migracion, aplicada)
 order by migracion;
