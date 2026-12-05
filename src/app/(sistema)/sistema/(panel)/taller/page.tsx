@@ -32,7 +32,7 @@ export default async function Taller({
   if (profile.rol === "mecanico") {
     const { data, error } = await client
       .from("ordenes_trabajo")
-      .select("id,visita_id,placa,descripcion,finalizada")
+      .select("id,codigo,visita_id,placa,descripcion,finalizada")
       .order("creada", { ascending: false })
       .limit(60);
     return (
@@ -46,7 +46,9 @@ export default async function Taller({
         {!data?.length && <p>No tienes órdenes asignadas.</p>}
         {(data ?? []).map((order) => (
           <article className="erp-panel erp-card" key={order.id}>
-            <h2>{order.placa}</h2>
+            <h2>
+              {order.codigo} · {order.placa}
+            </h2>
             <p>{order.descripcion}</p>
             <a
               className="underline"
@@ -94,18 +96,20 @@ export default async function Taller({
         .limit(250),
       client
         .from("visitas")
-        .select("id,estado,ingreso,salida,vehiculo:vehiculos(placa)", {
-          count: "exact",
-        })
+        .select(
+          "id,estado,ingreso,salida,vehiculo:vehiculos(placa),orden:ordenes_trabajo(codigo)",
+          { count: "exact" },
+        )
         .is("salida", null)
         .order("ingreso", { ascending: true })
         .order("id")
         .limit(120),
       client
         .from("visitas")
-        .select("id,estado,ingreso,salida,vehiculo:vehiculos(placa)", {
-          count: "exact",
-        })
+        .select(
+          "id,estado,ingreso,salida,vehiculo:vehiculos(placa),orden:ordenes_trabajo(codigo)",
+          { count: "exact" },
+        )
         .eq("estado", "entregado")
         .not("salida", "is", null)
         .order("salida", { ascending: false })
@@ -268,6 +272,11 @@ export default async function Taller({
                     const plate = Array.isArray(relation)
                       ? relation[0]?.placa
                       : relation?.placa;
+                    const ordenes = item.orden as
+                      { codigo: string } | { codigo: string }[] | null;
+                    const codigo = Array.isArray(ordenes)
+                      ? ordenes[0]?.codigo
+                      : ordenes?.codigo;
                     const dias = diasTaller(item.ingreso, item.salida ?? ahora);
                     return (
                       <li key={item.id}>
@@ -275,6 +284,7 @@ export default async function Taller({
                           className="underline"
                           href={"/sistema/taller/visita/" + item.id}
                         >
+                          {codigo ? codigo + " · " : ""}
                           {plate ?? "Ver visita"}
                         </Link>
                         <p className="erp-muted text-xs">

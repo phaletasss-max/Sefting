@@ -260,6 +260,10 @@ export const datosActaVisita = z.object({
       garantia_dias: n,
       garantia_hasta: z.string().nullable(),
       mecanico: z.string().nullable(),
+      // Los agrega la ruta del PDF desde ordenes_trabajo (PT-21.1).
+      codigo: z.string().optional(),
+      motivo_ingreso: z.string().nullable().optional(),
+      problemas_reportados: z.string().nullable().optional(),
     })
     .nullable(),
   trabajos: z.array(

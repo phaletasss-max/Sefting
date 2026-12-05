@@ -20,6 +20,7 @@ import { advance, registrarSalida } from "../../actions";
 import { FormularioActa, type InicialActa } from "../../formulario-acta";
 import { describirDano } from "@/lib/sistema/danos-vehiculo";
 import { completarActa } from "./actions";
+import { PanelOrden } from "../../orden/panel";
 import {
   AutorizarEntrega,
   EditarCotizacion,
@@ -91,7 +92,9 @@ export default async function Visit({
       .maybeSingle(),
     client
       .from("ordenes_trabajo")
-      .select("id,descripcion,operador_id,garantia_hasta,creada,finalizada")
+      .select(
+        "id,codigo,descripcion,operador_id,garantia_hasta,creada,finalizada",
+      )
       .eq("visita_id", id.data)
       .maybeSingle(),
     client.rpc("mecanicos_taller"),
@@ -147,9 +150,6 @@ export default async function Visit({
     firmante_documento: actaIngreso?.firmante_documento,
     firmante_calidad: actaIngreso?.firmante_calidad,
   };
-  const assigned = Array.isArray(workers.data)
-    ? workers.data.find((worker) => worker.id === orders.data?.operador_id)
-    : null;
   const dias = diasTaller(
     visit.ingreso,
     visit.salida ?? new Date().toISOString(),
@@ -177,7 +177,9 @@ export default async function Visit({
       >
         Volver al vehículo
       </Link>
-      <h1>Visita · {labels[state]}</h1>
+      <h1>
+        {orders.data?.codigo ?? "Visita"} · {labels[state]}
+      </h1>
       <p>
         {dateTime.format(new Date(visit.ingreso))} ·{" "}
         {dias === null ? "Estancia no verificable" : dias + " días calendario"}
@@ -441,23 +443,7 @@ export default async function Visit({
             )}
         </section>
       )}
-      {orders.data && (
-        <section className="erp-panel erp-card">
-          <h2>Orden de trabajo</h2>
-          <a
-            className="underline"
-            href={"/sistema/documento/orden/" + visit.id}
-          >
-            Descargar orden PDF
-          </a>
-          <p className="erp-muted">Referencia de orden: {orders.data.id}</p>
-          <p>{orders.data.descripcion}</p>
-          {assigned && <p>Responsable: {assigned.nombre}</p>}
-          {orders.data.garantia_hasta && (
-            <p>Garantía hasta {orders.data.garantia_hasta}</p>
-          )}
-        </section>
-      )}
+      <PanelOrden client={client} profile={profile} visita={visit} />
       {puedeCorregir &&
         ["ingresado", "cotizado", "aprobado"].includes(state) && (
           <RetirarSinTrabajo

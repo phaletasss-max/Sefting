@@ -246,10 +246,7 @@ export async function renderActaCompacta(
       plantilla ? "N.° de servicio" : "Referencia del servicio",
       dato(d.visita.id),
     ],
-    [
-      plantilla ? "N.° de orden de trabajo" : "Referencia de orden",
-      dato(ref.orden),
-    ],
+    ["N.° de orden de trabajo", dato(ref.orden)],
     [
       plantilla ? "N.° de cotización" : "Referencia de cotización",
       dato(ref.cotizacion),
