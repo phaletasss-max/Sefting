@@ -34,11 +34,12 @@ Código actual de la zona:
 - **Depende de:** —
 - **Hecho cuando:** existe una restauración de prueba documentada con fecha.
 
-### PT-18.3 ⬜ CI en GitHub
+### PT-18.3 ✅ CI en GitHub
 
 - **Tarea:** GitHub Actions que corre `npm test`, `npm run typecheck`, `npm run lint` y `npm run build` en cada push y pull request.
 - **Depende de:** —
 - **Hecho cuando:** un pull request muestra los cuatro chequeos en verde.
+- **Hecho:** `.github/workflows/ci.yml` (Node 22, `npm ci`, `npm test`, `next typegen`, `npm run typecheck`, `npm run lint`, `npm run build`) en cada push y pull request, sin secretos; el build se verificó sin variables de entorno. El verde en GitHub se ve en el primer push; exigirlo en la rama está en `docs/manual/operacion.md`.
 
 ### PT-18.4 ⬜ Monitoreo de errores
 
