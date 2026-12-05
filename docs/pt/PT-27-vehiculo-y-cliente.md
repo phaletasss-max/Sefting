@@ -63,11 +63,12 @@ Estados actuales de la visita: ingresado → cotizado → aprobado → en_proces
 - **Hecho cuando:** un vehículo de flota muestra a la empresa y al conductor.
 - **✅ 2026-12-05:** migración `20261207030500_propietarios_vehiculo` (vínculos con desde/hasta, propietario principal único y conductores o encargados; `cambiar_propietario_vehiculo`, `vincular_cliente_vehiculo`, `desvincular_cliente_vehiculo`; trigger que da principal a cada vehículo nuevo). Visitas y mantenimientos pasan a llave simple al vehículo para conservar el cliente de cada visita; un trigger exige que las visitas nuevas sean del propietario actual. Sección «Propietario y conductores» en la ficha del vehículo y vínculos en la ficha del cliente. Test en `registro-propietario.test.ts`.
 
-### PT-27.5 ⬜ SOAT y revisión técnica
+### PT-27.5 ✅ SOAT y revisión técnica
 
 - **Base:** vencimiento de SOAT y de revisión técnica en el vehículo; alertas a 30 días junto a los mantenimientos.
 - **Depende de:** PT-27.3
 - **Hecho cuando:** el tablero avisa de un SOAT por vencer.
+- **✅ 2026-12-05:** migración `20261207030600_vehiculos_vencimientos` (`soat_vence` y `revision_tecnica_vence` en vehiculos; `actualizar_vencimientos_vehiculo` para admin y vendedor; `alertas_vehiculos(dias)` junta SOAT, revisión técnica y mantenimientos programados por fecha o kilometraje alcanzado). Sección «Vencimientos y mantenimientos» (30 días) en el tablero del taller y fechas con su formulario en la ficha del vehículo. Test en `vehiculos-vencimientos.test.ts`.
 
 ## Al terminar este PT
 

@@ -13,6 +13,12 @@ import {
 import { FormularioFicha } from "./ficha";
 import { etiquetaRelacion } from "@/lib/sistema/propietarios";
 import {
+  diasAlerta,
+  fechaCorta,
+  textoVencimiento,
+} from "@/lib/sistema/vencimientos";
+import { FormularioVencimientos } from "./vencimientos";
+import {
   CambiarPropietario,
   CerrarVinculo,
   VincularCliente,
@@ -72,7 +78,10 @@ export default async function Vehicle({
   }));
   const vigentes = listaVinculos.filter((v) => !v.hasta);
   const anteriores = listaVinculos.filter((v) => v.hasta);
-  const fecha = (d: string) => d.split("-").reverse().join("/");
+  const fecha = fechaCorta;
+  const hoy = new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "America/Lima",
+  }).format(new Date());
   return (
     <>
       <Link href="/sistema/taller" className="underline">
@@ -114,6 +123,42 @@ export default async function Vehicle({
       {profile.rol !== "caja" && (
         <Desplegable etiqueta="Editar ficha técnica" etiquetaAbierta="Cerrar">
           <FormularioFicha vehiculo={item} />
+        </Desplegable>
+      )}
+      <p>
+        {[
+          ["SOAT", item.soat_vence],
+          ["Revisión técnica", item.revision_tecnica_vence],
+        ].map(([nombre, vence], i) => {
+          const dias = vence
+            ? Math.round(
+                (Date.parse(vence + "T00:00:00Z") -
+                  Date.parse(hoy + "T00:00:00Z")) /
+                  86_400_000,
+              )
+            : null;
+          return (
+            <span
+              key={nombre}
+              className={
+                dias !== null && dias <= diasAlerta ? "font-medium" : ""
+              }
+            >
+              {i > 0 && " · "}
+              {nombre}:{" "}
+              {vence
+                ? `${fechaCorta(vence)}${dias !== null && dias <= diasAlerta ? ` (${textoVencimiento(dias)})` : ""}`
+                : "sin registrar"}
+            </span>
+          );
+        })}
+      </p>
+      {profile.rol !== "caja" && (
+        <Desplegable
+          etiqueta="SOAT y revisión técnica"
+          etiquetaAbierta="Cerrar"
+        >
+          <FormularioVencimientos vehiculo={item} />
         </Desplegable>
       )}
       <section className="erp-panel erp-card">
