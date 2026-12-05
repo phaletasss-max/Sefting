@@ -47,12 +47,13 @@ Estados actuales de la visita: ingresado → cotizado → aprobado → en_proces
 - **Depende de:** PT-27.1, PT-15.2
 - **Hecho cuando:** desde el cliente se llega a cualquier documento suyo.
 
-### PT-27.3 ⬜ Datos técnicos
+### PT-27.3 ✅ Datos técnicos
 
 - **Base:** en `vehiculos`: `version`, `motor`, `combustible`, `transmision`.
 - **Interfaz:** en el registro y la ficha del vehículo.
 - **Depende de:** —
 - **Hecho cuando:** se editan desde la ficha.
+- **✅ 2026-12-05:** migración `20261207030400_vehiculos_datos_tecnicos` (versión, motor, combustible y transmisión con valores cerrados; `actualizar_ficha_vehiculo` para admin y vendedor). Campos en el registro del vehículo y formulario «Editar ficha técnica» en su ficha. Test en `vehiculo-ficha.test.ts`.
 
 ### PT-27.4 ⬜ Varios propietarios
 

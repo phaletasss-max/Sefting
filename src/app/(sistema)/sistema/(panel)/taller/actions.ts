@@ -9,6 +9,7 @@ import {
 import { requireAccess } from "@/lib/sistema/auth";
 import { normalizarDocumentoCliente } from "@/lib/sistema/documentos-cliente";
 import { subirFirmasFormulario } from "@/lib/sistema/evidencias-subida";
+import { datosTecnicos, hayDatosTecnicos } from "@/lib/sistema/vehiculo-ficha";
 import {
   avisoFotosFaltantes,
   fotosDesdeFormulario,
@@ -65,7 +66,24 @@ export async function register(form: FormData) {
   const data = vehicle.safeParse(Object.fromEntries(form));
   if (!data.success)
     redirect("/sistema/taller?registro=1&error=datos#registro-vehiculo");
+  const tecnicos = datosTecnicos.safeParse(Object.fromEntries(form));
+  if (!tecnicos.success)
+    redirect("/sistema/taller?registro=1&error=datos#registro-vehiculo");
   const result = await client.rpc("registrar_vehiculo", { p: data.data });
+  // PT-27.3: los datos técnicos se guardan en la ficha recién creada.
+  if (!result.error && hayDatosTecnicos(tecnicos.data)) {
+    const ficha = await client.rpc("actualizar_ficha_vehiculo", {
+      p_id: result.data,
+      p: {
+        ...tecnicos.data,
+        anio: String(data.data.anio),
+        color: data.data.color,
+        vin: data.data.vin,
+      },
+    });
+    if (ficha.error)
+      redirect(`/sistema/taller/vehiculo/${result.data}?error=ficha`);
+  }
   if (result.error) {
     const errores: Record<string, string> = {
       SF001: "documento-duplicado",

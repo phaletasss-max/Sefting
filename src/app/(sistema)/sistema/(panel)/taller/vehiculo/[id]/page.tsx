@@ -5,6 +5,12 @@ import { requireAccess } from "@/lib/sistema/auth";
 import { dateTime, labels } from "@/lib/sistema/taller";
 import { registrarIngreso } from "../../actions";
 import { FormularioActa } from "../../formulario-acta";
+import { Desplegable } from "@/components/sistema/desplegable";
+import {
+  etiquetaCombustible,
+  etiquetaTransmision,
+} from "@/lib/sistema/vehiculo-ficha";
+import { FormularioFicha } from "./ficha";
 export default async function Vehicle({
   params,
   searchParams,
@@ -47,9 +53,36 @@ export default async function Vehicle({
         Mantenimientos
       </Link>
       <p>
-        {item.marca} {item.modelo} · {item.kilometraje.toLocaleString("es-PE")}{" "}
-        km
+        {item.marca} {item.modelo}
+        {item.version && <> {item.version}</>} ·{" "}
+        {item.kilometraje.toLocaleString("es-PE")} km
       </p>
+      {(item.motor || item.combustible || item.transmision || item.anio) && (
+        <p className="erp-muted">
+          {[
+            item.anio,
+            item.motor && "Motor " + item.motor,
+            item.combustible && etiquetaCombustible[item.combustible],
+            item.transmision &&
+              "Transmisión " +
+                etiquetaTransmision[item.transmision].toLowerCase(),
+            item.color,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
+      )}
+      {paramsQuery.error === "ficha" && (
+        <p role="alert" className="erp-notice">
+          El vehículo se registró, pero faltó guardar sus datos técnicos.
+          Complétalos en la ficha.
+        </p>
+      )}
+      {profile.rol !== "caja" && (
+        <Desplegable etiqueta="Editar ficha técnica" etiquetaAbierta="Cerrar">
+          <FormularioFicha vehiculo={item} />
+        </Desplegable>
+      )}
       {owner.data && (
         <p>
           <Link

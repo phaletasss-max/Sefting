@@ -5,6 +5,7 @@ import { Desplegable } from "@/components/sistema/desplegable";
 import { requireAccess } from "@/lib/sistema/auth";
 import { advance, register } from "./actions";
 import { VehiculoMarcaModelo } from "./vehiculo-marca-modelo";
+import { CamposTecnicos } from "./datos-tecnicos";
 import { PropietarioVehiculo } from "./propietario-vehiculo";
 import { states, labels, dateTime } from "@/lib/sistema/taller";
 import { diasTaller } from "@/lib/sistema/seguimiento-taller";
@@ -227,6 +228,7 @@ export default async function Taller({
               VIN
               <input name="vin" maxLength={40} />
             </label>
+            <CamposTecnicos />
             <button className="btn">Registrar vehículo</button>
           </form>
         </Desplegable>
