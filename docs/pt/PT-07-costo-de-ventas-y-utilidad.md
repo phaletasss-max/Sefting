@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Estado | ⬜ pendiente |
+| Estado | 🟨 en curso |
 | Prioridad | Fase 2 · Inventario, kardex y costo |
 | Zona | Zona 1 · Almacén |
 | Partes | 4 |
@@ -23,7 +23,9 @@ Hoy el stock es el saldo importado (`existencias.fisico`) más `stock_operativo_
 
 ## Partes
 
-### PT-07.1 ⬜ Costo por venta
+### PT-07.1 ✅ Costo por venta
+
+> Hecho: las líneas guardan su costo en `costos_venta_erp` (PT-01.3) y la migración `20261207010900_costo_por_venta` agrega la vista `costo_ventas_erp` (venta neta, costo total, utilidad bruta y si todas sus líneas tienen costo, por venta; solo admin). Probado en `utilidad-bruta` y `kardex-costos`.
 
 - **Base:** cada línea de venta guarda `costo_unitario` y `costo_total` (de PT-01.3); la venta suma su costo.
 - **Depende de:** PT-01.3
