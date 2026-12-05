@@ -43,11 +43,12 @@ Estados actuales de la visita: ingresado → cotizado → aprobado → en_proces
 - **Ampliación web:** vista superior y dos perfiles laterales con marcadores sincronizados; mismos identificadores en los PDF. No necesita SQL adicional. Véase [SQL pendientes](../SQL_PENDIENTES.md).
 - **✅ 2026-12-04:** verificado el formulario (mapa por zona, guardado en `actas.revision.danos`) y el acta detallada; el acta compacta (la que se imprime por defecto con logo) ahora también dibuja la silueta con las zonas dañadas numeradas junto a la lista (`diagrama-danos-pdf.ts`), y la plantilla manual de ingreso trae la silueta en blanco. Test `danos-vehiculo` y `acta-comercial` (una hoja A4). Sin SQL nuevo; requiere la migración `20261204000100_actas_danos` en producción.
 
-### PT-16.3 🟨 Firma en pantalla
+### PT-16.3 ✅ Firma en pantalla
 
 - **Interfaz:** lienzo de firma (dedo o lápiz) para el cliente y para el personal; se guarda como PNG en Storage y se imprime en el acta. Se conserva la opción de firmar en papel.
 - **Depende de:** PT-16.1
 - **Hecho cuando:** el acta impresa lleva las dos firmas digitales.
+- **✅ 2026-12-05:** migración `20261207030200_firmas_acta` (tabla `firmas_acta` con firmante cliente o taller, nombre, documento y calidad tomados del acta o del usuario; una firma vigente por firmante; anulación con motivo solo admin; `registrar_firmas_acta` para firmar después; `ingresar_visita_evidencia` y `entregar_visita_evidencia` aceptan firmas). Lienzo táctil en los formularios de ingreso y salida con la opción «Firmará en papel»; el servidor valida el PNG con sharp (medida del lienzo, con trazo, ≤ 512 KB) y lo guarda en el bucket privado. La visita muestra las firmas de cada acta. Las dos actas PDF (compacta y detallada) imprimen las firmas sobre su línea con la constancia de firma en pantalla; sin firma digital queda la línea para firmar a mano. Test `evidencias-firmas`.
 
 ### PT-16.4 🟨 Comparación en la salida
 

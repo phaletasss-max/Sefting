@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { InspeccionDanos } from "./inspeccion-danos";
 import { CapturaFotos } from "./captura-fotos";
+import { FirmasPantalla } from "./firmas-pantalla";
 import { fotosDesdeFormulario } from "@/lib/sistema/evidencias";
 import { validarDanos, type DanoVehiculo } from "@/lib/sistema/danos-vehiculo";
 import {
@@ -325,6 +326,15 @@ export function FormularioActa({
             defaultValue={valor("observaciones")}
           />
         </label>
+      )}
+      {evidencia && (
+        <FirmasPantalla
+          quien={quien}
+          inicial={{
+            cliente: v?.firma_cliente,
+            taller: v?.firma_taller,
+          }}
+        />
       )}
       {estado.error && (
         <p className="erp-notice erp-acta-span" role="alert">

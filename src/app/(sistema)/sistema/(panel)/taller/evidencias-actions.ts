@@ -9,6 +9,7 @@ import {
   type MomentoEvidencia,
 } from "@/lib/sistema/evidencias";
 import { procesarFoto } from "@/lib/sistema/evidencias-servidor";
+import { subirFirmasFormulario } from "@/lib/sistema/evidencias-subida";
 
 export type Subida = { ruta: string; error?: never } | { error: string };
 
@@ -132,4 +133,82 @@ export async function marcarFotoVisible(form: FormData) {
     p_visible: datos.data.visible === "si",
   });
   revalidatePath("/sistema/taller/visita/" + datos.data.visita);
+}
+
+const firmaActa = z.object({
+  visita: z.uuid(),
+  tipo: z.enum(["ingreso", "salida"]),
+});
+
+/** Firma en pantalla un acta ya registrada (retiro sin trabajo o firma pendiente). */
+export async function firmarActa(
+  previo: EstadoFotos,
+  form: FormData,
+): Promise<EstadoFotos> {
+  const { client } = await requireAccess();
+  const fallo = (error: string) => ({
+    error,
+    ok: false,
+    intento: previo.intento + 1,
+  });
+  const base = firmaActa.safeParse(Object.fromEntries(form));
+  if (!base.success) return fallo("Vuelve a abrir la visita.");
+  const visita = await client
+    .from("visitas")
+    .select("vehiculo_id")
+    .eq("id", base.data.visita)
+    .maybeSingle();
+  if (visita.error || !visita.data)
+    return fallo("No se pudo consultar la visita.");
+  const valores = Object.fromEntries(
+    [...form.entries()].filter(
+      (par): par is [string, string] => typeof par[1] === "string",
+    ),
+  );
+  const firmas = await subirFirmasFormulario(
+    client,
+    visita.data.vehiculo_id,
+    valores,
+  );
+  if (!firmas.ok) return fallo(firmas.error);
+  if (!firmas.firmas.length) return fallo("Dibuja al menos una firma.");
+  const r = await client.rpc("registrar_firmas_acta", {
+    p_visita: base.data.visita,
+    p_tipo: base.data.tipo,
+    p_firmas: firmas.firmas,
+  });
+  if (r.error)
+    return fallo(mensajeBase(r.error, "No se pudieron registrar las firmas."));
+  revalidatePath("/sistema/taller/visita/" + base.data.visita);
+  return { error: "", ok: true, intento: previo.intento + 1 };
+}
+
+const anulacionFirma = z.object({
+  firma: z.uuid(),
+  visita: z.uuid(),
+  motivo: z.string().trim().min(5).max(240),
+});
+
+/** Anula una firma equivocada (solo administración) para volver a firmar. */
+export async function anularFirmaActa(
+  previo: EstadoFotos,
+  form: FormData,
+): Promise<EstadoFotos> {
+  const { client } = await requireAccess(true);
+  const fallo = (error: string) => ({
+    error,
+    ok: false,
+    intento: previo.intento + 1,
+  });
+  const datos = anulacionFirma.safeParse(Object.fromEntries(form));
+  if (!datos.success)
+    return fallo("Escribe el motivo de la anulación (5 a 240 caracteres).");
+  const r = await client.rpc("anular_firma_acta", {
+    p_firma: datos.data.firma,
+    p_motivo: datos.data.motivo,
+  });
+  if (r.error)
+    return fallo(mensajeBase(r.error, "No se pudo anular la firma."));
+  revalidatePath("/sistema/taller/visita/" + datos.data.visita);
+  return { error: "", ok: true, intento: previo.intento + 1 };
 }

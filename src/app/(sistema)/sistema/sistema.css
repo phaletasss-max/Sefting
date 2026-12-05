@@ -834,3 +834,10 @@ path.erp-diferencia-contra {
   border: 1px solid var(--erp-line);
   border-radius: 0.5rem;
 }
+.erp-firma-imagen {
+  width: 100%;
+  aspect-ratio: 3 / 1;
+  object-fit: contain;
+  background: #fff;
+  border-radius: 0.35rem;
+}

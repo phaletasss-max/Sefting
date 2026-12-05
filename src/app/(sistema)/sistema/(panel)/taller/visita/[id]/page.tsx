@@ -20,7 +20,7 @@ import { advance, registrarSalida } from "../../actions";
 import { FormularioActa, type InicialActa } from "../../formulario-acta";
 import { describirDano } from "@/lib/sistema/danos-vehiculo";
 import { completarActa } from "./actions";
-import { EvidenciasVisita } from "./evidencias";
+import { EvidenciasVisita, FirmasActa } from "./evidencias";
 import {
   AutorizarEntrega,
   EditarCotizacion,
@@ -362,6 +362,13 @@ export default async function Visit({
               </p>
             )}
             {act.observaciones && <p>{act.observaciones}</p>}
+            <FirmasActa
+              client={client}
+              visita={visit.id}
+              tipo={act.tipo as "ingreso" | "salida"}
+              firmanteNombre={act.firmante_nombre}
+              rol={profile.rol}
+            />
             {puedeActas && !act.revisada && (
               <Desplegable
                 etiqueta="Completar revisión del acta"
@@ -533,6 +540,7 @@ export default async function Visit({
             inicial={{ ...inicialSalida, kilometraje: visit.kilometraje }}
             kilometrajeMinimo={visit.kilometraje}
             boton="Generar acta de salida y conformidad"
+            evidencia={{ vehiculo: visit.vehiculo_id, obligatorias: false }}
           />
         </section>
       )}

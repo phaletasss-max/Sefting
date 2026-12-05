@@ -15,6 +15,12 @@ import {
 } from "./diagrama-danos-pdf.ts";
 import { textoConstancia, type ReferenciasActa } from "./acta-comercial.ts";
 import { marcaAguaEmpresa } from "./marca-agua-pdf.ts";
+import {
+  dibujarFirma,
+  evidenciaVacia,
+  incrustarFirmas,
+  type EvidenciaPdf,
+} from "./evidencias-pdf.ts";
 const vino = rgb(0.49, 0.07, 0.16),
   tinta = rgb(0.12, 0.14, 0.17),
   gris = rgb(0.4, 0.4, 0.4),
@@ -69,13 +75,15 @@ export async function renderActaCompacta(
   logo: Uint8Array,
   ref: ReferenciasActa = {},
   plantilla = false,
+  evidencia: EvidenciaPdf = evidenciaVacia,
 ) {
   if (!d.empresa?.nombre || !/^\d{11}$/.test(d.empresa.ruc))
     throw new Error("Faltan los datos de empresa.");
   const doc = await PDFDocument.create(),
     normal = await doc.embedFont(StandardFonts.Helvetica),
     bold = await doc.embedFont(StandardFonts.HelveticaBold),
-    img = await doc.embedPng(logo);
+    img = await doc.embedPng(logo),
+    firmas = plantilla ? {} : await incrustarFirmas(doc, evidencia);
   const titulo =
     tipo === "ingreso"
       ? "ACTA DE INGRESO DE VEHÍCULO"
@@ -467,8 +475,27 @@ export async function renderActaCompacta(
   );
   parrafo("Responsable SEFTING: " + dato(a?.registrada_por), 9);
   if (plantilla) parrafo("Fecha de firma: ____ / ____ / ______", 9);
-  reservar(48);
-  y -= 25;
+  // Con firma en pantalla, el espacio sobre la línea crece para la imagen.
+  const conFirma = !!(firmas.cliente || firmas.taller);
+  reservar(conFirma ? 62 : 48);
+  y -= conFirma ? 37 : 25;
+  const firmasLinea = [firmas.cliente, firmas.taller];
+  firmasLinea.forEach((f, i) => {
+    if (f)
+      dibujarFirma(
+        p,
+        normal,
+        f,
+        i ? m + util / 2 + 12 : m,
+        y,
+        util / 2 - 24,
+        34,
+        {
+          y: y - 24,
+          tamano: 6.5,
+        },
+      );
+  });
   for (const x of [m, m + util / 2 + 12])
     p.drawLine({
       start: { x, y },

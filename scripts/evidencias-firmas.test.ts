@@ -1,0 +1,278 @@
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { test } from "node:test";
+import sharp from "sharp";
+import { PDFDocument } from "pdf-lib";
+import { baseEvidencias, datosActa } from "./evidencias-fixture.ts";
+import {
+  firmasDibujadas,
+  lienzoFirma,
+  puntoFirma,
+} from "../src/lib/sistema/evidencias.ts";
+import { procesarFirma } from "../src/lib/sistema/evidencias-servidor.ts";
+import { datosActaVisita } from "../src/lib/sistema/actas.ts";
+import { renderActa } from "../src/lib/sistema/actas-pdf.ts";
+import { renderActaCompacta } from "../src/lib/sistema/acta-compacta-pdf.ts";
+import { prepararLogo } from "../src/lib/sistema/documentos-venta/logo.ts";
+
+/** PNG del tamaño del lienzo, con un trazo o vacío. */
+async function lienzo(trazo: boolean) {
+  const { ancho, alto } = lienzoFirma;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${ancho}" height="${alto}">${
+    trazo
+      ? '<path d="M40 150 C 120 20, 200 180, 300 60 S 500 160, 560 80" stroke="#172133" stroke-width="3" fill="none"/>'
+      : ""
+  }</svg>`;
+  return sharp(Buffer.from(svg)).png().toBuffer();
+}
+
+test("la firma debe ser un PNG del lienzo con trazo", async () => {
+  const firma = await lienzo(true);
+  const r = await procesarFirma(firma);
+  assert.ok(r.ok);
+  assert.equal((await sharp(r.datos).metadata()).format, "png");
+  assert.match(
+    (await procesarFirma(await lienzo(false))).ok ? "" : "vacía",
+    /vacía/,
+  );
+  const jpg = await sharp(firma).jpeg().toBuffer();
+  assert.equal((await procesarFirma(jpg)).ok, false);
+  const otraMedida = await sharp(firma).resize(300, 100).png().toBuffer();
+  assert.equal((await procesarFirma(otraMedida)).ok, false);
+  assert.equal(
+    (await procesarFirma(new TextEncoder().encode("no es imagen"))).ok,
+    false,
+  );
+
+  const url = "data:image/png;base64," + firma.toString("base64");
+  const leidas = firmasDibujadas({ firma_cliente: url, firma_taller: "" });
+  assert.ok(leidas.ok);
+  assert.deepEqual(
+    leidas.firmas.map((f) => f.firmante),
+    ["cliente"],
+  );
+  assert.equal(
+    firmasDibujadas({ firma_taller: "data:image/svg+xml;base64,AAAA" }).ok,
+    false,
+  );
+  const r2 = { left: 10, top: 20, width: 300, height: 100 };
+  assert.deepEqual(puntoFirma(160, 70, r2, 600, 200), { x: 300, y: 100 });
+  assert.deepEqual(puntoFirma(-10, 150, r2, 600, 200), { x: 0, y: 200 });
+  assert.equal(puntoFirma(0, 0, { ...r2, width: 0 }, 600, 200), null);
+});
+
+test("las firmas en pantalla identifican al firmante, nada se borra y se imprimen", async () => {
+  const { db, como, uno, subir, cincoFotos, vehiculo } = await baseEvidencias();
+  try {
+    const v = await vehiculo("FIR101");
+    const firma = (tipo = "image/png", tamano = 20_000) =>
+      subir(`vehiculo/${v}/firma-${randomUUID()}.png`, tipo, tamano);
+    await como("vendedor");
+    const ingresar = async (extra: object, firmas: unknown) =>
+      uno<string>("select public.ingresar_visita_evidencia($1)::text r", [
+        {
+          vehiculo_id: v,
+          kilometraje: 1200,
+          ...datosActa("ingreso", extra as Record<string, string>),
+          fotos: await cincoFotos(v),
+          firmas,
+        },
+      ]);
+
+    // La firma del cliente exige saber quién firma; el archivo debe ser PNG de hasta 512 KB.
+    await assert.rejects(
+      ingresar({}, [{ firmante: "cliente", ruta: await firma() }]),
+      /nombre y la calidad de quien firma/,
+    );
+    const quien = {
+      firmante_nombre: "Luis Quispe",
+      firmante_documento: "40123456",
+      firmante_calidad: "propietario",
+    };
+    await assert.rejects(
+      ingresar(quien, [
+        { firmante: "cliente", ruta: await firma("image/jpeg") },
+      ]),
+      /PNG de hasta 512 KB/,
+    );
+    await assert.rejects(
+      ingresar(quien, [
+        { firmante: "cliente", ruta: await firma("image/png", 600_000) },
+      ]),
+      /PNG de hasta 512 KB/,
+    );
+    await assert.rejects(
+      ingresar(quien, [{ firmante: "testigo", ruta: await firma() }]),
+      /Indica quién firma/,
+    );
+    const visita = (await ingresar(quien, [
+      { firmante: "cliente", ruta: await firma() },
+      { firmante: "taller", ruta: await firma() },
+    ]))!;
+    const guardadas = (
+      await db.query<{
+        firmante: string;
+        nombre: string;
+        documento: string | null;
+        calidad: string;
+      }>(
+        `select f.firmante,f.nombre,f.documento,f.calidad from public.firmas_acta f
+         join public.actas a on a.id=f.acta_id where a.visita_id=$1 order by f.firmante`,
+        [visita],
+      )
+    ).rows;
+    assert.deepEqual(guardadas, [
+      {
+        firmante: "cliente",
+        nombre: "Luis Quispe",
+        documento: "40123456",
+        calidad: "propietario",
+      },
+      {
+        firmante: "taller",
+        nombre: "Perfil vendedor",
+        documento: null,
+        calidad: "taller",
+      },
+    ]);
+    // Una firma vigente por firmante; caja no firma; solo el admin anula.
+    await assert.rejects(
+      uno("select public.registrar_firmas_acta($1,'ingreso',$2) r", [
+        visita,
+        [{ firmante: "taller", ruta: await firma() }],
+      ]),
+      /ya tiene la firma del taller/,
+    );
+    const idTaller = (await uno<string>(
+      `select f.id::text r from public.firmas_acta f join public.actas a on a.id=f.acta_id
+       where a.visita_id=$1 and f.firmante='taller'`,
+      [visita],
+    ))!;
+    await assert.rejects(
+      uno("select public.anular_firma_acta($1,'Firma ilegible') r", [idTaller]),
+      /Solo administración/,
+    );
+    await assert.rejects(
+      db.query("delete from public.firmas_acta where id=$1", [idTaller]),
+      /permission denied/,
+    );
+    await como("caja");
+    await assert.rejects(
+      uno("select public.registrar_firmas_acta($1,'ingreso',$2) r", [
+        visita,
+        [],
+      ]),
+      /Acceso denegado/,
+    );
+    assert.equal(
+      await uno<number>("select count(*)::int r from public.firmas_acta"),
+      2,
+    );
+    await como("mecanico");
+    assert.equal(
+      await uno<number>("select count(*)::int r from public.firmas_acta"),
+      0,
+    );
+    await como("admin");
+    await uno("select public.anular_firma_acta($1,'Firma ilegible') r", [
+      idTaller,
+    ]);
+    const nueva = `vehiculo/${v}/firma-${randomUUID()}.png`;
+    await subir(nueva, "image/png", 18_000);
+    assert.equal(
+      await uno<number>(
+        "select public.registrar_firmas_acta($1,'ingreso',$2) r",
+        [visita, [{ firmante: "taller", ruta: nueva }]],
+      ),
+      1,
+    );
+    assert.equal(
+      await uno<string>(
+        `select f.nombre r from public.firmas_acta f join public.actas a on a.id=f.acta_id
+         where a.visita_id=$1 and f.firmante='taller' and f.anulada is null`,
+        [visita],
+      ),
+      "Perfil admin",
+    );
+
+    // Salida: firmas junto con el acta de salida (quien recibe).
+    await db.exec("reset role");
+    await db.query("update public.visitas set estado='listo' where id=$1", [
+      visita,
+    ]);
+    await como("vendedor");
+    await uno("select public.entregar_visita_evidencia($1) r", [
+      {
+        id: visita,
+        kilometraje: 1300,
+        ...datosActa("salida"),
+        firmas: [{ firmante: "cliente", ruta: await firma() }],
+      },
+    ]);
+    assert.equal(
+      await uno<string>(
+        `select f.nombre||'/'||f.calidad r from public.firmas_acta f join public.actas a on a.id=f.acta_id
+         where a.visita_id=$1 and a.tipo='salida'`,
+        [visita],
+      ),
+      "Rosa Díaz/conductor",
+    );
+
+    // PDF: el acta impresa lleva las dos firmas digitales y la detallada también.
+    const datos = datosActaVisita.parse(
+      await uno("select public.acta_visita_erp($1) r", [visita]),
+    );
+    const png = await lienzo(true);
+    const evidencia = {
+      firmas: {
+        cliente: {
+          png,
+          nombre: "Luis Quispe",
+          registrada: "2026-12-04T15:00:00Z",
+        },
+        taller: {
+          png,
+          nombre: "Perfil admin",
+          registrada: "2026-12-04T15:01:00Z",
+        },
+      },
+    };
+    const sin = await renderActa(datos, "ingreso", null);
+    const con = await renderActa(datos, "ingreso", null, false, evidencia);
+    assert.ok(con.byteLength > sin.byteLength + 1000);
+    assert.ok((await PDFDocument.load(con)).getPageCount() >= 1);
+    const logo = await prepararLogo({}, false);
+    assert.ok(logo);
+    const conEmpresa = {
+      ...datos,
+      empresa: {
+        nombre: "Empresa ficticia SAC",
+        nombre_comercial: "Ficticia",
+        ruc: "20000000001",
+        direccion: "Av. Ficticia 123",
+        telefono: "",
+      },
+    };
+    const compacta = await renderActaCompacta(
+      conEmpresa,
+      "ingreso",
+      logo,
+      {},
+      false,
+      evidencia,
+    );
+    assert.equal((await PDFDocument.load(compacta)).getPageCount(), 1);
+    // Un PNG dañado no impide imprimir: queda la línea para firmar en papel.
+    await renderActa(datos, "ingreso", null, false, {
+      firmas: {
+        cliente: {
+          png: new Uint8Array([1, 2, 3]),
+          nombre: "X",
+          registrada: "2026-12-04T15:00:00Z",
+        },
+      },
+    });
+  } finally {
+    await db.close();
+  }
+});

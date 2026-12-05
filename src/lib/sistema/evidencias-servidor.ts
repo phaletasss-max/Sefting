@@ -1,5 +1,11 @@
 import sharp from "sharp";
-import { maxFotoBytes, maxLadoFoto, tiposFoto } from "./evidencias.ts";
+import {
+  lienzoFirma,
+  maxFirmaBytes,
+  maxFotoBytes,
+  maxLadoFoto,
+  tiposFoto,
+} from "./evidencias.ts";
 
 export type ImagenProcesada =
   | { ok: true; datos: Buffer; ancho: number; alto: number }
@@ -51,6 +57,36 @@ export async function procesarFoto(
       ok: false,
       error: "El archivo no es una imagen JPG, PNG o WebP.",
     };
+  }
+}
+
+/**
+ * Valida una firma dibujada: debe ser un PNG del tamaño del lienzo y tener trazo. Se recodifica
+ * sin metadatos, con fondo transparente para imprimirla sobre la línea de firma.
+ */
+export async function procesarFirma(
+  bytes: Uint8Array,
+): Promise<ImagenProcesada> {
+  if (bytes.byteLength <= 0 || bytes.byteLength > maxFirmaBytes)
+    return { ok: false, error: "La firma debe pesar hasta 512 KB." };
+  try {
+    const meta = await sharp(bytes, { limitInputPixels: 2_000_000 }).metadata();
+    if (
+      meta.format !== "png" ||
+      meta.width !== lienzoFirma.ancho ||
+      meta.height !== lienzoFirma.alto
+    )
+      return { ok: false, error: "La firma no es válida; vuelve a firmar." };
+    // Sin trazo: ningún píxel visible.
+    const alfa = (await sharp(bytes).ensureAlpha().stats()).channels[3];
+    if (!alfa || alfa.max === 0)
+      return { ok: false, error: "La firma está vacía; firma en el recuadro." };
+    const { data, info } = await sharp(bytes)
+      .png({ compressionLevel: 9 })
+      .toBuffer({ resolveWithObject: true });
+    return { ok: true, datos: data, ancho: info.width, alto: info.height };
+  } catch {
+    return { ok: false, error: "La firma no es válida; vuelve a firmar." };
   }
 }
 

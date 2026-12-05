@@ -8,6 +8,7 @@ import {
 } from "@/lib/sistema/actas";
 import { requireAccess } from "@/lib/sistema/auth";
 import { normalizarDocumentoCliente } from "@/lib/sistema/documentos-cliente";
+import { subirFirmasFormulario } from "@/lib/sistema/evidencias-subida";
 import {
   avisoFotosFaltantes,
   fotosDesdeFormulario,
@@ -131,8 +132,20 @@ export async function registrarIngreso(
   if (!fotos.ok) return fallo(fotos.error);
   const faltan = avisoFotosFaltantes(fotos.fotos);
   if (faltan) return fallo(faltan);
+  // PT-16.3: firmas dibujadas en pantalla (opcionales; se puede firmar en papel).
+  const firmas = await subirFirmasFormulario(
+    client,
+    base.data.vehiculo_id,
+    valores,
+  );
+  if (!firmas.ok) return fallo(firmas.error);
   const result = await client.rpc("ingresar_visita_evidencia", {
-    p: { ...base.data, ...acta.datos, fotos: fotos.fotos },
+    p: {
+      ...base.data,
+      ...acta.datos,
+      fotos: fotos.fotos,
+      firmas: firmas.firmas,
+    },
   });
   if (result.error)
     return fallo(mensajeBase(result.error, "No se pudo registrar el ingreso."));
@@ -159,8 +172,31 @@ export async function registrarSalida(
   if (!base.success) return fallo("Revisa el kilometraje de salida.");
   const acta = actaDesdeFormulario(valores, "salida");
   if (!acta.ok) return fallo(acta.error);
-  const result = await client.rpc("avanzar_visita", {
-    p: { ...base.data, estado: "entregado", ...acta.datos },
+  // PT-16.3/16.4: fotos de salida y firmas en pantalla, opcionales, con el acta de salida.
+  if (valores.foto_pendiente === "si")
+    return fallo("Espera a que terminen de subir las fotos.");
+  const visita = await client
+    .from("visitas")
+    .select("vehiculo_id")
+    .eq("id", base.data.id)
+    .maybeSingle();
+  if (visita.error || !visita.data)
+    return fallo("No se pudo consultar la visita. Actualiza la página.");
+  const fotos = fotosDesdeFormulario(valores.fotos, visita.data.vehiculo_id);
+  if (!fotos.ok) return fallo(fotos.error);
+  const firmas = await subirFirmasFormulario(
+    client,
+    visita.data.vehiculo_id,
+    valores,
+  );
+  if (!firmas.ok) return fallo(firmas.error);
+  const result = await client.rpc("entregar_visita_evidencia", {
+    p: {
+      ...base.data,
+      ...acta.datos,
+      fotos: fotos.fotos,
+      firmas: firmas.firmas,
+    },
   });
   if (result.error)
     return fallo(mensajeBase(result.error, "No se pudo registrar la salida."));

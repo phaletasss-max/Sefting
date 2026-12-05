@@ -3,6 +3,7 @@ import type { requireAccess } from "@/lib/sistema/auth";
 import {
   etiquetaMomento,
   etiquetaVista,
+  firmantes,
   fotosFaltantes,
   momentosEvidencia,
   type MomentoEvidencia,
@@ -11,7 +12,14 @@ import {
 import { dateTime } from "@/lib/sistema/taller";
 import { MiniaturaEvidencia } from "../../captura-fotos";
 import { marcarFotoVisible } from "../../evidencias-actions";
-import { AgregarFotos, AnularFoto } from "../../evidencias-formularios";
+import {
+  AgregarFotos,
+  AnularFirma,
+  AnularFoto,
+  FirmarActa,
+} from "../../evidencias-formularios";
+import { etiquetaCalidad } from "@/lib/sistema/actas";
+import { urlEvidencia } from "@/lib/sistema/evidencias";
 
 type Client = Awaited<ReturnType<typeof requireAccess>>["client"];
 type Foto = {
@@ -159,5 +167,106 @@ export async function EvidenciasVisita({
         </p>
       )}
     </section>
+  );
+}
+
+type FirmaVigente = {
+  id: string;
+  firmante: "cliente" | "taller";
+  nombre: string;
+  documento: string | null;
+  calidad: string;
+  ruta: string;
+  registrada: string;
+};
+
+/** Firmas en pantalla de un acta, con la opción de firmar después o anular (solo admin). */
+export async function FirmasActa({
+  client,
+  visita,
+  tipo,
+  firmanteNombre,
+  rol,
+}: {
+  client: Client;
+  visita: string;
+  tipo: "ingreso" | "salida";
+  firmanteNombre: string | null;
+  rol: string;
+}) {
+  const acta = await client
+    .from("actas")
+    .select("id")
+    .eq("visita_id", visita)
+    .eq("tipo", tipo)
+    .maybeSingle();
+  const { data, error } = acta.data
+    ? await client
+        .from("firmas_acta")
+        .select("id,firmante,nombre,documento,calidad,ruta,registrada")
+        .eq("acta_id", acta.data.id)
+        .is("anulada", null)
+    : { data: [], error: acta.error };
+  if (error)
+    return (
+      <p className="erp-notice" role="alert">
+        No se pudieron consultar las firmas del acta.
+      </p>
+    );
+  const firmas = (data ?? []) as FirmaVigente[];
+  const faltan = firmantes.filter(
+    ([k]) => !firmas.some((f) => f.firmante === k),
+  );
+  const puedeFirmar = rol === "admin" || rol === "vendedor";
+  return (
+    <div className="erp-evidencias-momento">
+      <h3>Firmas</h3>
+      {firmas.length ? (
+        <div className="erp-evidencias">
+          {firmas.map((f) => (
+            <figure key={f.id} className="erp-evidencia">
+              {/* eslint-disable-next-line @next/next/no-img-element -- firma privada servida con sesión */}
+              <img
+                src={urlEvidencia(f.ruta)}
+                alt={`Firma de ${f.nombre}`}
+                className="erp-firma-imagen"
+              />
+              <figcaption className="text-sm">
+                <strong>
+                  {f.firmante === "cliente" ? "Cliente" : "Taller"}:
+                </strong>{" "}
+                {f.nombre}
+                {f.documento && <> ({f.documento})</>}
+                {f.firmante === "cliente" && (
+                  <> · {etiquetaCalidad[f.calidad]}</>
+                )}
+                <span className="erp-muted block">
+                  Firmado en pantalla el{" "}
+                  {dateTime.format(new Date(f.registrada))}
+                </span>
+              </figcaption>
+              {rol === "admin" && (
+                <Desplegable etiqueta="Anular" etiquetaAbierta="Cancelar">
+                  <AnularFirma firma={f.id} visita={visita} />
+                </Desplegable>
+              )}
+            </figure>
+          ))}
+        </div>
+      ) : (
+        <p className="erp-muted text-sm">
+          Sin firmas en pantalla: el acta impresa se firma en papel.
+        </p>
+      )}
+      {puedeFirmar && faltan.length > 0 && (
+        <Desplegable etiqueta="Firmar en pantalla" etiquetaAbierta="Cancelar">
+          <FirmarActa
+            visita={visita}
+            tipo={tipo}
+            firmanteNombre={firmanteNombre ?? ""}
+          />
+        </Desplegable>
+      )}
+    </div>
   );
 }

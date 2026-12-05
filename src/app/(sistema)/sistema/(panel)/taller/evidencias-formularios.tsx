@@ -1,8 +1,11 @@
 "use client";
 import { useActionState } from "react";
 import { CapturaFotos } from "./captura-fotos";
+import { FirmasPantalla } from "./firmas-pantalla";
 import {
+  anularFirmaActa,
   anularFotoVisita,
+  firmarActa,
   registrarFotosVisita,
   type EstadoFotos,
 } from "./evidencias-actions";
@@ -78,6 +81,73 @@ export function AnularFoto({ foto, visita }: { foto: string; visita: string }) {
       )}
       <button className="btn" disabled={pending}>
         {pending ? "Anulando…" : "Anular foto"}
+      </button>
+    </form>
+  );
+}
+
+/** Firma en pantalla un acta ya registrada; solo se guardan los recuadros firmados. */
+export function FirmarActa({
+  visita,
+  tipo,
+  firmanteNombre,
+}: {
+  visita: string;
+  tipo: "ingreso" | "salida";
+  firmanteNombre: string;
+}) {
+  const [estado, action, pending] = useActionState(firmarActa, inicial);
+  return (
+    <form
+      key={estado.intento}
+      action={action}
+      className="erp-form erp-fields erp-acta"
+    >
+      <input type="hidden" name="visita" value={visita} />
+      <input type="hidden" name="tipo" value={tipo} />
+      <input type="hidden" name="firmante_nombre" value={firmanteNombre} />
+      <FirmasPantalla
+        quien={tipo === "ingreso" ? "entrega" : "recibe"}
+        inicial={{}}
+      />
+      {estado.error && (
+        <p className="erp-notice erp-acta-span" role="alert">
+          {estado.error}
+        </p>
+      )}
+      <div className="erp-acta-span">
+        <button className="btn" disabled={pending}>
+          {pending ? "Guardando…" : "Guardar firmas"}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+/** Anula una firma equivocada con su motivo (solo administración). */
+export function AnularFirma({
+  firma,
+  visita,
+}: {
+  firma: string;
+  visita: string;
+}) {
+  const [estado, action, pending] = useActionState(anularFirmaActa, inicial);
+  return (
+    <form action={action} className="erp-form erp-fields">
+      <input type="hidden" name="firma" value={firma} />
+      <input type="hidden" name="visita" value={visita} />
+      <label>
+        Motivo de la anulación
+        <input name="motivo" required minLength={5} maxLength={240} />
+      </label>
+      {estado.error && (
+        <p className="erp-notice" role="alert">
+          {estado.error}
+        </p>
+      )}
+      <button className="btn" disabled={pending}>
+        {pending ? "Anulando…" : "Anular firma"}
       </button>
     </form>
   );

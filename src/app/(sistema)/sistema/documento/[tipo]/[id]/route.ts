@@ -6,6 +6,7 @@ import { dateTime } from "@/lib/sistema/taller";
 import { datosActaVisita } from "@/lib/sistema/actas";
 import { renderActa } from "@/lib/sistema/actas-pdf";
 import { renderActaCompacta } from "@/lib/sistema/acta-compacta-pdf";
+import { evidenciaParaPdf } from "@/lib/sistema/evidencias-acta";
 import {
   lineasConformidad,
   coincideDetalle,
@@ -52,8 +53,11 @@ export async function GET(
       /^\d{11}$/.test(datos.data.empresa.ruc);
     const detalle =
       new URL(request.url).searchParams.get("detalle") === "1" || !configurada;
+    // PT-16: firmas en pantalla (y fotos) del bucket privado, con el cliente del usuario.
+    const evidencia = await evidenciaParaPdf(client, id, tipo);
     let pdf: Uint8Array;
-    if (detalle || !logo) pdf = await renderActa(datos.data, tipo, logo);
+    if (detalle || !logo)
+      pdf = await renderActa(datos.data, tipo, logo, false, evidencia);
     else {
       const [acta, orden, cotizacion, venta] = await Promise.all([
         client
@@ -132,7 +136,14 @@ export async function GET(
       } else if (tipo === "salida" && datos.data.trabajos.length)
         refs.aviso =
           "La venta cambió mientras se generaba el acta; vuelve a abrirla para ver el detalle.";
-      pdf = await renderActaCompacta(datos.data, tipo, logo, refs);
+      pdf = await renderActaCompacta(
+        datos.data,
+        tipo,
+        logo,
+        refs,
+        false,
+        evidencia,
+      );
     }
     return new Response(Buffer.from(pdf), {
       headers: {

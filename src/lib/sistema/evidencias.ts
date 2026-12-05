@@ -97,3 +97,59 @@ export function avisoFotosFaltantes(fotos: readonly { tipo: string }[]) {
         "."
     : null;
 }
+
+/** Firma en pantalla (PT-16.3): PNG pequeño dibujado en el lienzo. */
+export const maxFirmaBytes = 512 * 1024;
+export const lienzoFirma = { ancho: 600, alto: 200 } as const;
+export const firmantes = [
+  ["cliente", "Cliente"],
+  ["taller", "Personal del taller"],
+] as const;
+export type Firmante = (typeof firmantes)[number][0];
+export const rutaFirmaValida = new RegExp(
+  `^vehiculo/${uuid}/firma-${uuid}\\.png$`,
+);
+export const rutaFirma = (vehiculo: string, id: string) =>
+  `vehiculo/${vehiculo}/firma-${id}.png`;
+
+/** Firmas dibujadas que llegan en el formulario como data URL PNG (campos firma_<firmante>). */
+export function firmasDibujadas(
+  valores: Record<string, string | undefined>,
+):
+  | { ok: true; firmas: { firmante: Firmante; png: Uint8Array }[] }
+  | { ok: false; error: string } {
+  const firmas: { firmante: Firmante; png: Uint8Array }[] = [];
+  for (const [firmante, etiqueta] of firmantes) {
+    const valor = valores[`firma_${firmante}`] ?? "";
+    if (!valor) continue;
+    const m = /^data:image\/png;base64,([A-Za-z0-9+/]+={0,2})$/.exec(valor);
+    let png: Uint8Array | null = null;
+    try {
+      png = m ? Uint8Array.from(atob(m[1]), (c) => c.charCodeAt(0)) : null;
+    } catch {
+      png = null;
+    }
+    if (!png || png.byteLength === 0 || png.byteLength > maxFirmaBytes)
+      return {
+        ok: false,
+        error: `Vuelve a dibujar la firma: ${etiqueta.toLowerCase()}.`,
+      };
+    firmas.push({ firmante, png });
+  }
+  return { ok: true, firmas };
+}
+
+/** Punto del puntero dentro del lienzo, escalado al tamaño interno y sin salir de él. */
+export function puntoFirma(
+  x: number,
+  y: number,
+  rect: { left: number; top: number; width: number; height: number },
+  ancho: number,
+  alto: number,
+) {
+  if (rect.width <= 0 || rect.height <= 0) return null;
+  return {
+    x: Math.max(0, Math.min(ancho, ((x - rect.left) * ancho) / rect.width)),
+    y: Math.max(0, Math.min(alto, ((y - rect.top) * alto) / rect.height)),
+  };
+}
