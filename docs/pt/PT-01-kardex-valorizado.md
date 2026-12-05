@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Estado | ⬜ pendiente |
+| Estado | 🟨 en curso |
 | Prioridad | Fase 2 · Inventario, kardex y costo |
 | Zona | Zona 1 · Almacén |
 | Partes | 5 |
@@ -25,7 +25,9 @@ Hoy el stock es el saldo importado (`existencias.fisico`) más `stock_operativo_
 
 Base de todo el inventario. Método: **promedio ponderado móvil**.
 
-### PT-01.1 ⬜ Movimientos con costo y saldo
+### PT-01.1 ✅ Movimientos con costo y saldo
+
+> Hecho: migración `20261207010000_kardex_valorizado` (columnas de costo y saldo, `saldos_stock_erp`, `privado.registrar_movimiento_stock_erp` y `privado.valorizar_stock_erp`; `mover_stock_erp` conserva su firma y deriva el costo de la línea de compra o de la venta de origen). Test `scripts/kardex-valorizado.test.ts`.
 
 - **Base:** agregar a `movimientos_stock_erp` las columnas `tipo_sunat` (texto de 2 dígitos, Tabla 12), `costo_unitario`, `costo_total`, `saldo_cantidad`, `costo_promedio` y `saldo_valor`. Crear `public.saldos_stock_erp (producto_id, almacen, cantidad, costo_promedio, valor, actualizado)` con clave primaria `(producto_id, almacen)`. Cambiar `privado.mover_stock_erp` para que reciba el costo de las entradas, calcule el promedio, tome el promedio vigente en las salidas y actualice el saldo en la misma transacción, bloqueando la fila del saldo (`for update`).
 - **Reglas:** una entrada recalcula `costo_promedio = (valor + cantidad·costo) / (saldo + cantidad)`; una salida usa el promedio vigente y no lo cambia; con saldo cero el promedio queda en el último valor.
