@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Estado | ⬜ pendiente |
+| Estado | 🟨 en curso |
 | Prioridad | Fase 3 · Taller |
 | Zona | Zona 3 · Taller |
 | Partes | 2 |
@@ -29,12 +29,13 @@ Estados actuales de la visita: ingresado → cotizado → aprobado → en_proces
 - **Depende de:** PT-21.2
 - **Hecho cuando:** pasar a Terminado sin checklist se rechaza.
 
-### PT-23.2 ⬜ Piezas retiradas
+### PT-23.2 ✅ Piezas retiradas
 
 - **Base:** `ot_piezas_retiradas` (descripción, cantidad, si el cliente se las lleva).
 - **Interfaz:** registro en la OT; el acta de salida (`actas-pdf.ts`) las lista.
 - **Depende de:** PT-21.1
 - **Hecho cuando:** el acta de salida muestra las piezas retiradas.
+- ✅ Hecho: migración `20261207020600_ot_piezas_retiradas` (`ot_piezas_retiradas` con cantidad, unidad, si el cliente se la lleva y anulación con motivo; `registrar_pieza_retirada` para administración, ventas o el mecánico asignado; `anular_pieza_retirada`; ambas dejan nota en la línea de tiempo y se bloquean tras la salida); registro en la visita y en la vista del mecánico; las actas de salida detallada y compacta listan las piezas vigentes; test `scripts/orden-piezas.test.ts`.
 
 ## Al terminar este PT
 

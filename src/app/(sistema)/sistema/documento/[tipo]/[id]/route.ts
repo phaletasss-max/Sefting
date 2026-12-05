@@ -53,6 +53,23 @@ export async function GET(
       return new Response("No se pudo consultar la orden de trabajo", {
         status: 409,
       });
+    // Piezas retiradas vigentes para el acta de salida (PT-23.2).
+    if (ot.data && tipo === "salida") {
+      const piezas = await client
+        .from("ot_piezas_retiradas")
+        .select("descripcion,cantidad,unidad,cliente_se_lleva")
+        .eq("orden_id", ot.data.id)
+        .is("anulada", null)
+        .order("registrada");
+      if (piezas.error)
+        return new Response("No se pudo consultar las piezas retiradas", {
+          status: 409,
+        });
+      datos.data.piezas_retiradas = piezas.data.map((p) => ({
+        ...p,
+        cantidad: Number(p.cantidad),
+      }));
+    }
     if (ot.data && datos.data.orden)
       Object.assign(datos.data.orden, {
         codigo: ot.data.codigo,

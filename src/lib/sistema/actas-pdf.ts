@@ -13,6 +13,7 @@ import {
   nivelesCombustible,
   puntosRevision,
   revisionDe,
+  textoPiezaRetirada,
   type ActaGuardada,
   type DatosActaVisita,
 } from "./actas.ts";
@@ -699,6 +700,12 @@ export async function renderActa(
     y -= 4;
   }
 
+  if (salida && !plantilla && datos.piezas_retiradas?.length) {
+    tituloSeccion("Piezas retiradas");
+    for (const p of datos.piezas_retiradas)
+      parrafo("• " + textoPiezaRetirada(p), 8.8);
+    y -= 4;
+  }
   // ------------------------------------------------------------ Declaración
   tituloSeccion(salida ? "Conformidad del cliente" : "Declaración");
   if (salida) {

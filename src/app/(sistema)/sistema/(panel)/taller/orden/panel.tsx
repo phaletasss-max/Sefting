@@ -8,6 +8,7 @@ import {
   transicionesOrden,
 } from "@/lib/sistema/orden-trabajo";
 import type { InicialActa } from "../formulario-acta";
+import { PiezasRetiradas } from "./piezas";
 import {
   AsignarOrden,
   CambiarEstadoOrden,
@@ -221,6 +222,13 @@ export async function PanelOrden({
           <CancelarOrden visita={visita.id} orden={orden.id} />
         )}
       </div>
+      <PiezasRetiradas
+        client={client}
+        profile={profile}
+        visita={visita.id}
+        orden={orden.id}
+        abierta={abierta && orden.estado !== "cancelado"}
+      />
       {edita && abierta && orden.estado === "cancelado" && (
         <RetirarVehiculoCancelado
           visita={visita.id}

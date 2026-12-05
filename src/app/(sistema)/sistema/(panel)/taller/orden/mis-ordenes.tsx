@@ -5,6 +5,7 @@ import {
   transicionesOrden,
 } from "@/lib/sistema/orden-trabajo";
 import { AgregarNotaOrden, CambiarEstadoOrden } from "./formularios";
+import { PiezasRetiradas } from "./piezas";
 
 type Acceso = Awaited<ReturnType<typeof requireAccess>>;
 
@@ -74,6 +75,13 @@ export async function MisOrdenes({
           {!cerradas.includes(order.estado) && (
             <AgregarNotaOrden visita={order.visita_id} orden={order.id} />
           )}
+          <PiezasRetiradas
+            client={client}
+            profile={profile}
+            visita={order.visita_id}
+            orden={order.id}
+            abierta={!cerradas.includes(order.estado)}
+          />
         </article>
       ))}
     </>

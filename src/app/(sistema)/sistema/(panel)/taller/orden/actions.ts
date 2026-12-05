@@ -11,6 +11,74 @@ import {
 import { requireAccess } from "@/lib/sistema/auth";
 import { desdeFechaLocalLima } from "@/lib/sistema/orden-trabajo";
 
+/** Registra una pieza retirada del vehículo. */
+export async function registrarPiezaRetirada(
+  previo: EstadoOrden,
+  form: FormData,
+): Promise<EstadoOrden> {
+  const { client } = await requireAccess();
+  const datos = valores(form);
+  const parsed = z
+    .object({
+      visita: z.uuid(),
+      orden: z.uuid(),
+      descripcion: texto.min(2).max(240),
+      cantidad: texto.regex(/^\d{1,4}(\.\d{1,3})?$/),
+      unidad: texto.max(12).default(""),
+      cliente_se_lleva: z.enum(["si", "no"]),
+      observacion: texto.max(300).default(""),
+    })
+    .safeParse(datos);
+  if (!parsed.success)
+    return resultado(
+      previo,
+      datos,
+      "Escribe la descripción, una cantidad mayor que cero y si el cliente se lleva la pieza.",
+    );
+  const { error } = await client.rpc("registrar_pieza_retirada", {
+    p_orden: parsed.data.orden,
+    p_descripcion: parsed.data.descripcion,
+    p_cantidad: parsed.data.cantidad,
+    p_unidad: parsed.data.unidad,
+    p_cliente_se_lleva: parsed.data.cliente_se_lleva === "si",
+    p_observacion: parsed.data.observacion,
+  });
+  if (error)
+    return resultado(
+      previo,
+      datos,
+      mensaje(error, "No se pudo registrar la pieza."),
+    );
+  refrescar(parsed.data.visita);
+  return resultado(previo, datos, "", "Pieza registrada.");
+}
+
+/** Anula una pieza retirada mal registrada, con motivo. */
+export async function anularPiezaRetirada(
+  previo: EstadoOrden,
+  form: FormData,
+): Promise<EstadoOrden> {
+  const { client } = await requireAccess();
+  const datos = valores(form);
+  const parsed = z
+    .object({
+      visita: z.uuid(),
+      pieza: z.uuid(),
+      motivo: texto.min(3).max(240),
+    })
+    .safeParse(datos);
+  if (!parsed.success)
+    return resultado(previo, datos, "Escribe el motivo (3 a 240 caracteres).");
+  const { error } = await client.rpc("anular_pieza_retirada", {
+    p_pieza: parsed.data.pieza,
+    p_motivo: parsed.data.motivo,
+  });
+  if (error)
+    return resultado(previo, datos, mensaje(error, "No se pudo anular."));
+  refrescar(parsed.data.visita);
+  return resultado(previo, datos, "", "Pieza anulada.");
+}
+
 /** Días de gracia para recoger un vehículo terminado (solo administración). */
 export async function actualizarDiasGracia(
   previo: EstadoOrden,

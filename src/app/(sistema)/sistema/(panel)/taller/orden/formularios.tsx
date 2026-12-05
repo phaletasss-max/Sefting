@@ -8,7 +8,9 @@ import {
   actualizarDiasGracia,
   actualizarIngresoOrden,
   agregarNotaOrden,
+  anularPiezaRetirada,
   asignarMecanicosOrden,
+  registrarPiezaRetirada,
   cambiarEstadoOrden,
   cancelarOrden,
   retirarVehiculoCancelado,
@@ -183,6 +185,113 @@ export function AsignarOrden({
           {ubicando ? "Guardando…" : "Guardar ubicación"}
         </button>
         <Mensajes estado={ubicacion} />
+      </form>
+    </Desplegable>
+  );
+}
+
+export function RegistrarPieza({
+  visita,
+  orden,
+}: {
+  visita: string;
+  orden: string;
+}) {
+  const [estado, action, pending] = useActionState(
+    registrarPiezaRetirada,
+    inicial,
+  );
+  const v = estado.valores;
+  return (
+    <Desplegable etiqueta="Registrar pieza retirada" etiquetaAbierta="Cerrar">
+      <form
+        key={estado.intento}
+        action={action}
+        className="erp-form erp-fields"
+      >
+        <input type="hidden" name="visita" value={visita} />
+        <input type="hidden" name="orden" value={orden} />
+        <label>
+          Descripción
+          <input
+            name="descripcion"
+            required
+            minLength={2}
+            maxLength={240}
+            defaultValue={v?.descripcion ?? ""}
+          />
+        </label>
+        <label>
+          Cantidad
+          <input
+            name="cantidad"
+            inputMode="decimal"
+            required
+            pattern="\d{1,4}(\.\d{1,3})?"
+            defaultValue={v?.cantidad ?? "1"}
+          />
+        </label>
+        <label>
+          Unidad
+          <input
+            name="unidad"
+            maxLength={12}
+            defaultValue={v?.unidad ?? "unidad"}
+          />
+        </label>
+        <label>
+          ¿El cliente se la lleva?
+          <select
+            name="cliente_se_lleva"
+            required
+            defaultValue={v?.cliente_se_lleva ?? ""}
+          >
+            <option value="">Selecciona</option>
+            <option value="si">Sí, se la lleva</option>
+            <option value="no">No, queda en el taller</option>
+          </select>
+        </label>
+        <label>
+          Observación
+          <input
+            name="observacion"
+            maxLength={300}
+            defaultValue={v?.observacion ?? ""}
+          />
+        </label>
+        <button className="btn" disabled={pending}>
+          {pending ? "Guardando…" : "Registrar pieza"}
+        </button>
+        <Mensajes estado={estado} />
+      </form>
+    </Desplegable>
+  );
+}
+
+export function AnularPieza({
+  visita,
+  pieza,
+}: {
+  visita: string;
+  pieza: string;
+}) {
+  const [estado, action, pending] = useActionState(
+    anularPiezaRetirada,
+    inicial,
+  );
+  return (
+    <Desplegable etiqueta="Anular" etiquetaAbierta="No anular">
+      <form action={action} className="erp-form erp-fields">
+        <input type="hidden" name="visita" value={visita} />
+        <input type="hidden" name="pieza" value={pieza} />
+        <label>
+          Motivo
+          <input name="motivo" required minLength={3} maxLength={240} />
+        </label>
+        <button className="btn" disabled={pending}>
+          Confirmar
+        </button>
+        <Mensajes estado={estado} />
       </form>
     </Desplegable>
   );
