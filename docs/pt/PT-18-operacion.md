@@ -52,6 +52,7 @@ Código actual de la zona:
 - **Tarea:** manual corto por rol (recepción, mecánico, caja, almacén, gerencia) en `docs/manual/` con capturas; script de datos de ejemplo para un Supabase de pruebas (nunca producción).
 - **Depende de:** —
 - **Hecho cuando:** una persona nueva registra un ingreso y una venta solo con el manual.
+- **Avance:** manual por rol en `docs/manual/` (recepción, mecánico, caja, almacén, gerencia y operación) y `supabase/datos-ejemplo.sql` con datos ficticios para un proyecto de pruebas (se niega a correr sin confirmación o en una base con datos reales; test `scripts/datos-ejemplo.test.ts`). Faltan las capturas (requieren un proyecto de pruebas publicado) y la prueba con una persona nueva.
 
 ## Al terminar este PT
 
