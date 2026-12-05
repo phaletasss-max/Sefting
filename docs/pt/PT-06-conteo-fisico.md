@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Estado | ⬜ pendiente |
+| Estado | 🟨 en curso |
 | Prioridad | Fase 2 · Inventario, kardex y costo |
 | Zona | Zona 1 · Almacén |
 | Partes | 3 |
@@ -23,7 +23,9 @@ Hoy el stock es el saldo importado (`existencias.fisico`) más `stock_operativo_
 
 ## Partes
 
-### PT-06.1 ⬜ Toma de inventario
+### PT-06.1 ✅ Toma de inventario
+
+> Hecho: migración `20261207011300_conteo_fisico` (`conteos_erp` y `conteo_lineas_erp` auditadas, un conteo en curso por almacén; `abrir_conteo_erp` congela saldo y promedio; `registrar_conteo_erp` por código interno, SKU o código de barras, sumando lecturas o reemplazando; `cerrar_conteo_erp` exige contar todo o confirmar cero; `anular_conteo_erp` solo admin; `conteo_diferencias_erp` con valor solo para admin). Test `conteo-fisico`.
 
 - **Base:** `conteos_erp` (almacén, categoría opcional, estado abierto → contado → aprobado o anulado) y sus líneas con el saldo teórico congelado al abrir.
 - **Test:** abrir, registrar cantidades y ver las diferencias.
