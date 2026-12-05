@@ -234,6 +234,8 @@ export function FormularioRecepcion({ compra }: { compra: string }) {
   });
   const [referencia, setReferencia] = useState("");
   const [vence, setVence] = useState("");
+  const [fecha, setFecha] = useState("");
+  const [motivo, setMotivo] = useState("");
   return (
     <form action={action} className="erp-form erp-fields">
       <input type="hidden" name="id" value={compra} />
@@ -255,6 +257,27 @@ export function FormularioRecepcion({ compra }: { compra: string }) {
           onChange={(event) => setVence(event.target.value)}
         />
       </label>
+      <label>
+        Fecha de recepción (solo si fue antes de hoy){" "}
+        <input
+          name="fecha"
+          type="date"
+          value={fecha}
+          onChange={(event) => setFecha(event.target.value)}
+        />
+      </label>
+      {fecha && (
+        <label>
+          Motivo de la fecha anterior{" "}
+          <input
+            name="motivo"
+            maxLength={240}
+            required
+            value={motivo}
+            onChange={(event) => setMotivo(event.target.value)}
+          />
+        </label>
+      )}
       <div>
         <button className="btn" disabled={pending}>
           Confirmar recepción total

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Estado | 🟨 en curso |
+| Estado | ✅ listo |
 | Prioridad | Fase 2 · Inventario, kardex y costo |
 | Zona | Zona 1 · Almacén |
 | Partes | 5 |
@@ -64,7 +64,9 @@ Base de todo el inventario. Método: **promedio ponderado móvil**.
 - **Depende de:** PT-01.3
 - **Hecho cuando:** el kardex de un producto con compras y ventas cuadra a mano con su saldo.
 
-### PT-01.5 ⬜ Movimientos con fecha anterior
+### PT-01.5 ✅ Movimientos con fecha anterior
+
+> Hecho: migración `20261207010400_kardex_fecha_anterior` (`privado.fechar_movimientos_erp` ubica los movimientos en su fecha, recalcula saldos, promedios y costos de venta posteriores y deja cada cambio en `auditoria` como FECHA/RECALCULO con el motivo; `recibir_compra_con_fecha_erp`, solo admin). La recepción de compras pide fecha y motivo opcionales. Test `scripts/kardex-fecha-anterior.test.ts`.
 
 - **Base:** al registrar un movimiento con fecha anterior al último del mismo producto y almacén, recalcular en orden los saldos y promedios posteriores. El recálculo queda en `auditoria`. Solo admin.
 - **Test:** insertar una compra con fecha anterior y comprobar que los costos de las ventas posteriores cambian.
