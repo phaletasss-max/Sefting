@@ -46,7 +46,7 @@ export async function LineaTiempoOrden({
         )
         .eq("orden_id", orden.data.id)
         .order("registrado")
-        .order("id")
+        .order("secuencia")
         .limit(300)
     : null;
   const ids = [

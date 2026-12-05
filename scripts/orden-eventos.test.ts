@@ -14,7 +14,7 @@ test("PT-21.4: cada cambio de la orden queda en su línea de tiempo con usuario 
   const { db, como, filas, ingresar, avanzar, orden } = await prepararTaller();
   const eventos = (ot: string) =>
     filas<Evento>(
-      "select tipo, estado_anterior as anterior, estado_nuevo as nuevo, detalle, actor_id::text as actor from public.ot_eventos where orden_id=$1 order by registrado, id",
+      "select tipo, estado_anterior as anterior, estado_nuevo as nuevo, detalle, actor_id::text as actor from public.ot_eventos where orden_id=$1 order by registrado, secuencia",
       [ot],
     );
   try {
