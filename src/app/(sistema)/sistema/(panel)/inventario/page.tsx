@@ -54,7 +54,12 @@ export default async function Inventory({
         href={bajo ? "/sistema/inventario" : "/sistema/inventario?bajo=1"}
       >
         {bajo ? "Ver todas las existencias" : "Bajo mínimo"}
-      </Link>
+      </Link>{" "}
+      {profile.rol === "admin" && (
+        <Link className="btn btn-outline" href="/sistema/inventario/almacenes">
+          Almacenes
+        </Link>
+      )}
       {bajo && (
         <section className="erp-panel erp-card">
           <h2>Repuestos bajo el stock mínimo</h2>

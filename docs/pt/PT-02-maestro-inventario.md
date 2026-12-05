@@ -37,7 +37,9 @@ Alta de servicios corregida: los campos de marca/código omitidos por la pantall
 - **Depende de:** —
 - **Hecho cuando:** se editan desde la pantalla de productos.
 
-### PT-02.2 ⬜ Almacenes administrables
+### PT-02.2 ✅ Almacenes administrables
+
+> Hecho: migración `20261207010700_almacenes` (tabla `almacenes` con código, nombre, sede, responsable y activo, auditada; carga los almacenes existentes; `crear_almacen_erp`, `editar_almacen_erp`, `cambiar_estado_almacen_erp` —no desactiva si tiene stock o es el último— y `listar_almacenes_erp`; `almacenes_stock_erp` devuelve los activos, que usan compras, ventas y ajustes). Pantalla `inventario/almacenes/`. Test `almacenes`.
 
 - **Base:** tabla `public.almacenes (id, nombre, sede_id, responsable_id, activo)` con los almacenes que hoy salen de `almacenes_stock_erp`; funciones para crear, editar y desactivar (solo admin).
 - **Interfaz:** sección en Configuración o en Inventario.
