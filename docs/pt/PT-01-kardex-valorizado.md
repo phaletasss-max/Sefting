@@ -54,7 +54,9 @@ Base de todo el inventario. Método: **promedio ponderado móvil**.
 - **Depende de:** PT-01.2
 - **Hecho cuando:** ningún movimiento nuevo queda sin costo (`costo_unitario is null` cuenta 0 en el diagnóstico).
 
-### PT-01.4 ⬜ Kardex en pantalla
+### PT-01.4 ✅ Kardex en pantalla
+
+> Hecho: migración `20261207010300_kardex_valorizado_consulta` (`kardex_valorizado_erp` solo admin, con documento de origen y tipo de comprobante de la Tabla 10) y pantalla `inventario/kardex/valorizado/` con buscador, almacén, periodo y «Exportar a Excel». Test `scripts/kardex-consulta.test.ts`.
 
 - **Base:** `public.kardex_valorizado_erp(p_producto text, p_almacen text, p_desde date, p_hasta date)` devuelve el saldo inicial del periodo, los movimientos con documento de origen y el saldo final, en cantidad y soles.
 - **Interfaz:** `inventario/kardex/`: elegir producto (buscador), almacén y periodo; tabla con fecha, tipo (código y nombre), documento, entrada, salida, costo unitario, saldo, costo promedio y saldo valorizado; botón «Exportar a Excel» (usar `src/lib/sistema/xlsx.ts`).
