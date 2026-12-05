@@ -43,11 +43,15 @@ Hoy el stock es el saldo importado (`existencias.fisico`) más `stock_operativo_
 
 ### PT-07.3 ⬜ Formatos 12.1 y 13.1 en Excel
 
+> Pendiente de decisión: falta que el contador confirme qué formato debe llevar la empresa y apruebe un mes exportado. El kardex valorizado de PT-01.4 ya tiene los datos (tipo de operación de la Tabla 12 y documento de la Tabla 10).
+
 - **Interfaz:** en Reportes, exportar el Registro de Inventario Permanente en Unidades Físicas (12.1) y Valorizado (13.1) por periodo, con las columnas del formato SUNAT. Confirmar con el contador cuál está obligada a llevar la empresa.
 - **Depende de:** PT-01.4
 - **Hecho cuando:** el contador revisa un mes exportado y lo aprueba.
 
-### PT-07.4 ⬜ Inventario valorizado
+### PT-07.4 ✅ Inventario valorizado
+
+> Hecho: migración `20261207011100_inventario_valorizado` con `inventario_valorizado_erp(fecha)` (último saldo del kardex por producto y almacén al cierre del día; solo admin; sin fechas futuras); `diagnostico_inventario_erp` compara su total con la suma de saldos del kardex (`inventario_cuadra`). Reporte `inventario/valorizado/` con exportación a Excel. Test `inventario-valorizado`.
 
 - **Base:** `inventario_valorizado_erp(p_fecha date)`: cantidad, promedio y valor por producto y almacén a una fecha.
 - **Interfaz:** reporte y Excel; el diagnóstico compara su total con la suma del kardex.

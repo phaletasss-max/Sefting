@@ -59,6 +59,14 @@ export default async function Inventory({
         <Link className="btn btn-outline" href="/sistema/inventario/almacenes">
           Almacenes
         </Link>
+      )}{" "}
+      {profile.rol === "admin" && (
+        <Link
+          className="btn btn-outline"
+          href="/sistema/inventario/valorizado"
+        >
+          Inventario valorizado
+        </Link>
       )}
       {bajo && (
         <section className="erp-panel erp-card">
