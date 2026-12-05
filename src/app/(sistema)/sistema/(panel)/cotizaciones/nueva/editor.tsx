@@ -176,9 +176,12 @@ function BuscarCatalogo({
 export function EditorCotizacion({
   contexto,
   solicitud,
+  vigenciaPorDefecto = 7,
 }: {
   contexto: ContextoCotizacion | null;
   solicitud: string;
+  /** Días de Configuración → Parámetros (PT-11.3). */
+  vigenciaPorDefecto?: number;
 }) {
   const [estado, guardar, guardando] = useActionState(
     guardarCotizacion,
@@ -189,7 +192,9 @@ export function EditorCotizacion({
   const [clienteLibre, setClienteLibre] = useState(
     estado.valores?.clienteLibre ?? "",
   );
-  const [vigencia, setVigencia] = useState(estado.valores?.vigencia ?? "7");
+  const [vigencia, setVigencia] = useState(
+    estado.valores?.vigencia ?? String(vigenciaPorDefecto),
+  );
   const [condiciones, setCondiciones] = useState(
     estado.valores?.condiciones ?? "",
   );

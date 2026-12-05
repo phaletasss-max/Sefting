@@ -8,6 +8,12 @@ const secciones = [
     detalle:
       "Razón social, RUC, dirección, teléfonos, cuentas bancarias y el logo de todos los PDF.",
   },
+  {
+    href: "/sistema/configuracion/parametros",
+    titulo: "Series y parámetros",
+    detalle:
+      "Vigencia de cotizaciones, tope de descuento, formas de pago, series de comprobantes y método de costeo.",
+  },
 ];
 
 export default async function Configuracion() {

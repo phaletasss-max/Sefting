@@ -37,11 +37,12 @@ Código actual de la zona:
 - **Depende de:** PT-02.2, PT-21.3
 - **Hecho cuando:** se crean sin SQL.
 
-### PT-11.3 ⬜ Series y parámetros
+### PT-11.3 ✅ Series y parámetros
 
 - **Base:** series de comprobantes (`series_cpe_erp`), IGV, vigencia de cotizaciones, tope de descuento, método de costeo (fijo una vez elegido) y formas de pago activas.
 - **Depende de:** PT-11.1
 - **Hecho cuando:** se cambia la vigencia por defecto y las cotizaciones nuevas la usan.
+- **Hecho:** migración `20261207050100_parametros_erp` (tabla `parametros_erp` de una fila con auditoría; `parametros_erp`, `actualizar_parametros_erp`, `fijar_metodo_costeo_erp` —una sola vez— y `registrar_serie_cpe_erp` —el correlativo nunca retrocede—; ayudas `privado.vigencia_cotizacion_dias()` y `privado.medio_pago_activo()`); pantalla `configuracion/parametros`. La cotización nueva propone la vigencia guardada y la emisión usa las series guardadas antes que `CPE_SERIE_*`. Pendiente fuera de esta parte: el IGV queda fijo en 18 % (hacerlo variable es decisión del negocio y del contador); las formas de pago activas y el tope de descuento quedan guardados para que caja/cobros (PT-10, PT-28) y descuentos (PT-29) los apliquen con `privado.medio_pago_activo()` y `descuento_maximo_porcentaje`; `crear_borrador_cotizacion_erp` aún usa 7 días si recibe la vigencia vacía (la app siempre la envía). Test: `scripts/parametros-erp.test.ts`.
 
 ### PT-11.4 ⬜ Catálogos editables
 
