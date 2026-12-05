@@ -1,14 +1,15 @@
 # Sefting ERP — SQL pendientes de aplicación
 
-**Estado al 04/12/2026:** paquetes validados en bases locales. El responsable de Supabase aplicará el SQL en producción y confirmará el diagnóstico antes de promover la rama.
+Al 05/12/2026, los paquetes están validados en bases locales. El responsable de Supabase aplicará el SQL en producción y confirmará el diagnóstico antes de promover la rama.
 
 ## Inventario de paquetes pendientes
 
-| Orden | Migración                                 | SQL para producción                                                                                    | Función                                                                             | Estado                  |
-| ----- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- | ----------------------- |
-| 31    | `20261204000100_actas_danos.sql`          | [aplicar-produccion-actas-danos.sql](../supabase/aplicar-produccion-actas-danos.sql)                   | Conserva en `actas.revision.danos` una lista de daños por zona, tipo y observación. | Pendiente de aplicación |
-| 32    | `20261206000100_cotizaciones_erp.sql`     | [aplicar-produccion-cotizaciones-erp.sql](../supabase/aplicar-produccion-cotizaciones-erp.sql)         | Migra presupuestos históricos y guarda borradores con líneas y totales en SQL.      | Pendiente de aplicación |
-| 33    | `20261206000200_cotizaciones_estados.sql` | [aplicar-produccion-cotizaciones-estados.sql](../supabase/aplicar-produccion-cotizaciones-estados.sql) | Registra estados y versiones de las cotizaciones con líneas.                        | Pendiente de aplicación |
+| Orden | Migración                                  | SQL para producción                                                                                      | Función                                                                             | Estado                  |
+| ----- | ------------------------------------------ | -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ----------------------- |
+| 31    | `20261204000100_actas_danos.sql`           | [aplicar-produccion-actas-danos.sql](../supabase/aplicar-produccion-actas-danos.sql)                     | Conserva en `actas.revision.danos` una lista de daños por zona, tipo y observación. | Pendiente de aplicación |
+| 32    | `20261206000100_cotizaciones_erp.sql`      | [aplicar-produccion-cotizaciones-erp.sql](../supabase/aplicar-produccion-cotizaciones-erp.sql)           | Migra presupuestos históricos y guarda borradores con líneas y totales en SQL.      | Pendiente de aplicación |
+| 33    | `20261206000200_cotizaciones_estados.sql`  | [aplicar-produccion-cotizaciones-estados.sql](../supabase/aplicar-produccion-cotizaciones-estados.sql)   | Registra estados y versiones de las cotizaciones con líneas.                        | Pendiente de aplicación |
+| 34    | `20261206000300_cotizaciones_pantalla.sql` | [aplicar-produccion-cotizaciones-pantalla.sql](../supabase/aplicar-produccion-cotizaciones-pantalla.sql) | Calcula importes en vivo y habilita filtros de vendedor y próximo vencimiento.      | Pendiente de aplicación |
 
 ### 31 — Inspección de daños
 
@@ -32,6 +33,12 @@
 - El editor guarda cambios, registra envío y respuesta, y crea versiones al editar una enviada o renovar una vencida. Las versiones anteriores se pueden consultar con sus líneas e importes.
 - Los estados comerciales se aplican a cotizaciones con líneas. Los presupuestos globales siguen su circuito de taller hasta integrar PT-03.4.
 
+### 34 — Pantalla de cotización (PT-03.3)
+
+- Requiere `20261206000200_cotizaciones_estados`. El paquete registra la migración y rechaza una segunda aplicación.
+- `previsualizar_cotizacion_erp` devuelve importes por línea y totales generales mediante la misma función de cálculo que el guardado.
+- El listado consulta vendedores con cotizaciones y marca los envíos vigentes que vencen hoy o dentro de los próximos tres días en Lima.
+
 ## Procedimiento futuro
 
 1. Revisar esta lista y ejecutar [diagnostico-migraciones.sql](../supabase/diagnostico-migraciones.sql) en SQL Editor.
@@ -54,7 +61,7 @@ La ruta /sistema/actas/evidencias es un laboratorio autenticado sin persistencia
 
 ## Cotizaciones PT-03 (siguientes partes)
 
-PT-03.3 completa la pantalla de cotización y sus filtros. PT-03.4 conecta la aprobación por líneas con la visita. La conversión a venta, el PDF de cotizaciones con líneas y el seguimiento se completan en PT-03.5 a PT-03.7.
+PT-03.4 conecta la aprobación por líneas con la visita. La conversión a venta, el PDF de cotizaciones con líneas y el seguimiento se completan en PT-03.5 a PT-03.7.
 
 ## Caja PT-10.1 (pendiente de diseño SQL)
 

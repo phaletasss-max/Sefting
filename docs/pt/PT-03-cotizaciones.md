@@ -2,7 +2,7 @@
 
 |           |                                                                      |
 | --------- | -------------------------------------------------------------------- |
-| Estado    | 🟨 en curso · esquema, estados y versiones validados                 |
+| Estado    | 🟨 en curso · esquema, estados y pantalla validados                  |
 | Prioridad | Fase 1 · Núcleo: cotización, caja, bancos, ventas, compras y régimen |
 | Zona      | Zona 2 · Comercial                                                   |
 | Partes    | 7                                                                    |
@@ -41,13 +41,14 @@ Código actual de la zona:
 - El borrador admite edición. Al cambiar una enviada o renovar una vencida se abre una nueva versión del mismo número y se conserva la anterior para consulta. La vigencia se evalúa en la fecha de Lima.
 - El panel registra el envío, la aprobación con nombre y medio, y el rechazo con motivo. PGlite cubre los estados, la conservación del historial, los permisos y los reintentos. [SQL pendiente de producción](../SQL_PENDIENTES.md)
 
-### PT-03.3 🟨 Pantalla de cotización
+### PT-03.3 ✅ Pantalla de cotización
 
 - **Interfaz:** `cotizaciones/nueva` y `cotizaciones/[id]`: buscador de productos y servicios (usar `buscar_stock_erp` y el catálogo de servicios), líneas editables con totales en vivo (el total oficial lo da la base), vigencia, condiciones; botones según el estado. Listado con filtros por estado, vendedor y fechas, y «por vencer».
 - **Depende de:** PT-03.2
 - **Hecho cuando:** se crea, envía y aprueba una cotización de 3 líneas desde la pantalla.
 
-- El alta y la edición guardan borradores con líneas libres o artículos activos de catálogo. El detalle permite operar según el estado y navegar por versiones. Faltan los totales en vivo, los filtros de seguimiento y la vista de cotizaciones por vencer.
+- El editor actualiza el subtotal, IGV y total por línea y por cotización con el mismo cálculo SQL del guardado. El listado filtra por estado, vendedor y fecha. «Por vencer» muestra las enviadas vigentes que vencen hoy o en los próximos tres días en Lima.
+- En Chrome con datos ficticios se creó, envió y aprobó una cotización con un repuesto, un servicio y una línea libre exonerada. La vista previa y el guardado coincidieron en S/ 92,71. Se comprobó el listado y el editor en escritorio claro y en móvil oscuro de 390 px.
 
 ### PT-03.4 🟨 Cotización desde la visita del taller
 

@@ -265,6 +265,9 @@ export type EstadoBorradorCotizacion = {
   } | null;
 };
 
+const estadoFiltro = z.enum(Object.keys(estadosCotizacion));
+const vendedorFiltro = z.uuid().toLowerCase();
+
 export function filtrosCotizaciones(
   q: Record<string, string | string[] | undefined>,
 ) {
@@ -285,12 +288,16 @@ export function filtrosCotizaciones(
   const e = leer("estado"),
     c = leer("columnas"),
     p = Number(leer("pagina"));
+  const porVencer = leer("porVencer") === "1";
+  const estado = e === "vigente" ? e : (estadoFiltro.safeParse(e).data ?? "");
   return {
     buscar: leer("buscar")
       .trim()
       .slice(0, 80)
       .replace(/[%_\\]/g, " "),
-    estado: e === "rechazada" || e === "vigente" ? e : "",
+    estado: porVencer ? "" : estado,
+    vendedor: vendedorFiltro.safeParse(leer("vendedor")).data ?? "",
+    porVencer,
     desde,
     hasta,
     hastaExclusiva: fin?.toISOString().slice(0, 10) ?? "",

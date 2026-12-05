@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { Desplegable } from "@/components/sistema/desplegable";
 import type { ContextoCotizacion } from "@/lib/sistema/contexto-cotizacion";
 import {
@@ -19,13 +19,44 @@ import {
 } from "@/lib/sistema/cotizaciones-catalogo";
 import { sol } from "@/lib/sistema/taller";
 import {
+  prepararLineasPrevisualizacion,
+  previsualizacionNoDisponible,
+  type PrevisualizacionCotizacion,
+} from "@/lib/sistema/previsualizacion-cotizacion";
+import {
   buscarCatalogoCotizacion,
   buscarClientesCotizacion,
   guardarCotizacion,
+  previsualizarCotizacion,
 } from "./actions";
 
 const formulario = "guardar-cotizacion";
 const estadoInicial: EstadoBorradorCotizacion = { error: "", valores: null };
+
+function Importes({
+  valores,
+}: {
+  valores: PrevisualizacionCotizacion["lineas"][number] | undefined;
+}) {
+  if (!valores) return null;
+  if ("error" in valores) return <p className="erp-notice">{valores.error}</p>;
+  return (
+    <dl className="grid gap-2 tabular-nums sm:grid-cols-3">
+      <div>
+        <dt className="erp-muted">Subtotal</dt>
+        <dd>{sol.format(valores.subtotal)}</dd>
+      </div>
+      <div>
+        <dt className="erp-muted">IGV</dt>
+        <dd>{sol.format(valores.igv)}</dd>
+      </div>
+      <div>
+        <dt className="erp-muted">Total</dt>
+        <dd className="font-semibold">{sol.format(valores.total)}</dd>
+      </div>
+    </dl>
+  );
+}
 
 function BuscarCliente({
   elegir,
@@ -212,6 +243,32 @@ export function EditorCotizacion({
       }),
     ),
   );
+  const [calculo, setCalculo] = useState<{
+    clave: string;
+    resultado: PrevisualizacionCotizacion;
+  } | null>(null);
+  const lineasDeImporte = prepararLineasPrevisualizacion(lineas);
+  const clave = lineasDeImporte.some(Boolean)
+    ? JSON.stringify(lineasDeImporte)
+    : null;
+
+  useEffect(() => {
+    if (clave === null) return;
+    let vigente = true;
+    const temporizador = setTimeout(async () => {
+      const resultado = await previsualizarCotizacion(JSON.parse(clave)).catch(
+        () => previsualizacionNoDisponible,
+      );
+      if (vigente) setCalculo({ clave, resultado });
+    }, 250);
+    return () => {
+      vigente = false;
+      clearTimeout(temporizador);
+    };
+  }, [clave]);
+
+  const importes = calculo?.clave === clave ? calculo.resultado : null;
+  const calculando = clave !== null && importes === null;
 
   function agregar(linea: LineaBorrador) {
     setLineas((actuales) => {
@@ -428,6 +485,7 @@ export function EditorCotizacion({
                   </select>
                 </label>
               </div>
+              <Importes valores={importes?.lineas[i]} />
               <button
                 className="btn btn-outline justify-self-start"
                 type="button"
@@ -451,6 +509,27 @@ export function EditorCotizacion({
         >
           Añadir línea libre
         </button>
+        <div className="erp-panel mt-3 rounded-lg border border-slate-400/30 p-3">
+          <h3 className="mb-2">Totales de la cotización</h3>
+          <div aria-label="Totales de la cotización" role="status">
+            {calculando ? (
+              <p className="erp-muted">Calculando importes…</p>
+            ) : importes?.error ? (
+              <p className="erp-notice">{importes.error}</p>
+            ) : importes?.totales ? (
+              <Importes valores={importes.totales} />
+            ) : importes?.lineas.some((linea) => linea && "error" in linea) ? (
+              <p className="erp-muted">
+                Revisa los importes de las líneas marcadas.
+              </p>
+            ) : (
+              <p className="erp-muted">
+                Completa la cantidad, el precio y el descuento de todas las
+                líneas con valores válidos.
+              </p>
+            )}
+          </div>
+        </div>
       </section>
 
       <section className="erp-panel erp-card erp-form">

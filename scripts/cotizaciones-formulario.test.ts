@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  estadosCotizacion,
   formularioCotizacion,
   leerLineasCotizacion,
   lineaVacia,
@@ -93,4 +94,28 @@ test("normaliza filtros y paginación de cotizaciones", () => {
   assert.equal(f.pagina, 1);
   assert.equal(f.estado, "");
   assert.deepEqual(rangoCotizaciones(2), { inicio: 25, fin: 49 });
+});
+
+test("filtra por estado, vendedor y próximos vencimientos con URL normalizada", () => {
+  for (const estado of [...Object.keys(estadosCotizacion), "vigente"]) {
+    assert.equal(filtrosCotizaciones({ estado }).estado, estado);
+  }
+  const vendedor = "7e2cd6a9-8df1-4d7d-87f0-2690b62d3275";
+  const f = filtrosCotizaciones({
+    estado: "rechazada",
+    vendedor: vendedor.toUpperCase(),
+    porVencer: "1",
+    pagina: "3",
+    desde: "2026-11-30",
+    hasta: "2026-12-05",
+  });
+  assert.equal(f.porVencer, true);
+  assert.equal(f.estado, "");
+  assert.equal(f.vendedor, vendedor);
+  assert.equal(f.desde, "2026-11-30");
+  assert.equal(f.hastaExclusiva, "2026-12-06");
+  assert.equal(f.pagina, 3);
+  assert.equal(filtrosCotizaciones({ vendedor: "cualquiera" }).vendedor, "");
+  assert.equal(filtrosCotizaciones({ porVencer: "0" }).porVencer, false);
+  assert.equal(filtrosCotizaciones({ porVencer: ["1", "0"] }).porVencer, false);
 });

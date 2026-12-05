@@ -17,6 +17,12 @@ import {
   type ResultadoCatalogo,
 } from "@/lib/sistema/cotizaciones-catalogo";
 import { normalizarDocumentoCliente } from "@/lib/sistema/documentos-cliente";
+import {
+  lineasPrevisualizables,
+  previsualizacionNoDisponible,
+  resultadoPrevisualizacion,
+  type PrevisualizacionCotizacion,
+} from "@/lib/sistema/previsualizacion-cotizacion";
 
 const terminoBusqueda = z
   .string()
@@ -26,6 +32,35 @@ const terminoBusqueda = z
   .regex(/^[^%_\\]+$/);
 
 const avisoTermino = "Escribe entre 2 y 80 caracteres sin comodines.";
+
+export async function previsualizarCotizacion(
+  lineas: unknown,
+): Promise<PrevisualizacionCotizacion> {
+  const { client, profile } = await requireAccess();
+  if (!puedeGestionarCotizaciones(profile.rol)) notFound();
+
+  const entrada = lineasPrevisualizables.safeParse(lineas);
+  if (!entrada.success)
+    return {
+      lineas: [],
+      totales: null,
+      error: "Revisa la cantidad, el precio y el descuento de cada línea.",
+    };
+  if (entrada.data.every((linea) => linea === null))
+    return { lineas: entrada.data, totales: null, error: null };
+
+  const { data, error } = await client.rpc("previsualizar_cotizacion_erp", {
+    p_lineas: entrada.data,
+  });
+  if (error?.code === "22023" || error?.code === "42501")
+    return { ...previsualizacionNoDisponible, error: error.message };
+  if (error) return previsualizacionNoDisponible;
+  const resultado = resultadoPrevisualizacion.safeParse(data);
+  return resultado.success &&
+    resultado.data.lineas.length === entrada.data.length
+    ? resultado.data
+    : previsualizacionNoDisponible;
+}
 
 export async function guardarCotizacion(
   _previo: EstadoBorradorCotizacion,
