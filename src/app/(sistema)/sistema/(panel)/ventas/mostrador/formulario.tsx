@@ -5,21 +5,14 @@ import { Desplegable } from "@/components/sistema/desplegable";
 import { sol } from "@/lib/sistema/taller";
 import {
   anularMostrador,
+  anularSuspendida,
   buscarMostrador,
   guardarMostrador,
-  verificarSuspendida,
+  suspenderMostrador,
 } from "./actions";
-import {
-  claveSuspendidas,
-  leerSuspendidas,
-  suspenderVenta,
-  type VentaSuspendida,
-} from "@/lib/sistema/ventas-suspendidas";
 import type { ProductoMostrador } from "./tipos";
 
-// El reloj solo se consulta desde eventos de usuario, nunca al renderizar.
-const horaEvento = () => Date.now();
-type Linea = ProductoMostrador & { cantidad: string };
+export type Linea = ProductoMostrador & { cantidad: string };
 const clave = (producto: ProductoMostrador) =>
   JSON.stringify([producto.producto_id, producto.almacen]);
 const totalCentimos = ({ precio, cantidad }: Linea) =>
@@ -31,111 +24,17 @@ const totalCentimos = ({ precio, cantidad }: Linea) =>
 export function FormularioMostrador({
   id,
   cliente,
-  operador,
+  inicial = [],
 }: {
   id: string;
   cliente: string;
-  operador: string;
+  /** Líneas de una venta suspendida retomada, con precio y stock actuales. */
+  inicial?: Linea[];
 }) {
-  const [idVenta, setIdVenta] = useState(id);
-  const [suspendidas, setSuspendidas] = useState<VentaSuspendida[]>([]);
-  const [avisoSuspendidas, setAvisoSuspendidas] = useState("");
-  const [revisar, setRevisar] = useState<string[]>([]);
-  const [retomando, setRetomando] = useState(false);
-  const [ventaRegistrada, setVentaRegistrada] = useState<string | null>(null);
-  const almacenamiento = claveSuspendidas(operador, cliente);
-  function leer(ahora: number) {
-    return leerSuspendidas(sessionStorage.getItem(almacenamiento), ahora);
-  }
-  function guardarLocal(v: VentaSuspendida[]) {
-    sessionStorage.setItem(almacenamiento, JSON.stringify(v));
-    setSuspendidas(v);
-  }
-  function cargar(ahora: number) {
-    try {
-      const v = leer(ahora);
-      guardarLocal(v);
-      setAvisoSuspendidas(
-        v.length
-          ? "Carritos de esta pestaña y cliente."
-          : "No hay carritos suspendidos para este cliente.",
-      );
-    } catch {
-      setAvisoSuspendidas(
-        "El almacenamiento de esta pestaña no está disponible.",
-      );
-    }
-  }
-  function suspender(ahora: number) {
-    try {
-      const v = suspenderVenta(leer(ahora), idVenta, lineas, ahora);
-      if (!v) {
-        setAvisoSuspendidas(
-          "Revisa las cantidades o el límite de diez carritos.",
-        );
-        return;
-      }
-      guardarLocal(v);
-      setLineas([]);
-      setRevisar([]);
-      setIdVenta(crypto.randomUUID());
-      setAvisoSuspendidas(
-        "Carrito suspendido sin registrar venta ni mover stock.",
-      );
-    } catch {
-      setAvisoSuspendidas("No se pudo suspender. El carrito sigue en edición.");
-    }
-  }
-  async function retomar(id: string, ahora: number) {
-    if (lineas.length || retomando) return;
-    setRetomando(true);
-    setVentaRegistrada(null);
-    try {
-      const v = leer(ahora).find((x) => x.id === id);
-      if (!v) {
-        cargar(ahora);
-        return;
-      }
-      const r = await verificarSuspendida(id);
-      if (r.estado === "error") {
-        setAvisoSuspendidas(
-          "No se pudo verificar la venta; inténtalo nuevamente.",
-        );
-        return;
-      }
-      if (r.estado === "registrada") {
-        guardarLocal(leer(ahora).filter((x) => x.id !== id));
-        setVentaRegistrada(id);
-        setAvisoSuspendidas(
-          "La venta ya está registrada. No se recuperó el carrito.",
-        );
-        return;
-      }
-      setIdVenta(v.id);
-      setLineas(structuredClone(v.lineas));
-      setRevisar(v.lineas.map(clave));
-      setAvisoSuspendidas(
-        "Carrito recuperado. Vuelve a buscar cada producto y actualiza su precio y stock antes de registrar.",
-      );
-    } catch {
-      setAvisoSuspendidas("No se pudo recuperar el carrito.");
-    } finally {
-      setRetomando(false);
-    }
-  }
-  function descartar(id: string, ahora: number) {
-    try {
-      guardarLocal(leer(ahora).filter((v) => v.id !== id));
-      setAvisoSuspendidas(
-        "Carrito local descartado; no se modificó ninguna venta.",
-      );
-    } catch {
-      setAvisoSuspendidas("No se pudo descartar el carrito.");
-    }
-  }
+  const idVenta = id;
 
   const [termino, setTermino] = useState("");
-  const [lineas, setLineas] = useState<Linea[]>([]);
+  const [lineas, setLineas] = useState<Linea[]>(inicial);
   const [resultado, buscar, buscando] = useActionState(buscarMostrador, {
     productos: [],
     aviso: "",
@@ -143,71 +42,15 @@ export function FormularioMostrador({
   const [respuesta, guardar, guardando] = useActionState(guardarMostrador, {
     error: "",
   });
+  const [suspension, suspender, suspendiendo] = useActionState(
+    suspenderMostrador,
+    { error: "" },
+  );
   const total =
     lineas.reduce((suma, fila) => suma + totalCentimos(fila), 0) / 100;
 
   return (
     <>
-      <section className="erp-panel erp-card">
-        <h2>Ventas suspendidas en esta pestaña</h2>
-        <p className="erp-muted">
-          Hasta diez carritos por operador y cliente, durante ocho horas. No
-          reserva stock ni guarda ventas en Supabase. No es una lista
-          compartida; utiliza la misma pestaña y cliente. Evita suspender
-          carritos en equipos compartidos.
-        </p>
-        <button
-          type="button"
-          className="btn btn-outline"
-          disabled={retomando || guardando}
-          onClick={() => cargar(horaEvento())}
-        >
-          Consultar suspendidas
-        </button>
-        {avisoSuspendidas && <p role="status">{avisoSuspendidas}</p>}
-        {ventaRegistrada && (
-          <a className="underline" href={"/sistema/ventas/" + ventaRegistrada}>
-            Ver venta registrada
-          </a>
-        )}
-        {suspendidas.map((v) => (
-          <div
-            key={v.id}
-            className="flex flex-wrap items-center gap-2 border-b border-slate-400/30 py-2"
-          >
-            <span>
-              {new Date(v.guardada).toLocaleString("es-PE", {
-                timeZone: "America/Lima",
-              })}{" "}
-              · {v.lineas.length} líneas ·{" "}
-              {sol.format(
-                v.lineas.reduce((s, l) => s + totalCentimos(l), 0) / 100,
-              )}
-            </span>
-            <button
-              type="button"
-              className="btn btn-outline"
-              disabled={lineas.length > 0 || retomando || guardando}
-              onClick={() => retomar(v.id, horaEvento())}
-            >
-              Retomar
-            </button>
-            <button
-              type="button"
-              className="btn btn-outline"
-              disabled={retomando || guardando || v.id === idVenta}
-              onClick={() => descartar(v.id, horaEvento())}
-            >
-              Descartar borrador local
-            </button>
-          </div>
-        ))}
-        {lineas.length > 0 && (
-          <p className="erp-muted">
-            Suspende o vacía el carrito activo antes de retomar otro.
-          </p>
-        )}
-      </section>
       <section className="erp-panel erp-card">
         <h2>Buscar repuestos</h2>
         <form action={buscar} className="erp-form erp-fields">
@@ -245,13 +88,8 @@ export function FormularioMostrador({
                   <button
                     type="button"
                     className="btn btn-outline"
-                    disabled={
-                      guardando ||
-                      retomando ||
-                      (lineas.length >= 20 && !agregado)
-                    }
+                    disabled={guardando || (lineas.length >= 20 && !agregado)}
                     onClick={() => {
-                      setRevisar((old) => old.filter((k) => k !== key));
                       setLineas((filas) =>
                         agregado
                           ? filas.map((fila) =>
@@ -299,12 +137,6 @@ export function FormularioMostrador({
                   <p>
                     {fila.almacen} · {sol.format(fila.precio)} con IGV
                   </p>
-                  {revisar.includes(key) && (
-                    <p className="erp-notice">
-                      Precio y stock guardados: vuelve a buscar este producto
-                      para actualizarlos.
-                    </p>
-                  )}
                   <input
                     type="hidden"
                     name="producto"
@@ -344,7 +176,6 @@ export function FormularioMostrador({
                       setLineas((filas) =>
                         filas.filter((item) => clave(item) !== key),
                       );
-                      setRevisar((old) => old.filter((k) => k !== key));
                     }}
                   >
                     Quitar {fila.nombre}
@@ -356,23 +187,23 @@ export function FormularioMostrador({
               Total con IGV <strong>{sol.format(total)}</strong>
             </p>
             <button
-              type="button"
               className="btn btn-outline"
-              disabled={guardando || retomando}
-              onClick={() => suspender(horaEvento())}
+              formAction={suspender}
+              formNoValidate
+              disabled={guardando || suspendiendo}
             >
-              Suspender carrito
+              {suspendiendo ? "Suspendiendo…" : "Suspender venta"}
             </button>
-            {revisar.length > 0 && (
-              <p className="erp-notice">
-                Actualiza precio y stock de todas las líneas recuperadas antes
-                de registrar.
+            <p className="erp-muted text-sm">
+              Suspender guarda la venta sin cobrar, sin mover stock y sin tocar
+              la caja. Solo tú o un administrador pueden retomarla.
+            </p>
+            {suspension.error && (
+              <p className="erp-notice" role="alert">
+                {suspension.error}
               </p>
             )}
-            <button
-              className="btn"
-              disabled={guardando || retomando || revisar.length > 0}
-            >
+            <button className="btn" disabled={guardando || suspendiendo}>
               {guardando ? "Registrando…" : "Registrar venta de mostrador"}
             </button>
             {respuesta.error && (
@@ -384,6 +215,38 @@ export function FormularioMostrador({
         )}
       </section>
     </>
+  );
+}
+
+/** Anula una venta suspendida con motivo (no se borra). */
+export function FormularioAnularSuspendida({
+  id,
+  cliente,
+}: {
+  id: string;
+  cliente: string;
+}) {
+  const [estado, anular, pendiente] = useActionState(anularSuspendida, {
+    error: "",
+  });
+  return (
+    <Desplegable etiqueta="Anular" etiquetaAbierta="Cancelar">
+      <form action={anular} className="erp-form">
+        <input type="hidden" name="id" value={id} />
+        <input type="hidden" name="cliente" value={cliente} />
+        <label>
+          Motivo <input name="motivo" required minLength={3} maxLength={240} />
+        </label>
+        <button className="btn btn-outline" disabled={pendiente}>
+          {pendiente ? "Anulando…" : "Anular venta suspendida"}
+        </button>
+        {estado.error && (
+          <p className="erp-notice" role="alert">
+            {estado.error}
+          </p>
+        )}
+      </form>
+    </Desplegable>
   );
 }
 
