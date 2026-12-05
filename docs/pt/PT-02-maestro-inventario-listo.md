@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Estado | 🟨 en curso |
+| Estado | ✅ listo |
 | Prioridad | Fase 2 · Inventario, kardex y costo |
 | Zona | Zona 1 · Almacén |
 | Partes | 4 |
@@ -46,7 +46,9 @@ Alta de servicios corregida: los campos de marca/código omitidos por la pantall
 - **Depende de:** PT-01.2
 - **Hecho cuando:** se crea un almacén nuevo y aparece en compras, ventas y ajustes.
 
-### PT-02.3 ⬜ Sin stock negativo
+### PT-02.3 ✅ Sin stock negativo
+
+> Hecho: migración `20261207010800_sin_stock_negativo` (el registro de movimientos rechaza toda salida que deja saldo negativo con «Stock insuficiente de {producto} en {almacén}: hay {saldo}», salvo productos con `permite_negativo`; aplica a ventas, consumos y ajustes). Test `stock-negativo`.
 
 - **Base:** `mover_stock_erp` rechaza una salida que deja saldo negativo, salvo `permite_negativo`, con el mensaje «Stock insuficiente de {producto} en {almacén}: hay {saldo}».
 - **Test:** venta de mostrador de más unidades que el stock → rechazada.
