@@ -35,7 +35,9 @@ Base de todo el inventario. Método: **promedio ponderado móvil**.
 - **Depende de:** —
 - **Hecho cuando:** el test pasa, y `stock-operativo` y `compras-erp` siguen pasando.
 
-### PT-01.2 ⬜ Saldo inicial desde lo importado
+### PT-01.2 ✅ Saldo inicial desde lo importado
+
+> Hecho: migración `20261207010100_saldo_inicial_stock` (movimiento 16 por cada existencia al costo del maestro, recálculo ordenado de los movimientos previos, consultas de stock y catálogo público desde `saldos_stock_erp`, importaciones nuevas como saldo inicial y `diagnostico_inventario_erp` con `stock_cuadra`, `valor_cuadra` y productos sin costo, visible en Estado del ERP). Test `scripts/saldo-inicial-stock.test.ts`. El diagnóstico va en una función propia para no pisar `diagnostico_erp`.
 
 - **Base:** migración que, por cada `existencias` (más `ajuste_neto` vigente), inserta un movimiento `16 · saldo inicial` con el costo de `productos.costo` (0 si no tiene, y se lista en el diagnóstico). Desde aquí, las consultas de stock (`buscar_stock_erp`, `consultar_existencias_sistema`, `almacenes_stock_erp`) leen `saldos_stock_erp`. `existencias` y `stock_operativo_saldos` quedan solo de consulta histórica.
 - **Diagnóstico:** `diagnostico_erp` agrega `stock_cuadra`: la suma de movimientos por producto y almacén es igual a `saldos_stock_erp.cantidad`.
