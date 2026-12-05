@@ -22,11 +22,12 @@ Código actual de la zona:
 
 ## Partes
 
-### PT-13.1 ⬜ Filtro Demo/RUC en listados
+### PT-13.1 ✅ Filtro Demo/RUC en listados
 
 - **Base:** el mismo criterio del dashboard (RUC = comprobante aceptado por SUNAT en producción) en ventas, reportes y CxC.
 - **Depende de:** —
 - **Hecho cuando:** el listado de ventas filtra Demo y RUC.
+- **Hecho:** migración `20261207050300_ventas_demo_ruc` (vista `ventas_demo_ruc_erp` con la columna `fiscal`, mismo criterio del dashboard y visible para admin, vendedor y caja); el listado de ventas filtra Demo/RUC y por rango de fechas. Reutilizable: `src/lib/sistema/demo-ruc.ts` (`filtrosListado`, `aplicarFiltros`, `rutaExportar`) y `src/components/sistema/filtro-listado.tsx` (`FiltroListado`). Pendiente: CxC (`cxc-consulta.ts`, área de cobros PT-28) puede filtrar con la misma vista; «Reporte del taller» solo cuenta visitas y no lleva montos. Test: `scripts/ventas-demo-ruc.test.ts`.
 
 ### PT-13.2 ⬜ Exportar a Excel en cada listado
 

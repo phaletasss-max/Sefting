@@ -2,6 +2,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { requireAccess } from "@/lib/sistema/auth";
+import { FiltroListado } from "@/components/sistema/filtro-listado";
+import {
+  aplicarFiltros,
+  filtrosListado,
+  parametrosFiltros,
+} from "@/lib/sistema/demo-ruc";
 import { dateTime, sol } from "@/lib/sistema/taller";
 import {
   numeroVenta,
@@ -51,11 +57,16 @@ export default async function Ventas({
     visita?: string;
     pagina?: string;
     cotizaciones?: string;
+    vista?: string;
+    desde?: string;
+    hasta?: string;
   }>;
 }) {
   const { client, profile } = await requireAccess();
   if (!rolesVentas.includes(profile.rol)) notFound();
   const filtros = await searchParams;
+  const f = filtrosListado(filtros);
+  const conFiltros = parametrosFiltros(f).toString();
   const visita = z.uuid().safeParse(filtros.visita);
   const paginaVentas = visita.success ? 1 : pagina.parse(filtros.pagina);
   const paginaCotizaciones = pagina.parse(filtros.cotizaciones);
@@ -63,9 +74,14 @@ export default async function Ventas({
     rolesRegistrarVenta.includes(profile.rol) && !visita.success;
   const desdeVentas = (paginaVentas - 1) * porPagina;
   const desdeCotizaciones = (paginaCotizaciones - 1) * porPagina;
-  const consultaVentas = client
-    .from("resumen_ventas_taller")
-    .select("id,numero,cliente,placa,registrada,total,saldo,anulada");
+  // ventas_demo_ruc_erp: mismas ventas que resumen_ventas_taller con la columna «fiscal».
+  const consultaVentas = aplicarFiltros(
+    client
+      .from("ventas_demo_ruc_erp")
+      .select("id,numero,cliente,placa,registrada,total,saldo,anulada,fiscal"),
+    f,
+    "registrada",
+  );
   const [ventas, cotizaciones] = await Promise.all([
     (visita.success
       ? consultaVentas.eq("visita_id", visita.data)
@@ -136,7 +152,7 @@ export default async function Ventas({
               actual={paginaCotizaciones}
               hayMas={(cotizaciones?.data?.length ?? 0) > porPagina}
               ruta={(numero) =>
-                `/sistema/ventas?pagina=${paginaVentas}&cotizaciones=${numero}`
+                `/sistema/ventas?pagina=${paginaVentas}&cotizaciones=${numero}${conFiltros ? "&" + conFiltros : ""}`
               }
               etiqueta="Páginas de cotizaciones"
             />
@@ -150,6 +166,7 @@ export default async function Ventas({
             Ver todas las ventas
           </Link>
         )}
+        {!visita.success && <FiltroListado filtros={f} />}
         {ventas.error ? (
           <p role="alert">No se pudo consultar el registro de ventas.</p>
         ) : ventas.data?.length ? (
@@ -169,6 +186,7 @@ export default async function Ventas({
                   {venta.anulada
                     ? "Anulada"
                     : `Saldo ${sol.format(venta.saldo)}`}
+                  {venta.fiscal && " · RUC"}
                 </p>
               </li>
             ))}
@@ -181,7 +199,7 @@ export default async function Ventas({
             actual={paginaVentas}
             hayMas={(ventas.data?.length ?? 0) > porPagina}
             ruta={(numero) =>
-              `/sistema/ventas?pagina=${numero}&cotizaciones=${paginaCotizaciones}`
+              `/sistema/ventas?pagina=${numero}&cotizaciones=${paginaCotizaciones}${conFiltros ? "&" + conFiltros : ""}`
             }
             etiqueta="Páginas de ventas"
           />
