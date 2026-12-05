@@ -1,11 +1,11 @@
 # PT-16 · Evidencia: fotos, diagrama y firma
 
-| | |
-|---|---|
-| Estado | ⬜ pendiente |
+|           |                 |
+| --------- | --------------- |
+| Estado    | ⬜ pendiente    |
 | Prioridad | Fase 3 · Taller |
-| Zona | Zona 3 · Taller |
-| Partes | 4 |
+| Zona      | Zona 3 · Taller |
+| Partes    | 4               |
 
 Índice de todos los PT y orden de trabajo: [README.md](README.md) · Estándar: [ESTANDAR_ERP.md](../ESTANDAR_ERP.md) · Reglas del repositorio: [AGENTS.md](../../AGENTS.md)
 
@@ -31,7 +31,7 @@ Estados actuales de la visita: ingresado → cotizado → aprobado → en_proces
 - **Depende de:** —
 - **Hecho cuando:** el ingreso guarda las 5 fotos obligatorias.
 
-### PT-16.2 🟨 Diagrama del vehículo
+### PT-16.2 ✅ Diagrama del vehículo
 
 - **Interfaz:** silueta del vehículo (vista superior y lados) donde se marcan los daños con un toque; las marcas se guardan en `actas.revision` y se dibujan en el PDF.
 - **Depende de:** —
@@ -40,6 +40,7 @@ Estados actuales de la visita: ingresado → cotizado → aprobado → en_proces
 - **Validación:** npm test (26/26), typecheck tras next typegen, lint y build aprobados en copia aislada; SQL de producción probado sobre las 30 migraciones previas (segunda aplicación rechazada). Pendientes: revisión visual manual en navegador/PDF y aplicación en producción. No se marca ✅ todavía.
 
 - **Ampliación web:** vista superior y dos perfiles laterales con marcadores sincronizados; mismos identificadores en los PDF. No necesita SQL adicional. Véase [SQL pendientes](../SQL_PENDIENTES.md).
+- **✅ 2026-12-04:** verificado el formulario (mapa por zona, guardado en `actas.revision.danos`) y el acta detallada; el acta compacta (la que se imprime por defecto con logo) ahora también dibuja la silueta con las zonas dañadas numeradas junto a la lista (`diagrama-danos-pdf.ts`), y la plantilla manual de ingreso trae la silueta en blanco. Test `danos-vehiculo` y `acta-comercial` (una hoja A4). Sin SQL nuevo; requiere la migración `20261204000100_actas_danos` en producción.
 
 ### PT-16.3 🟨 Firma en pantalla
 

@@ -6,7 +6,13 @@ import {
   puntosRevision,
   type DatosActaVisita,
 } from "./actas.ts";
-import { describirDano } from "./danos-vehiculo.ts";
+import { describirDano, type DanoVehiculo } from "./danos-vehiculo.ts";
+import {
+  altoDiagramaDanos,
+  anchoDiagramaDanos,
+  dibujarDiagramaDanos,
+  numeroZona,
+} from "./diagrama-danos-pdf.ts";
 import { textoConstancia, type ReferenciasActa } from "./acta-comercial.ts";
 import { marcaAguaEmpresa } from "./marca-agua-pdf.ts";
 const vino = rgb(0.49, 0.07, 0.16),
@@ -142,8 +148,14 @@ export async function renderActaCompacta(
     y = h - m;
     header();
   }
+  /** Mientras el texto corre junto al diagrama de daños, usa la columna izquierda. */
+  let columna: { hasta: number; pagina: typeof p } | null = null;
+  const anchoTexto = () =>
+    columna && columna.pagina === p && y > columna.hasta
+      ? util - anchoDiagramaDanos - 14
+      : util;
   function parrafo(s: string, t = 10, f = normal) {
-    for (const l of envolver(s, f, t, util)) {
+    for (const l of envolver(s, f, t, anchoTexto())) {
       reservar(t + 3);
       texto(l, m, y - t, t, f);
       y -= t + 3;
@@ -162,7 +174,7 @@ export async function renderActaCompacta(
       y -= 17;
       p.drawLine({
         start: { x: m, y },
-        end: { x: w - m, y },
+        end: { x: m + anchoTexto(), y },
         thickness: 0.5,
         color: borde,
       });
@@ -202,9 +214,31 @@ export async function renderActaCompacta(
     }
     y -= 4;
   }
+  /** Silueta del vehículo con las zonas dañadas (numeradas como en la lista). */
+  function diagrama(danos: DanoVehiculo[]) {
+    reservar(altoDiagramaDanos + 4);
+    dibujarDiagramaDanos(
+      p,
+      normal,
+      m + util - anchoDiagramaDanos,
+      y,
+      danos,
+      plantilla,
+    );
+    columna = { hasta: y - altoDiagramaDanos - 4, pagina: p };
+  }
+  /** Tras el texto junto al diagrama, continúa debajo de él. */
+  function cerrarDiagrama() {
+    if (columna?.pagina === p) y = Math.min(y, columna.hasta);
+    columna = null;
+  }
   /** Lista de control (los puntos con daño o faltante), daños por zona y objetos. */
   function estadoVehiculo(titulo: string, lineasPlantilla: number) {
     seccion(titulo);
+    // La plantilla de salida no lleva diagrama para caber en una hoja (la detallada sí).
+    if (plantilla) {
+      if (tipo === "ingreso") diagrama([]);
+    } else if (rev?.danos?.length) diagrama(rev.danos);
     const puntos = rev ? puntosConObservacion(rev) : [];
     const hayObs = !!(
       rev &&
@@ -223,6 +257,7 @@ export async function renderActaCompacta(
     );
     if (plantilla) {
       renglones(lineasPlantilla);
+      cerrarDiagrama();
       return;
     }
     if (!rev) return;
@@ -236,8 +271,10 @@ export async function renderActaCompacta(
       9,
     );
     if (rev.detalle) parrafo(rev.detalle, 9);
-    for (const x of rev.danos ?? []) parrafo(describirDano(x), 9);
+    for (const x of rev.danos ?? [])
+      parrafo(numeroZona(x.zona) + ". " + describirDano(x), 9);
     if (rev.objetos) parrafo("Objetos o documentos: " + rev.objetos, 9);
+    cerrarDiagrama();
   }
   header();
   ficha([
