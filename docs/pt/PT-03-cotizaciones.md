@@ -1,11 +1,11 @@
 # PT-03 · Cotizaciones con líneas
 
-| | |
-|---|---|
-| Estado | 🟨 adelanto web; dependencias SQL pendientes |
+|           |                                                                      |
+| --------- | -------------------------------------------------------------------- |
+| Estado    | 🟨 en curso · esquema y guardado de borrador validados               |
 | Prioridad | Fase 1 · Núcleo: cotización, caja, bancos, ventas, compras y régimen |
-| Zona | Zona 2 · Comercial |
-| Partes | 7 |
+| Zona      | Zona 2 · Comercial                                                   |
+| Partes    | 7                                                                    |
 
 Índice de todos los PT y orden de trabajo: [README.md](README.md) · Estándar: [ESTANDAR_ERP.md](../ESTANDAR_ERP.md) · Reglas del repositorio: [AGENTS.md](../../AGENTS.md)
 
@@ -22,13 +22,15 @@ Código actual de la zona:
 
 ## Partes
 
-### PT-03.1 ⬜ Esquema nuevo de cotización
+### PT-03.1 ✅ Esquema nuevo de cotización
 
 - **Base:** nueva tabla `cotizaciones_erp` (número correlativo `COT-000001` con secuencia propia, versión, origen `taller` o `mostrador`, `visita_id` opcional, cliente, vendedor, fecha, `vence` (7 días por defecto), estado, condiciones, garantía, totales) y `cotizacion_lineas_erp` (producto o servicio del catálogo o línea libre, cantidad, unidad, precio con IGV, descuento, afectación gravado/exonerado, totales por línea). Los totales los calcula la base.
 - **Migración de datos:** cada `cotizaciones` existente pasa a `cotizaciones_erp` como versión 1 con una línea libre (su descripción y subtotal), con el mismo estado (aprobada, rechazada o enviada). La tabla vieja queda de solo lectura.
 - **Test:** `scripts/cotizaciones-erp.test.ts`: totales e IGV por línea, redondeo a 2 decimales, migración de una cotización existente.
 - **Depende de:** —
 - **Hecho cuando:** las cotizaciones existentes se ven igual que antes desde el esquema nuevo.
+- La migración `20261206000100_cotizaciones_erp` conserva los UUID, los importes y el estado de cada cotización histórica. Los presupuestos globales del taller operan sobre el esquema nuevo. El editor guarda por RPC borradores de taller y mostrador con líneas de catálogo o libres. El listado y el detalle consultan los importes calculados en SQL. [SQL pendiente de producción](../SQL_PENDIENTES.md)
+- Chrome contra PGlite verificó el guardado, la conservación de los datos tras un error de SQL y la consulta tras recargar. Se revisaron los accesos por rol y el detalle en tema claro de escritorio y oscuro a 390 px.
 
 ### PT-03.2 🟨 Estados y versiones
 
@@ -43,7 +45,7 @@ Código actual de la zona:
 - **Depende de:** PT-03.2
 - **Hecho cuando:** se crea, envía y aprueba una cotización de 3 líneas desde la pantalla.
 
-- **Adelanto web:** listado del esquema antiguo con filtros, paginación y columnas; editor local de líneas libres con cálculo estimativo, sin operaciones de escritura. No se da por cumplida la dependencia PT-03.1/2. Catálogo real en consulta: productos y servicios activos mediante listar_productos_erp, existencias mediante buscar_stock_erp, sin reservas. Precio editable referencial; no se conserva aún el identificador de catálogo en el documento. Faltan persistencia y transiciones.
+- **Avance:** listado con filtros, paginación y columnas sobre el esquema nuevo. El alta guarda borradores con líneas libres o artículos activos de catálogo. Faltan la edición de borradores, los totales en vivo y las acciones comerciales de PT-03.2.
 
 ### PT-03.4 🟨 Cotización desde la visita del taller
 
@@ -52,7 +54,7 @@ Código actual de la zona:
 - **Depende de:** PT-03.3
 - **Hecho cuando:** el flujo del taller usa la cotización con líneas de punta a punta.
 
-- Integración de lectura: editor desde visita ingresada/cotizada con cliente/vehículo recuperados del RPC existente y referencia de catálogo conservada por línea. PDF de borrador reconsulta la visita en servidor. No permite editar una aprobada ni presenta un borrador como cotización oficial. Faltan persistencia, versión, aprobación y conversión SQL.
+- Desde una visita ingresada o cotizada se guarda un borrador con el cliente y el vehículo de la visita. Queda pendiente usar la aprobación de la cotización con líneas para avanzar la visita.
 
 ### PT-03.5 🟨 Conversión a venta
 
@@ -67,7 +69,7 @@ Código actual de la zona:
 - **Depende de:** PT-03.2
 - **Hecho cuando:** el PDF se imprime en una hoja A4 y cuadra con la pantalla.
 
-- **Adelanto web:** PDF A4 de cotización registrada con logo, razón social y RUC desde configuración; disponible al existir el registro, con enlaces de impresión/descarga. El histórico se representa como presupuesto global (sin inventar desglose, versión o vigencia). Editor de líneas genera PDF rotulado de prueba sin persistencia. Pendiente numeración, versiones, condiciones oficiales, datos de banco y conexión al esquema nuevo.
+- **Avance:** PDF A4 del presupuesto global con logo, razón social y RUC desde configuración. Pendiente el PDF de la cotización con líneas, número, versión, vigencia, condiciones y datos bancarios.
 
 ### PT-03.7 🟨 Seguimiento en el dashboard
 
@@ -75,10 +77,6 @@ Código actual de la zona:
 - **Interfaz:** tarjeta en el dashboard y columna en la exportación.
 - **Depende de:** PT-03.2
 - **Hecho cuando:** el dashboard muestra la tasa de aprobación del mes.
-
-## Cierre del adelanto web
-
-Simulador local integrado al editor: versiones congeladas, envío simulado, aprobación con medio y nombre, rechazo con motivo, vencimiento, renovación y conversión de prueba preservando totales. Indicadores únicamente de la sesión, no del negocio. No envía mensajes, no crea ventas, no vincula visitas reales ni modifica stock. No se marca ninguna parte como lista: quedan SQL PT-03.1/2/5/7, integración real de visita, catálogo persistido, PDF oficial del esquema nuevo, XML futuro y revisión autenticada.
 
 ## Al terminar este PT
 

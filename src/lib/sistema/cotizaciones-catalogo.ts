@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { lineaVacia, type LineaBorrador } from "./cotizaciones-borrador.ts";
+import { lineaVacia, type LineaBorrador } from "./cotizaciones.ts";
 const articulo = z.object({
   id: z.string().min(1),
   nombre: z.string().trim().min(1).max(240),
@@ -65,8 +65,8 @@ export function opcionesCatalogo(
 export function lineaCatalogo(opcion: OpcionCatalogo): LineaBorrador {
   return {
     ...lineaVacia(),
-    catalogoId: opcion.id,
-    catalogoTipo: opcion.tipo,
+    producto_id: opcion.id,
+    tipo: opcion.tipo,
     descripcion: opcion.nombre,
     unidad: opcion.unidad,
     precio: opcion.precio === null ? "" : opcion.precio.toFixed(2),

@@ -38,6 +38,10 @@ select migracion, aplicada from (values
   ('20261203002100_dashboard_anio',              to_regprocedure('public.dashboard_erp(text, integer)') is not null),
   ('20261203002200_actas_revision',              to_regprocedure('public.acta_visita_erp(uuid)') is not null),
   ('20261203002300_entrega_con_saldo',           to_regclass('public.autorizaciones_entrega') is not null),
-  ('20261204000100_actas_danos', to_regprocedure('privado.validar_danos_acta(jsonb)') is not null)
+  ('20261204000100_actas_danos', to_regprocedure('privado.validar_danos_acta(jsonb)') is not null),
+  ('20261206000100_cotizaciones_erp', to_regclass('public.cotizaciones_erp') is not null
+    and to_regclass('public.cotizacion_lineas_erp') is not null
+    and to_regclass('public.resumen_cotizaciones_erp') is not null
+    and to_regprocedure('public.crear_borrador_cotizacion_erp(uuid,uuid,uuid,text,integer,text,text,jsonb)') is not null)
 ) as m(migracion, aplicada)
 order by migracion;

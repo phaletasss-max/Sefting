@@ -238,7 +238,6 @@ export async function GET(
         estado: c.rechazada
           ? "RECHAZADA: " + (c.motivo_rechazo ?? "")
           : "Cotización registrada",
-        prueba: false,
         lineas: [
           {
             descripcion: c.descripcion,

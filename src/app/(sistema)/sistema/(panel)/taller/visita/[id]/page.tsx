@@ -57,37 +57,52 @@ export default async function Visit({
   const { client, profile } = await requireAccess();
   const id = z.uuid().safeParse((await params).id);
   if (!id.success || profile.rol === "mecanico") notFound();
-  const [result, acts, quotes, orders, workers, ventaVigente, paramsQuery] =
-    await Promise.all([
-      client.from("visitas").select("*").eq("id", id.data).maybeSingle(),
-      client
-        .from("actas")
-        .select(
-          "tipo,kilometraje,combustible,observaciones,registrada,revision,firmante_nombre,firmante_documento,firmante_calidad,conforme,observacion_cliente",
-        )
-        .eq("visita_id", id.data)
-        .order("registrada"),
-      client
-        .from("cotizaciones")
-        .select(
-          "descripcion,subtotal,igv,total,rechazada,motivo_rechazo,creada",
-        )
-        .eq("visita_id", id.data)
-        .maybeSingle(),
-      client
-        .from("ordenes_trabajo")
-        .select("id,descripcion,operador_id,garantia_hasta,creada,finalizada")
-        .eq("visita_id", id.data)
-        .maybeSingle(),
-      client.rpc("mecanicos_taller"),
-      client
-        .from("ventas_taller")
-        .select("id,registrada")
-        .eq("visita_id", id.data)
-        .is("anulada", null)
-        .maybeSingle(),
-      searchParams,
-    ]);
+  const [
+    result,
+    acts,
+    quotes,
+    borradorCotizacion,
+    orders,
+    workers,
+    ventaVigente,
+    paramsQuery,
+  ] = await Promise.all([
+    client.from("visitas").select("*").eq("id", id.data).maybeSingle(),
+    client
+      .from("actas")
+      .select(
+        "tipo,kilometraje,combustible,observaciones,registrada,revision,firmante_nombre,firmante_documento,firmante_calidad,conforme,observacion_cliente",
+      )
+      .eq("visita_id", id.data)
+      .order("registrada"),
+    client
+      .from("cotizaciones")
+      .select("descripcion,subtotal,igv,total,rechazada,motivo_rechazo,creada")
+      .eq("visita_id", id.data)
+      .maybeSingle(),
+    client
+      .from("resumen_cotizaciones_erp")
+      .select("id,codigo")
+      .eq("visita_id", id.data)
+      .eq("estado", "borrador")
+      .order("creada", { ascending: false })
+      .order("id")
+      .limit(1)
+      .maybeSingle(),
+    client
+      .from("ordenes_trabajo")
+      .select("id,descripcion,operador_id,garantia_hasta,creada,finalizada")
+      .eq("visita_id", id.data)
+      .maybeSingle(),
+    client.rpc("mecanicos_taller"),
+    client
+      .from("ventas_taller")
+      .select("id,registrada")
+      .eq("visita_id", id.data)
+      .is("anulada", null)
+      .maybeSingle(),
+    searchParams,
+  ]);
   if (!result.data) notFound();
   const visit = result.data;
   const state = visit.estado as keyof typeof labels;
@@ -100,7 +115,7 @@ export default async function Visit({
     entregado: null,
   }[state];
   const actions = {
-    ingresado: "Registrar cotización",
+    ingresado: "Registrar cotización global",
     cotizado: "Registrar aprobación",
     aprobado: "Asignar y generar orden",
     en_proceso: "Marcar listo",
@@ -201,17 +216,32 @@ export default async function Visit({
           </Link>
         </p>
       )}
-      {puedeCorregir &&
-        ["ingresado", "cotizado"].includes(state) &&
-        !quotes.error &&
-        !quotes.data?.rechazada && (
+      <div className="flex flex-wrap gap-2">
+        {puedeCorregir &&
+          ["ingresado", "cotizado"].includes(state) &&
+          !quotes.error &&
+          !quotes.data?.rechazada && (
+            <Link
+              className="btn btn-outline"
+              href={"/sistema/cotizaciones/nueva?visita=" + visit.id}
+            >
+              Nuevo borrador con líneas
+            </Link>
+          )}
+        {borradorCotizacion.data && (
           <Link
             className="btn btn-outline"
-            href={"/sistema/cotizaciones/nueva?visita=" + visit.id}
+            href={"/sistema/cotizaciones/" + borradorCotizacion.data.id}
           >
-            Simular cotización con catálogo (no se guarda)
+            Ver borrador {borradorCotizacion.data.codigo}
           </Link>
         )}
+        {borradorCotizacion.error && (
+          <p className="erp-notice" role="alert">
+            No se pudo consultar el borrador de cotización.
+          </p>
+        )}
+      </div>
       {["admin", "caja"].includes(profile.rol) && (
         <EstadoFiscalVisita
           client={client}

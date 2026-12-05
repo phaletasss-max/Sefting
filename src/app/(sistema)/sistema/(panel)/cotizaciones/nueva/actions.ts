@@ -1,11 +1,124 @@
 "use server";
+
 import { z } from "zod";
-import { notFound } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { notFound, redirect } from "next/navigation";
 import { requireAccess } from "@/lib/sistema/auth";
+import {
+  formularioCotizacion,
+  leerLineasCotizacion,
+  type EstadoBorradorCotizacion,
+  type ResultadoClientesCotizacion,
+} from "@/lib/sistema/cotizaciones";
 import {
   opcionesCatalogo,
   type ResultadoCatalogo,
 } from "@/lib/sistema/cotizaciones-catalogo";
+import { normalizarDocumentoCliente } from "@/lib/sistema/documentos-cliente";
+
+const terminoBusqueda = z
+  .string()
+  .trim()
+  .min(2)
+  .max(80)
+  .regex(/^[^%_\\]+$/);
+
+const avisoTermino = "Escribe entre 2 y 80 caracteres sin comodines.";
+
+export async function guardarCotizacion(
+  _previo: EstadoBorradorCotizacion,
+  form: FormData,
+): Promise<EstadoBorradorCotizacion> {
+  const { client, profile } = await requireAccess();
+  if (!["admin", "vendedor"].includes(profile.rol)) notFound();
+
+  function texto(campo: string) {
+    const valor = form.get(campo);
+    return typeof valor === "string" ? valor : "";
+  }
+  const solicitud = texto("id");
+  const clienteId = texto("cliente");
+  const lineas = leerLineasCotizacion(form.get("lineas"));
+  const valores = {
+    solicitud: z.uuid().safeParse(solicitud).data ?? null,
+    cliente: clienteId
+      ? { id: clienteId, nombre: texto("cliente_elegido").slice(0, 120) }
+      : null,
+    clienteLibre: texto("cliente_libre"),
+    vigencia: texto("vigencia"),
+    condiciones: texto("condiciones"),
+    garantia: texto("garantia"),
+    lineas,
+  };
+  const fallo = (error: string) => ({ error, valores });
+  const datos = formularioCotizacion.safeParse({
+    id: solicitud,
+    visita: texto("visita"),
+    cliente: clienteId,
+    cliente_libre: valores.clienteLibre,
+    vigencia: valores.vigencia,
+    condiciones: valores.condiciones,
+    garantia: valores.garantia,
+    lineas,
+  });
+  if (!datos.success) {
+    const [problema] = datos.error.issues;
+    const indice = problema.path[1];
+    const prefijo =
+      problema.path[0] === "lineas" && typeof indice === "number"
+        ? `Revisa la línea ${indice + 1}. `
+        : "";
+    return fallo(prefijo + problema.message);
+  }
+
+  const d = datos.data;
+  const { data, error } = await client.rpc("crear_borrador_cotizacion_erp", {
+    p_id: d.id,
+    p_visita: d.visita,
+    p_cliente: d.cliente,
+    p_cliente_libre: d.cliente_libre || null,
+    p_vigencia: d.vigencia,
+    p_condiciones: d.condiciones,
+    p_garantia: d.garantia,
+    p_lineas: d.lineas,
+  });
+  if (error?.code === "22023" || error?.code === "42501")
+    return fallo(error.message);
+  const guardada = z.uuid().safeParse(data);
+  if (error || !guardada.success)
+    return fallo("No se pudo guardar la cotización. Vuelve a intentar.");
+
+  revalidatePath("/sistema/cotizaciones");
+  if (d.visita) revalidatePath(`/sistema/taller/visita/${d.visita}`);
+  redirect(`/sistema/cotizaciones/${guardada.data}`);
+}
+
+export async function buscarClientesCotizacion(
+  _previo: ResultadoClientesCotizacion,
+  form: FormData,
+): Promise<ResultadoClientesCotizacion> {
+  const { client, profile } = await requireAccess();
+  if (!["admin", "vendedor"].includes(profile.rol)) notFound();
+  const termino = terminoBusqueda.safeParse(form.get("cliente_termino"));
+  if (!termino.success) return { clientes: [], aviso: avisoTermino };
+
+  const documento = normalizarDocumentoCliente(termino.data);
+  let consulta = client
+    .from("clientes")
+    .select("id,nombre,documento")
+    .eq("activo", true);
+  consulta = documento
+    ? consulta.eq("documento_normalizado", documento)
+    : consulta.ilike("nombre", `%${termino.data}%`);
+  const { data, error } = await consulta.order("nombre").order("id").limit(20);
+  if (error)
+    return { clientes: [], aviso: "No se pudo buscar a los clientes." };
+  return {
+    clientes: data,
+    aviso: data.length ? "" : "No se encontraron clientes activos.",
+  };
+}
+
 export async function buscarCatalogoCotizacion(
   _previo: ResultadoCatalogo,
   form: FormData,
@@ -14,19 +127,14 @@ export async function buscarCatalogoCotizacion(
   if (!["admin", "vendedor"].includes(profile.rol)) notFound();
   const consulta = z
     .object({
-      termino: z
-        .string()
-        .trim()
-        .min(2)
-        .max(80)
-        .regex(/^[^%_\\]+$/),
+      termino: terminoBusqueda,
       tipo: z.enum(["almacenable", "servicio"]),
     })
     .safeParse(Object.fromEntries(form));
   if (!consulta.success)
     return {
       opciones: [],
-      aviso: "Escribe entre 2 y 80 caracteres sin comodines.",
+      aviso: avisoTermino,
       stockDisponible: false,
     };
   const { termino, tipo } = consulta.data;
@@ -52,8 +160,8 @@ export async function buscarCatalogoCotizacion(
     opciones,
     aviso: opciones.length
       ? stock.error
-        ? "Catálogo disponible; no se pudo consultar el stock."
-        : "Resultados activos; afina la búsqueda si falta un artículo."
+        ? "El catálogo está disponible. No se pudo consultar el stock."
+        : ""
       : "Sin artículos activos para esta búsqueda.",
     stockDisponible: tipo === "almacenable" && !stock.error,
   };

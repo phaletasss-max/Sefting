@@ -18,7 +18,6 @@ export type DocumentoCotizacion = {
   condiciones?: string;
   garantia?: string;
   estado?: string;
-  prueba: boolean;
   lineas: {
     descripcion: string;
     cantidad: string;
@@ -76,7 +75,7 @@ export async function renderCotizacion(
   logo: Uint8Array | null,
 ) {
   const doc = await PDFDocument.create();
-  doc.setTitle(d.prueba ? "Cotización de prueba" : "Cotización de servicio");
+  doc.setTitle("Cotización de servicio");
   const normal = await doc.embedFont(StandardFonts.Helvetica),
     bold = await doc.embedFont(StandardFonts.HelveticaBold);
   const imagen = logo ? await doc.embedPng(logo) : null;
@@ -133,26 +132,8 @@ export async function renderCotizacion(
       yy -= 10;
     }
     y = Math.min(y - 62, yy - 10);
-    texto(
-      d.prueba ? "COTIZACIÓN DE PRUEBA - NO VÁLIDA" : "COTIZACIÓN DE SERVICIO",
-      m,
-      y - 14,
-      15,
-      bold,
-      vino,
-    );
+    texto("COTIZACIÓN DE SERVICIO", m, y - 14, 15, bold, vino);
     y -= 24;
-    if (d.prueba) {
-      texto(
-        "SIMULACIÓN SIN REGISTRO NI VALIDEZ COMERCIAL",
-        m,
-        y - 10,
-        9,
-        bold,
-        vino,
-      );
-      y -= 17;
-    }
     texto("Referencia: " + d.referencia, m, y - 9, 8, normal, gris);
     y -= 17;
   }
@@ -241,14 +222,7 @@ export async function renderCotizacion(
     thickness: 0.8,
     color: gris,
   });
-  texto(
-    d.prueba
-      ? "Espacio de firma de muestra"
-      : "Firma de aceptación del cliente",
-    m,
-    y - 15,
-    9,
-  );
+  texto("Firma de aceptación del cliente", m, y - 15, 9);
   const paginas = doc.getPages();
   paginas.forEach((pagina, i) =>
     pagina.drawText(

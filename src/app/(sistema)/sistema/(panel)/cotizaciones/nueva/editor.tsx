@@ -1,385 +1,443 @@
 "use client";
+
 import { useActionState, useState } from "react";
-import { FlujoCotizacion } from "./flujo";
+import { Desplegable } from "@/components/sistema/desplegable";
 import type { ContextoCotizacion } from "@/lib/sistema/contexto-cotizacion";
-import { buscarCatalogoCotizacion } from "./actions";
+import {
+  lineaVacia,
+  type ClienteCotizacion,
+  type EstadoBorradorCotizacion,
+  type LineaBorrador,
+} from "@/lib/sistema/cotizaciones";
 import {
   catalogoInicial,
   lineaCatalogo,
   type OpcionCatalogo,
 } from "@/lib/sistema/cotizaciones-catalogo";
+import { sol } from "@/lib/sistema/taller";
 import {
-  estimarCotizacion,
-  estimarLinea,
-  lineaVacia,
-  type LineaBorrador,
-} from "@/lib/sistema/cotizaciones-borrador";
-const dinero = (centavos: number) =>
-  new Intl.NumberFormat("es-PE", { style: "currency", currency: "PEN" }).format(
-    centavos / 100,
-  );
-export function EditorCotizacion({
-  contexto = null,
+  buscarCatalogoCotizacion,
+  buscarClientesCotizacion,
+  guardarCotizacion,
+} from "./actions";
+
+const formulario = "guardar-cotizacion";
+const estadoInicial: EstadoBorradorCotizacion = { error: "", valores: null };
+
+function BuscarCliente({
+  elegir,
+  deshabilitado,
 }: {
-  contexto?: ContextoCotizacion | null;
+  elegir: (cliente: ClienteCotizacion) => void;
+  deshabilitado: boolean;
 }) {
-  const [origen, setOrigen] = useState("taller"),
-    [cliente, setCliente] = useState(contexto?.cliente ?? ""),
-    [placa, setPlaca] = useState(contexto?.placa ?? ""),
-    [vigencia, setVigencia] = useState("7"),
-    [condiciones, setCondiciones] = useState(""),
-    [garantia, setGarantia] = useState(""),
-    [tasa, setTasa] = useState("");
-  const [lineas, setLineas] = useState([{ id: 1, ...lineaVacia() }]);
-  const [siguiente, setSiguiente] = useState(2);
-  const total = estimarCotizacion(lineas, tasa);
+  const [termino, setTermino] = useState("");
+  const [resultado, buscar, buscando] = useActionState(
+    buscarClientesCotizacion,
+    {
+      clientes: [],
+      aviso: "",
+    },
+  );
+  return (
+    <Desplegable
+      etiqueta="Buscar cliente registrado"
+      etiquetaAbierta="Cerrar búsqueda de clientes"
+    >
+      <form action={buscar} className="erp-form">
+        <label>
+          Nombre, DNI o RUC del cliente
+          <input
+            name="cliente_termino"
+            type="search"
+            required
+            minLength={2}
+            maxLength={80}
+            value={termino}
+            onChange={(event) => setTermino(event.target.value)}
+          />
+        </label>
+        <button
+          className="btn btn-outline"
+          disabled={buscando || deshabilitado}
+        >
+          {buscando ? "Buscando…" : "Buscar cliente"}
+        </button>
+      </form>
+      {resultado.aviso && <p role="status">{resultado.aviso}</p>}
+      {resultado.clientes.length > 0 && (
+        <ul className="mt-2 grid gap-2">
+          {resultado.clientes.map(({ id, nombre, documento }) => (
+            <li key={id}>
+              <button
+                type="button"
+                className="btn btn-outline"
+                disabled={deshabilitado}
+                onClick={() => elegir({ id, nombre })}
+              >
+                {nombre}
+                {documento ? " · " + documento : ""}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Desplegable>
+  );
+}
+
+function BuscarCatalogo({
+  agregar,
+  deshabilitado,
+}: {
+  agregar: (opcion: OpcionCatalogo) => void;
+  deshabilitado: boolean;
+}) {
   const [resultado, buscar, buscando] = useActionState(
     buscarCatalogoCotizacion,
     catalogoInicial,
   );
-  const [tipoCatalogo, setTipoCatalogo] = useState<"almacenable" | "servicio">(
-    "almacenable",
-  );
+  const [tipo, setTipo] = useState("almacenable");
   const [termino, setTermino] = useState("");
-  function agregarCatalogo(opcion: OpcionCatalogo) {
-    const nueva = { id: siguiente, ...lineaCatalogo(opcion) };
-    setLineas((old) =>
-      old.length === 1 && !old[0].descripcion.trim() && !old[0].precio
-        ? [nueva]
-        : old.length < 100
-          ? [...old, nueva]
-          : old,
-    );
-    setSiguiente((n) => n + 1);
-  }
-  const [generando, setGenerando] = useState(false),
-    [error, setError] = useState("");
-  async function descargar() {
-    setGenerando(true);
-    setError("");
-    try {
-      const res = await fetch("/sistema/documento/cotizacion-prueba", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          visita: contexto?.visita,
-          origen,
-          cliente,
-          placa,
-          vigencia,
-          condiciones,
-          garantia,
-          tasa,
-          lineas,
-        }),
-      });
-      if (!res.ok)
-        throw new Error(
-          "No se pudo generar el PDF. Revisa los datos y la configuración de empresa.",
-        );
-      if (!res.headers.get("content-type")?.includes("application/pdf"))
-        throw new Error("La sesión expiró o el documento no está disponible.");
-      const url = URL.createObjectURL(await res.blob());
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "cotizacion-prueba.pdf";
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 30000);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo generar el PDF.");
-    } finally {
-      setGenerando(false);
-    }
-  }
-  function modificar(id: number, cambio: Partial<LineaBorrador>) {
-    setLineas((old) => old.map((l) => (l.id === id ? { ...l, ...cambio } : l)));
-  }
   return (
-    <div className="grid gap-4">
-      <section className="erp-panel erp-card">
-        <h2>Datos generales</h2>
-        {contexto && (
-          <div className="erp-muted">
-            <p>Vehículo: {contexto.vehiculo}</p>
-            {contexto.solicitud && (
-              <p>Solicitud registrada: {contexto.solicitud}</p>
-            )}
-          </div>
-        )}
+    <Desplegable
+      etiqueta="Buscar en el catálogo"
+      etiquetaAbierta="Cerrar catálogo"
+    >
+      <form action={buscar} className="erp-form">
         <div className="grid gap-3 sm:grid-cols-2">
           <label>
-            Origen
+            Tipo de artículo
             <select
-              disabled={!!contexto}
-              value={origen}
-              onChange={(e) => setOrigen(e.target.value)}
+              name="tipo"
+              value={tipo}
+              onChange={(event) => setTipo(event.target.value)}
             >
-              <option value="taller">Taller</option>
-              <option value="mostrador">Mostrador</option>
+              <option value="almacenable">Repuestos y productos</option>
+              <option value="servicio">Servicios y mano de obra</option>
             </select>
           </label>
           <label>
-            {contexto ? "Cliente de la visita" : "Cliente ficticio"}
+            Nombre, SKU o código de barras
             <input
-              readOnly={!!contexto}
-              value={cliente}
-              maxLength={120}
-              onChange={(e) => setCliente(e.target.value)}
+              name="termino"
+              type="search"
+              required
+              minLength={2}
+              maxLength={80}
+              value={termino}
+              onChange={(event) => setTermino(event.target.value)}
             />
           </label>
-          {origen === "taller" && (
-            <label>
-              {contexto ? "Placa registrada" : "Placa ficticia"}
-              <input
-                readOnly={!!contexto}
-                value={placa}
-                maxLength={12}
-                onChange={(e) => setPlaca(e.target.value.toUpperCase())}
-              />
-            </label>
-          )}
+        </div>
+        <button className="btn btn-outline" disabled={buscando}>
+          {buscando ? "Buscando…" : "Buscar artículo"}
+        </button>
+      </form>
+      {resultado.aviso && <p role="status">{resultado.aviso}</p>}
+      <div className="mt-2 grid gap-2 sm:grid-cols-2">
+        {resultado.opciones.map((opcion) => (
+          <article key={opcion.id} className="erp-panel p-3">
+            <h3>{opcion.nombre}</h3>
+            <p className="erp-muted">
+              {opcion.tipo === "servicio" ? "Servicio" : "Repuesto"} ·{" "}
+              {opcion.unidad}
+              {opcion.sku ? " · " + opcion.sku : ""}
+            </p>
+            <p>
+              {opcion.precio === null
+                ? "Completa el precio en la línea."
+                : sol.format(opcion.precio) + " · precio del catálogo"}
+            </p>
+            {opcion.tipo === "almacenable" && resultado.stockDisponible && (
+              <p className="erp-muted">
+                {opcion.existencias.length
+                  ? opcion.existencias
+                      .map(({ almacen, cantidad }) => almacen + " " + cantidad)
+                      .join(" · ")
+                  : "Consulta la disponibilidad en el almacén."}
+              </p>
+            )}
+            <button
+              type="button"
+              className="btn btn-outline"
+              disabled={deshabilitado}
+              onClick={() => agregar(opcion)}
+            >
+              Añadir artículo
+            </button>
+          </article>
+        ))}
+      </div>
+    </Desplegable>
+  );
+}
+
+export function EditorCotizacion({
+  contexto,
+  solicitud,
+}: {
+  contexto: ContextoCotizacion | null;
+  solicitud: string;
+}) {
+  const [estado, guardar, guardando] = useActionState(
+    guardarCotizacion,
+    estadoInicial,
+  );
+  const [id] = useState(estado.valores?.solicitud ?? solicitud);
+  const [cliente, setCliente] = useState(estado.valores?.cliente ?? null);
+  const [clienteLibre, setClienteLibre] = useState(
+    estado.valores?.clienteLibre ?? "",
+  );
+  const [vigencia, setVigencia] = useState(estado.valores?.vigencia ?? "7");
+  const [condiciones, setCondiciones] = useState(
+    estado.valores?.condiciones ?? "",
+  );
+  const [garantia, setGarantia] = useState(estado.valores?.garantia ?? "");
+  const [lineas, setLineas] = useState(() =>
+    (estado.valores?.lineas ?? [lineaVacia()]).map((linea, i) => ({
+      ...linea,
+      id: i + 1,
+    })),
+  );
+
+  function agregar(linea: LineaBorrador) {
+    setLineas((actuales) => {
+      if (actuales.length >= 100) return actuales;
+      const nueva = { ...linea, id: (actuales.at(-1)?.id ?? 0) + 1 };
+      const [primera] = actuales;
+      const primeraVacia =
+        actuales.length === 1 &&
+        !primera.producto_id &&
+        !primera.descripcion &&
+        !primera.precio &&
+        primera.cantidad === "1" &&
+        primera.unidad === "NIU" &&
+        primera.descuento === "0" &&
+        primera.afectacion === "gravado";
+      return linea.producto_id && primeraVacia ? [nueva] : [...actuales, nueva];
+    });
+  }
+
+  function modificar(id: number, cambio: Partial<LineaBorrador>) {
+    setLineas((actuales) =>
+      actuales.map((linea) =>
+        linea.id === id ? { ...linea, ...cambio } : linea,
+      ),
+    );
+  }
+
+  return (
+    <>
+      <section className="erp-panel erp-card">
+        <h2>Datos generales</h2>
+        <p className="erp-muted">{contexto ? "Taller" : "Mostrador"}</p>
+        {contexto ? (
+          <div>
+            <p>{contexto.cliente}</p>
+            <p>{contexto.vehiculo}</p>
+            {contexto.solicitud && <p>{contexto.solicitud}</p>}
+          </div>
+        ) : (
+          <>
+            {cliente ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <p role="status">{cliente.nombre}</p>
+                <button
+                  type="button"
+                  className="btn btn-outline"
+                  disabled={guardando}
+                  onClick={() => setCliente(null)}
+                >
+                  Quitar cliente registrado
+                </button>
+              </div>
+            ) : (
+              <div className="erp-form">
+                <label>
+                  Nombre del cliente para Clientes varios
+                  <input
+                    form={formulario}
+                    required
+                    minLength={2}
+                    maxLength={120}
+                    value={clienteLibre}
+                    disabled={guardando}
+                    onChange={(event) => setClienteLibre(event.target.value)}
+                  />
+                </label>
+              </div>
+            )}
+            <BuscarCliente elegir={setCliente} deshabilitado={guardando} />
+          </>
+        )}
+        <div className="erp-form mt-3 max-w-64">
           <label>
             Vigencia (días)
             <input
+              form={formulario}
               type="number"
-              min="1"
-              max="365"
+              required
+              min={1}
+              max={365}
               value={vigencia}
-              onChange={(e) => setVigencia(e.target.value)}
-            />
-          </label>
-          <label>
-            Tasa IGV de simulación (%)
-            <input
-              inputMode="decimal"
-              value={tasa}
-              onChange={(e) => setTasa(e.target.value)}
-              placeholder="Parámetro a confirmar por contador"
+              disabled={guardando}
+              onChange={(event) => setVigencia(event.target.value)}
             />
           </label>
         </div>
       </section>
+
       <section className="erp-panel erp-card">
-        <h2>Buscar en el catálogo</h2>
-        <form action={buscar} className="erp-form">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label>
-              Tipo
-              <select
-                name="tipo"
-                value={tipoCatalogo}
-                onChange={(e) =>
-                  setTipoCatalogo(e.target.value as "almacenable" | "servicio")
-                }
-              >
-                <option value="almacenable">Repuestos y productos</option>
-                <option value="servicio">Servicios y mano de obra</option>
-              </select>
-            </label>
-            <label>
-              Nombre, SKU o código de barras
-              <input
-                name="termino"
-                required
-                minLength={2}
-                maxLength={80}
-                value={termino}
-                onChange={(e) => setTermino(e.target.value)}
-              />
-            </label>
-          </div>
-          <button className="btn btn-outline" disabled={buscando}>
-            {buscando ? "Buscando…" : "Buscar"}
-          </button>
-        </form>
-        {resultado.aviso && <p role="status">{resultado.aviso}</p>}
-        <div className="grid gap-2 sm:grid-cols-2">
-          {resultado.opciones.map((opcion) => (
-            <div
-              key={opcion.id}
-              className="erp-panel border border-slate-400/30 rounded-lg p-3"
+        <h2>Productos y servicios</h2>
+        <p className="erp-muted">
+          Introduce el precio unitario con IGV cuando la línea esté gravada y el
+          descuento en soles por línea.
+        </p>
+        <BuscarCatalogo
+          agregar={(opcion) => agregar(lineaCatalogo(opcion))}
+          deshabilitado={guardando || lineas.length >= 100}
+        />
+        <div className="mt-3 grid gap-3">
+          {lineas.map((linea, i) => (
+            <fieldset
+              className="erp-panel erp-form rounded-lg border border-slate-400/30 p-3"
+              key={linea.id}
+              disabled={guardando}
             >
-              <h3>{opcion.nombre}</h3>
-              <p className="erp-muted text-sm">
-                {opcion.tipo === "servicio" ? "Servicio" : "Repuesto"} ·{" "}
-                {opcion.unidad}
-                {opcion.sku ? " · " + opcion.sku : ""}
-              </p>
-              <p>
-                {opcion.precio === null
-                  ? "Sin precio registrado: completa manualmente"
-                  : dinero(Math.round(opcion.precio * 100)) +
-                    " · precio referencial del catálogo"}
-              </p>
-              {opcion.tipo === "almacenable" && (
-                <p className="erp-muted text-sm">
-                  {opcion.existencias.length
-                    ? opcion.existencias
-                        .map((e) => e.almacen + ": " + e.cantidad)
-                        .join(" · ")
-                    : "Sin saldo consultado para este artículo; verifica disponibilidad."}
-                </p>
-              )}
-              <button
-                type="button"
-                className="btn btn-outline"
-                disabled={lineas.length >= 100}
-                onClick={() => agregarCatalogo(opcion)}
-              >
-                Añadir al borrador
-              </button>
-            </div>
-          ))}
-        </div>
-        <p className="erp-muted">
-          Solo consulta. No reserva stock ni confirma precios, afectación
-          tributaria o venta. Confirma el importe con IGV antes de emitir una
-          cotización.
-        </p>
-      </section>
-      <section className="erp-panel erp-card">
-        <h2>Detalle de productos y servicios</h2>
-        <p className="erp-muted">
-          Líneas libres o copiadas del catálogo como referencia. Precio incluye
-          IGV cuando está gravado; descuento en soles por línea. Redondeo
-          provisional por línea a dos decimales.
-        </p>
-        <div className="grid gap-3">
-          {lineas.map((l, i) => {
-            const r = estimarLinea(l, tasa);
-            return (
-              <fieldset
-                key={l.id}
-                className="erp-panel border border-slate-400/30 rounded-lg p-3"
-              >
-                <legend>Línea {i + 1}</legend>
-                {l.catalogoId && (
-                  <p className="erp-muted">
-                    Artículo vinculado ·{" "}
-                    {l.catalogoTipo === "servicio" ? "Servicio" : "Repuesto"}{" "}
-                    <button
-                      className="underline"
-                      type="button"
-                      onClick={() =>
-                        modificar(l.id, {
-                          catalogoId: undefined,
-                          catalogoTipo: undefined,
-                        })
-                      }
-                    >
-                      Convertir en línea libre
-                    </button>
-                  </p>
-                )}
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                  <label className="sm:col-span-2">
-                    Descripción
-                    <input
-                      readOnly={!!l.catalogoId}
-                      value={l.descripcion}
-                      maxLength={240}
-                      onChange={(e) =>
-                        modificar(l.id, { descripcion: e.target.value })
-                      }
-                    />
-                  </label>
-                  <label>
-                    Unidad
-                    <input
-                      readOnly={!!l.catalogoId}
-                      value={l.unidad}
-                      maxLength={12}
-                      onChange={(e) =>
-                        modificar(l.id, { unidad: e.target.value })
-                      }
-                    />
-                  </label>
-                  <label>
-                    Cantidad
-                    <input
-                      inputMode="decimal"
-                      value={l.cantidad}
-                      onChange={(e) =>
-                        modificar(l.id, { cantidad: e.target.value })
-                      }
-                    />
-                  </label>
-                  <label>
-                    Precio unitario (S/)
-                    <input
-                      inputMode="decimal"
-                      value={l.precio}
-                      onChange={(e) =>
-                        modificar(l.id, { precio: e.target.value })
-                      }
-                    />
-                  </label>
-                  <label>
-                    Descuento (S/)
-                    <input
-                      inputMode="decimal"
-                      value={l.descuento}
-                      onChange={(e) =>
-                        modificar(l.id, { descuento: e.target.value })
-                      }
-                    />
-                  </label>
-                  <label>
-                    Afectación
-                    <select
-                      value={l.afectacion}
-                      onChange={(e) =>
-                        modificar(l.id, {
-                          afectacion: e.target
-                            .value as LineaBorrador["afectacion"],
-                        })
-                      }
-                    >
-                      <option value="gravado">Gravado</option>
-                      <option value="exonerado">Exonerado</option>
-                    </select>
-                  </label>
-                </div>
-                <div className="flex justify-between items-center mt-3">
-                  <p aria-live="polite">
-                    {r
-                      ? "Importe estimado: " + dinero(r.total)
-                      : "Completa los datos válidos de la línea."}
-                  </p>
+              <legend>Línea {i + 1}</legend>
+              {linea.producto_id && (
+                <p className="erp-muted">
+                  {linea.tipo === "servicio" ? "Servicio" : "Repuesto"} del
+                  catálogo{" "}
                   <button
-                    className="btn btn-outline"
+                    className="underline"
                     type="button"
-                    disabled={lineas.length === 1}
                     onClick={() =>
-                      setLineas((old) => old.filter((x) => x.id !== l.id))
+                      modificar(linea.id, { producto_id: null, tipo: null })
                     }
                   >
-                    Quitar
+                    Convertir en línea libre
                   </button>
-                </div>
-              </fieldset>
-            );
-          })}
+                </p>
+              )}
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <label className="sm:col-span-2">
+                  Descripción
+                  <input
+                    form={formulario}
+                    required
+                    readOnly={!!linea.producto_id}
+                    value={linea.descripcion}
+                    maxLength={240}
+                    onChange={(event) =>
+                      modificar(linea.id, { descripcion: event.target.value })
+                    }
+                  />
+                </label>
+                <label>
+                  Unidad
+                  <input
+                    form={formulario}
+                    required
+                    readOnly={!!linea.producto_id}
+                    value={linea.unidad}
+                    maxLength={12}
+                    onChange={(event) =>
+                      modificar(linea.id, { unidad: event.target.value })
+                    }
+                  />
+                </label>
+                <label>
+                  Cantidad
+                  <input
+                    form={formulario}
+                    required
+                    inputMode="decimal"
+                    maxLength={9}
+                    value={linea.cantidad}
+                    onChange={(event) =>
+                      modificar(linea.id, { cantidad: event.target.value })
+                    }
+                  />
+                </label>
+                <label>
+                  Precio unitario (S/)
+                  <input
+                    form={formulario}
+                    required
+                    inputMode="decimal"
+                    maxLength={13}
+                    value={linea.precio}
+                    onChange={(event) =>
+                      modificar(linea.id, { precio: event.target.value })
+                    }
+                  />
+                </label>
+                <label>
+                  Descuento (S/)
+                  <input
+                    form={formulario}
+                    required
+                    inputMode="decimal"
+                    maxLength={13}
+                    value={linea.descuento}
+                    onChange={(event) =>
+                      modificar(linea.id, { descuento: event.target.value })
+                    }
+                  />
+                </label>
+                <label>
+                  Afectación
+                  <select
+                    value={linea.afectacion}
+                    onChange={(event) =>
+                      modificar(linea.id, {
+                        afectacion:
+                          event.target.value === "exonerado"
+                            ? "exonerado"
+                            : "gravado",
+                      })
+                    }
+                  >
+                    <option value="gravado">Gravado</option>
+                    <option value="exonerado">Exonerado</option>
+                  </select>
+                </label>
+              </div>
+              <button
+                className="btn btn-outline justify-self-start"
+                type="button"
+                disabled={lineas.length === 1}
+                onClick={() =>
+                  setLineas((actuales) =>
+                    actuales.filter((actual) => actual.id !== linea.id),
+                  )
+                }
+              >
+                Quitar línea
+              </button>
+            </fieldset>
+          ))}
         </div>
         <button
-          className="btn btn-outline"
+          className="btn btn-outline mt-3"
           type="button"
-          disabled={lineas.length >= 100}
-          onClick={() => {
-            setLineas((old) => [...old, { id: siguiente, ...lineaVacia() }]);
-            setSiguiente((n) => n + 1);
-          }}
+          disabled={guardando || lineas.length >= 100}
+          onClick={() => agregar(lineaVacia())}
         >
-          Añadir línea
+          Añadir línea libre
         </button>
       </section>
-      <section className="erp-panel erp-card">
+
+      <section className="erp-panel erp-card erp-form">
         <h2>Condiciones comerciales</h2>
         <label>
           Condiciones de pago y plazo
           <textarea
             value={condiciones}
-            onChange={(e) => setCondiciones(e.target.value)}
+            onChange={(event) => setCondiciones(event.target.value)}
+            disabled={guardando}
             maxLength={1000}
           />
         </label>
@@ -387,67 +445,40 @@ export function EditorCotizacion({
           Garantía
           <textarea
             value={garantia}
-            onChange={(e) => setGarantia(e.target.value)}
+            onChange={(event) => setGarantia(event.target.value)}
+            disabled={guardando}
             maxLength={500}
           />
         </label>
       </section>
-      <section className="erp-panel erp-card">
-        <h2>Totales estimados (no oficiales)</h2>
-        {total ? (
-          <dl className="grid grid-cols-2 gap-2">
-            <dt>Subtotal</dt>
-            <dd>{dinero(total.subtotal)}</dd>
-            <dt>IGV</dt>
-            <dd>{dinero(total.igv)}</dd>
-            <dt>Descuento</dt>
-            <dd>{dinero(total.descuento)}</dd>
-            <dt className="font-bold">Total</dt>
-            <dd className="font-bold">{dinero(total.total)}</dd>
-          </dl>
-        ) : (
-          <p>Indica una tasa de simulación y completa todas las líneas.</p>
-        )}
-        <button
-          className="btn"
-          type="button"
-          disabled={
-            generando ||
-            !total ||
-            !cliente.trim() ||
-            (origen === "taller" && !placa.trim()) ||
-            !/^\d{1,3}$/.test(vigencia) ||
-            Number(vigencia) < 1 ||
-            Number(vigencia) > 365
-          }
-          onClick={descargar}
-        >
-          {generando ? "Generando…" : "Descargar PDF de prueba"}
-        </button>
-        {error && (
+
+      <form id={formulario} action={guardar} className="erp-form mt-4">
+        <input type="hidden" name="id" value={id} />
+        <input type="hidden" name="visita" value={contexto?.visita ?? ""} />
+        <input type="hidden" name="cliente" value={cliente?.id ?? ""} />
+        <input
+          type="hidden"
+          name="cliente_elegido"
+          value={cliente?.nombre ?? ""}
+        />
+        <input
+          type="hidden"
+          name="cliente_libre"
+          value={contexto || cliente ? "" : clienteLibre}
+        />
+        <input type="hidden" name="vigencia" value={vigencia} />
+        <input type="hidden" name="condiciones" value={condiciones} />
+        <input type="hidden" name="garantia" value={garantia} />
+        <input type="hidden" name="lineas" value={JSON.stringify(lineas)} />
+        {estado.error && (
           <p role="alert" className="erp-notice">
-            {error}
+            {estado.error}
           </p>
         )}
-        <p className="erp-muted">
-          El guardado, envío, aprobación, renovación, PDF oficial y conversión a
-          venta requieren PT-03.1 y PT-03.2.
-        </p>
-      </section>
-      {!contexto && (
-        <FlujoCotizacion
-          datos={{
-            origen: origen === "taller" ? "taller" : "mostrador",
-            cliente,
-            placa,
-            vigencia,
-            condiciones,
-            garantia,
-            tasa,
-            lineas,
-          }}
-        />
-      )}
-    </div>
+        <button className="btn justify-self-start" disabled={guardando}>
+          {guardando ? "Guardando…" : "Guardar borrador"}
+        </button>
+      </form>
+    </>
   );
 }

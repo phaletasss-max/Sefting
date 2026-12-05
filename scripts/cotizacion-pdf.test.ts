@@ -19,7 +19,6 @@ test("PDF de cotización: logo, A4 y paginación de 100 líneas", async () => {
     referencia: "PRUEBA",
     fecha: "04/12/2026",
     cliente: "Cliente de prueba",
-    prueba: true,
     lineas: Array.from({ length: 100 }, () => ({
       descripcion: "Servicio de prueba " + "X".repeat(240),
       cantidad: "1",
@@ -43,12 +42,11 @@ test("PDF de cotización: logo, A4 y paginación de 100 líneas", async () => {
           Math.abs(p.getHeight() - 841.89) < 1,
       ),
   );
-  assert.equal(pdf.getTitle(), "Cotización de prueba");
+  assert.equal(pdf.getTitle(), "Cotización de servicio");
   const oficial = await PDFDocument.load(
     await renderCotizacion(
       {
         ...d,
-        prueba: false,
         lineas: d.lineas.slice(0, 1),
         subtotal: 100,
         igv: 18,

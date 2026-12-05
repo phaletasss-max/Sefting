@@ -3,9 +3,11 @@ import { notFound } from "next/navigation";
 import { requireAccess } from "@/lib/sistema/auth";
 import { dateTime, sol } from "@/lib/sistema/taller";
 import {
+  estadosCotizacion,
   filtrosCotizaciones,
   rangoCotizaciones,
-} from "@/lib/sistema/cotizaciones-borrador";
+} from "@/lib/sistema/cotizaciones";
+
 export default async function Quotes({
   searchParams,
 }: {
@@ -16,14 +18,18 @@ export default async function Quotes({
   const f = filtrosCotizaciones(await searchParams);
   const rango = rangoCotizaciones(f.pagina);
   let q = client
-    .from("cotizaciones")
+    .from("resumen_cotizaciones_erp")
     .select(
-      "id,visita_id,vehiculo_id,cliente_id,descripcion,creada,subtotal,igv,total,rechazada,motivo_rechazo",
+      "id,codigo,version,visita_id,cliente,placa,descripcion,creada,subtotal,igv,total,estado,presupuesto_global,motivo_rechazo",
       { count: "exact" },
     );
-  if (f.buscar) q = q.ilike("descripcion", "%" + f.buscar + "%");
-  if (f.estado === "rechazada") q = q.not("rechazada", "is", null);
-  if (f.estado === "vigente") q = q.is("rechazada", null);
+  if (f.buscar) {
+    q = /^COT-\d+$/i.test(f.buscar)
+      ? q.ilike("codigo", f.buscar)
+      : q.ilike("descripcion", "%" + f.buscar + "%");
+  }
+  if (f.estado === "rechazada") q = q.eq("estado", "rechazada");
+  if (f.estado === "vigente") q = q.neq("estado", "rechazada");
   if (f.desde) q = q.gte("creada", f.desde + "T00:00:00-05:00");
   if (f.hasta) q = q.lt("creada", f.hastaExclusiva + "T00:00:00-05:00");
   const result = f.rangoInvalido
@@ -33,23 +39,6 @@ export default async function Quotes({
         .order("id", { ascending: true })
         .range(rango.inicio, rango.fin);
   const filas = result?.data ?? [];
-  const [v, c] = filas.length
-    ? await Promise.all([
-        client
-          .from("vehiculos")
-          .select("id,placa")
-          .in("id", [...new Set(filas.map((x) => x.vehiculo_id))]),
-        client
-          .from("clientes")
-          .select("id,nombre")
-          .in("id", [...new Set(filas.map((x) => x.cliente_id))]),
-      ])
-    : [
-        { data: [], error: null },
-        { data: [], error: null },
-      ];
-  const placas = new Map(v.data?.map((x) => [x.id, x.placa])),
-    clientes = new Map(c.data?.map((x) => [x.id, x.nombre]));
   const total = result?.count ?? 0,
     paginas = Math.max(1, Math.ceil(total / 25));
   function href(pagina: number) {
@@ -69,22 +58,15 @@ export default async function Quotes({
   return (
     <>
       <p className="erp-label">COMERCIAL</p>
-      <h1>Cotizaciones de servicio</h1>
-      <p className="erp-muted">
-        Historial real de cotizaciones del taller. El editor con líneas es una
-        vista de desarrollo, aún sin persistencia.
-      </p>
+      <h1>Cotizaciones</h1>
       <div className="flex flex-wrap gap-3">
         {["admin", "vendedor"].includes(profile.rol) && (
           <>
-            <Link className="btn" href="/sistema/taller">
-              Registrar desde visita
+            <Link className="btn" href="/sistema/cotizaciones/nueva">
+              Nueva cotización de mostrador
             </Link>
-            <Link
-              className="btn btn-outline"
-              href="/sistema/cotizaciones/nueva"
-            >
-              Editor de cotización (borrador local)
+            <Link className="btn btn-outline" href="/sistema/taller">
+              Cotizar desde una visita
             </Link>
           </>
         )}
@@ -93,11 +75,11 @@ export default async function Quotes({
         <h2>Buscar y filtrar</h2>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <label>
-            Descripción
+            Descripción o número de cotización
             <input name="buscar" maxLength={80} defaultValue={f.buscar} />
           </label>
           <label>
-            Estado de rechazo
+            Estado
             <select name="estado" defaultValue={f.estado}>
               <option value="">Todas</option>
               <option value="vigente">Sin rechazo registrado</option>
@@ -140,9 +122,9 @@ export default async function Quotes({
           La fecha inicial debe ser anterior o igual a la final.
         </p>
       )}
-      {(result?.error || v.error || c.error) && (
+      {result?.error && (
         <p role="alert" className="erp-notice">
-          No se pudieron consultar todos los datos.
+          No se pudieron consultar las cotizaciones. Vuelve a intentar.
         </p>
       )}
       <section className="erp-panel erp-card">
@@ -157,6 +139,7 @@ export default async function Quotes({
                 <table className="erp-table">
                   <thead>
                     <tr>
+                      <th>Número</th>
                       <th>Fecha</th>
                       <th>Placa</th>
                       {f.columnas !== "compacta" && <th>Cliente</th>}
@@ -168,20 +151,30 @@ export default async function Quotes({
                         </>
                       )}
                       <th>Total</th>
-                      {f.columnas !== "importes" && <th>Rechazo</th>}
+                      {f.columnas !== "importes" && <th>Estado</th>}
                       <th>Acciones</th>
                     </tr>
                   </thead>
                   <tbody>
                     {filas.map((x) => (
                       <tr key={x.id}>
+                        <th scope="row">
+                          <Link
+                            className="underline whitespace-nowrap"
+                            href={"/sistema/cotizaciones/" + x.id}
+                          >
+                            {x.codigo}
+                          </Link>
+                          {x.version > 1 && <p>Versión {x.version}</p>}
+                        </th>
                         <td>{dateTime.format(new Date(x.creada))}</td>
-                        <td>{placas.get(x.vehiculo_id) ?? "—"}</td>
+                        <td>{x.placa ?? "—"}</td>
                         {f.columnas !== "compacta" && (
-                          <td>{clientes.get(x.cliente_id) ?? "—"}</td>
+                          <td>{x.cliente ?? "—"}</td>
                         )}
                         <td className="max-w-xs break-words">
-                          {x.descripcion}
+                          {x.descripcion?.slice(0, 240)}
+                          {x.descripcion?.length > 240 ? "…" : ""}
                         </td>
                         {f.columnas !== "compacta" && (
                           <>
@@ -192,40 +185,47 @@ export default async function Quotes({
                         <td>{sol.format(x.total)}</td>
                         {f.columnas !== "importes" && (
                           <td>
-                            {x.rechazada
-                              ? "Rechazada: " + (x.motivo_rechazo ?? "")
-                              : "Sin rechazo registrado"}
+                            {
+                              estadosCotizacion[
+                                x.estado as keyof typeof estadosCotizacion
+                              ]
+                            }
+                            {x.motivo_rechazo && <p>{x.motivo_rechazo}</p>}
                           </td>
                         )}
                         <td>
-                          <Link
-                            className="underline"
-                            href={"/sistema/taller/visita/" + x.visita_id}
-                          >
-                            Ver visita
-                          </Link>
-                          <div className="flex flex-wrap gap-2">
-                            <a
+                          {x.visita_id && (
+                            <Link
                               className="underline"
-                              href={
-                                "/sistema/documento/cotizacion/" + x.visita_id
-                              }
-                              target="_blank"
-                              rel="noopener"
+                              href={"/sistema/taller/visita/" + x.visita_id}
                             >
-                              Ver / imprimir PDF
-                            </a>
-                            <a
-                              className="underline"
-                              href={
-                                "/sistema/documento/cotizacion/" +
-                                x.visita_id +
-                                "?descargar=1"
-                              }
-                            >
-                              Descargar PDF
-                            </a>
-                          </div>
+                              Ver visita
+                            </Link>
+                          )}
+                          {x.presupuesto_global && x.visita_id && (
+                            <div className="flex flex-wrap gap-2">
+                              <a
+                                className="underline"
+                                href={
+                                  "/sistema/documento/cotizacion/" + x.visita_id
+                                }
+                                target="_blank"
+                                rel="noopener"
+                              >
+                                Ver / imprimir PDF
+                              </a>
+                              <a
+                                className="underline"
+                                href={
+                                  "/sistema/documento/cotizacion/" +
+                                  x.visita_id +
+                                  "?descargar=1"
+                                }
+                              >
+                                Descargar PDF
+                              </a>
+                            </div>
+                          )}
                         </td>
                       </tr>
                     ))}

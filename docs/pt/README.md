@@ -2,7 +2,7 @@
 
 Fecha: 2026-12-04 · Estándar que los origina: [ESTANDAR_ERP.md](../ESTANDAR_ERP.md) · Avance por módulo: [PLAN_ERP.md](../PLAN_ERP.md) · Reglas del repositorio: [AGENTS.md](../../AGENTS.md)
 
-Hay **32 planes de trabajo** (PT-01 a PT-32), con **108 partes** en total. **1 PT está terminado** (PT-20) y 2 partes están hechas.
+Hay **32 planes de trabajo** (PT-01 a PT-32), con **108 partes** en total. **1 PT está terminado** (PT-20) y 3 partes están hechas.
 
 Cada PT es un archivo. Cada parte de un PT es el trabajo de una sesión: se programa, se prueba y se valida sola, con su propio commit.
 
@@ -43,40 +43,40 @@ Dentro de cada fase, una parte solo se empieza si las de su línea «Depende de�
 
 ## Todos los PT
 
-| PT | Fase | Partes | ✅ | Estado |
-|---|---|---:|---:|---|
-| [PT-01 · Kardex valorizado](PT-01-kardex-valorizado.md) | 2 | 5 | 0 | ⬜ |
-| [PT-02 · Maestro de inventario](PT-02-maestro-inventario.md) | 2 | 4 | 0 | 🟨 |
-| [PT-03 · Cotizaciones con líneas](PT-03-cotizaciones.md) | 1 | 7 | 0 | 🟨 |
-| [PT-04 · Reservas y consumo](PT-04-reservas-y-consumo.md) | 2 | 3 | 0 | ⬜ |
-| [PT-05 · Transferencias entre almacenes](PT-05-transferencias.md) | 2 | 2 | 0 | ⬜ |
-| [PT-06 · Conteo físico](PT-06-conteo-fisico.md) | 2 | 3 | 0 | ⬜ |
-| [PT-07 · Costo de ventas y utilidad](PT-07-costo-de-ventas-y-utilidad.md) | 2 | 4 | 0 | ⬜ |
-| [PT-08 · Compras completas](PT-08-compras.md) | 1 | 4 | 0 | 🟨 |
-| [PT-09 · Ventas completas](PT-09-ventas.md) | 1 | 3 | 0 | 🟨 |
-| [PT-10 · Caja y bancos](PT-10-caja-y-bancos.md) | 1 | 4 | 0 | 🟨 |
-| [PT-11 · Configuración](PT-11-configuracion.md) | 5 | 4 | 0 | ⬜ |
-| [PT-12 · Permisos por acción](PT-12-permisos-por-accion.md) | 5 | 3 | 0 | ⬜ |
-| [PT-13 · Demo/RUC y Excel en todo el sistema](PT-13-demo-ruc-y-excel.md) | 5 | 3 | 0 | ⬜ |
-| [PT-14 · SUNAT en producción](PT-14-sunat-en-produccion.md) | 5 | 4 | 0 | 🟨 |
-| [PT-15 · Clientes completos](PT-15-clientes.md) | 5 | 2 | 0 | 🟨 |
-| [PT-16 · Evidencia: fotos, diagrama y firma](PT-16-evidencia-fotos-y-firma.md) | 3 | 4 | 0 | 🟨 |
-| [PT-17 · Recordatorios de mantenimiento](PT-17-recordatorios-mantenimiento.md) | 3 | 2 | 0 | ⬜ |
-| [PT-18 · Operación](PT-18-operacion.md) | 5 | 5 | 0 | ⬜ |
-| [PT-19 · Crédito y cobranza ⏸](PT-19-credito-y-cobranza.md) | 5 | 3 | 0 | ⏸ |
-| [PT-20 · Actas de ingreso y salida, y entrega con saldo resuelto](PT-20-actas-y-entrega-listo.md) | Hecho | 2 | 2 | ✅ |
-| [PT-21 · Orden de trabajo completa](PT-21-orden-de-trabajo.md) | 3 | 5 | 0 | 🟨 |
-| [PT-22 · Tareas y productividad](PT-22-tareas-y-productividad.md) | 3 | 3 | 0 | ⬜ |
-| [PT-23 · Control de calidad y repuestos reemplazados](PT-23-control-de-calidad.md) | 3 | 2 | 0 | ⬜ |
-| [PT-24 · Aprobación en línea y cotización adicional](PT-24-aprobacion-en-linea.md) | 4 | 2 | 0 | ⬜ |
-| [PT-25 · Portal del cliente](PT-25-portal-del-cliente.md) | 4 | 3 | 0 | ⬜ |
-| [PT-26 · WhatsApp y correo](PT-26-whatsapp-y-correo.md) | 4 | 4 | 0 | ⬜ |
-| [PT-27 · Vehículo y cliente completos](PT-27-vehiculo-y-cliente.md) | 3 | 5 | 0 | ⬜ |
-| [PT-28 · Cobros, adelantos y cuentas por cobrar](PT-28-cobros-adelantos-cxc.md) | 1 | 3 | 0 | 🟨 |
-| [PT-29 · Descuentos con autorización](PT-29-descuentos-con-autorizacion.md) | 5 | 2 | 0 | ⬜ |
-| [PT-30 · App del mecánico](PT-30-app-del-mecanico.md) | 5 | 2 | 0 | ⬜ |
-| [PT-31 · Rol de almacén](PT-31-rol-de-almacen.md) | 5 | 1 | 0 | ⬜ |
-| [PT-32 · Régimen tributario en todo el ERP](PT-32-regimen-tributario.md) | 1 | 5 | 0 | ⬜ |
+| PT                                                                                                | Fase  | Partes |  ✅ | Estado |
+| ------------------------------------------------------------------------------------------------- | ----- | -----: | --: | ------ |
+| [PT-01 · Kardex valorizado](PT-01-kardex-valorizado.md)                                           | 2     |      5 |   0 | ⬜     |
+| [PT-02 · Maestro de inventario](PT-02-maestro-inventario.md)                                      | 2     |      4 |   0 | 🟨     |
+| [PT-03 · Cotizaciones con líneas](PT-03-cotizaciones.md)                                          | 1     |      7 |   1 | 🟨     |
+| [PT-04 · Reservas y consumo](PT-04-reservas-y-consumo.md)                                         | 2     |      3 |   0 | ⬜     |
+| [PT-05 · Transferencias entre almacenes](PT-05-transferencias.md)                                 | 2     |      2 |   0 | ⬜     |
+| [PT-06 · Conteo físico](PT-06-conteo-fisico.md)                                                   | 2     |      3 |   0 | ⬜     |
+| [PT-07 · Costo de ventas y utilidad](PT-07-costo-de-ventas-y-utilidad.md)                         | 2     |      4 |   0 | ⬜     |
+| [PT-08 · Compras completas](PT-08-compras.md)                                                     | 1     |      4 |   0 | 🟨     |
+| [PT-09 · Ventas completas](PT-09-ventas.md)                                                       | 1     |      3 |   0 | 🟨     |
+| [PT-10 · Caja y bancos](PT-10-caja-y-bancos.md)                                                   | 1     |      4 |   0 | 🟨     |
+| [PT-11 · Configuración](PT-11-configuracion.md)                                                   | 5     |      4 |   0 | ⬜     |
+| [PT-12 · Permisos por acción](PT-12-permisos-por-accion.md)                                       | 5     |      3 |   0 | ⬜     |
+| [PT-13 · Demo/RUC y Excel en todo el sistema](PT-13-demo-ruc-y-excel.md)                          | 5     |      3 |   0 | ⬜     |
+| [PT-14 · SUNAT en producción](PT-14-sunat-en-produccion.md)                                       | 5     |      4 |   0 | 🟨     |
+| [PT-15 · Clientes completos](PT-15-clientes.md)                                                   | 5     |      2 |   0 | 🟨     |
+| [PT-16 · Evidencia: fotos, diagrama y firma](PT-16-evidencia-fotos-y-firma.md)                    | 3     |      4 |   0 | 🟨     |
+| [PT-17 · Recordatorios de mantenimiento](PT-17-recordatorios-mantenimiento.md)                    | 3     |      2 |   0 | ⬜     |
+| [PT-18 · Operación](PT-18-operacion.md)                                                           | 5     |      5 |   0 | ⬜     |
+| [PT-19 · Crédito y cobranza ⏸](PT-19-credito-y-cobranza.md)                                       | 5     |      3 |   0 | ⏸      |
+| [PT-20 · Actas de ingreso y salida, y entrega con saldo resuelto](PT-20-actas-y-entrega-listo.md) | Hecho |      2 |   2 | ✅     |
+| [PT-21 · Orden de trabajo completa](PT-21-orden-de-trabajo.md)                                    | 3     |      5 |   0 | 🟨     |
+| [PT-22 · Tareas y productividad](PT-22-tareas-y-productividad.md)                                 | 3     |      3 |   0 | ⬜     |
+| [PT-23 · Control de calidad y repuestos reemplazados](PT-23-control-de-calidad.md)                | 3     |      2 |   0 | ⬜     |
+| [PT-24 · Aprobación en línea y cotización adicional](PT-24-aprobacion-en-linea.md)                | 4     |      2 |   0 | ⬜     |
+| [PT-25 · Portal del cliente](PT-25-portal-del-cliente.md)                                         | 4     |      3 |   0 | ⬜     |
+| [PT-26 · WhatsApp y correo](PT-26-whatsapp-y-correo.md)                                           | 4     |      4 |   0 | ⬜     |
+| [PT-27 · Vehículo y cliente completos](PT-27-vehiculo-y-cliente.md)                               | 3     |      5 |   0 | ⬜     |
+| [PT-28 · Cobros, adelantos y cuentas por cobrar](PT-28-cobros-adelantos-cxc.md)                   | 1     |      3 |   0 | 🟨     |
+| [PT-29 · Descuentos con autorización](PT-29-descuentos-con-autorizacion.md)                       | 5     |      2 |   0 | ⬜     |
+| [PT-30 · App del mecánico](PT-30-app-del-mecanico.md)                                             | 5     |      2 |   0 | ⬜     |
+| [PT-31 · Rol de almacén](PT-31-rol-de-almacen.md)                                                 | 5     |      1 |   0 | ⬜     |
+| [PT-32 · Régimen tributario en todo el ERP](PT-32-regimen-tributario.md)                          | 1     |      5 |   0 | ⬜     |
 
 Estados: ⬜ pendiente · 🟨 en curso · ✅ listo · ⏸ en espera de una decisión del negocio
 

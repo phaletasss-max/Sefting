@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
@@ -20,7 +21,7 @@ export default async function Nueva({
     if (q.error)
       return (
         <p role="alert" className="erp-notice">
-          No se pudo consultar la visita. No se generó ningún borrador.
+          No se pudo consultar la visita. Vuelve a intentar.
         </p>
       );
     contexto = contextoCotizacion(q.data, id.data);
@@ -29,7 +30,7 @@ export default async function Nueva({
   return (
     <>
       <p className="erp-label">COMERCIAL</p>
-      <h1>Editor de cotización</h1>
+      <h1>Nueva cotización</h1>
       <Link
         className="underline"
         href={
@@ -40,13 +41,11 @@ export default async function Nueva({
       >
         {contexto ? "Volver a la visita" : "Volver al historial"}
       </Link>
-      <p className="erp-notice">
-        {contexto
-          ? "Borrador vinculado a la visita real, sin persistencia de líneas. No sustituye ni modifica el presupuesto registrado. El PDF lleva la marca de prueba hasta integrar el nuevo esquema."
-          : "Modo de desarrollo: usa datos ficticios. No guarda, envía, aprueba ni convierte cotizaciones."}{" "}
-        Los importes son estimaciones.
-      </p>
-      <EditorCotizacion key={contexto?.visita ?? "libre"} contexto={contexto} />
+      <EditorCotizacion
+        key={contexto?.visita ?? "mostrador"}
+        contexto={contexto}
+        solicitud={randomUUID()}
+      />
     </>
   );
 }

@@ -3,9 +3,6 @@ import { datosActaVisita } from "./actas.ts";
 export type ContextoCotizacion = {
   visita: string;
   cliente: string;
-  documento: string | null;
-  telefono: string | null;
-  placa: string;
   vehiculo: string;
   solicitud: string;
 };
@@ -28,9 +25,6 @@ export function contextoCotizacion(
   return {
     visita: id,
     cliente: d.cliente.nombre,
-    documento: d.cliente.documento,
-    telefono: d.cliente.telefono,
-    placa: d.vehiculo.placa,
     vehiculo: [
       d.vehiculo.placa,
       d.vehiculo.marca,

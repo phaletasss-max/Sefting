@@ -1,12 +1,13 @@
 # Sefting ERP — SQL pendientes de aplicación
 
-**Estado al 04/12/2026:** desarrollo web primero. No aplicar migraciones en producción ni crear datos de prueba. El responsable de Supabase confirmará la aplicación antes de promover la rama.
+**Estado al 04/12/2026:** paquetes validados en bases locales. El responsable de Supabase aplicará el SQL en producción y confirmará el diagnóstico antes de promover la rama.
 
 ## Inventario de paquetes pendientes
 
-| Orden | Migración | SQL para producción | Función | Estado |
-|---|---|---|---|---|
-| 31 | `20261204000100_actas_danos.sql` | [aplicar-produccion-actas-danos.sql](../supabase/aplicar-produccion-actas-danos.sql) | Conserva en `actas.revision.danos` una lista de daños por zona, tipo y observación. | Pendiente de aplicación |
+| Orden | Migración                             | SQL para producción                                                                            | Función                                                                             | Estado                  |
+| ----- | ------------------------------------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ----------------------- |
+| 31    | `20261204000100_actas_danos.sql`      | [aplicar-produccion-actas-danos.sql](../supabase/aplicar-produccion-actas-danos.sql)           | Conserva en `actas.revision.danos` una lista de daños por zona, tipo y observación. | Pendiente de aplicación |
+| 32    | `20261206000100_cotizaciones_erp.sql` | [aplicar-produccion-cotizaciones-erp.sql](../supabase/aplicar-produccion-cotizaciones-erp.sql) | Migra presupuestos históricos y guarda borradores con líneas y totales en SQL.      | Pendiente de aplicación |
 
 ### 31 — Inspección de daños
 
@@ -16,6 +17,13 @@
 - El paquete de producción usa una transacción y rechaza aplicaciones duplicadas o una base sin la migración anterior.
 - Validado con PGlite sobre las 30 migraciones anteriores; una primera ejecución funciona y una segunda se rechaza.
 - **Riesgo si se publica antes:** la función anterior puede descartar el nuevo campo de daños. No usar la vista previa para registrar vehículos reales mientras falte este SQL.
+
+### 32 — Esquema y guardado de cotizaciones (PT-03.1)
+
+- Requiere `20261204000100_actas_danos`. El paquete se ejecuta en una transacción y registra la versión en el historial de Supabase.
+- Migra cada presupuesto global como versión 1 y una línea libre con sus importes originales. Conserva los UUID de cotizaciones y la relación con las ventas existentes. La tabla anterior queda archivada en `privado` y la vista `public.cotizaciones` sirve la lectura de compatibilidad del taller.
+- El editor guarda con `crear_borrador_cotizacion_erp`. La base valida los permisos, calcula el importe por línea y registra la auditoría. Aplica el cálculo de IGV del ERP vigente a las líneas gravadas. Las exoneradas conservan su total como subtotal.
+- PGlite valida la primera aplicación sobre la base anterior, el rechazo de la segunda y la consulta de las ventas y actas vinculadas. Los estados comerciales y la edición de los borradores corresponden a PT-03.2.
 
 ## Procedimiento futuro
 
@@ -37,14 +45,9 @@ Las vistas laterales usan las mismas zonas persistidas de la migración 31: no r
 
 La ruta /sistema/actas/evidencias es un laboratorio autenticado sin persistencia. Utiliza solamente datos ficticios; imágenes Blob locales y trazos de canvas se pierden al salir. No se integran en las actas oficiales, no se crean filas ni se envían archivos. El control de tipo y tamaño del navegador es orientativo y no reemplaza la inspección real del contenido. Para completar PT-16.1/3/4 faltan las migraciones, políticas privadas de Storage, RPC con permisos, validación y compresión del servidor, vínculo transaccional con el acta y pruebas de acceso y PDF. Mantener la firma en papel hasta entonces.
 
-## Cotizaciones PT-03 (pendiente de diseño SQL)
-Se mantiene la tabla antigua y sus RPC. El editor web es un borrador local sin efectos comerciales. PT-03.1 debe definir tablas de cabecera/líneas, correlativos, vigencia, migración histórica y compatibilidad con las RPC antiguas del taller; PT-03.2 define estados, versiones y aprobación. El contador debe confirmar tasa y método de redondeo. No existe todavía un paquete SQL para cotizaciones; no modificar las 31 migraciones previas.
+## Cotizaciones PT-03 (siguientes partes)
 
-PDF de cotizaciones: reutiliza las lecturas existentes. El documento histórico usa sus totales almacenados; el de prueba calcula estimaciones en servidor y no registra nada. El PDF del nuevo esquema se conectará tras PT-03.1/2; sin SQL adicional en este bloque.
-
-Catálogo de cotizaciones: se reutilizan RPC de lectura existentes, sin SQL adicional. Futuro esquema: persistir identificador de producto/servicio, descripción y precio de la versión, afectación confirmada, unidad y eventual reserva separada.
-
-Flujo comercial: simulación local de estados y versiones, conversión e indicadores. Pendiente definir RPC transaccionales, vigencia oficial en Lima, idempotencia, autorización y registro de aprobaciones, versiones inmutables y conversión sin duplicar operaciones. No se añaden migraciones.
+PT-03.2 define las transiciones, las versiones inmutables y el registro de aprobación. La numeración, la vigencia en Lima y el alta idempotente están en la migración 32. El PDF del presupuesto global lee sus importes almacenados. PT-03.6 incorpora el PDF para cotizaciones con líneas. La reserva de stock y la conversión a venta se completan en sus PT correspondientes.
 
 ## Caja PT-10.1 (pendiente de diseño SQL)
 
@@ -76,7 +79,7 @@ PDF de orden existente y evaluación auxiliar del tope. Pendiente SQL de borrado
 
 Ver [contrato consolidado](CONTRATO_INTEGRACION_TALLER.md). Los formatos aprobados se generan a partir de las lecturas existentes; falta persistir las relaciones, el estado de ejecución, los correlativos y las versiones de documento. No hay migración nueva para este bloque.
 
-PT-03.4 / PT-14: contexto de visita y estado fiscal en lectura. Contrato de catálogo: public.productos.legacy_id (texto) y tipo; revalidar y congelar líneas del catálogo al guardar oficialmente. La identidad de cliente y vehículo debe provenir de visita en SQL. CPE se enlaza por venta_id, no por descripción. Pendientes RPC de cotización, conversión por línea, homologación, XML/CDR privados. Sin migración nueva.
+PT-03.4 / PT-14: contexto de visita y estado fiscal en lectura. El alta de borrador toma el cliente y el vehículo de la visita en SQL y guarda la referencia al catálogo. El CPE se enlaza por `venta_id`. Quedan pendientes la aprobación, la conversión por línea, la homologación y el almacenamiento privado de XML y CDR.
 
 ## PT-02.1 Catálogo e inventario
 
