@@ -34,12 +34,13 @@ Estados actuales de la visita: ingresado → cotizado → aprobado → en_proces
 - Adelanto documental: PDF de la orden existente con logo, RUC, marca de agua, placa y referencias reales. No inventa correlativo ni modifica roles. Falta secuencia propia, datos de diagnóstico, líneas y validación operativa.
 - ✅ Hecho: migración `20261207020100_ot_numero_ingreso` (OT creada por trigger al ingresar, correlativo bajo bloqueo, visitas anteriores numeradas por fecha, `ingresar_visita_ot` y `actualizar_ingreso_ot` con motivo y problemas); número visible en tablero, visita, lista del mecánico, actas y PDF de la orden; test `scripts/orden-trabajo.test.ts`.
 
-### PT-21.2 ⬜ Estados completos
+### PT-21.2 ✅ Estados completos
 
 - **Base:** estados Pendiente, En diagnóstico, Esperando aprobación, Esperando repuestos, En reparación, Control de calidad, Terminado, Entregado y Cancelado, con sus transiciones válidas y el rol que puede hacer cada una. Mapear los estados actuales (ingresado → Pendiente, cotizado → Esperando aprobación, aprobado/en_proceso → En reparación, listo → Terminado). Cancelado libera reservas y exige motivo.
 - **Test:** matriz de transiciones válidas e inválidas por rol.
 - **Depende de:** PT-21.1
 - **Hecho cuando:** el tablero muestra las columnas de los 9 estados.
+- ✅ Hecho: migración `20261207020200_ot_estados` (estado de la OT sincronizado por trigger con la visita, `cambiar_estado_ot` con matriz por rol, `cancelar_ot` con motivo, `retirar_vehiculo_cancelado`, `tablero_taller_erp`); tablero con 9 columnas, botones de estado en la visita y en la vista del mecánico; test `scripts/orden-estados.test.ts`. Liberar reservas al cancelar queda para PT-04 (aún no hay reservas).
 
 ### PT-21.3 ⬜ Bahía, fecha prometida y varios mecánicos
 

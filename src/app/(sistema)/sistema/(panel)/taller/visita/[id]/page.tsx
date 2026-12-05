@@ -93,7 +93,7 @@ export default async function Visit({
     client
       .from("ordenes_trabajo")
       .select(
-        "id,codigo,descripcion,operador_id,garantia_hasta,creada,finalizada",
+        "id,codigo,estado,descripcion,operador_id,garantia_hasta,creada,finalizada",
       )
       .eq("visita_id", id.data)
       .maybeSingle(),
@@ -443,9 +443,15 @@ export default async function Visit({
             )}
         </section>
       )}
-      <PanelOrden client={client} profile={profile} visita={visit} />
+      <PanelOrden
+        client={client}
+        profile={profile}
+        visita={visit}
+        inicialSalida={inicialSalida}
+      />
       {puedeCorregir &&
-        ["ingresado", "cotizado", "aprobado"].includes(state) && (
+        ["ingresado", "cotizado", "aprobado"].includes(state) &&
+        orders.data?.estado !== "cancelado" && (
           <RetirarSinTrabajo
             visita={visit.id}
             kilometraje={visit.kilometraje}
@@ -514,77 +520,80 @@ export default async function Visit({
           />
         </section>
       )}
-      {next && state !== "listo" && profile.rol !== "caja" && (
-        <section className="erp-panel erp-card">
-          <form action={advance} className="erp-form erp-fields">
-            <input type="hidden" name="id" value={visit.id} />
-            <input type="hidden" name="estado" value={next} />
-            {state === "ingresado" && (
-              <>
-                <label>
-                  Descripción del trabajo
-                  <textarea name="descripcion" required maxLength={1000} />
-                </label>
-                <label>
-                  Subtotal sin IGV
-                  <input
-                    name="subtotal"
-                    type="number"
-                    min={0}
-                    step=".01"
-                    required
-                  />
-                </label>
-              </>
-            )}
-            {state === "aprobado" && (
-              <>
-                <label>
-                  Mecánico
-                  <select name="operador_id" required>
-                    <option value="">Selecciona un mecánico</option>
-                    {Array.isArray(workers.data) &&
-                      workers.data.map((user) => (
-                        <option key={user.id} value={user.id}>
-                          {user.nombre}
-                        </option>
-                      ))}
-                  </select>
-                </label>
-                <label>
-                  Instrucciones de trabajo
-                  <textarea
-                    name="instrucciones"
-                    defaultValue={
-                      !quotes.error && !quotes.data?.rechazada
-                        ? (quotes.data?.descripcion ?? "")
-                        : ""
-                    }
-                    required
-                    maxLength={1000}
-                  />
-                  <span className="erp-muted text-sm">
-                    Se recupera la descripción de la cotización registrada.
-                    Revisa antes de asignar; no acredita ejecución.
-                  </span>
-                </label>
-                <label>
-                  Garantía en días
-                  <input
-                    name="garantia_dias"
-                    type="number"
-                    min={0}
-                    max={3650}
-                    defaultValue={0}
-                    required
-                  />
-                </label>
-              </>
-            )}
-            <button className="btn">{actions[state]}</button>
-          </form>
-        </section>
-      )}
+      {next &&
+        !["en_proceso", "listo"].includes(state) &&
+        orders.data?.estado !== "cancelado" &&
+        profile.rol !== "caja" && (
+          <section className="erp-panel erp-card">
+            <form action={advance} className="erp-form erp-fields">
+              <input type="hidden" name="id" value={visit.id} />
+              <input type="hidden" name="estado" value={next} />
+              {state === "ingresado" && (
+                <>
+                  <label>
+                    Descripción del trabajo
+                    <textarea name="descripcion" required maxLength={1000} />
+                  </label>
+                  <label>
+                    Subtotal sin IGV
+                    <input
+                      name="subtotal"
+                      type="number"
+                      min={0}
+                      step=".01"
+                      required
+                    />
+                  </label>
+                </>
+              )}
+              {state === "aprobado" && (
+                <>
+                  <label>
+                    Mecánico
+                    <select name="operador_id" required>
+                      <option value="">Selecciona un mecánico</option>
+                      {Array.isArray(workers.data) &&
+                        workers.data.map((user) => (
+                          <option key={user.id} value={user.id}>
+                            {user.nombre}
+                          </option>
+                        ))}
+                    </select>
+                  </label>
+                  <label>
+                    Instrucciones de trabajo
+                    <textarea
+                      name="instrucciones"
+                      defaultValue={
+                        !quotes.error && !quotes.data?.rechazada
+                          ? (quotes.data?.descripcion ?? "")
+                          : ""
+                      }
+                      required
+                      maxLength={1000}
+                    />
+                    <span className="erp-muted text-sm">
+                      Se recupera la descripción de la cotización registrada.
+                      Revisa antes de asignar; no acredita ejecución.
+                    </span>
+                  </label>
+                  <label>
+                    Garantía en días
+                    <input
+                      name="garantia_dias"
+                      type="number"
+                      min={0}
+                      max={3650}
+                      defaultValue={0}
+                      required
+                    />
+                  </label>
+                </>
+              )}
+              <button className="btn">{actions[state]}</button>
+            </form>
+          </section>
+        )}
     </>
   );
 }
