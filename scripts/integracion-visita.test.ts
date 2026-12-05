@@ -40,20 +40,22 @@ test("contexto de cotización usa la visita exacta y no permite cotizar entregad
       contextoCotizacion({ ...d, visita: { ...d.visita, estado } }, id),
       null,
     );
-  assert.equal(
-    contextoCotizacion(
-      {
-        ...d,
-        cotizacion: {
-          descripcion: "Prueba",
-          rechazada: true,
-          motivo_rechazo: "Prueba",
+  for (const rechazada of [true, false])
+    assert.equal(
+      contextoCotizacion(
+        {
+          ...d,
+          visita: { ...d.visita, estado: "cotizado" },
+          cotizacion: {
+            descripcion: "Presupuesto global de prueba",
+            rechazada,
+            motivo_rechazo: rechazada ? "Prueba" : null,
+          },
         },
-      },
-      id,
-    ),
-    null,
-  );
+        id,
+      ),
+      null,
+    );
 });
 test("estado fiscal distingue pruebas, aceptación real, incertidumbre y error", () => {
   const c = {

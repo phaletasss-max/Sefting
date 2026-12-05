@@ -21,6 +21,11 @@ import { FormularioActa, type InicialActa } from "../../formulario-acta";
 import { describirDano } from "@/lib/sistema/danos-vehiculo";
 import { completarActa } from "./actions";
 import {
+  estadosCotizacion,
+  fechaVigenciaCotizacion,
+  puedeGestionarCotizaciones,
+} from "@/lib/sistema/cotizaciones";
+import {
   AutorizarEntrega,
   EditarCotizacion,
   RetirarSinTrabajo,
@@ -47,6 +52,22 @@ const etiquetaEstado = Object.fromEntries(estadosRevision) as Record<
   string,
   string
 >;
+const diaLima = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "America/Lima",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+const cantidadCotizada = new Intl.NumberFormat("es-PE", {
+  maximumFractionDigits: 3,
+});
+const resumenComercial =
+  "id,codigo,version,estado,creada,vence,aprobada_en,subtotal,igv,total,lineas";
+type LineaAutorizada = {
+  cantidad: number;
+  unidad: string;
+  descripcion: string;
+};
 export default async function Visit({
   params,
   searchParams,
@@ -57,11 +78,19 @@ export default async function Visit({
   const { client, profile } = await requireAccess();
   const id = z.uuid().safeParse((await params).id);
   if (!id.success || profile.rol === "mecanico") notFound();
+  const hoy = diaLima.format(new Date());
+  const consultaComercial = () =>
+    client
+      .from("resumen_cotizaciones_erp")
+      .select(resumenComercial)
+      .eq("visita_id", id.data)
+      .eq("presupuesto_global", false);
   const [
     result,
     acts,
     quotes,
-    borradorCotizacion,
+    cotizacionReciente,
+    cotizacionEnviada,
     orders,
     workers,
     ventaVigente,
@@ -80,11 +109,16 @@ export default async function Visit({
       .select("descripcion,subtotal,igv,total,rechazada,motivo_rechazo,creada")
       .eq("visita_id", id.data)
       .maybeSingle(),
-    client
-      .from("resumen_cotizaciones_erp")
-      .select("id,codigo")
-      .eq("visita_id", id.data)
-      .eq("estado", "borrador")
+    consultaComercial()
+      .is("reemplazada_por", null)
+      .order("creada", { ascending: false })
+      .order("id")
+      .limit(1)
+      .maybeSingle(),
+    consultaComercial()
+      .is("reemplazada_por", null)
+      .eq("estado", "enviada")
+      .gte("vence", hoy)
       .order("creada", { ascending: false })
       .order("id")
       .limit(1)
@@ -106,34 +140,80 @@ export default async function Visit({
   if (!result.data) notFound();
   const visit = result.data;
   const state = visit.estado as keyof typeof labels;
-  const next = {
-    ingresado: "cotizado",
-    cotizado: "aprobado",
-    aprobado: "en_proceso",
-    en_proceso: "listo",
-    listo: "entregado",
-    entregado: null,
-  }[state];
-  const actions = {
-    ingresado: "Registrar cotización global",
-    cotizado: "Registrar aprobación",
-    aprobado: "Asignar y generar orden",
-    en_proceso: "Marcar listo",
-    listo: "Generar acta de salida y conformidad",
-    entregado: "",
-  };
+  const [cotizacionAprobada, estadoEntregaResult] = await Promise.all([
+    visit.cotizacion_aprobada_id
+      ? cotizacionReciente.data?.id === visit.cotizacion_aprobada_id
+        ? cotizacionReciente
+        : consultaComercial()
+            .eq("id", visit.cotizacion_aprobada_id)
+            .maybeSingle()
+      : state === "entregado" && !quotes.error && !quotes.data
+        ? consultaComercial()
+            .eq("estado", "aprobada")
+            .order("aprobada_en", { ascending: false })
+            .order("id")
+            .limit(1)
+            .maybeSingle()
+        : null,
+    state === "listo" || state === "entregado"
+      ? client.rpc("estado_entrega_erp", { p_visita: visit.id })
+      : null,
+  ]);
+  const cotizacion =
+    cotizacionAprobada?.data ??
+    (visit.cotizacion_aprobada_id
+      ? null
+      : (cotizacionEnviada.data ?? cotizacionReciente.data));
+  const cotizacionOficial =
+    !!cotizacion && cotizacion.id === visit.cotizacion_aprobada_id;
+  const estadoComercial =
+    cotizacion?.estado === "enviada" && cotizacion.vence < hoy
+      ? "vencida"
+      : (cotizacion?.estado as keyof typeof estadosCotizacion | undefined);
+  const errorCotizacion = !!(
+    cotizacionReciente.error ||
+    cotizacionEnviada.error ||
+    cotizacionAprobada?.error ||
+    (visit.cotizacion_aprobada_id && !cotizacion)
+  );
+  const presupuestoGlobalVigente = !!quotes.data && !quotes.data.rechazada;
+  const siguiente =
+    state === "cotizado" && presupuestoGlobalVigente
+      ? { estado: "aprobado", etiqueta: "Registrar aprobación" }
+      : state === "aprobado" && (presupuestoGlobalVigente || cotizacionOficial)
+        ? { estado: "en_proceso", etiqueta: "Asignar y generar orden" }
+        : state === "en_proceso"
+          ? { estado: "listo", etiqueta: "Marcar listo" }
+          : null;
+  const autorizadas: LineaAutorizada[] = cotizacionOficial
+    ? cotizacion.lineas
+    : [];
+  const detalleAutorizado = autorizadas
+    .map(
+      (linea) =>
+        `${cantidadCotizada.format(linea.cantidad)} ${linea.unidad} · ${linea.descripcion}`,
+    )
+    .join("\n");
+  const instrucciones =
+    detalleAutorizado.length > 1000
+      ? `Ver cotización ${cotizacion?.codigo} · versión ${cotizacion?.version}`
+      : detalleAutorizado ||
+        (presupuestoGlobalVigente ? quotes.data?.descripcion : "");
   const puedeCorregir =
-    ["admin", "vendedor"].includes(profile.rol) &&
+    puedeGestionarCotizaciones(profile.rol) &&
     !ventaVigente.error &&
     !ventaVigente.data;
-  const puedeActas = ["admin", "vendedor"].includes(profile.rol);
+  const puedeActas = puedeGestionarCotizaciones(profile.rol);
+  const puedeCotizar =
+    puedeCorregir &&
+    ["ingresado", "cotizado"].includes(state) &&
+    !visit.salida &&
+    !quotes.error &&
+    !quotes.data &&
+    !errorCotizacion &&
+    (!cotizacion || estadoComercial === "rechazada");
   // Lo que falta para entregar: venta registrada y cobrada, o autorización del administrador.
-  const entrega =
-    state === "listo" || state === "entregado"
-      ? estadoEntrega.safeParse(
-          (await client.rpc("estado_entrega_erp", { p_visita: visit.id })).data,
-        ).data
-      : undefined;
+  const entrega = estadoEntrega.safeParse(estadoEntregaResult?.data).data;
   const actas = (acts.data ?? []).map((act) => ({
     ...act,
     revisada: revisionGuardada.safeParse(act.revision).data ?? null,
@@ -157,7 +237,7 @@ export default async function Visit({
   const hitos = hitosTaller({
     ingreso: visit.ingreso,
     salida: visit.salida,
-    cotizacion: quotes.data?.creada,
+    cotizacion: quotes.data?.creada ?? cotizacion?.creada,
     orden: orders.data?.creada,
     finalizada: orders.data?.finalizada,
     venta: ventaVigente.data?.registrada,
@@ -166,6 +246,7 @@ export default async function Visit({
   const parcial = !!(
     acts.error ||
     quotes.error ||
+    errorCotizacion ||
     orders.error ||
     ventaVigente.error
   );
@@ -184,10 +265,6 @@ export default async function Visit({
       </p>
       <section className="erp-panel erp-card">
         <h2>Seguimiento del servicio</h2>
-        <p className="erp-muted">
-          Fechas de los registros existentes. No es una bitácora de auditoría ni
-          acredita cuándo se aprobó la cotización.
-        </p>
         {parcial && (
           <p role="alert" className="erp-notice">
             No se pudieron consultar todos los registros. El seguimiento puede
@@ -216,32 +293,70 @@ export default async function Visit({
           </Link>
         </p>
       )}
-      <div className="flex flex-wrap gap-2">
-        {puedeCorregir &&
-          ["ingresado", "cotizado"].includes(state) &&
-          !quotes.error &&
-          !quotes.data?.rechazada && (
-            <Link
-              className="btn btn-outline"
-              href={"/sistema/cotizaciones/nueva?visita=" + visit.id}
-            >
-              Nuevo borrador con líneas
-            </Link>
+      {!quotes.data && (puedeCotizar || cotizacion) && (
+        <section className="erp-panel erp-card">
+          <h2>Cotización del servicio</h2>
+          {cotizacion && (
+            <>
+              <p>
+                <strong>{cotizacion.codigo}</strong> · Versión{" "}
+                {cotizacion.version}
+                {estadoComercial && (
+                  <> · {estadosCotizacion[estadoComercial]}</>
+                )}
+              </p>
+              {cotizacionOficial && (
+                <p>
+                  Aprobada para esta visita
+                  {cotizacion.aprobada_en && (
+                    <> el {dateTime.format(new Date(cotizacion.aprobada_en))}</>
+                  )}
+                </p>
+              )}
+              {estadoComercial === "enviada" && (
+                <p>
+                  Vence el{" "}
+                  {fechaVigenciaCotizacion.format(
+                    new Date(cotizacion.vence + "T00:00:00Z"),
+                  )}
+                </p>
+              )}
+              <dl className="erp-grid">
+                <div>
+                  <dt>Subtotal</dt>
+                  <dd>{sol.format(cotizacion.subtotal)}</dd>
+                </div>
+                <div>
+                  <dt>IGV</dt>
+                  <dd>{sol.format(cotizacion.igv)}</dd>
+                </div>
+                <div>
+                  <dt>Total</dt>
+                  <dd>{sol.format(cotizacion.total)}</dd>
+                </div>
+              </dl>
+            </>
           )}
-        {borradorCotizacion.data && (
-          <Link
-            className="btn btn-outline"
-            href={"/sistema/cotizaciones/" + borradorCotizacion.data.id}
-          >
-            Ver borrador {borradorCotizacion.data.codigo}
-          </Link>
-        )}
-        {borradorCotizacion.error && (
-          <p className="erp-notice" role="alert">
-            No se pudo consultar el borrador de cotización.
-          </p>
-        )}
-      </div>
+          <div className="flex flex-wrap gap-2">
+            {cotizacion && (
+              <Link
+                className="btn btn-outline"
+                href={"/sistema/cotizaciones/" + cotizacion.id}
+              >
+                Ver cotización {cotizacion.codigo}
+              </Link>
+            )}
+            {puedeCotizar && (
+              <Link
+                className="btn"
+                href={"/sistema/cotizaciones/nueva?visita=" + visit.id}
+              >
+                Registrar cotización
+              </Link>
+            )}
+          </div>
+        </section>
+      )}
       {["admin", "caja"].includes(profile.rol) && (
         <EstadoFiscalVisita
           client={client}
@@ -482,17 +597,22 @@ export default async function Visit({
           <p className="erp-notice" role="alert">
             {entrega.venta_id
               ? `Falta cobrar ${sol.format(entrega.saldo)} de ${sol.format(entrega.total)}. El vehículo se entrega cuando la venta esté pagada.`
-              : "Registra la venta del servicio y su cobro antes de entregar el vehículo."}
+              : "Para entregar el vehículo debe existir una venta pagada del servicio."}
           </p>
           <div className="erp-acciones-desplegables">
-            {rolesRegistrarVenta.includes(profile.rol) && (
-              <Link
-                className="btn btn-outline"
-                href={`/sistema/ventas/nueva?visita=${visit.id}`}
-              >
-                {entrega.venta_id ? "Ver venta" : "Registrar venta"}
-              </Link>
-            )}
+            {rolesRegistrarVenta.includes(profile.rol) &&
+              (quotes.data || entrega.venta_id) && (
+                <Link
+                  className="btn btn-outline"
+                  href={
+                    entrega.venta_id
+                      ? `/sistema/ventas/${entrega.venta_id}`
+                      : `/sistema/ventas/nueva?visita=${visit.id}`
+                  }
+                >
+                  {entrega.venta_id ? "Ver venta" : "Registrar venta"}
+                </Link>
+              )}
             {["admin", "caja"].includes(profile.rol) && entrega.venta_id && (
               <Link
                 className="btn btn-outline"
@@ -528,29 +648,11 @@ export default async function Visit({
           />
         </section>
       )}
-      {next && state !== "listo" && profile.rol !== "caja" && (
+      {siguiente && puedeActas && (
         <section className="erp-panel erp-card">
           <form action={advance} className="erp-form erp-fields">
             <input type="hidden" name="id" value={visit.id} />
-            <input type="hidden" name="estado" value={next} />
-            {state === "ingresado" && (
-              <>
-                <label>
-                  Descripción del trabajo
-                  <textarea name="descripcion" required maxLength={1000} />
-                </label>
-                <label>
-                  Subtotal sin IGV
-                  <input
-                    name="subtotal"
-                    type="number"
-                    min={0}
-                    step=".01"
-                    required
-                  />
-                </label>
-              </>
-            )}
+            <input type="hidden" name="estado" value={siguiente.estado} />
             {state === "aprobado" && (
               <>
                 <label>
@@ -569,17 +671,12 @@ export default async function Visit({
                   Instrucciones de trabajo
                   <textarea
                     name="instrucciones"
-                    defaultValue={
-                      !quotes.error && !quotes.data?.rechazada
-                        ? (quotes.data?.descripcion ?? "")
-                        : ""
-                    }
+                    defaultValue={instrucciones}
                     required
                     maxLength={1000}
                   />
                   <span className="erp-muted text-sm">
-                    Se recupera la descripción de la cotización registrada.
-                    Revisa antes de asignar; no acredita ejecución.
+                    Revisa las instrucciones con base en la cotización aprobada.
                   </span>
                 </label>
                 <label>
@@ -595,7 +692,7 @@ export default async function Visit({
                 </label>
               </>
             )}
-            <button className="btn">{actions[state]}</button>
+            <button className="btn">{siguiente.etiqueta}</button>
           </form>
         </section>
       )}

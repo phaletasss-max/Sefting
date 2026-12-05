@@ -10,6 +10,7 @@ Al 05/12/2026, los paquetes están validados en bases locales. El responsable de
 | 32    | `20261206000100_cotizaciones_erp.sql`      | [aplicar-produccion-cotizaciones-erp.sql](../supabase/aplicar-produccion-cotizaciones-erp.sql)           | Migra presupuestos históricos y guarda borradores con líneas y totales en SQL.      | Pendiente de aplicación |
 | 33    | `20261206000200_cotizaciones_estados.sql`  | [aplicar-produccion-cotizaciones-estados.sql](../supabase/aplicar-produccion-cotizaciones-estados.sql)   | Registra estados y versiones de las cotizaciones con líneas.                        | Pendiente de aplicación |
 | 34    | `20261206000300_cotizaciones_pantalla.sql` | [aplicar-produccion-cotizaciones-pantalla.sql](../supabase/aplicar-produccion-cotizaciones-pantalla.sql) | Calcula importes en vivo y habilita filtros de vendedor y próximo vencimiento.      | Pendiente de aplicación |
+| 35    | `20261206000400_cotizacion_visita.sql`     | [aplicar-produccion-cotizacion-visita.sql](../supabase/aplicar-produccion-cotizacion-visita.sql)         | Vincula a la visita la versión con líneas aprobada.                                 | Pendiente de aplicación |
 
 ### 31 — Inspección de daños
 
@@ -31,13 +32,19 @@ Al 05/12/2026, los paquetes están validados en bases locales. El responsable de
 
 - Requiere `20261206000100_cotizaciones_erp`. El paquete registra la versión en el historial de Supabase y rechaza una segunda aplicación.
 - El editor guarda cambios, registra envío y respuesta, y crea versiones al editar una enviada o renovar una vencida. Las versiones anteriores se pueden consultar con sus líneas e importes.
-- Los estados comerciales se aplican a cotizaciones con líneas. Los presupuestos globales siguen su circuito de taller hasta integrar PT-03.4.
+- Los estados comerciales se aplican a cotizaciones con líneas. Las visitas con presupuesto global previo conservan el circuito histórico.
 
 ### 34 — Pantalla de cotización (PT-03.3)
 
 - Requiere `20261206000200_cotizaciones_estados`. El paquete registra la migración y rechaza una segunda aplicación.
 - `previsualizar_cotizacion_erp` devuelve importes por línea y totales generales mediante la misma función de cálculo que el guardado.
 - El listado consulta vendedores con cotizaciones y marca los envíos vigentes que vencen hoy o dentro de los próximos tres días en Lima.
+
+### 35 — Cotización desde la visita del taller (PT-03.4)
+
+- Requiere `20261206000300_cotizaciones_pantalla`. El envío y la aprobación avanzan la visita y al aprobar se guarda el identificador de la versión autorizada.
+- La orden puede generarse a partir de una aprobación por líneas. La entrega con importe cobrable conserva su validación de venta y cobro.
+- La migración reconcilia las aprobaciones por líneas previas cuando hay una única versión autorizada y la visita puede avanzar.
 
 ## Procedimiento futuro
 
@@ -61,7 +68,7 @@ La ruta /sistema/actas/evidencias es un laboratorio autenticado sin persistencia
 
 ## Cotizaciones PT-03 (siguientes partes)
 
-PT-03.4 conecta la aprobación por líneas con la visita. La conversión a venta, el PDF de cotizaciones con líneas y el seguimiento se completan en PT-03.5 a PT-03.7.
+La conversión a venta, el PDF de cotizaciones con líneas y el seguimiento se completan en PT-03.5 a PT-03.7.
 
 ## Caja PT-10.1 (pendiente de diseño SQL)
 
@@ -93,7 +100,7 @@ PDF de orden existente y evaluación auxiliar del tope. Pendiente SQL de borrado
 
 Ver [contrato consolidado](CONTRATO_INTEGRACION_TALLER.md). Los formatos aprobados se generan a partir de las lecturas existentes; falta persistir las relaciones, el estado de ejecución, los correlativos y las versiones de documento. No hay migración nueva para este bloque.
 
-PT-03.4 / PT-14: contexto de visita y estado fiscal en lectura. El alta de borrador toma el cliente y el vehículo de la visita en SQL y guarda la referencia al catálogo. El CPE se enlaza por `venta_id`. Quedan pendientes la aprobación, la conversión por línea, la homologación y el almacenamiento privado de XML y CDR.
+PT-03.4 / PT-14 vincula la aprobación comercial con la visita y consulta el estado fiscal a partir de `venta_id`. Quedan pendientes la conversión por línea, la homologación y el almacenamiento privado de XML y CDR.
 
 ## PT-02.1 Catálogo e inventario
 

@@ -31,7 +31,7 @@ export default async function Nueva({
   return (
     <>
       <p className="erp-label">COMERCIAL</p>
-      <h1>Nueva cotización</h1>
+      <h1>{contexto ? "Nueva cotización de taller" : "Nueva cotización"}</h1>
       <Link
         className="underline"
         href={

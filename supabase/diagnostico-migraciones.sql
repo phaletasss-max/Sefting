@@ -54,6 +54,10 @@ select migracion, aplicada from (values
     to_regprocedure('public.previsualizar_cotizacion_erp(jsonb)') is not null
     and to_regprocedure('public.vendedores_cotizaciones_erp()') is not null
     and exists (select 1 from col where tabla = 'public.resumen_cotizaciones_erp' and columna = 'por_vencer')
-    and exists (select 1 from col where tabla = 'public.resumen_cotizaciones_erp' and columna = 'vendedor_id'))
+    and exists (select 1 from col where tabla = 'public.resumen_cotizaciones_erp' and columna = 'vendedor_id')),
+  ('20261206000400_cotizacion_visita',
+    exists (select 1 from col where tabla = 'public.visitas' and columna = 'cotizacion_aprobada_id')
+    and to_regprocedure('public.aprobar_cotizacion(uuid,text,text)') is not null
+    and to_regprocedure('public.avanzar_visita(jsonb)') is not null)
 ) as m(migracion, aplicada)
 order by migracion;

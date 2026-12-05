@@ -2,7 +2,7 @@
 
 |           |                                                                      |
 | --------- | -------------------------------------------------------------------- |
-| Estado    | 🟨 en curso · esquema, estados y pantalla validados                  |
+| Estado    | 🟨 en curso · cotizaciones con líneas integradas a visitas           |
 | Prioridad | Fase 1 · Núcleo: cotización, caja, bancos, ventas, compras y régimen |
 | Zona      | Zona 2 · Comercial                                                   |
 | Partes    | 7                                                                    |
@@ -50,14 +50,16 @@ Código actual de la zona:
 - El editor actualiza el subtotal, IGV y total por línea y por cotización con el mismo cálculo SQL del guardado. El listado filtra por estado, vendedor y fecha. «Por vencer» muestra las enviadas vigentes que vencen hoy o en los próximos tres días en Lima.
 - En Chrome con datos ficticios se creó, envió y aprobó una cotización con un repuesto, un servicio y una línea libre exonerada. La vista previa y el guardado coincidieron en S/ 92,71. Se comprobó el listado y el editor en escritorio claro y en móvil oscuro de 390 px.
 
-### PT-03.4 🟨 Cotización desde la visita del taller
+### PT-03.4 ✅ Cotización desde la visita del taller
 
 - **Interfaz:** en `taller/visita/[id]` el paso «Registrar cotización» abre la cotización con líneas (origen taller, con vehículo). `avanzar_visita` pasa a «aprobado» cuando la cotización se aprueba.
 - **Test:** `sistema-taller` y `actas-revision` siguen pasando con el flujo nuevo.
 - **Depende de:** PT-03.3
 - **Hecho cuando:** el flujo del taller usa la cotización con líneas de punta a punta.
 
-- Desde una visita ingresada o cotizada se guarda un borrador con el cliente y el vehículo de la visita. Queda pendiente usar la aprobación de la cotización con líneas para avanzar la visita.
+- Desde la visita se registra una cotización con su cliente y vehículo. El envío pasa la visita a cotizada. La aprobación guarda la versión autorizada y cambia la visita a aprobada en la misma transacción. La orden se puede generar desde esa aprobación y la entrega comprueba el saldo.
+- Los presupuestos globales de visitas anteriores siguen su flujo histórico. La recepción preliminar y la ejecución por línea se integran en los PT de taller.
+- Chrome con datos ficticios verificó la creación desde una visita, el envío, la aprobación y la generación de la orden con las líneas autorizadas. La entrega quedó bloqueada por el saldo. Se revisaron escritorio claro y móvil oscuro.
 
 ### PT-03.5 🟨 Conversión a venta
 

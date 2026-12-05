@@ -2,7 +2,7 @@
 
 Fecha: 2026-12-04 · Estándar que los origina: [ESTANDAR_ERP.md](../ESTANDAR_ERP.md) · Avance por módulo: [PLAN_ERP.md](../PLAN_ERP.md) · Reglas del repositorio: [AGENTS.md](../../AGENTS.md)
 
-Hay **32 planes de trabajo** (PT-01 a PT-32), con **108 partes** en total. **1 PT está terminado** (PT-20) y 5 partes están hechas.
+Hay **32 planes de trabajo** (PT-01 a PT-32), con **108 partes** en total. **1 PT está terminado** (PT-20) y 6 partes están hechas.
 
 Cada PT es un archivo. Cada parte de un PT es el trabajo de una sesión: se programa, se prueba y se valida sola, con su propio commit.
 
@@ -47,7 +47,7 @@ Dentro de cada fase, una parte solo se empieza si las de su línea «Depende de�
 | ------------------------------------------------------------------------------------------------- | ----- | -----: | --: | ------ |
 | [PT-01 · Kardex valorizado](PT-01-kardex-valorizado.md)                                           | 2     |      5 |   0 | ⬜     |
 | [PT-02 · Maestro de inventario](PT-02-maestro-inventario.md)                                      | 2     |      4 |   0 | 🟨     |
-| [PT-03 · Cotizaciones con líneas](PT-03-cotizaciones.md)                                          | 1     |      7 |   3 | 🟨     |
+| [PT-03 · Cotizaciones con líneas](PT-03-cotizaciones.md)                                          | 1     |      7 |   4 | 🟨     |
 | [PT-04 · Reservas y consumo](PT-04-reservas-y-consumo.md)                                         | 2     |      3 |   0 | ⬜     |
 | [PT-05 · Transferencias entre almacenes](PT-05-transferencias.md)                                 | 2     |      2 |   0 | ⬜     |
 | [PT-06 · Conteo físico](PT-06-conteo-fisico.md)                                                   | 2     |      3 |   0 | ⬜     |

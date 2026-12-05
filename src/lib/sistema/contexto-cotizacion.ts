@@ -17,7 +17,7 @@ export function contextoCotizacion(
     r.data.visita.id !== id ||
     !["ingresado", "cotizado"].includes(r.data.visita.estado) ||
     r.data.visita.salida ||
-    r.data.cotizacion?.rechazada
+    r.data.cotizacion !== null
   )
     return null;
   const d = r.data;
