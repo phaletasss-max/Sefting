@@ -32,7 +32,9 @@ Hoy el stock es el saldo importado (`existencias.fisico`) más `stock_operativo_
 - **Depende de:** PT-01.3
 - **Hecho cuando:** las diferencias se calculan contra el saldo del momento de apertura.
 
-### PT-06.2 ⬜ Aprobación y ajuste
+### PT-06.2 ✅ Aprobación y ajuste
+
+> Hecho: migración `20261207011400_aprobar_conteo` (`aprobar_conteo_erp`, solo admin y con la captura cerrada: un movimiento 28 por diferencia, valorizado al promedio, sin duplicar si se repite; el kardex muestra «Conteo CI-n»). Test `conteo-aprobacion`.
 
 - **Base:** al aprobar (solo admin) se generan los movimientos 28 por cada diferencia, valorizados al promedio.
 - **Test:** tras aprobar, el stock es igual a lo contado.
