@@ -4,7 +4,7 @@ import { z } from "zod";
 import {
   estadosRevision,
   etiquetaCalidad,
-  puntosRevision,
+  puntosDe,
   revisionGuardada,
 } from "@/lib/sistema/actas";
 import { requireAccess } from "@/lib/sistema/auth";
@@ -18,6 +18,7 @@ import {
 } from "@/lib/sistema/ventas";
 import { advance, registrarSalida } from "../../actions";
 import { FormularioActa, type InicialActa } from "../../formulario-acta";
+import { puntosAdicionalesActa } from "@/lib/sistema/catalogos";
 import { describirDano } from "@/lib/sistema/danos-vehiculo";
 import { completarActa } from "./actions";
 import {
@@ -57,6 +58,7 @@ export default async function Visit({
   const { client, profile } = await requireAccess();
   const id = z.uuid().safeParse((await params).id);
   if (!id.success || profile.rol === "mecanico") notFound();
+  const adicionales = await puntosAdicionalesActa(client);
   const [
     result,
     acts,
@@ -260,7 +262,7 @@ export default async function Visit({
             ? "Acta de ingreso"
             : "Acta de salida y conformidad";
         const observados = act.revisada
-          ? puntosRevision.filter(
+          ? puntosDe(act.revisada).filter(
               ([clave]) =>
                 act.revisada?.items[clave] &&
                 act.revisada.items[clave] !== "bien",
@@ -376,6 +378,7 @@ export default async function Visit({
                     combustible: act.combustible,
                   }}
                   boton="Guardar revisión"
+                  adicionales={adicionales}
                 />
               </Desplegable>
             )}
@@ -464,6 +467,7 @@ export default async function Visit({
             visita={visit.id}
             kilometraje={visit.kilometraje}
             inicial={inicialSalida}
+            adicionales={adicionales}
           />
         )}
       {entrega?.autorizacion && (
@@ -525,6 +529,7 @@ export default async function Visit({
             inicial={{ ...inicialSalida, kilometraje: visit.kilometraje }}
             kilometrajeMinimo={visit.kilometraje}
             boton="Generar acta de salida y conformidad"
+            adicionales={adicionales}
           />
         </section>
       )}

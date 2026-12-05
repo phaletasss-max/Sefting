@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { Desplegable } from "@/components/sistema/desplegable";
 import { FormularioActa, type InicialActa } from "../../formulario-acta";
+import type { PuntoAdicional } from "@/lib/sistema/actas";
 import {
   autorizarEntrega,
   editarCotizacion,
@@ -83,10 +84,12 @@ export function RetirarSinTrabajo({
   visita,
   kilometraje,
   inicial,
+  adicionales = [],
 }: {
   visita: string;
   kilometraje: number;
   inicial: InicialActa;
+  adicionales?: PuntoAdicional[];
 }) {
   return (
     <Desplegable
@@ -106,6 +109,7 @@ export function RetirarSinTrabajo({
         inicial={{ ...inicial, kilometraje }}
         kilometrajeMinimo={kilometraje}
         boton="Confirmar retiro y generar acta"
+        adicionales={adicionales}
       />
     </Desplegable>
   );

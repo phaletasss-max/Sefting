@@ -8,8 +8,9 @@ import {
   estadoActaInicial,
   estadosRevision,
   nivelesCombustible,
-  puntosRevision,
+  puntosDe,
   type EstadoActa,
+  type PuntoAdicional,
   type Revision,
 } from "@/lib/sistema/actas";
 
@@ -35,6 +36,7 @@ export function FormularioActa({
   inicial = {},
   kilometrajeMinimo = 0,
   boton,
+  adicionales = [],
 }: {
   accion: (estado: EstadoActa, form: FormData) => Promise<EstadoActa>;
   tipo: "ingreso" | "salida";
@@ -43,6 +45,8 @@ export function FormularioActa({
   inicial?: InicialActa;
   kilometrajeMinimo?: number;
   boton: string;
+  /** Puntos agregados en Configuración → Catálogos (`puntosAdicionalesActa`). */
+  adicionales?: PuntoAdicional[];
 }) {
   const [estado, action, pending] = useActionState(accion, estadoActaInicial);
   const v = estado.valores;
@@ -150,6 +154,11 @@ export function FormularioActa({
             : ""}
           .
         </p>
+        <input
+          type="hidden"
+          name="revision_adicionales"
+          value={JSON.stringify(adicionales)}
+        />
         <div className="erp-table-wrap erp-acta-span">
           <table className="erp-revision">
             <thead>
@@ -163,7 +172,7 @@ export function FormularioActa({
               </tr>
             </thead>
             <tbody>
-              {puntosRevision.map(([clave, etiqueta]) => {
+              {puntosDe(null, adicionales).map(([clave, etiqueta]) => {
                 const marcado = valor(
                   `revision_${clave}`,
                   inicial.revision?.items[clave] ?? "bien",

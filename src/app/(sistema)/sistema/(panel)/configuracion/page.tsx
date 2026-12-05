@@ -14,6 +14,12 @@ const secciones = [
     detalle:
       "Vigencia de cotizaciones, tope de descuento, formas de pago, series de comprobantes y método de costeo.",
   },
+  {
+    href: "/sistema/configuracion/catalogos",
+    titulo: "Catálogos",
+    detalle:
+      "Puntos de la revisión del acta y del control de calidad, precio y tiempo estándar de los servicios, y categorías de productos.",
+  },
 ];
 
 export default async function Configuracion() {

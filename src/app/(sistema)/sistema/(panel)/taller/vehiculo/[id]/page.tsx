@@ -5,6 +5,7 @@ import { requireAccess } from "@/lib/sistema/auth";
 import { dateTime, labels } from "@/lib/sistema/taller";
 import { registrarIngreso } from "../../actions";
 import { FormularioActa } from "../../formulario-acta";
+import { puntosAdicionalesActa } from "@/lib/sistema/catalogos";
 export default async function Vehicle({
   params,
   searchParams,
@@ -13,6 +14,7 @@ export default async function Vehicle({
   searchParams: Promise<{ error?: string }>;
 }) {
   const { client, profile } = await requireAccess();
+  const adicionales = await puntosAdicionalesActa(client);
   const id = z.uuid().safeParse((await params).id);
   if (!id.success || profile.rol === "mecanico") notFound();
   const [vehicle, visits, paramsQuery] = await Promise.all([
@@ -80,6 +82,7 @@ export default async function Vehicle({
               inicial={{ kilometraje: item.kilometraje }}
               kilometrajeMinimo={item.kilometraje}
               boton="Generar acta de ingreso"
+              adicionales={adicionales}
             />
           </section>
         )}

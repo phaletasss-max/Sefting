@@ -44,11 +44,12 @@ Código actual de la zona:
 - **Hecho cuando:** se cambia la vigencia por defecto y las cotizaciones nuevas la usan.
 - **Hecho:** migración `20261207050100_parametros_erp` (tabla `parametros_erp` de una fila con auditoría; `parametros_erp`, `actualizar_parametros_erp`, `fijar_metodo_costeo_erp` —una sola vez— y `registrar_serie_cpe_erp` —el correlativo nunca retrocede—; ayudas `privado.vigencia_cotizacion_dias()` y `privado.medio_pago_activo()`); pantalla `configuracion/parametros`. La cotización nueva propone la vigencia guardada y la emisión usa las series guardadas antes que `CPE_SERIE_*`. Pendiente fuera de esta parte: el IGV queda fijo en 18 % (hacerlo variable es decisión del negocio y del contador); las formas de pago activas y el tope de descuento quedan guardados para que caja/cobros (PT-10, PT-28) y descuentos (PT-29) los apliquen con `privado.medio_pago_activo()` y `descuento_maximo_porcentaje`; `crear_borrador_cotizacion_erp` aún usa 7 días si recibe la vigencia vacía (la app siempre la envía). Test: `scripts/parametros-erp.test.ts`.
 
-### PT-11.4 ⬜ Catálogos editables
+### PT-11.4 ✅ Catálogos editables
 
 - **Interfaz:** catálogo de servicios con precio y tiempo estándar; plantillas de checklist (revisión de las actas, control de calidad); categorías de productos.
 - **Depende de:** PT-11.1
 - **Hecho cuando:** agregar un punto a la revisión del acta no requiere programar.
+- **Hecho:** migración `20261207050200_catalogos_editables` (tabla `checklist_puntos` con los 13 puntos base del acta y la plantilla de control de calidad para PT-23; `guardar_punto_checklist_erp`; `privado.revision_acta` exige los puntos activos y guarda en el acta el nombre de los agregados; `productos.tiempo_estandar_min` con `guardar_servicio_catalogo_erp` y `servicios_catalogo_erp`; tabla `categorias_producto` con `guardar_categoria_producto_erp` —renombrar corrige los artículos— y `categorias_producto_erp`). Pantalla `configuracion/catalogos`; el formulario y los PDF de las actas muestran los puntos agregados. Pendiente: el formulario de productos aún escribe la categoría como texto libre (el maestro de inventario, PT-02, puede ofrecer la lista de `categorias_producto`). Test: `scripts/catalogos-editables.test.ts`.
 
 ## Al terminar este PT
 
