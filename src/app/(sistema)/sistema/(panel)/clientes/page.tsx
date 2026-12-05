@@ -8,12 +8,20 @@ import { normalizarDocumentoCliente } from "@/lib/sistema/documentos-cliente";
 export default async function Clients({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; pagina?: string }>;
+  searchParams: Promise<{ q?: string; pagina?: string; etiqueta?: string }>;
 }) {
   const { client, profile } = await requireAccess();
   if (profile.rol === "mecanico") notFound();
   const params = await searchParams;
   const q = z.string().trim().max(80).catch("").parse(params.q);
+  // PT-27.1: filtro por etiqueta (frecuente, flota, moroso…).
+  const etiqueta = z
+    .string()
+    .trim()
+    .toLowerCase()
+    .max(30)
+    .catch("")
+    .parse(params.etiqueta);
   const page = z.coerce
     .number()
     .int()
@@ -25,7 +33,7 @@ export default async function Clients({
   const canRegister = profile.rol !== "caja";
   let query = client
     .from("clientes")
-    .select("id,nombre,documento,activo", { count: "exact" })
+    .select("id,nombre,documento,activo,etiquetas", { count: "exact" })
     .order("nombre")
     .order("id");
   if (q) {
@@ -35,9 +43,15 @@ export default async function Clients({
     else
       query = query.ilike("nombre", "%" + q.replace(/[\\%_]/g, "\\$&") + "%");
   }
-  const result = await query.range((page - 1) * size, page * size - 1);
+  if (etiqueta) query = query.contains("etiquetas", [etiqueta]);
+  const [result, enUso] = await Promise.all([
+    query.range((page - 1) * size, page * size - 1),
+    client.rpc("etiquetas_clientes"),
+  ]);
+  const etiquetas = (enUso.data ?? []) as { etiqueta: string }[];
   const pageUrl = (n: number) =>
-    "/sistema/clientes?" + new URLSearchParams({ q, pagina: String(n) });
+    "/sistema/clientes?" +
+    new URLSearchParams({ q, etiqueta, pagina: String(n) });
   return (
     <>
       <header className="erp-section-header">
@@ -80,10 +94,23 @@ export default async function Clients({
                 placeholder="Nombre o DNI/RUC"
               />
             </label>
+            {etiquetas.length > 0 && (
+              <label>
+                <span className="sr-only">Etiqueta</span>
+                <select name="etiqueta" defaultValue={etiqueta}>
+                  <option value="">Todas las etiquetas</option>
+                  {etiquetas.map((e) => (
+                    <option key={e.etiqueta} value={e.etiqueta}>
+                      {e.etiqueta}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <button className="btn btn-outline">
               <Search size={16} aria-hidden="true" /> Buscar
             </button>
-            {q && (
+            {(q || etiqueta) && (
               <Link className="text-sm underline" href="/sistema/clientes">
                 Limpiar
               </Link>
@@ -116,7 +143,14 @@ export default async function Clients({
                         {row.nombre}
                       </Link>
                     </th>
-                    <td>{row.documento ?? "Sin documento"}</td>
+                    <td>
+                      {row.documento ?? "Sin documento"}
+                      {(row.etiquetas as string[] | null)?.map((e) => (
+                        <span key={e} className="erp-etiqueta ml-1">
+                          {e}
+                        </span>
+                      ))}
+                    </td>
                     <td>
                       <span className="erp-status" data-active={row.activo}>
                         {row.activo ? "Activo" : "Inactivo"}
@@ -158,16 +192,16 @@ export default async function Clients({
               <UsersRound size={25} aria-hidden="true" />
             </span>
             <h3>
-              {q || page > 1
+              {q || etiqueta || page > 1
                 ? "No se encontraron propietarios"
                 : "Aún no hay propietarios registrados"}
             </h3>
             <p className="erp-muted">
-              {q || page > 1
+              {q || etiqueta || page > 1
                 ? "Cambia la búsqueda o vuelve a la primera página."
                 : "El propietario aparecerá aquí al registrar su primer vehículo."}
             </p>
-            {(q || page > 1) && (
+            {(q || etiqueta || page > 1) && (
               <Link className="btn btn-outline" href="/sistema/clientes">
                 Ver todos
               </Link>

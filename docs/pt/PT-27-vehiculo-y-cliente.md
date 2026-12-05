@@ -1,11 +1,11 @@
 # PT-27 · Vehículo y cliente completos
 
-| | |
-|---|---|
-| Estado | ⬜ pendiente |
-| Prioridad | Fase 3 · Taller |
-| Zona | Zona 2 · Comercial y Zona 3 · Taller |
-| Partes | 5 |
+|           |                                      |
+| --------- | ------------------------------------ |
+| Estado    | ⬜ pendiente                         |
+| Prioridad | Fase 3 · Taller                      |
+| Zona      | Zona 2 · Comercial y Zona 3 · Taller |
+| Partes    | 5                                    |
 
 Índice de todos los PT y orden de trabajo: [README.md](README.md) · Estándar: [ESTANDAR_ERP.md](../ESTANDAR_ERP.md) · Reglas del repositorio: [AGENTS.md](../../AGENTS.md)
 
@@ -32,13 +32,14 @@ Estados actuales de la visita: ingresado → cotizado → aprobado → en_proces
 
 ## Partes
 
-### PT-27.1 ⬜ Datos de contacto y etiquetas
+### PT-27.1 ✅ Datos de contacto y etiquetas
 
 - **Base:** en `clientes`: `whatsapp`, `correo`, `direccion`, `notas_internas` y `etiquetas` (frecuente, flota, moroso, más las que se creen).
 - **Interfaz:** edición en `clientes/` y filtro por etiqueta.
 - **Test:** `correccion-registros`: se guardan y validan (correo válido, WhatsApp con prefijo 51).
 - **Depende de:** —
 - **Hecho cuando:** el listado de clientes filtra por etiqueta.
+- **✅ 2026-12-05:** migración `20261207030300_clientes_contacto` (columnas de contacto y `etiquetas`, `actualizar_contacto_cliente` valida WhatsApp con prefijo 51, correo, dirección, notas y hasta 10 etiquetas normalizadas; `etiquetas_clientes` para el filtro). Sección «Contacto y etiquetas» en la ficha del cliente y filtro por etiqueta en el listado. Test en `clientes-contacto.test.ts` (separado de `correccion-registros` para no chocar con PT-15).
 
 ### PT-27.2 ⬜ Historial completo del cliente
 

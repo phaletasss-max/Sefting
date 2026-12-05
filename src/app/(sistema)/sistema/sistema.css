@@ -841,3 +841,18 @@ path.erp-diferencia-contra {
   background: #fff;
   border-radius: 0.35rem;
 }
+/* Etiquetas del cliente (PT-27.1). */
+.erp-etiquetas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.9rem;
+  align-items: center;
+}
+.erp-etiqueta {
+  display: inline-block;
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  background: var(--erp-tint);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
