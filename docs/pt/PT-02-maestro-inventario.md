@@ -51,7 +51,9 @@ Alta de servicios corregida: los campos de marca/código omitidos por la pantall
 - **Depende de:** PT-01.3, PT-02.1
 - **Hecho cuando:** ninguna venta ni consumo deja stock negativo.
 
-### PT-02.4 ⬜ Alertas de stock mínimo
+### PT-02.4 ✅ Alertas de stock mínimo
+
+> Hecho: migración `20261207010600_stock_critico` (`stock_critico_erp()`, sugiere `máximo − disponible` o el mínimo si no hay máximo; costos solo para admin). Tarjeta `stock-critico.tsx` en el dashboard, filtro «Bajo mínimo» en inventario y botón que abre la orden de compra con las sugerencias (`compras?sugeridas=1`). Test `stock-critico`.
 
 - **Base:** `public.stock_critico_erp()` lista los productos con disponible ≤ mínimo y sugiere comprar `máximo − disponible`.
 - **Interfaz:** tarjeta en el dashboard y filtro «Bajo mínimo» en inventario, con botón para crear la orden de compra con las sugerencias.

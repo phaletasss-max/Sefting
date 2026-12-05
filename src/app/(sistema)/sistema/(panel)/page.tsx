@@ -16,6 +16,7 @@ import { requireAccess } from "@/lib/sistema/auth";
 import { anioActualLima, anioElegido } from "@/lib/sistema/dashboard";
 import { Resultados } from "./resultados";
 import { ResumenErp } from "./resumen-erp";
+import { StockCritico } from "./stock-critico";
 import { VentasIndicadores } from "./ventas-indicadores";
 
 export default async function Dashboard({
@@ -129,6 +130,7 @@ export default async function Dashboard({
         />
       )}
       {profile.rol === "vendedor" && <VentasIndicadores client={client} />}
+      {comercial && <StockCritico client={client} />}
       <Resultados mes={filtros.mes} resultado={filtros.resultado} />
       <div className="erp-workspace-grid">
         {modules

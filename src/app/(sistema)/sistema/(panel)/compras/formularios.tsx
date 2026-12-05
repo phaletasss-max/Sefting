@@ -64,16 +64,19 @@ export function FormularioCompra({
   proveedores,
   proveedorInicial,
   edicion,
+  iniciales,
 }: {
   solicitud: string;
   proveedores: { id: string; nombre: string }[];
   proveedorInicial: string;
   /** Líneas actuales de una orden pendiente: el formulario la corrige en vez de crear otra. */
   edicion?: Linea[];
+  /** Líneas precargadas para una orden nueva (por ejemplo, la compra sugerida por stock mínimo). */
+  iniciales?: Linea[];
 }) {
   const [id] = useState(solicitud);
   const [proveedor, setProveedor] = useState(proveedorInicial);
-  const [lineas, setLineas] = useState<Linea[]>(edicion ?? []);
+  const [lineas, setLineas] = useState<Linea[]>(edicion ?? iniciales ?? []);
   const [busqueda, buscar, buscando] = useActionState(buscarProductosCompra, {
     error: "",
     opciones: [],

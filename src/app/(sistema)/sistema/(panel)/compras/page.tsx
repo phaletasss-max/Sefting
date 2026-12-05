@@ -4,13 +4,18 @@ import { Plus } from "lucide-react";
 import { z } from "zod";
 import { Desplegable } from "@/components/sistema/desplegable";
 import { requireAccess } from "@/lib/sistema/auth";
+import { leerStockCritico, lineasSugeridas } from "@/lib/sistema/stock-critico";
 import { dateTime, sol } from "@/lib/sistema/taller";
 import { FormularioCompra, FormularioProveedor } from "./formularios";
 
 export default async function Compras({
   searchParams,
 }: {
-  searchParams: Promise<{ pagina?: string; proveedor?: string }>;
+  searchParams: Promise<{
+    pagina?: string;
+    proveedor?: string;
+    sugeridas?: string;
+  }>;
 }) {
   const { client } = await requireAccess(true);
   const filtros = await searchParams;
@@ -35,6 +40,13 @@ export default async function Compras({
       .order("numero", { ascending: false })
       .range(desde, desde + 30),
   ]);
+  // Orden precargada con las compras sugeridas por stock mínimo (PT-02.4).
+  const sugeridas =
+    filtros.sugeridas === "1"
+      ? lineasSugeridas(
+          leerStockCritico((await client.rpc("stock_critico_erp")).data) ?? [],
+        )
+      : [];
   const solicitudProveedor = randomUUID();
   const proveedor = proveedores.data?.find(
     (item) => item.id === filtros.proveedor,
@@ -69,17 +81,25 @@ export default async function Compras({
         {proveedor && (
           <p role="status">Proveedor seleccionado: {proveedor.nombre}.</p>
         )}
+        {filtros.sugeridas === "1" && (
+          <p role="status">
+            {sugeridas.length
+              ? `Se precargaron ${sugeridas.length} líneas con la compra sugerida por stock mínimo. Revisa cantidades y costos antes de guardar.`
+              : "No hay compras sugeridas por stock mínimo."}
+          </p>
+        )}
         {proveedores.error ? (
           <p role="alert">No se pudieron cargar los proveedores.</p>
         ) : proveedores.data.length ? (
           <FormularioCompra
-            key={proveedor?.id ?? "nueva"}
+            key={`${proveedor?.id ?? "nueva"}-${sugeridas.length}`}
             solicitud={randomUUID()}
             proveedores={proveedores.data.map(({ id, nombre, ruc }) => ({
               id,
               nombre: ruc ? `${nombre} · ${ruc}` : nombre,
             }))}
             proveedorInicial={proveedor?.id ?? ""}
+            iniciales={sugeridas}
           />
         ) : (
           <p>Registra un proveedor para crear la primera orden.</p>
