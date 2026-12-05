@@ -430,6 +430,9 @@ test("las órdenes de compra se corrigen o anulan antes de recibirse", async () 
         { producto: "P-02", almacen: "central", cantidad: "1", costo: "4" },
       ]),
     ]);
+    // Desde PT-08.1 la orden se aprueba antes de recibirla.
+    await db.query("select public.enviar_compra_aprobacion($1)", [otra]);
+    await db.query("select public.aprobar_compra_erp($1)", [otra]);
     await db.query("select public.recibir_compra_erp($1,'F001-2',null)", [
       otra,
     ]);

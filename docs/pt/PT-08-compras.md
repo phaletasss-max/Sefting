@@ -23,14 +23,14 @@ Hoy el stock es el saldo importado (`existencias.fisico`) más `stock_operativo_
 
 ## Partes
 
-### PT-08.1 🟨 Orden de compra con aprobación
+### PT-08.1 ✅ Orden de compra con aprobación
 
 - **Base:** estados borrador → por aprobar → aprobada → recibida; sobre un monto configurable, solo admin aprueba.
 - **Test:** `compras-erp`: un vendedor no aprueba una orden sobre el tope.
 - **Depende de:** —
 - **Hecho cuando:** una orden grande queda «por aprobar» hasta que el admin la aprueba.
 
-- **Adelanto web:** PDF A4 de orden registrada con logo, razón social, RUC, proveedor, líneas, estado registrado y total conciliado, exclusivo admin. Evaluación auxiliar del tope de aprobación con rol ficticio; no cambia permisos ni recepción vigente. Pendiente esquema de estados, tope persistido, RPC y prueba autenticada.
+- **Hecho:** migración `20261207040700_aprobacion_compras.sql` (estado de aprobación en `compras_erp`, tope con historial en `tope_aprobacion_compras`, `enviar_compra_aprobacion`, `aprobar_compra_erp`, `devolver_compra_borrador`, `guardar_tope_aprobacion_compra`; la recepción y los cambios de líneas se bloquean con disparadores fuera de su estado). Interfaz en `compras/` (tope en el listado, sección «Aprobación» en la orden). Test: `scripts/compras-aprobacion.test.ts` (va aparte de `compras-erp`, que solo aplica las migraciones hasta caja). Se quitó la evaluación auxiliar del tope. Las compras siguen siendo solo de administración: el tope distingue la aprobación automática de la manual del admin, sin ampliar el rol vendedor.
 
 ### PT-08.2 ⬜ Recepción parcial
 

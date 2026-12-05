@@ -5,7 +5,14 @@ import { z } from "zod";
 import { Desplegable } from "@/components/sistema/desplegable";
 import { requireAccess } from "@/lib/sistema/auth";
 import { dateTime, sol } from "@/lib/sistema/taller";
+import { FormularioTopeAprobacion } from "./aprobacion";
 import { FormularioCompra, FormularioProveedor } from "./formularios";
+
+const estadosAprobacion = {
+  borrador: "Borrador",
+  por_aprobar: "Por aprobar",
+  aprobada: "Aprobada, pendiente de recepción",
+} as const;
 
 export default async function Compras({
   searchParams,
@@ -22,7 +29,7 @@ export default async function Compras({
     .catch(1)
     .parse(filtros.pagina);
   const desde = (pagina - 1) * 30;
-  const [proveedores, ordenes] = await Promise.all([
+  const [proveedores, ordenes, topes] = await Promise.all([
     client
       .from("proveedores_erp")
       .select("id,nombre,ruc")
@@ -30,11 +37,20 @@ export default async function Compras({
       .order("id"),
     client
       .from("compras_erp")
-      .select("id,numero,proveedor_nombre,total,creada_en,recibida_en,anulada")
+      .select(
+        "id,numero,proveedor_nombre,total,creada_en,recibida_en,anulada,aprobacion",
+      )
       .order("creada_en", { ascending: false })
       .order("numero", { ascending: false })
       .range(desde, desde + 30),
+    client
+      .from("tope_aprobacion_compras")
+      .select("id,tope,motivo,registrado")
+      .order("registrado", { ascending: false })
+      .order("id", { ascending: false })
+      .limit(5),
   ]);
+  const topeActual = topes.data?.[0];
   const solicitudProveedor = randomUUID();
   const proveedor = proveedores.data?.find(
     (item) => item.id === filtros.proveedor,
@@ -64,6 +80,38 @@ export default async function Compras({
         <h2>Registrar proveedor</h2>
         <FormularioProveedor solicitud={solicitudProveedor} />
       </Desplegable>
+      <section className="erp-panel erp-card">
+        <h2>Tope de aprobación</h2>
+        {topes.error ? (
+          <p role="alert">No se pudo consultar el tope de aprobación.</p>
+        ) : (
+          <>
+            <p>
+              {topeActual
+                ? `Las órdenes de hasta ${sol.format(topeActual.tope)} se aprueban solas al enviarlas; las que lo superan las aprueba un administrador.`
+                : "Sin tope configurado: toda orden enviada queda por aprobar hasta que un administrador la apruebe."}
+            </p>
+            <Desplegable
+              etiqueta={topeActual ? "Cambiar el tope" : "Configurar el tope"}
+              etiquetaAbierta="Cancelar"
+            >
+              <FormularioTopeAprobacion
+                actual={topeActual ? String(topeActual.tope) : ""}
+              />
+              {topes.data.length > 0 && (
+                <ul className="space-y-1 text-sm erp-muted">
+                  {topes.data.map((item) => (
+                    <li key={item.id}>
+                      {dateTime.format(new Date(item.registrado))} ·{" "}
+                      {sol.format(item.tope)} · {item.motivo}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Desplegable>
+          </>
+        )}
+      </section>
       <section id="nueva-orden" className="erp-panel erp-card">
         <h2>Nueva orden de compra</h2>
         {proveedor && (
@@ -106,7 +154,9 @@ export default async function Compras({
                     ? "Anulada"
                     : orden.recibida_en
                       ? "Recibida"
-                      : "Pendiente de recepción"}
+                      : estadosAprobacion[
+                          orden.aprobacion as keyof typeof estadosAprobacion
+                        ]}
                 </p>
               </li>
             ))}
