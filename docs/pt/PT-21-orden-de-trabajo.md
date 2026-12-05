@@ -50,7 +50,7 @@ Estados actuales de la visita: ingresado → cotizado → aprobado → en_proces
 - **Hecho cuando:** el tablero muestra qué vehículo está en cada bahía.
 - ✅ Hecho: migración `20261207020300_ot_bahias_mecanicos` (`bahias` con 5 ubicaciones y bahías exclusivas, `bahia_id` y `fecha_prometida` en la OT, `ot_mecanicos` con responsable y retiro sin borrar, `asignar_mecanicos_ot`, `ubicar_ot`, lectura del mecánico extendida a los asignados); asignación en la visita, tablero con ocupación y filtro por bahía y alerta de vencidas; test `scripts/orden-asignacion.test.ts`. La edición del catálogo de bahías queda para PT-11.
 
-### PT-21.4 🟨 Línea de tiempo
+### PT-21.4 ✅ Línea de tiempo
 
 - **Base:** `ot_eventos` (cambio de estado, asignación, cotización, cobro, nota) con usuario y hora, escrito por las funciones existentes.
 - **Interfaz:** línea de tiempo en la visita.
@@ -58,6 +58,7 @@ Estados actuales de la visita: ingresado → cotizado → aprobado → en_proces
 - **Hecho cuando:** cada cambio de la OT aparece en su línea de tiempo.
 
 - Adelanto funcional: seguimiento cronológico de fechas existentes de visita, actas, cotización, orden y venta vigente, sin inventar aprobación ni eventos. Precarga descripción de cotización al asignar orden. Pendiente bitácora inmutable, actores y eventos adicionales.
+- ✅ Hecho: migración `20261207020400_ot_eventos` (bitácora `ot_eventos` inmutable por trigger, escrita por triggers sobre orden, mecánicos, cotizaciones, cobros y actas; `agregar_nota_ot`; `nombres_actores_ot`; hechos anteriores cargados como históricos sin usuario); la visita muestra la línea de tiempo con usuario y hora (reemplaza el seguimiento calculado) y el mecánico agrega notas; test `scripts/orden-eventos.test.ts`.
 
 ### PT-21.5 🟨 Días en taller y vehículos sin recoger
 

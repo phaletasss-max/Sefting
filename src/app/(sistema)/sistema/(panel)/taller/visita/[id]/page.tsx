@@ -11,7 +11,7 @@ import { requireAccess } from "@/lib/sistema/auth";
 import { EstadoFiscalVisita } from "@/components/sistema/estado-fiscal-visita";
 import { Desplegable } from "@/components/sistema/desplegable";
 import { dateTime, labels, sol } from "@/lib/sistema/taller";
-import { diasTaller, hitosTaller } from "@/lib/sistema/seguimiento-taller";
+import { diasTaller } from "@/lib/sistema/seguimiento-taller";
 import {
   estadosCotizacionAprobada,
   rolesRegistrarVenta,
@@ -21,6 +21,7 @@ import { FormularioActa, type InicialActa } from "../../formulario-acta";
 import { describirDano } from "@/lib/sistema/danos-vehiculo";
 import { completarActa } from "./actions";
 import { PanelOrden } from "../../orden/panel";
+import { LineaTiempoOrden } from "../../orden/linea-tiempo";
 import {
   AutorizarEntrega,
   EditarCotizacion,
@@ -154,21 +155,6 @@ export default async function Visit({
     visit.ingreso,
     visit.salida ?? new Date().toISOString(),
   );
-  const hitos = hitosTaller({
-    ingreso: visit.ingreso,
-    salida: visit.salida,
-    cotizacion: quotes.data?.creada,
-    orden: orders.data?.creada,
-    finalizada: orders.data?.finalizada,
-    venta: ventaVigente.data?.registrada,
-    actas,
-  });
-  const parcial = !!(
-    acts.error ||
-    quotes.error ||
-    orders.error ||
-    ventaVigente.error
-  );
   return (
     <>
       <Link
@@ -184,29 +170,12 @@ export default async function Visit({
         {dateTime.format(new Date(visit.ingreso))} ·{" "}
         {dias === null ? "Estancia no verificable" : dias + " días calendario"}
       </p>
-      <section className="erp-panel erp-card">
-        <h2>Seguimiento del servicio</h2>
-        <p className="erp-muted">
-          Fechas de los registros existentes. No es una bitácora de auditoría ni
-          acredita cuándo se aprobó la cotización.
-        </p>
-        {parcial && (
-          <p role="alert" className="erp-notice">
-            No se pudieron consultar todos los registros. El seguimiento puede
-            estar incompleto.
-          </p>
-        )}
-        <ol className="space-y-2 border-l border-slate-400/50 pl-4">
-          {hitos.map((h) => (
-            <li key={h.clave}>
-              <strong>{h.titulo}</strong>
-              <p className="erp-muted text-sm">
-                {dateTime.format(new Date(h.fecha))}
-              </p>
-            </li>
-          ))}
-        </ol>
-      </section>
+      <LineaTiempoOrden
+        client={client}
+        profile={profile}
+        visita={visit.id}
+        abierta={!visit.salida}
+      />
 
       {["admin", "caja"].includes(profile.rol) && (
         <p>

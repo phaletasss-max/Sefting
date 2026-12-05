@@ -11,6 +11,61 @@ import {
 import { requireAccess } from "@/lib/sistema/auth";
 import { desdeFechaLocalLima } from "@/lib/sistema/orden-trabajo";
 
+/** Días de gracia para recoger un vehículo terminado (solo administración). */
+export async function actualizarDiasGracia(
+  previo: EstadoOrden,
+  form: FormData,
+): Promise<EstadoOrden> {
+  const { client } = await requireAccess(true);
+  const datos = valores(form);
+  const parsed = z
+    .object({ dias: z.coerce.number().int().min(0).max(60) })
+    .safeParse(datos);
+  if (!parsed.success)
+    return resultado(previo, datos, "Los días de gracia van de 0 a 60.");
+  const { error } = await client.rpc("actualizar_parametros_taller", {
+    p_dias_gracia: parsed.data.dias,
+  });
+  if (error)
+    return resultado(
+      previo,
+      datos,
+      mensaje(error, "No se pudieron guardar los días de gracia."),
+    );
+  revalidatePath("/sistema/taller");
+  return resultado(previo, datos, "", "Días de gracia guardados.");
+}
+
+/** Agrega una nota a la línea de tiempo de la orden. */
+export async function agregarNotaOrden(
+  previo: EstadoOrden,
+  form: FormData,
+): Promise<EstadoOrden> {
+  const { client } = await requireAccess();
+  const datos = valores(form);
+  const parsed = z
+    .object({
+      visita: z.uuid(),
+      orden: z.uuid(),
+      nota: texto.min(2).max(500),
+    })
+    .safeParse(datos);
+  if (!parsed.success)
+    return resultado(previo, datos, "Escribe una nota de 2 a 500 caracteres.");
+  const { error } = await client.rpc("agregar_nota_ot", {
+    p_orden: parsed.data.orden,
+    p_nota: parsed.data.nota,
+  });
+  if (error)
+    return resultado(
+      previo,
+      datos,
+      mensaje(error, "No se pudo guardar la nota."),
+    );
+  refrescar(parsed.data.visita);
+  return resultado(previo, datos, "", "Nota agregada.");
+}
+
 /** Asigna los mecánicos de la orden y su responsable. */
 export async function asignarMecanicosOrden(
   previo: EstadoOrden,

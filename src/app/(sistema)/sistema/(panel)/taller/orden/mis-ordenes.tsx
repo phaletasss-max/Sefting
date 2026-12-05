@@ -4,7 +4,7 @@ import {
   etiquetasOrden,
   transicionesOrden,
 } from "@/lib/sistema/orden-trabajo";
-import { CambiarEstadoOrden } from "./formularios";
+import { AgregarNotaOrden, CambiarEstadoOrden } from "./formularios";
 
 type Acceso = Awaited<ReturnType<typeof requireAccess>>;
 
@@ -71,6 +71,9 @@ export async function MisOrdenes({
               enProceso: !!order.descripcion,
             })}
           />
+          {!cerradas.includes(order.estado) && (
+            <AgregarNotaOrden visita={order.visita_id} orden={order.id} />
+          )}
         </article>
       ))}
     </>

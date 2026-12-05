@@ -5,7 +5,9 @@ import { Desplegable } from "@/components/sistema/desplegable";
 import type { Transicion } from "@/lib/sistema/orden-trabajo";
 import { FormularioActa, type InicialActa } from "../formulario-acta";
 import {
+  actualizarDiasGracia,
   actualizarIngresoOrden,
+  agregarNotaOrden,
   asignarMecanicosOrden,
   cambiarEstadoOrden,
   cancelarOrden,
@@ -183,6 +185,75 @@ export function AsignarOrden({
         <Mensajes estado={ubicacion} />
       </form>
     </Desplegable>
+  );
+}
+
+export function DiasGracia({ dias }: { dias: number }) {
+  const [estado, action, pending] = useActionState(
+    actualizarDiasGracia,
+    inicial,
+  );
+  return (
+    <Desplegable
+      etiqueta={`Días de gracia para recoger: ${dias}`}
+      etiquetaAbierta="Cerrar"
+    >
+      <form
+        key={estado.intento}
+        action={action}
+        className="erp-form erp-fields"
+      >
+        <label>
+          Días de gracia (0 a 60)
+          <input
+            type="number"
+            name="dias"
+            min={0}
+            max={60}
+            required
+            defaultValue={estado.valores?.dias ?? dias}
+          />
+        </label>
+        <button className="btn" disabled={pending}>
+          {pending ? "Guardando…" : "Guardar"}
+        </button>
+        <Mensajes estado={estado} />
+      </form>
+    </Desplegable>
+  );
+}
+
+export function AgregarNotaOrden({
+  visita,
+  orden,
+}: {
+  visita: string;
+  orden: string;
+}) {
+  const [estado, action, pending] = useActionState(agregarNotaOrden, inicial);
+  return (
+    <form
+      key={estado.intento}
+      action={action}
+      className="erp-form erp-fields mt-3"
+    >
+      <input type="hidden" name="visita" value={visita} />
+      <input type="hidden" name="orden" value={orden} />
+      <label>
+        Agregar nota
+        <textarea
+          name="nota"
+          required
+          minLength={2}
+          maxLength={500}
+          defaultValue={estado.valores?.nota ?? ""}
+        />
+      </label>
+      <button className="btn btn-outline" disabled={pending}>
+        {pending ? "Guardando…" : "Guardar nota"}
+      </button>
+      <Mensajes estado={estado} />
+    </form>
   );
 }
 
