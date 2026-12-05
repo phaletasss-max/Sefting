@@ -43,6 +43,8 @@ Hoy el stock es el saldo importado (`existencias.fisico`) más `stock_operativo_
 
 ### PT-06.3 ⬜ Pantalla con lector
 
+> Implementado: `inventario/conteos/` (abrir por almacén o categoría, lista de conteos) e `inventario/conteos/[id]` (captura con foco automático que suma cada lectura del lector, diferencias valorizadas solo para admin, cerrar, aprobar y anular). Test `conteo-resumen`. Queda ⬜ hasta contar un almacén de prueba con el lector físico (revisión manual en un Supabase de pruebas).
+
 - **Interfaz:** `inventario/conteos/`: captura rápida por código de barras o SKU (el lector actúa como teclado), lista de diferencias valorizadas, aprobar o anular.
 - **Depende de:** PT-06.2
 - **Hecho cuando:** se cuenta un almacén de prueba con el lector.

@@ -61,6 +61,9 @@ export default async function Inventory({
       >
         Transferencias
       </Link>{" "}
+      <Link className="btn btn-outline" href="/sistema/inventario/conteos">
+        Conteo físico
+      </Link>{" "}
       {profile.rol === "admin" && (
         <Link className="btn btn-outline" href="/sistema/inventario/almacenes">
           Almacenes
