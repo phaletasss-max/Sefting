@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Estado | 🟨 en curso |
+| Estado | ✅ listo |
 | Prioridad | Fase 2 · Inventario, kardex y costo |
 | Zona | Zona 1 · Almacén |
 | Partes | 2 |
@@ -32,7 +32,9 @@ Hoy el stock es el saldo importado (`existencias.fisico`) más `stock_operativo_
 - **Depende de:** PT-02.2
 - **Hecho cuando:** el kardex de ambos almacenes muestra la transferencia con su documento.
 
-### PT-05.2 ⬜ Pantalla y guía interna
+### PT-05.2 ✅ Pantalla y guía interna
+
+> Hecho: pantalla `inventario/transferencias/` (nueva transferencia con búsqueda por nombre o código y stock del origen, lista por estado, recepción marcando diferencias, anulación para admin) y guía interna en PDF en `/sistema/documento/transferencia/[id]`. Test `transferencia-guia`. Falta la revisión manual en un Supabase de pruebas.
 
 - **Interfaz:** `inventario/transferencias/`: crear, listar por estado, recibir (marcando diferencias) y PDF de guía interna.
 - **Depende de:** PT-05.1

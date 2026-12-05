@@ -55,16 +55,19 @@ export default async function Inventory({
       >
         {bajo ? "Ver todas las existencias" : "Bajo mínimo"}
       </Link>{" "}
+      <Link
+        className="btn btn-outline"
+        href="/sistema/inventario/transferencias"
+      >
+        Transferencias
+      </Link>{" "}
       {profile.rol === "admin" && (
         <Link className="btn btn-outline" href="/sistema/inventario/almacenes">
           Almacenes
         </Link>
       )}{" "}
       {profile.rol === "admin" && (
-        <Link
-          className="btn btn-outline"
-          href="/sistema/inventario/valorizado"
-        >
+        <Link className="btn btn-outline" href="/sistema/inventario/valorizado">
           Inventario valorizado
         </Link>
       )}
