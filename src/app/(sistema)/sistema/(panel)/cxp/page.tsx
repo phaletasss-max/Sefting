@@ -1,8 +1,16 @@
+import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Plus } from "lucide-react";
 import { z } from "zod";
+import { Desplegable, FilaEditable } from "@/components/sistema/desplegable";
 import { requireAccess } from "@/lib/sistema/auth";
 import { dateTime, sol } from "@/lib/sistema/taller";
+import {
+  FormularioAnularCxp,
+  FormularioCxpManual,
+  FormularioPagoCxp,
+} from "./formularios";
 
 const fechaLima = new Intl.DateTimeFormat("sv-SE", {
   timeZone: "America/Lima",
@@ -12,7 +20,13 @@ const fechaLima = new Intl.DateTimeFormat("sv-SE", {
 export default async function CuentasPorPagar({
   searchParams,
 }: {
-  searchParams: Promise<{ pagina?: string; estado?: string }>;
+  searchParams: Promise<{
+    pagina?: string;
+    estado?: string;
+    registrada?: string;
+    pagada?: string;
+    anulada?: string;
+  }>;
 }) {
   const { client, profile } = await requireAccess();
   if (!["admin", "caja"].includes(profile.rol)) notFound();
@@ -38,7 +52,34 @@ export default async function CuentasPorPagar({
     .order("recibida_en", { ascending: false })
     .order("numero", { ascending: false })
     .range(desde, desde + 30);
+  const admin = profile.rol === "admin";
+  const consultaManual = client
+    .from("resumen_cxp_manual_erp")
+    .select(
+      "id,numero,acreedor,concepto,documento,emitida,vence,total,pagado,saldo,anulada,motivo_anulacion",
+    );
+  const [manuales, proveedores] = await Promise.all([
+    (estado === "pendientes" ? consultaManual.gt("saldo", 0) : consultaManual)
+      .order("vence")
+      .order("numero", { ascending: false })
+      .limit(100),
+    admin
+      ? client
+          .from("proveedores_erp")
+          .select("id,nombre")
+          .order("nombre")
+          .order("id")
+      : Promise.resolve({ data: [], error: null }),
+  ]);
   const hoy = fechaLima.format(new Date());
+  const solicitud = randomUUID();
+  const avisoManual = filtros.registrada
+    ? "Cuenta por pagar registrada."
+    : filtros.pagada
+      ? "Pago registrado."
+      : filtros.anulada
+        ? "Cuenta por pagar anulada."
+        : "";
   return (
     <>
       <header className="erp-section-header">
@@ -121,6 +162,102 @@ export default async function CuentasPorPagar({
               </Link>
             )}
           </nav>
+        )}
+      </section>
+      <section className="erp-panel erp-card" id="manuales">
+        <h2>Cuentas sin compra</h2>
+        <p className="erp-muted text-sm">
+          Servicios, alquileres y otras deudas que no vienen de una orden de
+          compra.
+        </p>
+        {avisoManual && <p role="status">{avisoManual}</p>}
+        {admin && (
+          <Desplegable
+            key={solicitud}
+            primario
+            etiqueta={
+              <>
+                <Plus size={18} aria-hidden="true" />
+                Nueva cuenta por pagar
+              </>
+            }
+            etiquetaAbierta="Cancelar"
+          >
+            {proveedores.error ? (
+              <p role="alert">No se pudieron cargar los proveedores.</p>
+            ) : (
+              <FormularioCxpManual
+                solicitud={solicitud}
+                proveedores={proveedores.data ?? []}
+                hoy={hoy}
+              />
+            )}
+          </Desplegable>
+        )}
+        {manuales.error ? (
+          <p role="alert">
+            No se pudieron consultar las cuentas sin compra. Si el error
+            continúa, revisa en Diagnóstico que las migraciones estén aplicadas.
+          </p>
+        ) : manuales.data.length ? (
+          <ul className="erp-filas">
+            {manuales.data.map((cuenta) => (
+              <li key={cuenta.id}>
+                <FilaEditable
+                  etiqueta={
+                    !cuenta.anulada && (cuenta.saldo > 0 || admin)
+                      ? "Pagar o anular"
+                      : "Ver detalle"
+                  }
+                  datos={
+                    <>
+                      <span className="font-semibold">
+                        CP-{cuenta.numero} · {cuenta.acreedor}
+                      </span>
+                      <span className="erp-muted text-sm block">
+                        {cuenta.concepto}
+                        {cuenta.documento && ` · ${cuenta.documento}`} · Total{" "}
+                        {sol.format(cuenta.total)} · Pagado{" "}
+                        {sol.format(cuenta.pagado)}
+                      </span>
+                      <span className="text-sm block">
+                        {cuenta.anulada ? (
+                          `Anulada · ${cuenta.motivo_anulacion}`
+                        ) : (
+                          <>
+                            <strong>Saldo {sol.format(cuenta.saldo)}</strong> ·{" "}
+                            {cuenta.saldo > 0 && cuenta.vence < hoy
+                              ? "Vencida desde"
+                              : "Vence"}{" "}
+                            {cuenta.vence}
+                          </>
+                        )}
+                      </span>
+                    </>
+                  }
+                >
+                  <p>Emitida el {cuenta.emitida}.</p>
+                  {!cuenta.anulada && cuenta.saldo > 0 && (
+                    <FormularioPagoCxp
+                      key={cuenta.pagado}
+                      cxp={cuenta.id}
+                      solicitud={randomUUID()}
+                      saldo={Number(cuenta.saldo)}
+                    />
+                  )}
+                  {admin && !cuenta.anulada && cuenta.pagado === 0 && (
+                    <FormularioAnularCxp cxp={cuenta.id} />
+                  )}
+                </FilaEditable>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p>
+            {estado === "pendientes"
+              ? "Sin cuentas sin compra pendientes."
+              : "Aún no hay cuentas sin compra."}
+          </p>
         )}
       </section>
     </>

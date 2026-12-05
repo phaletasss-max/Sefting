@@ -44,12 +44,13 @@ Hoy el stock es el saldo importado (`existencias.fisico`) más `stock_operativo_
 - **Depende de:** PT-01.3
 - **Hecho cuando:** la devolución baja el stock y la deuda con el proveedor.
 
-### PT-08.4 ⬜ CxP manual e historial de precios
+### PT-08.4 ✅ CxP manual e historial de precios
 
 - **Base:** registrar cuentas por pagar sin compra (servicios, alquiler), con vencimiento; consulta del último costo por proveedor y producto.
 - **Interfaz:** en `cxp/` y en la ficha del producto.
 - **Depende de:** —
 - **Hecho cuando:** la CxP manual aparece en el listado con su vencimiento.
+- **Hecho:** migración `20261207040800_cxp_manual_historial_costos.sql` (`cxp_manual_erp`, `pagos_cxp_manual_erp`, vista `resumen_cxp_manual_erp`, `registrar_cxp_manual`, `pagar_cxp_manual`, `anular_cxp_manual`, `historial_costos_erp`). Interfaz: sección «Cuentas sin compra» en `cxp/` y «Último costo por proveedor» en la ficha del producto (admin). Test: `scripts/cxp-manual.test.ts`. Pendiente fuera de esta parte: los totales de CxP del dashboard aún cuentan solo las compras.
 
 ## Al terminar este PT
 

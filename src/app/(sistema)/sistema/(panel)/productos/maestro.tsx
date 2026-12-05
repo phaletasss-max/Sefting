@@ -4,7 +4,7 @@ import { Plus } from "lucide-react";
 import { z } from "zod";
 import { Desplegable, FilaEditable } from "@/components/sistema/desplegable";
 import { requireAccess } from "@/lib/sistema/auth";
-import { sol } from "@/lib/sistema/taller";
+import { dateTime, sol } from "@/lib/sistema/taller";
 import { type Articulo, FormularioArticulo } from "./formulario";
 
 const POR_PAGINA = 30;
@@ -23,6 +23,15 @@ const fila = z.object({
   sku: z.string().nullable(),
   codigo_barras: z.string().nullable(),
   total: z.coerce.number(),
+});
+
+const costoProveedor = z.object({
+  producto: z.string(),
+  proveedor: z.string(),
+  costo: z.coerce.number(),
+  fecha: z.string(),
+  compra: z.coerce.number(),
+  compras: z.coerce.number(),
 });
 
 export type FiltrosMaestro = { q?: string; pagina?: string; creado?: string };
@@ -75,6 +84,18 @@ export async function MaestroArticulos({
         activo: item.activo,
       }))
     : [];
+  // Último costo por proveedor (PT-08.4): una sola consulta para la página visible.
+  const historial =
+    admin && !servicio && articulos.length
+      ? await client.rpc("historial_costos_erp", {
+          p_productos: articulos.map((item) => item.id),
+        })
+      : null;
+  const costos = z.array(costoProveedor).safeParse(historial?.data ?? []);
+  const costosDe = (producto: string) =>
+    costos.success
+      ? costos.data.filter((item) => item.producto === producto)
+      : [];
   const enlace = (n: number) =>
     `${ruta}?${new URLSearchParams({ ...(termino ? { q: termino } : {}), pagina: String(n) })}`;
   const vacio: Articulo = {
@@ -190,7 +211,38 @@ export async function MaestroArticulos({
                     }
                   >
                     {admin ? (
-                      <FormularioArticulo articulo={articulo} nuevo={false} />
+                      <>
+                        <FormularioArticulo articulo={articulo} nuevo={false} />
+                        {!servicio && (
+                          <div className="mt-4">
+                            <h3 className="font-semibold">
+                              Último costo por proveedor
+                            </h3>
+                            {historial?.error || !costos.success ? (
+                              <p role="alert">
+                                No se pudo consultar el historial de costos.
+                              </p>
+                            ) : costosDe(articulo.id).length ? (
+                              <ul className="text-sm space-y-1">
+                                {costosDe(articulo.id).map((item) => (
+                                  <li key={item.proveedor + item.compra}>
+                                    {item.proveedor} ·{" "}
+                                    <strong>{sol.format(item.costo)}</strong> ·
+                                    OC-{item.compra} del{" "}
+                                    {dateTime.format(new Date(item.fecha))}
+                                    {item.compras > 1 &&
+                                      ` · ${item.compras} compras`}
+                                  </li>
+                                ))}
+                              </ul>
+                            ) : (
+                              <p className="erp-muted text-sm">
+                                Aún no hay compras recibidas de este producto.
+                              </p>
+                            )}
+                          </div>
+                        )}
+                      </>
                     ) : (
                       <p>
                         {articulo.descripcion || "Sin descripción."} Unidad:{" "}
