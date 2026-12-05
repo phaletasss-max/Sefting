@@ -23,13 +23,14 @@ Estados actuales de la visita: ingresado → cotizado → aprobado → en_proces
 
 ## Partes
 
-### PT-16.1 🟨 Fotos en Storage
+### PT-16.1 ✅ Fotos en Storage
 
 - **Base:** bucket privado `evidencias` en Supabase Storage con políticas por rol; tabla `fotos_visita` (visita, momento ingreso/avance/salida, tipo: frente, posterior, izquierda, derecha, tablero, daño; ruta; visible al cliente sí o no). Validar tipo (jpg, png, webp) y tamaño (≤ 8 MB) en el servidor, y reducir a 1600 px con sharp.
 - **Interfaz:** subir desde la cámara del celular en el formulario de ingreso; las 4 caras y el tablero son obligatorios al ingresar.
 - **Test:** rechazar un archivo que no es imagen.
 - **Depende de:** —
 - **Hecho cuando:** el ingreso guarda las 5 fotos obligatorias.
+- **✅ 2026-12-04:** migración `20261207030100_evidencias_fotos` (bucket privado `evidencias`, políticas de Storage por rol, tabla `fotos_visita` con visita, acta, momento, vista, visible al cliente y anulación con motivo; `ingresar_visita_evidencia` exige las 5 fotos en la misma transacción del acta, `entregar_visita_evidencia`, `registrar_fotos_visita`, `anular_foto_visita`, `marcar_foto_visible`). El servidor valida el contenido con sharp, reduce a 1600 px y guarda JPG sin metadatos; las imágenes se sirven solo con sesión por `/sistema/documento/evidencia`. El formulario de ingreso toma las fotos con la cámara y la visita muestra la galería con agregar, ocultar/mostrar al cliente y anular. Se quitó el laboratorio sin persistencia. Test `evidencias-fotos`. **Pendiente en Supabase:** aplicar la migración y comprobar que el bucket `evidencias` quedó privado.
 
 ### PT-16.2 ✅ Diagrama del vehículo
 

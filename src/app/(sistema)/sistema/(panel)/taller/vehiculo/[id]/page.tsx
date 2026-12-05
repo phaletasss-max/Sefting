@@ -80,6 +80,7 @@ export default async function Vehicle({
               inicial={{ kilometraje: item.kilometraje }}
               kilometrajeMinimo={item.kilometraje}
               boton="Generar acta de ingreso"
+              evidencia={{ vehiculo: item.id, obligatorias: true }}
             />
           </section>
         )}

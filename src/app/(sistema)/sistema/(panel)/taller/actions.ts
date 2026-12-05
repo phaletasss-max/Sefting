@@ -8,6 +8,10 @@ import {
 } from "@/lib/sistema/actas";
 import { requireAccess } from "@/lib/sistema/auth";
 import { normalizarDocumentoCliente } from "@/lib/sistema/documentos-cliente";
+import {
+  avisoFotosFaltantes,
+  fotosDesdeFormulario,
+} from "@/lib/sistema/evidencias";
 
 const km = z.coerce.number().int().min(0).max(5_000_000);
 const notes = z.string().trim().max(2000);
@@ -120,8 +124,15 @@ export async function registrarIngreso(
   if (!base.success) return fallo("Revisa el kilometraje de ingreso.");
   const acta = actaDesdeFormulario(valores, "ingreso");
   if (!acta.ok) return fallo(acta.error);
-  const result = await client.rpc("ingresar_visita", {
-    p: { ...base.data, ...acta.datos },
+  // PT-16.1: las cuatro caras y el tablero se guardan con el acta, en la misma transacción.
+  if (valores.foto_pendiente === "si")
+    return fallo("Espera a que terminen de subir las fotos.");
+  const fotos = fotosDesdeFormulario(valores.fotos, base.data.vehiculo_id);
+  if (!fotos.ok) return fallo(fotos.error);
+  const faltan = avisoFotosFaltantes(fotos.fotos);
+  if (faltan) return fallo(faltan);
+  const result = await client.rpc("ingresar_visita_evidencia", {
+    p: { ...base.data, ...acta.datos, fotos: fotos.fotos },
   });
   if (result.error)
     return fallo(mensajeBase(result.error, "No se pudo registrar el ingreso."));

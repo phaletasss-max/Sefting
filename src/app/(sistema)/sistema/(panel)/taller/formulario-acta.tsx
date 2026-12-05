@@ -2,6 +2,8 @@
 
 import { useActionState } from "react";
 import { InspeccionDanos } from "./inspeccion-danos";
+import { CapturaFotos } from "./captura-fotos";
+import { fotosDesdeFormulario } from "@/lib/sistema/evidencias";
 import { validarDanos, type DanoVehiculo } from "@/lib/sistema/danos-vehiculo";
 import {
   calidadesFirmante,
@@ -22,6 +24,13 @@ export type InicialActa = {
   firmante_calidad?: string | null;
 };
 
+/** Fotos del acta (PT-16): vehículo dueño de las rutas y fotos del ingreso para comparar. */
+export type EvidenciaActa = {
+  vehiculo: string;
+  obligatorias: boolean;
+  comparar?: { tipo: string; ruta: string }[];
+};
+
 /**
  * Formulario de un acta de ingreso o de salida.
  * «modo»: ingreso o salida normal, retiro sin trabajo (pide el motivo) o completar
@@ -35,6 +44,7 @@ export function FormularioActa({
   inicial = {},
   kilometrajeMinimo = 0,
   boton,
+  evidencia,
 }: {
   accion: (estado: EstadoActa, form: FormData) => Promise<EstadoActa>;
   tipo: "ingreso" | "salida";
@@ -43,6 +53,7 @@ export function FormularioActa({
   inicial?: InicialActa;
   kilometrajeMinimo?: number;
   boton: string;
+  evidencia?: EvidenciaActa;
 }) {
   const [estado, action, pending] = useActionState(accion, estadoActaInicial);
   const v = estado.valores;
@@ -70,6 +81,9 @@ export function FormularioActa({
   } catch {
     /* error de validación */
   }
+  const fotosPrevias = evidencia
+    ? fotosDesdeFormulario(v?.fotos, evidencia.vehiculo)
+    : null;
   const salida = tipo === "salida";
   const quien = salida ? "recibe" : "entrega";
 
@@ -210,6 +224,19 @@ export function FormularioActa({
       </fieldset>
 
       <InspeccionDanos inicial={danos} borrador={borrador} />
+      {evidencia && (
+        <CapturaFotos
+          vehiculo={evidencia.vehiculo}
+          obligatorias={evidencia.obligatorias}
+          inicial={fotosPrevias?.ok ? fotosPrevias.fotos : []}
+          comparar={evidencia.comparar}
+          titulo={
+            evidencia.comparar
+              ? "Fotos de salida junto a las del ingreso"
+              : undefined
+          }
+        />
+      )}
       <fieldset className="erp-acta-span erp-acta-grupo">
         <legend>Quién {quien} el vehículo por el cliente</legend>
         <label>

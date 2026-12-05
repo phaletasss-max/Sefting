@@ -20,6 +20,7 @@ import { advance, registrarSalida } from "../../actions";
 import { FormularioActa, type InicialActa } from "../../formulario-acta";
 import { describirDano } from "@/lib/sistema/danos-vehiculo";
 import { completarActa } from "./actions";
+import { EvidenciasVisita } from "./evidencias";
 import {
   AutorizarEntrega,
   EditarCotizacion,
@@ -382,6 +383,13 @@ export default async function Visit({
           </section>
         );
       })}
+      <EvidenciasVisita
+        client={client}
+        visita={visit.id}
+        vehiculo={visit.vehiculo_id}
+        estado={state}
+        rol={profile.rol}
+      />
       {quotes.data && (
         <section className="erp-panel erp-card">
           <h2>Cotización</h2>
