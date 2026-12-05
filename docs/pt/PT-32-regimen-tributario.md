@@ -43,7 +43,9 @@ El régimen debe cambiar lo que el sistema permite emitir, lo que avisa y lo que
 - **Depende de:** PT-32.1
 - **Hecho cuando:** el sistema no deja emitir un comprobante que el régimen no permite.
 
-### PT-32.3 ⬜ Alertas de topes del régimen
+### PT-32.3 ✅ Alertas de topes del régimen
+
+- **Hecho:** migración `20261207040300_topes_regimen` con `topes_regimen_erp(vista)` (ingresos sin IGV y compras recibidas del mes y del año contra los topes confirmados del régimen vigente; aviso desde 80 %, alerta desde 100 %), barra «Tope del régimen» en el dashboard (`topes-regimen.tsx`) y test `scripts/topes-regimen.test.ts`. Por confirmar con el contador: si el tope se mide sobre ventas sin IGV y con qué vista (todas o solo con comprobante), y si las compras se cuentan con o sin IGV.
 
 - **Base:** `topes_regimen_erp()` compara los ingresos (y, si aplica, las compras) acumulados del mes y del año con los topes de `parametros_tributarios` del régimen vigente.
 - **Interfaz:** en el dashboard, una barra «Tope del régimen» con aviso al 80 % y alerta al 100 %, y la recomendación de consultar al contador.

@@ -12,6 +12,7 @@ import {
 } from "@/lib/sistema/dashboard";
 import { sol } from "@/lib/sistema/taller";
 import { FormularioRegimen } from "./regimen-form";
+import { TopesRegimen } from "./topes-regimen";
 
 type Vista = "demo" | "ruc";
 
@@ -133,6 +134,9 @@ export async function ResumenErp({
           )}
         </div>
       </header>
+      {datos?.anio_en_curso && (
+        <TopesRegimen client={client} vista={vista} admin={admin} />
+      )}
       {datos ? (
         <Contenido datos={datos} admin={admin} />
       ) : (
@@ -226,8 +230,8 @@ function Contenido({
         <>
           Ventas menos compras recibidas
           <br />
-          {periodoAnterior.charAt(0).toUpperCase() + periodoAnterior.slice(1)}:{" "}
-          {sol.format(diferenciaAnterior)}
+          {periodoAnterior.charAt(0).toUpperCase() +
+            periodoAnterior.slice(1)}: {sol.format(diferenciaAnterior)}
         </>
       ),
     },
