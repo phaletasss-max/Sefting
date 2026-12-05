@@ -53,7 +53,9 @@ El régimen debe cambiar lo que el sistema permite emitir, lo que avisa y lo que
 - **Depende de:** PT-32.1
 - **Hecho cuando:** el dashboard muestra cuánto falta para el tope del régimen.
 
-### PT-32.4 ⬜ Registro de Ventas y Registro de Compras
+### PT-32.4 ✅ Registro de Ventas y Registro de Compras
+
+- **Hecho:** migración `20261207040400_registros_ventas_compras` con `registro_ventas_erp(periodo)` (boletas, facturas y notas de crédito de producción, régimen del periodo, totales solo aceptados) y `registro_compras_erp(periodo)`; pantalla `/sistema/reportes/registros` con exportación a Excel y test `scripts/registros-tributarios.test.ts` (cuadra con el dashboard en vista RUC). Pendientes: formato PLE o SIRE que indique el contador, cuadre con el proveedor homologado (PT-14.1, en espera) y el IGV de compras, hoy estimado porque el ERP no lo guarda por compra.
 
 - **Base:** `registro_ventas_erp(p_periodo)` y `registro_compras_erp(p_periodo)` con los comprobantes del periodo (tipo, serie, número, fecha, cliente o proveedor con documento, base imponible, IGV, total, estado y notas de crédito que los modifican).
 - **Interfaz:** en Reportes, exportar a Excel y al formato que indique el contador (PLE o la propuesta de SIRE). No aplica con Nuevo RUS.
