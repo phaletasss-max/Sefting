@@ -28,29 +28,33 @@ Código actual de la zona:
 - **Depende de:** decisión del responsable del proyecto ⏸
 - **Hecho cuando:** un merge a la rama de producción publica solo.
 
-### PT-18.2 ⬜ Respaldo verificado
+### PT-18.2 ⏸ Respaldo verificado
 
 - **Tarea:** confirmar el respaldo diario del plan de Supabase (o programar un `pg_dump` cifrado fuera de Supabase) y hacer una restauración de prueba en un proyecto aparte.
 - **Depende de:** —
 - **Hecho cuando:** existe una restauración de prueba documentada con fecha.
+- **Avance:** procedimiento escrito en `docs/manual/operacion.md` (confirmar respaldos del plan, `pg_dump` cifrado opcional, restauración en un proyecto aparte, verificación con el diagnóstico y tabla para anotar la fecha). Falta que el responsable haga la restauración con su acceso a Supabase y la anote.
 
-### PT-18.3 ⬜ CI en GitHub
+### PT-18.3 ✅ CI en GitHub
 
 - **Tarea:** GitHub Actions que corre `npm test`, `npm run typecheck`, `npm run lint` y `npm run build` en cada push y pull request.
 - **Depende de:** —
 - **Hecho cuando:** un pull request muestra los cuatro chequeos en verde.
+- **Hecho:** `.github/workflows/ci.yml` (Node 22, `npm ci`, `npm test`, `next typegen`, `npm run typecheck`, `npm run lint`, `npm run build`) en cada push y pull request, sin secretos; el build se verificó sin variables de entorno. El verde en GitHub se ve en el primer push; exigirlo en la rama está en `docs/manual/operacion.md`.
 
-### PT-18.4 ⬜ Monitoreo de errores
+### PT-18.4 ⏸ Monitoreo de errores
 
 - **Tarea:** registro de errores del servidor (Vercel Observability o un servicio externo) con alerta al responsable.
 - **Depende de:** —
 - **Hecho cuando:** un error forzado en un preview llega como alerta.
+- **Avance:** `src/instrumentation.ts` registra cada error no controlado del servidor como línea `[sefting-error] {...}` sin datos de la solicitud (helper `src/lib/sistema/registro-errores.ts`, test `scripts/registro-errores.test.ts`); procedimiento de alerta en `docs/manual/operacion.md`. Falta configurar la alerta en Vercel (cuenta del responsable) y probarla en un preview.
 
 ### PT-18.5 ⬜ Manual de usuario y datos de ejemplo
 
 - **Tarea:** manual corto por rol (recepción, mecánico, caja, almacén, gerencia) en `docs/manual/` con capturas; script de datos de ejemplo para un Supabase de pruebas (nunca producción).
 - **Depende de:** —
 - **Hecho cuando:** una persona nueva registra un ingreso y una venta solo con el manual.
+- **Avance:** manual por rol en `docs/manual/` (recepción, mecánico, caja, almacén, gerencia y operación) y `supabase/datos-ejemplo.sql` con datos ficticios para un proyecto de pruebas (se niega a correr sin confirmación o en una base con datos reales; test `scripts/datos-ejemplo.test.ts`). Faltan las capturas (requieren un proyecto de pruebas publicado) y la prueba con una persona nueva.
 
 ## Al terminar este PT
 

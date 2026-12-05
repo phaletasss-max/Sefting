@@ -211,10 +211,13 @@ export function EditorCotizacion({
   contexto = null,
   edicion,
   solicitud,
+  vigenciaPorDefecto = 7,
 }: {
   contexto?: ContextoCotizacion | null;
   edicion?: CotizacionParaEditar;
   solicitud: string;
+  /** Días de Configuración → Parámetros (PT-11.3). */
+  vigenciaPorDefecto?: number;
 }) {
   const [estado, guardar, guardando] = useActionState(
     guardarCotizacion,
@@ -227,7 +230,7 @@ export function EditorCotizacion({
     estado.valores?.clienteLibre ?? "",
   );
   const [vigencia, setVigencia] = useState(
-    estado.valores?.vigencia ?? edicion?.vigencia ?? "7",
+    estado.valores?.vigencia ?? edicion?.vigencia ?? String(vigenciaPorDefecto),
   );
   const [condiciones, setCondiciones] = useState(
     estado.valores?.condiciones ?? edicion?.condiciones ?? "",

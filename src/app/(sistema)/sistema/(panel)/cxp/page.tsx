@@ -48,6 +48,12 @@ export default async function CuentasPorPagar({
             Ver compras
           </Link>
         )}
+        <a
+          className="btn btn-outline"
+          href={"/sistema/cxp/exportar?estado=" + estado}
+        >
+          Exportar a Excel
+        </a>
       </header>
       <nav className="flex flex-wrap gap-3" aria-label="Estado de las cuentas">
         <Link

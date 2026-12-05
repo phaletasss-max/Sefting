@@ -103,6 +103,15 @@ export default async function Kardex({
             </select>
           </label>
           <button className="btn">Buscar</button>
+          <a
+            className="btn btn-outline"
+            href={
+              "/sistema/inventario/kardex/exportar?" +
+              new URLSearchParams({ q, almacen })
+            }
+          >
+            Exportar a Excel
+          </a>
         </form>
         {almacenes.error && (
           <p className="erp-notice" role="alert">

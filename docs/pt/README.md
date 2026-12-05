@@ -2,7 +2,7 @@
 
 Fecha: 2026-12-04 · Estándar que los origina: [ESTANDAR_ERP.md](../ESTANDAR_ERP.md) · Avance por módulo: [PLAN_ERP.md](../PLAN_ERP.md) · Reglas del repositorio: [AGENTS.md](../../AGENTS.md)
 
-Hay **32 planes de trabajo** (PT-01 a PT-32), con **108 partes** en total. **1 PT está terminado** (PT-20) y 6 partes están hechas.
+Hay **32 planes de trabajo** (PT-01 a PT-32), con **108 partes** en total. **1 PT está terminado** (PT-20) y 12 partes están hechas.
 
 Cada PT es un archivo. Cada parte de un PT es el trabajo de una sesión: se programa, se prueba y se valida sola, con su propio commit.
 
@@ -55,14 +55,14 @@ Dentro de cada fase, una parte solo se empieza si las de su línea «Depende de�
 | [PT-08 · Compras completas](PT-08-compras.md)                                                     | 1     |      4 |   0 | 🟨     |
 | [PT-09 · Ventas completas](PT-09-ventas.md)                                                       | 1     |      3 |   0 | 🟨     |
 | [PT-10 · Caja y bancos](PT-10-caja-y-bancos.md)                                                   | 1     |      4 |   0 | 🟨     |
-| [PT-11 · Configuración](PT-11-configuracion.md)                                                   | 5     |      4 |   0 | ⬜     |
+| [PT-11 · Configuración](PT-11-configuracion.md)                                                   | 5     |      4 |   3 | 🟨     |
 | [PT-12 · Permisos por acción](PT-12-permisos-por-accion.md)                                       | 5     |      3 |   0 | ⬜     |
-| [PT-13 · Demo/RUC y Excel en todo el sistema](PT-13-demo-ruc-y-excel.md)                          | 5     |      3 |   0 | ⬜     |
+| [PT-13 · Demo/RUC y Excel en todo el sistema](PT-13-demo-ruc-y-excel.md)                          | 5     |      3 |   2 | 🟨     |
 | [PT-14 · SUNAT en producción](PT-14-sunat-en-produccion.md)                                       | 5     |      4 |   0 | 🟨     |
 | [PT-15 · Clientes completos](PT-15-clientes.md)                                                   | 5     |      2 |   0 | 🟨     |
 | [PT-16 · Evidencia: fotos, diagrama y firma](PT-16-evidencia-fotos-y-firma.md)                    | 3     |      4 |   0 | 🟨     |
 | [PT-17 · Recordatorios de mantenimiento](PT-17-recordatorios-mantenimiento.md)                    | 3     |      2 |   0 | ⬜     |
-| [PT-18 · Operación](PT-18-operacion.md)                                                           | 5     |      5 |   0 | ⬜     |
+| [PT-18 · Operación](PT-18-operacion.md)                                                           | 5     |      5 |   1 | 🟨     |
 | [PT-19 · Crédito y cobranza ⏸](PT-19-credito-y-cobranza.md)                                       | 5     |      3 |   0 | ⏸      |
 | [PT-20 · Actas de ingreso y salida, y entrega con saldo resuelto](PT-20-actas-y-entrega-listo.md) | Hecho |      2 |   2 | ✅     |
 | [PT-21 · Orden de trabajo completa](PT-21-orden-de-trabajo.md)                                    | 3     |      5 |   0 | 🟨     |

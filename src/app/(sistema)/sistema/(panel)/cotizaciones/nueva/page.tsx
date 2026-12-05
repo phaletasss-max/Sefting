@@ -5,6 +5,7 @@ import { z } from "zod";
 import { requireAccess } from "@/lib/sistema/auth";
 import { contextoCotizacion } from "@/lib/sistema/contexto-cotizacion";
 import { puedeGestionarCotizaciones } from "@/lib/sistema/cotizaciones";
+import { vigenciaCotizacion } from "@/lib/sistema/parametros";
 import { EditorCotizacion } from "./editor";
 export default async function Nueva({
   searchParams,
@@ -46,6 +47,7 @@ export default async function Nueva({
         key={contexto?.visita ?? "mostrador"}
         contexto={contexto}
         solicitud={randomUUID()}
+        vigenciaPorDefecto={await vigenciaCotizacion(client)}
       />
     </>
   );

@@ -156,6 +156,12 @@ export default async function Caja({
             <Link href="/sistema/caja" className="btn btn-outline">
               Limpiar
             </Link>
+            <a
+              className="btn btn-outline"
+              href={"/sistema/caja/exportar?" + href(1).split("?")[1]}
+            >
+              Exportar a Excel
+            </a>
           </div>
         </form>
         {f.rangoInvalido ? (

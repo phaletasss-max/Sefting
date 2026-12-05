@@ -6,6 +6,10 @@ import { adminClient } from "@/lib/sistema/admin";
 import { requireAccess } from "@/lib/sistema/auth";
 import { leerConfigCpe } from "@/lib/sistema/cpe/config";
 import {
+  conSeriesConfiguradas,
+  leerParametros,
+} from "@/lib/sistema/parametros";
+import {
   type Comprobante,
   interpretarRespuesta,
   llamarProveedor,
@@ -47,7 +51,11 @@ export async function prepararComprobante(
   form: FormData,
 ): Promise<EstadoCpe> {
   const { client } = await requireAccess(true);
-  const estado = leerConfigCpe();
+  // Series de Configuración → Parámetros sobre las variables CPE_SERIE_* (PT-11.3).
+  const estado = conSeriesConfiguradas(
+    leerConfigCpe(),
+    await leerParametros(client),
+  );
   if (!estado.listo)
     return {
       error:
@@ -257,7 +265,11 @@ export async function prepararNotaCredito(
   form: FormData,
 ): Promise<EstadoCpe> {
   const { client } = await requireAccess(true);
-  const estado = leerConfigCpe();
+  // Series de Configuración → Parámetros sobre las variables CPE_SERIE_* (PT-11.3).
+  const estado = conSeriesConfiguradas(
+    leerConfigCpe(),
+    await leerParametros(client),
+  );
   if (!estado.listo)
     return { error: "La emisión electrónica no está configurada.", ok: "" };
   const datos = nota.safeParse(Object.fromEntries(form));

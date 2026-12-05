@@ -190,6 +190,12 @@ export default async function Quotes({
           >
             Limpiar
           </Link>
+          <a
+            className="btn btn-outline"
+            href={"/sistema/cotizaciones/exportar?" + href(1).split("?")[1]}
+          >
+            Exportar a Excel
+          </a>
         </div>
       </form>
       {f.rangoInvalido && (

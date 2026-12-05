@@ -19,6 +19,27 @@ export const puntosRevision = [
 ] as const;
 export type PuntoRevision = (typeof puntosRevision)[number][0];
 
+/**
+ * Punto agregado en Configuración → Catálogos (PT-11.4), además de los 13 base. El acta
+ * guarda su nombre en `revision.adicionales` para imprimirlo aunque luego se renombre.
+ */
+export type PuntoAdicional = { clave: string; etiqueta: string };
+const puntoAdicional = z.object({
+  clave: z.string().regex(/^[a-z][a-z0-9_]{1,39}$/),
+  etiqueta: z.string().min(1).max(80),
+});
+
+/** Puntos de una revisión: los base y, si los tiene, los agregados. */
+export function puntosDe(
+  revision?: { adicionales?: PuntoAdicional[] } | null,
+  adicionales: PuntoAdicional[] = revision?.adicionales ?? [],
+): (readonly [string, string])[] {
+  return [
+    ...puntosRevision,
+    ...adicionales.map((p) => [p.clave, p.etiqueta] as const),
+  ];
+}
+
 export const estadosRevision = [
   ["bien", "Bien"],
   ["danado", "Con daño"],
@@ -59,6 +80,7 @@ export const revisionGuardada = z.object({
   detalle: z.string(),
   objetos: z.string(),
   llaves: z.number().int().nullable(),
+  adicionales: z.array(puntoAdicional).optional(),
   danos: z
     .custom<DanoVehiculo[]>((valor) => {
       try {
@@ -118,6 +140,20 @@ export function actaDesdeFormulario(
       typeof valor === "string" ? valor : "",
     ]),
   );
+  // Puntos agregados que mostró el formulario (la base vuelve a exigir los vigentes).
+  let adicionales: PuntoAdicional[] = [];
+  try {
+    if (valores.revision_adicionales)
+      adicionales = z
+        .array(puntoAdicional)
+        .max(40)
+        .parse(JSON.parse(valores.revision_adicionales));
+  } catch {
+    return {
+      ok: false,
+      error: "Recarga la página: cambió la lista de puntos del acta.",
+    };
+  }
   const leido = formulario.safeParse({
     detalle: "",
     objetos: "",
@@ -136,8 +172,21 @@ export function actaDesdeFormulario(
   const d = leido.data as z.infer<typeof formulario> &
     Record<string, string | undefined>;
   const items = Object.fromEntries(
-    puntosRevision.map(([clave]) => [clave, d[`revision_${clave}`]]),
+    puntosDe(null, adicionales).map(([clave]) => [
+      clave,
+      d[`revision_${clave}`],
+    ]),
   );
+  if (
+    Object.values(items).some(
+      (valor) => !estadosRevision.some(([e]) => e === valor),
+    )
+  )
+    return {
+      ok: false,
+      error:
+        "Revisa el acta: marca cada punto del vehículo, el combustible y, si lo indicas, un documento válido.",
+    };
   if (Object.values(items).some((valor) => valor !== "bien") && !d.detalle)
     return { ok: false, error: "Describe los daños o faltantes marcados." };
   const nombre = d.firmante_nombre;
@@ -275,7 +324,7 @@ export type DatosActaVisita = z.infer<typeof datosActaVisita>;
 /** La revisión guardada, o null si el acta se registró sin ella. */
 /** Puntos de la lista de control que no quedaron «bien», con su estado (orden del acta). */
 export function puntosConObservacion(revision: Revision): string[] {
-  return puntosRevision
+  return puntosDe(revision)
     .filter(
       ([clave]) => revision.items[clave] && revision.items[clave] !== "bien",
     )

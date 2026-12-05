@@ -88,6 +88,12 @@ export default async function Clients({
                 Limpiar
               </Link>
             )}
+            <a
+              className="text-sm underline"
+              href={"/sistema/clientes/exportar?" + new URLSearchParams({ q })}
+            >
+              Exportar a Excel
+            </a>
           </form>
         </div>
         {result.error ? (

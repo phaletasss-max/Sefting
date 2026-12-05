@@ -11,7 +11,7 @@ import {
   estadosRevision,
   etiquetaEstado,
   nivelesCombustible,
-  puntosRevision,
+  puntosDe,
   revisionDe,
   type ActaGuardada,
   type DatosActaVisita,
@@ -389,7 +389,8 @@ export async function renderActa(
   const anchoEstado = salida ? 36 : 46;
   const anchoIngreso = salida ? 54 : 0;
   // Dos columnas de puntos para que el acta quepa en una hoja.
-  const filasPorColumna = Math.ceil(puntosRevision.length / 2);
+  const puntos = puntosDe(revision ?? revisionIngreso);
+  const filasPorColumna = Math.ceil(puntos.length / 2);
   const anchoColumna = (util - 10) / 2;
   const altoFila = 15;
   reservar(altoFila * (filasPorColumna + 1) + 6);
@@ -417,7 +418,7 @@ export async function renderActa(
         },
       ),
     );
-    puntosRevision
+    puntos
       .slice(columna * filasPorColumna, (columna + 1) * filasPorColumna)
       .forEach(([clave, etiqueta], fila) => {
         const arriba = y - altoFila * (fila + 1);
@@ -804,7 +805,7 @@ export async function renderActa(
 export function observacionesRevision(acta: ActaGuardada) {
   const revision = revisionDe(acta.revision);
   if (!revision) return null;
-  return puntosRevision
+  return puntosDe(revision)
     .filter(
       ([clave]) => revision.items[clave] && revision.items[clave] !== "bien",
     )

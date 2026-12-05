@@ -3,7 +3,7 @@ import {
   revisionDe,
   etiquetaCalidad,
   puntosConObservacion,
-  puntosRevision,
+  puntosDe,
   type DatosActaVisita,
 } from "./actas.ts";
 import { describirDano } from "./danos-vehiculo.ts";
@@ -228,7 +228,7 @@ export async function renderActaCompacta(
     if (!rev) return;
     parrafo(
       "Lista de control (" +
-        puntosRevision.length +
+        puntosDe(rev).length +
         " puntos): " +
         (puntos.length
           ? puntos.join("; ") + ". Los demás puntos, bien."
