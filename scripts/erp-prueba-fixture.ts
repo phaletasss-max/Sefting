@@ -8,6 +8,7 @@ export const usuariosPrueba = {
   caja: "00000000-0000-4000-8000-000000003202",
   vendedor: "00000000-0000-4000-8000-000000003203",
   vendedor2: "00000000-0000-4000-8000-000000003204",
+  mecanico: "00000000-0000-4000-8000-000000003205",
 } as const;
 export type UsuarioPrueba = keyof typeof usuariosPrueba;
 

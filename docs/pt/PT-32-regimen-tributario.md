@@ -33,7 +33,9 @@ El régimen debe cambiar lo que el sistema permite emitir, lo que avisa y lo que
 - **Depende de:** —
 - **Hecho cuando:** el historial muestra los cambios y los parámetros del año están cargados y confirmados.
 
-### PT-32.2 ⬜ Comprobantes permitidos según el régimen
+### PT-32.2 ✅ Comprobantes permitidos según el régimen
+
+- **Hecho:** migración `20261207040200_comprobantes_regimen` (disparadores antes de insertar en `cpe_ventas_erp`, `notas_credito_erp` y `documentos_servicio`, sin reemplazar las funciones de emisión; `comprobantes_permitidos_erp()`), selector de la venta y de Facturación filtrado con explicación y aviso para cliente con RUC, y test `scripts/comprobantes-regimen.test.ts`. Sin régimen registrado no se restringe (se avisa). Por confirmar con el contador: si una factura emitida antes de pasar a Nuevo RUS puede corregirse con nota de crédito.
 
 - **Base:** `privado.regimen_vigente()` y una regla en la emisión: con Nuevo RUS no se emiten facturas ni notas de crédito de facturas, solo boletas y tickets; en RER, RMT y General se emiten boleta, factura y notas. La venta a un cliente con RUC bajo Nuevo RUS avisa que no puede llevar factura.
 - **Interfaz:** el selector de comprobante en ventas y facturación solo ofrece lo permitido, con la explicación.

@@ -50,7 +50,12 @@ export async function registrarDocumento(
     p_impuesto: d.impuesto,
   });
   if (error)
-    return { error: "No se pudo guardar el documento. Intenta nuevamente." };
+    return {
+      error:
+        error.code === "22023"
+          ? `${error.message}.`
+          : "No se pudo guardar el documento. Intenta nuevamente.",
+    };
 
   revalidatePath("/sistema/facturacion");
   redirect("/sistema/facturacion?visita=" + d.visita + "#doc-" + d.id);

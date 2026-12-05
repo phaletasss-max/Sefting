@@ -11,6 +11,7 @@ import {
   rolesVentas,
 } from "@/lib/sistema/ventas";
 import { leerConfigCpe } from "@/lib/sistema/cpe/config";
+import { leerComprobantesPermitidos } from "@/lib/sistema/comprobantes-regimen";
 import { FormularioCobro } from "../formularios";
 import {
   AccionComprobante,
@@ -87,6 +88,12 @@ export default async function Venta({
   if (!cabecera.data) notFound();
   const venta = cabecera.data;
   const conexion = leerConfigCpe();
+  // El régimen vigente decide qué comprobantes se ofrecen (PT-32.2); la base vuelve a validarlo.
+  const permitidos = leerComprobantesPermitidos(
+    profile.rol === "admin"
+      ? (await client.rpc("comprobantes_permitidos_erp")).data
+      : null,
+  );
   // Con comprobante vigente, anular o devolver exige una nota de crédito aceptada.
   const fiscalLibre =
     !comprobante ||
@@ -229,6 +236,7 @@ export default async function Venta({
                   venta={id.data}
                   cliente={venta.cliente}
                   documento={venta.documento}
+                  permitidos={permitidos}
                 />
               </>
             )
@@ -283,6 +291,12 @@ export default async function Venta({
                       </p>
                     )}
                   </div>
+                ) : comprobante.tipo === "factura" &&
+                  !permitidos.permitidos.includes("factura") ? (
+                  <p className="erp-notice" role="status">
+                    Con Nuevo RUS no se emiten notas de crédito de facturas.
+                    Consulta al contador cómo corregir esta factura.
+                  </p>
                 ) : (
                   <PrepararNotaCredito venta={id.data} />
                 ))}

@@ -4,6 +4,11 @@ import { useActionState, useState } from "react";
 import { Desplegable } from "@/components/sistema/desplegable";
 import { tiposNotaCredito } from "@/lib/sistema/cpe/pse";
 import {
+  avisoClienteConRuc,
+  sinRestriccion,
+  type ComprobantesPermitidos,
+} from "@/lib/sistema/comprobantes-regimen";
+import {
   consultarComprobante,
   consultarNotaCredito,
   emitirComprobante,
@@ -32,21 +37,30 @@ export function PrepararComprobante({
   venta,
   cliente,
   documento,
+  permitidos = sinRestriccion,
 }: {
   venta: string;
   cliente: string;
   documento: string | null;
+  permitidos?: ComprobantesPermitidos;
 }) {
+  const factura = permitidos.permitidos.includes("factura");
   const [tipo, setTipo] = useState<"boleta" | "factura">(
-    documento?.length === 11 ? "factura" : "boleta",
+    factura && documento?.length === 11 ? "factura" : "boleta",
   );
   const [estado, action, pending] = useActionState(
     prepararComprobante,
     inicial,
   );
+  const aviso = avisoClienteConRuc(documento, permitidos.permitidos);
   return (
     <form action={action} className="erp-form erp-fields">
       <input type="hidden" name="venta" value={venta} />
+      {(aviso || (!factura && permitidos.explicacion)) && (
+        <p className="erp-notice sm:col-span-2" role="status">
+          {aviso ?? permitidos.explicacion}
+        </p>
+      )}
       <label>
         Tipo
         <select
@@ -55,7 +69,7 @@ export function PrepararComprobante({
           onChange={(e) => setTipo(e.target.value as typeof tipo)}
         >
           <option value="boleta">Boleta (DNI)</option>
-          <option value="factura">Factura (RUC)</option>
+          {factura && <option value="factura">Factura (RUC)</option>}
         </select>
       </label>
       <label>

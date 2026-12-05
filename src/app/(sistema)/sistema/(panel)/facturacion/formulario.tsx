@@ -10,12 +10,17 @@ export function FormularioDocumento({
   receptor,
   documento,
   detalle,
+  permitidos = ["boleta", "factura"],
+  explicacion = "",
 }: {
   id: string;
   visita: string;
   receptor: string;
   documento: string;
   detalle: string;
+  /** Comprobantes que permite el régimen vigente (PT-32.2). */
+  permitidos?: readonly string[];
+  explicacion?: string;
 }) {
   const [state, action, pending] = useActionState(registrarDocumento, {
     error: "",
@@ -38,13 +43,18 @@ export function FormularioDocumento({
           value={tipo}
           onChange={(event) => setTipo(event.target.value)}
         >
-          {Object.entries(tiposDocumento).map(([key, label]) => (
-            <option key={key} value={key}>
-              {label}
-            </option>
-          ))}
+          {Object.entries(tiposDocumento)
+            .filter(([key]) => key === "constancia" || permitidos.includes(key))
+            .map(([key, label]) => (
+              <option key={key} value={key}>
+                {label}
+              </option>
+            ))}
         </select>
       </label>
+      {!permitidos.includes("factura") && explicacion && (
+        <p className="erp-muted text-sm sm:col-span-2">{explicacion}</p>
+      )}
       <label>
         Nombre o razón social
         <input
