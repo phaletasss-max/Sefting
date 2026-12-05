@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Estado | ⬜ pendiente |
+| Estado | 🟨 en curso |
 | Prioridad | Fase 3 · Taller |
 | Zona | Zona 3 · Taller |
 | Partes | 3 |
@@ -23,11 +23,12 @@ Estados actuales de la visita: ingresado → cotizado → aprobado → en_proces
 
 ## Partes
 
-### PT-22.1 ⬜ Tareas con tiempo estándar
+### PT-22.1 ✅ Tareas con tiempo estándar
 
 - **Base:** `ot_tareas` (descripción, servicio del catálogo, mecánico, tiempo estándar en minutos, estado). El catálogo de servicios guarda su tiempo estándar.
 - **Depende de:** PT-21.3
 - **Hecho cuando:** una OT tiene tareas con tiempo estimado.
+- ✅ Hecho: migración `20261207020800_ot_tareas` (`tiempos_estandar` por servicio del catálogo en tabla propia, fijado por administración con `fijar_tiempo_estandar`; `ot_tareas` con servicio, mecánico asignado a la orden, minutos estándar y estado; `agregar_tarea_ot` copia nombre y tiempo del servicio; `actualizar_tarea_ot`; `anular_tarea_ot` con motivo; notas en la línea de tiempo); tareas en la visita y pantalla `taller/tiempos`; test `scripts/orden-tareas.test.ts`.
 
 ### PT-22.2 ⬜ Cronómetro por mecánico
 

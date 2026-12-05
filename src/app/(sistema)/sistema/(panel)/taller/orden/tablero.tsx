@@ -161,6 +161,9 @@ export async function TableroTaller({
               <Link className="btn btn-outline" href="/sistema/taller/calidad">
                 Puntos del control de calidad
               </Link>
+              <Link className="btn btn-outline" href="/sistema/taller/tiempos">
+                Tiempos estándar
+              </Link>
             </div>
           )}
           <h3 className="mt-3 font-semibold">Bahías</h3>

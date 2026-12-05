@@ -124,3 +124,19 @@ export function desdeFechaLocalLima(valor: string) {
   const fecha = new Date(valor + ":00-05:00");
   return Number.isFinite(fecha.getTime()) ? fecha.toISOString() : null;
 }
+
+/** Estados de una tarea de la orden (PT-22.1). */
+export const etiquetasTarea = {
+  pendiente: "Pendiente",
+  en_curso: "En curso",
+  terminada: "Terminada",
+  anulada: "Anulada",
+} as const;
+
+/** «45 min», «1 h 30 min». */
+export function textoMinutos(minutos: number) {
+  const m = Math.max(0, Math.round(minutos));
+  if (m < 60) return `${m} min`;
+  const resto = m % 60;
+  return `${Math.floor(m / 60)} h${resto ? ` ${resto} min` : ""}`;
+}

@@ -9,6 +9,7 @@ import {
 } from "@/lib/sistema/orden-trabajo";
 import type { InicialActa } from "../formulario-acta";
 import { PiezasRetiradas } from "./piezas";
+import { TareasOrden } from "./tareas";
 import {
   AsignarOrden,
   CambiarEstadoOrden,
@@ -271,6 +272,18 @@ export async function PanelOrden({
           <CancelarOrden visita={visita.id} orden={orden.id} />
         )}
       </div>
+      <TareasOrden
+        client={client}
+        profile={profile}
+        visita={visita.id}
+        orden={orden.id}
+        abierta={abierta && !["terminado", "cancelado"].includes(orden.estado)}
+        mecanicos={mecanicos.filter(
+          (m) =>
+            m.id === orden.operador_id ||
+            asignados.some((a) => a.mecanico_id === m.id),
+        )}
+      />
       <PiezasRetiradas
         client={client}
         profile={profile}
