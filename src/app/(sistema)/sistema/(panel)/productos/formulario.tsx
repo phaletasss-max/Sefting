@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { unidadesSunat } from "@/lib/sistema/catalogo-formulario";
 import { guardarArticulo } from "./actions";
 
 export type Articulo = {
@@ -16,6 +17,11 @@ export type Articulo = {
   costo: number | null;
   precio_minorista: number | null;
   activo: boolean;
+  unidad_sunat: string | null;
+  stock_minimo: number | null;
+  stock_maximo: number | null;
+  ubicacion: string | null;
+  permite_negativo: boolean;
 };
 
 export function FormularioArticulo({
@@ -79,6 +85,60 @@ export function FormularioArticulo({
           defaultValue={articulo.unidad}
         />
       </label>
+      <label>
+        Unidad SUNAT{" "}
+        <select
+          name="unidad_sunat"
+          defaultValue={articulo.unidad_sunat ?? (servicio ? "ZZ" : "NIU")}
+        >
+          {Object.entries(unidadesSunat).map(([codigo, nombre]) => (
+            <option key={codigo} value={codigo}>
+              {nombre}
+            </option>
+          ))}
+        </select>
+      </label>
+      {!servicio && (
+        <>
+          <label>
+            Stock mínimo{" "}
+            <input
+              name="stock_minimo"
+              inputMode="decimal"
+              pattern="\d{1,10}([.,]\d{1,4})?"
+              defaultValue={articulo.stock_minimo ?? ""}
+            />
+          </label>
+          <label>
+            Stock máximo{" "}
+            <input
+              name="stock_maximo"
+              inputMode="decimal"
+              pattern="\d{1,10}([.,]\d{1,4})?"
+              defaultValue={articulo.stock_maximo ?? ""}
+            />
+          </label>
+          <label>
+            Ubicación en almacén{" "}
+            <input
+              name="ubicacion"
+              maxLength={60}
+              placeholder="Estante A-3"
+              defaultValue={articulo.ubicacion ?? ""}
+            />
+          </label>
+          <label>
+            Stock negativo{" "}
+            <select
+              name="permite_negativo"
+              defaultValue={articulo.permite_negativo ? "si" : "no"}
+            >
+              <option value="no">No permitir</option>
+              <option value="si">Permitir (excepción)</option>
+            </select>
+          </label>
+        </>
+      )}
       <label>
         SKU{" "}
         <input

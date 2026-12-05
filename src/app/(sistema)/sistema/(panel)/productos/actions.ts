@@ -19,7 +19,7 @@ export async function guardarArticulo(
   if (!datos.success)
     return {
       error:
-        "Revisa los datos: nombre de 2 a 120 caracteres, importes con hasta 2 decimales y códigos sin espacios.",
+        "Revisa los datos: nombre de 2 a 120 caracteres, importes con hasta 2 decimales, códigos sin espacios y stock mínimo no mayor que el máximo.",
       ok: "",
     };
   const d = datos.data;
@@ -36,7 +36,9 @@ export async function guardarArticulo(
             : "El SKU o código de barras ya está en uso."
           : error.code === "42501"
             ? "No tienes permiso para modificar el catálogo."
-            : "No se pudo guardar. Inténtalo de nuevo.",
+            : error.code === "22023"
+              ? error.message
+              : "No se pudo guardar. Inténtalo de nuevo.",
       ok: "",
     };
   const ruta =

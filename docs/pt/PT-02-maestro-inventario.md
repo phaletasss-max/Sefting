@@ -27,7 +27,9 @@ Alta de servicios corregida: los campos de marca/código omitidos por la pantall
 
 ## Partes
 
-### PT-02.1 ⬜ Datos de inventario del producto
+### PT-02.1 ✅ Datos de inventario del producto
+
+> Hecho: migración `20261207010500_inventario_producto` (columnas `unidad_sunat` con valor inicial deducido de la unidad libre, `stock_minimo`, `stock_maximo`, `ubicacion`, `permite_negativo`; `listar_productos_erp` las devuelve y `guardar_producto_erp` tiene una versión de 17 parámetros que valida unidad del catálogo y mínimo ≤ máximo; la de 12 sigue igual). Campos en `productos/formulario.tsx`. Test `maestros-productos`.
 
 - **Base:** agregar a `productos`: `unidad_sunat` (NIU, GLL, KGM, LTR, MTR, ZZ…), `stock_minimo`, `stock_maximo`, `ubicacion` y `permite_negativo` (por defecto falso). Actualizar `listar_productos_erp` y el guardado del maestro.
 - **Interfaz:** campos en el formulario de `productos/formulario.tsx`.

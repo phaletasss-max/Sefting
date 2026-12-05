@@ -23,6 +23,11 @@ const fila = z.object({
   sku: z.string().nullable(),
   codigo_barras: z.string().nullable(),
   total: z.coerce.number(),
+  unidad_sunat: z.string().nullable().default(null),
+  stock_minimo: z.coerce.number().nullable().default(null),
+  stock_maximo: z.coerce.number().nullable().default(null),
+  ubicacion: z.string().nullable().default(null),
+  permite_negativo: z.boolean().default(false),
 });
 
 export type FiltrosMaestro = { q?: string; pagina?: string; creado?: string };
@@ -73,6 +78,11 @@ export async function MaestroArticulos({
         costo: item.costo,
         precio_minorista: item.precio_minorista,
         activo: item.activo,
+        unidad_sunat: item.unidad_sunat,
+        stock_minimo: item.stock_minimo,
+        stock_maximo: item.stock_maximo,
+        ubicacion: item.ubicacion,
+        permite_negativo: item.permite_negativo,
       }))
     : [];
   const enlace = (n: number) =>
@@ -90,6 +100,11 @@ export async function MaestroArticulos({
     costo: null,
     precio_minorista: null,
     activo: true,
+    unidad_sunat: null,
+    stock_minimo: null,
+    stock_maximo: null,
+    ubicacion: null,
+    permite_negativo: false,
   };
 
   return (
