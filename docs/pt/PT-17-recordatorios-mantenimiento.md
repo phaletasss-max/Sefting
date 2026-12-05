@@ -23,11 +23,12 @@ Estados actuales de la visita: ingresado → cotizado → aprobado → en_proces
 
 ## Partes
 
-### PT-17.1 ⬜ Programar al entregar
+### PT-17.1 ✅ Programar al entregar
 
 - **Base:** al registrar la salida, proponer el siguiente mantenimiento por fecha o kilometraje según el servicio (cambio de aceite a 5 000 km, etc.).
 - **Depende de:** —
 - **Hecho cuando:** la entrega deja programado el siguiente mantenimiento.
+- **✅ 2026-12-05:** migración `20261207030700_mantenimiento_al_entregar` (`intervalos_mantenimiento` con `guardar_intervalo_mantenimiento` solo admin; `propuesta_mantenimiento(visita)` compara palabras clave con la orden y la cotización aprobada; `entregar_visita_evidencia` programa el mantenimiento en la misma transacción). Solo se carga el intervalo del PT (aceite cada 5 000 km); el taller define los demás en Taller → Intervalos de mantenimiento. Test en `mantenimiento-entrega.test.ts`.
 
 ### PT-17.2 ⬜ Aviso al cliente
 

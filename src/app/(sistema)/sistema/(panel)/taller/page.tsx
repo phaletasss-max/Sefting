@@ -143,6 +143,13 @@ export default async function Taller({
     <>
       <p className="erp-label">OPERACIÓN</p>
       <h1>Taller y vehículos</h1>
+      {profile.rol === "admin" && (
+        <p>
+          <Link className="underline" href="/sistema/taller/intervalos">
+            Intervalos de mantenimiento
+          </Link>
+        </p>
+      )}
       {(params.error || vehicles.error || board.error) && (
         <p className="erp-notice" role="alert">
           {typeof params.error === "string" &&

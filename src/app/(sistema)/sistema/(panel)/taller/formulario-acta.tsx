@@ -4,6 +4,8 @@ import { useActionState } from "react";
 import { InspeccionDanos } from "./inspeccion-danos";
 import { CapturaFotos } from "./captura-fotos";
 import { FirmasPantalla } from "./firmas-pantalla";
+import { SiguienteMantenimiento } from "./siguiente-mantenimiento";
+import type { PropuestaMantenimiento } from "@/lib/sistema/mantenimiento-propuesta";
 import { fotosDesdeFormulario } from "@/lib/sistema/evidencias";
 import { validarDanos, type DanoVehiculo } from "@/lib/sistema/danos-vehiculo";
 import {
@@ -46,6 +48,7 @@ export function FormularioActa({
   kilometrajeMinimo = 0,
   boton,
   evidencia,
+  mantenimiento,
 }: {
   accion: (estado: EstadoActa, form: FormData) => Promise<EstadoActa>;
   tipo: "ingreso" | "salida";
@@ -55,6 +58,8 @@ export function FormularioActa({
   kilometrajeMinimo?: number;
   boton: string;
   evidencia?: EvidenciaActa;
+  /** PT-17.1: siguiente mantenimiento propuesto al entregar. */
+  mantenimiento?: { propuesta: PropuestaMantenimiento | null };
 }) {
   const [estado, action, pending] = useActionState(accion, estadoActaInicial);
   const v = estado.valores;
@@ -315,6 +320,12 @@ export function FormularioActa({
         </fieldset>
       )}
 
+      {mantenimiento && (
+        <SiguienteMantenimiento
+          propuesta={mantenimiento.propuesta}
+          valores={v}
+        />
+      )}
       {(modo === "ingreso" || modo === "salida") && (
         <label className="erp-acta-span">
           {salida

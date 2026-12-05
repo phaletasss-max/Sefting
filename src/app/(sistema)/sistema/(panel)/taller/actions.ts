@@ -10,6 +10,7 @@ import { requireAccess } from "@/lib/sistema/auth";
 import { normalizarDocumentoCliente } from "@/lib/sistema/documentos-cliente";
 import { subirFirmasFormulario } from "@/lib/sistema/evidencias-subida";
 import { datosTecnicos, hayDatosTecnicos } from "@/lib/sistema/vehiculo-ficha";
+import { siguienteMantenimiento } from "@/lib/sistema/mantenimiento-propuesta";
 import {
   avisoFotosFaltantes,
   fotosDesdeFormulario,
@@ -208,12 +209,19 @@ export async function registrarSalida(
     valores,
   );
   if (!firmas.ok) return fallo(firmas.error);
+  // PT-17.1: siguiente mantenimiento, programado en la misma transacción de la entrega.
+  const mantenimiento = siguienteMantenimiento.safeParse(valores);
+  if (!mantenimiento.success)
+    return fallo(
+      "Revisa el kilometraje y la fecha del siguiente mantenimiento.",
+    );
   const result = await client.rpc("entregar_visita_evidencia", {
     p: {
       ...base.data,
       ...acta.datos,
       fotos: fotos.fotos,
       firmas: firmas.firmas,
+      ...(mantenimiento.data ? { mantenimiento: mantenimiento.data } : {}),
     },
   });
   if (result.error)
