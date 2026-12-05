@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Estado | 🟨 en curso |
+| Estado | ✅ listo |
 | Prioridad | Fase 3 · Taller |
 | Zona | Zona 3 · Taller |
 | Partes | 2 |
@@ -23,11 +23,12 @@ Estados actuales de la visita: ingresado → cotizado → aprobado → en_proces
 
 ## Partes
 
-### PT-23.1 ⬜ Checklist de calidad
+### PT-23.1 ✅ Checklist de calidad
 
 - **Base:** plantilla editable de puntos de control (en PT-11); una OT no pasa a Terminado sin el checklist completo y firmado por quien controla.
 - **Depende de:** PT-21.2
 - **Hecho cuando:** pasar a Terminado sin checklist se rechaza.
+- ✅ Hecho: migración `20261207020700_ot_control_calidad` (plantilla `control_calidad_puntos` con 8 puntos iniciales y `guardar_punto_calidad` solo para administración; `ot_controles_calidad` inmutable con resultado, puntos, notas y firmante; `registrar_control_calidad` para administración o ventas: aprobado termina la orden, observado la devuelve a reparación con lo que hay que corregir; un trigger rechaza pasar la visita a «listo» sin control aprobado vigente); formulario en la visita y pantalla `taller/calidad` para la plantilla (la configuración general sigue en PT-11); test `scripts/orden-calidad.test.ts`.
 
 ### PT-23.2 ✅ Piezas retiradas
 

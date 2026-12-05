@@ -10,6 +10,8 @@ import {
   agregarNotaOrden,
   anularPiezaRetirada,
   asignarMecanicosOrden,
+  guardarPuntoCalidad,
+  registrarControlCalidad,
   registrarPiezaRetirada,
   cambiarEstadoOrden,
   cancelarOrden,
@@ -187,6 +189,139 @@ export function AsignarOrden({
         <Mensajes estado={ubicacion} />
       </form>
     </Desplegable>
+  );
+}
+
+export function ControlCalidad({
+  visita,
+  orden,
+  puntos,
+}: {
+  visita: string;
+  orden: string;
+  puntos: { id: string; descripcion: string }[];
+}) {
+  const [estado, action, pending] = useActionState(
+    registrarControlCalidad,
+    inicial,
+  );
+  const v = estado.valores;
+  return (
+    <Desplegable
+      etiqueta="Registrar control de calidad"
+      etiquetaAbierta="Cerrar"
+      panel
+    >
+      <form
+        key={estado.intento}
+        action={action}
+        className="erp-form erp-fields"
+      >
+        <input type="hidden" name="visita" value={visita} />
+        <input type="hidden" name="orden" value={orden} />
+        {puntos.map((p) => (
+          <fieldset key={p.id} className="erp-acta-span">
+            <input type="hidden" name={"punto_" + p.id} value="1" />
+            <legend>{p.descripcion}</legend>
+            <div className="erp-opciones" role="radiogroup">
+              <label>
+                <input
+                  type="radio"
+                  name={"ok_" + p.id}
+                  value="si"
+                  required
+                  defaultChecked={v?.["ok_" + p.id] === "si"}
+                />{" "}
+                Conforme
+              </label>
+              <label>
+                <input
+                  type="radio"
+                  name={"ok_" + p.id}
+                  value="no"
+                  defaultChecked={v?.["ok_" + p.id] === "no"}
+                />{" "}
+                Observado
+              </label>
+            </div>
+            <input
+              name={"nota_" + p.id}
+              maxLength={300}
+              placeholder="Qué falla (obligatorio si está observado)"
+              aria-label={"Nota de " + p.descripcion}
+              defaultValue={v?.["nota_" + p.id] ?? ""}
+            />
+          </fieldset>
+        ))}
+        <label className="erp-acta-span">
+          Observación general
+          <textarea
+            name="observacion"
+            maxLength={500}
+            defaultValue={v?.observacion ?? ""}
+          />
+        </label>
+        <label className="erp-acta-span flex items-center gap-2">
+          <input type="checkbox" name="firma" value="si" required /> Firmo como
+          responsable del control: revisé el vehículo punto por punto.
+        </label>
+        <button className="btn" disabled={pending}>
+          {pending ? "Guardando…" : "Registrar control"}
+        </button>
+        <Mensajes estado={estado} />
+      </form>
+    </Desplegable>
+  );
+}
+
+export function PuntoCalidad({
+  punto,
+}: {
+  punto?: { id: string; descripcion: string; orden: number; activo: boolean };
+}) {
+  const [estado, action, pending] = useActionState(
+    guardarPuntoCalidad,
+    inicial,
+  );
+  const v = estado.valores;
+  return (
+    <form key={estado.intento} action={action} className="erp-form erp-fields">
+      <input type="hidden" name="id" value={punto?.id ?? ""} />
+      <label>
+        Punto de control
+        <input
+          name="descripcion"
+          required
+          minLength={3}
+          maxLength={160}
+          defaultValue={v?.descripcion ?? punto?.descripcion ?? ""}
+        />
+      </label>
+      <label>
+        Orden
+        <input
+          name="orden"
+          type="number"
+          min={0}
+          max={999}
+          required
+          defaultValue={v?.orden ?? punto?.orden ?? 0}
+        />
+      </label>
+      <label className="flex items-center gap-2">
+        <input
+          type="checkbox"
+          name="activo"
+          value="si"
+          defaultChecked={punto ? punto.activo : true}
+        />{" "}
+        Activo
+      </label>
+      <button className="btn btn-outline" disabled={pending}>
+        {punto ? "Guardar" : "Agregar punto"}
+      </button>
+      <Mensajes estado={estado} />
+    </form>
   );
 }
 

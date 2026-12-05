@@ -3,7 +3,8 @@ import { test } from "node:test";
 import { ids, prepararTaller } from "./taller-fixture.ts";
 
 test("PT-21.2: matriz de transiciones de la orden por rol", async () => {
-  const { db, como, uno, ingresar, avanzar, orden } = await prepararTaller();
+  const { db, como, uno, ingresar, avanzar, orden, aprobarCalidad } =
+    await prepararTaller();
   const estado = (ot: string) =>
     uno<string>("select estado as r from public.ordenes_trabajo where id=$1", [
       ot,
@@ -73,7 +74,9 @@ test("PT-21.2: matriz de transiciones de la orden por rol", async () => {
     await como("mecanico");
     await cambiar(ot, "control_calidad");
     await como("vendedor");
-    await cambiar(ot, "terminado");
+    // PT-23.1: sin control de calidad no se termina; con él aprobado, sí.
+    await assert.rejects(cambiar(ot, "terminado"), /control de calidad/);
+    await aprobarCalidad(visita);
     assert.equal(await estado(ot), "terminado");
     assert.equal(
       await uno("select estado as r from public.visitas where id=$1", [visita]),
@@ -285,10 +288,7 @@ test("PT-21.2: la pantalla ofrece solo las transiciones del rol", async () => {
     botones("control_calidad", "mecanico", { asignado: true }),
     [],
   );
-  assert.deepEqual(botones("control_calidad", "admin"), [
-    "terminado",
-    "en_reparacion",
-  ]);
+  assert.deepEqual(botones("control_calidad", "admin"), ["en_reparacion"]);
   assert.equal(puedeCancelarOrden("en_reparacion", "vendedor"), false);
   assert.equal(puedeCancelarOrden("en_reparacion", "admin"), true);
   assert.equal(puedeCancelarOrden("terminado", "admin"), false);

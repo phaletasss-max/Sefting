@@ -11,6 +11,104 @@ import {
 import { requireAccess } from "@/lib/sistema/auth";
 import { desdeFechaLocalLima } from "@/lib/sistema/orden-trabajo";
 
+/** Control de calidad: todos los puntos activos, firmado por quien controla. */
+export async function registrarControlCalidad(
+  previo: EstadoOrden,
+  form: FormData,
+): Promise<EstadoOrden> {
+  const { client } = await requireAccess();
+  const datos = valores(form);
+  const base = z
+    .object({
+      visita: z.uuid(),
+      orden: z.uuid(),
+      observacion: texto.max(500).default(""),
+      firma: z.literal("si").optional(),
+    })
+    .safeParse(datos);
+  const puntos = Object.keys(datos)
+    .filter((k) => k.startsWith("punto_"))
+    .map((k) => k.slice(6));
+  const items = puntos.map((id) => ({
+    punto_id: id,
+    ok:
+      datos["ok_" + id] === "si"
+        ? true
+        : datos["ok_" + id] === "no"
+          ? false
+          : null,
+    nota: (datos["nota_" + id] ?? "").trim().slice(0, 300),
+  }));
+  if (!base.success || puntos.some((id) => !z.uuid().safeParse(id).success))
+    return resultado(previo, datos, "Revisa los puntos del control.");
+  if (items.some((i) => i.ok === null))
+    return resultado(
+      previo,
+      datos,
+      "Marca cada punto como conforme u observado.",
+    );
+  if (!base.data.firma)
+    return resultado(
+      previo,
+      datos,
+      "Confirma con tu firma que revisaste el vehículo.",
+    );
+  const { data, error } = await client.rpc("registrar_control_calidad", {
+    p_orden: base.data.orden,
+    p_items: items,
+    p_observacion: base.data.observacion,
+    p_firma: true,
+  });
+  if (error)
+    return resultado(
+      previo,
+      datos,
+      mensaje(error, "No se pudo registrar el control de calidad."),
+    );
+  refrescar(base.data.visita);
+  return resultado(
+    previo,
+    datos,
+    "",
+    data === "aprobado"
+      ? "Control aprobado: la orden quedó Terminada."
+      : "Control observado: la orden volvió a reparación.",
+  );
+}
+
+/** Guarda un punto de la plantilla de control de calidad (solo administración). */
+export async function guardarPuntoCalidad(
+  previo: EstadoOrden,
+  form: FormData,
+): Promise<EstadoOrden> {
+  const { client } = await requireAccess(true);
+  const datos = valores(form);
+  const parsed = z
+    .object({
+      id: z.union([z.uuid(), z.literal("")]).default(""),
+      descripcion: texto.min(3).max(160),
+      orden: z.coerce.number().int().min(0).max(999),
+      activo: z.literal("si").optional(),
+    })
+    .safeParse(datos);
+  if (!parsed.success)
+    return resultado(
+      previo,
+      datos,
+      "Escribe el punto (3 a 160 caracteres) y su orden (0 a 999).",
+    );
+  const { error } = await client.rpc("guardar_punto_calidad", {
+    p_id: parsed.data.id || null,
+    p_descripcion: parsed.data.descripcion,
+    p_orden: parsed.data.orden,
+    p_activo: parsed.data.activo === "si",
+  });
+  if (error)
+    return resultado(previo, datos, mensaje(error, "No se pudo guardar."));
+  revalidatePath("/sistema/taller/calidad");
+  return resultado(previo, datos, "", "Punto guardado.");
+}
+
 /** Registra una pieza retirada del vehículo. */
 export async function registrarPiezaRetirada(
   previo: EstadoOrden,

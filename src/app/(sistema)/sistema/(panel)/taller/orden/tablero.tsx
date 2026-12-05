@@ -155,7 +155,14 @@ export async function TableroTaller({
               </ul>
             </div>
           )}
-          {admin && <DiasGracia dias={tablero.data.dias_gracia} />}
+          {admin && (
+            <div className="erp-acciones-desplegables mt-2">
+              <DiasGracia dias={tablero.data.dias_gracia} />
+              <Link className="btn btn-outline" href="/sistema/taller/calidad">
+                Puntos del control de calidad
+              </Link>
+            </div>
+          )}
           <h3 className="mt-3 font-semibold">Bahías</h3>
           <ul className="erp-acciones-desplegables mt-2">
             {tablero.data.bahias.map((b) => (

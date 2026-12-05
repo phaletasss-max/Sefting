@@ -13,6 +13,7 @@ import {
   AsignarOrden,
   CambiarEstadoOrden,
   CancelarOrden,
+  ControlCalidad,
   EditarIngresoOrden,
   RetirarVehiculoCancelado,
 } from "./formularios";
@@ -52,26 +53,56 @@ export async function PanelOrden({
   if (!orden) return null;
   const edita = ["admin", "vendedor"].includes(profile.rol);
   const abierta = !visita.salida;
-  const [mecanicosQ, asignadosQ, bahiasQ, ocupadasQ] = await Promise.all([
-    client.rpc("mecanicos_taller"),
-    client
-      .from("ot_mecanicos")
-      .select("mecanico_id,responsable")
-      .eq("orden_id", orden.id)
-      .is("retirado", null),
-    client
-      .from("bahias")
-      .select("id,nombre")
-      .eq("activo", true)
-      .order("orden")
-      .order("nombre"),
-    client
-      .from("ordenes_trabajo")
-      .select("id,codigo,placa,bahia_id,visita:visitas!inner(salida)")
-      .not("bahia_id", "is", null)
-      .is("visita.salida", null)
-      .limit(200),
-  ]);
+  const [mecanicosQ, asignadosQ, bahiasQ, ocupadasQ, puntosQ, controlesQ] =
+    await Promise.all([
+      client.rpc("mecanicos_taller"),
+      client
+        .from("ot_mecanicos")
+        .select("mecanico_id,responsable")
+        .eq("orden_id", orden.id)
+        .is("retirado", null),
+      client
+        .from("bahias")
+        .select("id,nombre")
+        .eq("activo", true)
+        .order("orden")
+        .order("nombre"),
+      client
+        .from("ordenes_trabajo")
+        .select("id,codigo,placa,bahia_id,visita:visitas!inner(salida)")
+        .not("bahia_id", "is", null)
+        .is("visita.salida", null)
+        .limit(200),
+      client
+        .from("control_calidad_puntos")
+        .select("id,descripcion")
+        .eq("activo", true)
+        .order("orden")
+        .order("descripcion"),
+      client
+        .from("ot_controles_calidad")
+        .select("id,resultado,firmante_nombre,registrado,observacion,items")
+        .eq("orden_id", orden.id)
+        .order("registrado", { ascending: false })
+        .limit(1),
+    ]);
+  const ultimoControl = controlesQ.data?.[0];
+  const observados = Array.isArray(ultimoControl?.items)
+    ? (
+        ultimoControl.items as {
+          descripcion: string;
+          ok: boolean;
+          nota: string | null;
+        }[]
+      )
+        .filter((i) => !i.ok)
+        .map((i) => `${i.descripcion}: ${i.nota ?? ""}`)
+    : [];
+  const controla =
+    edita &&
+    abierta &&
+    visita.estado === "en_proceso" &&
+    ["en_reparacion", "control_calidad"].includes(orden.estado);
   const mecanicos = Array.isArray(mecanicosQ.data)
     ? (mecanicosQ.data as { id: string; nombre: string }[])
     : [];
@@ -192,12 +223,30 @@ export async function PanelOrden({
           </div>
         )}
       </dl>
+      {ultimoControl && (
+        <p className="erp-muted text-sm" role="status">
+          Último control de calidad:{" "}
+          <strong>
+            {ultimoControl.resultado === "aprobado" ? "aprobado" : "observado"}
+          </strong>{" "}
+          por {ultimoControl.firmante_nombre} el{" "}
+          {dateTime.format(new Date(ultimoControl.registrado))}
+          {observados.length > 0 && <> · Corregir: {observados.join("; ")}</>}
+        </p>
+      )}
       <CambiarEstadoOrden
         visita={visita.id}
         orden={orden.id}
         transiciones={transiciones}
       />
       <div className="erp-acciones-desplegables mt-3">
+        {controla && (puntosQ.data ?? []).length > 0 && (
+          <ControlCalidad
+            visita={visita.id}
+            orden={orden.id}
+            puntos={puntosQ.data ?? []}
+          />
+        )}
         {edita && abierta && orden.estado !== "cancelado" && (
           <AsignarOrden
             visita={visita.id}

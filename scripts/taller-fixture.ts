@@ -21,6 +21,10 @@ async function migraciones() {
  * Base PGlite con las migraciones y un usuario por rol (datos ficticios).
  * «hasta»: aplica solo las migraciones anteriores a ese nombre; «resto» aplica las demás.
  */
+/** Aprueba todos los puntos activos del control de calidad de la orden de la visita $1. */
+export const aprobarCalidadSql =
+  "select public.registrar_control_calidad(o.id,(select jsonb_agg(jsonb_build_object('punto_id',p.id,'ok',true)) from public.control_calidad_puntos p where p.activo),null,true) from public.ordenes_trabajo o where o.visita_id=$1";
+
 export async function prepararTaller(hasta?: string) {
   const db = await PGlite.create();
   await db.exec(
@@ -105,6 +109,11 @@ export async function prepararTaller(hasta?: string) {
       garantia_dias: 90,
     });
   };
+  /** Control de calidad aprobado (PT-23.1): la orden queda terminada y la visita lista. */
+  const aprobarCalidad = async (visita: string) => {
+    await como("vendedor");
+    await db.query(aprobarCalidadSql, [visita]);
+  };
   return {
     db,
     ids,
@@ -116,6 +125,7 @@ export async function prepararTaller(hasta?: string) {
     avanzar,
     orden,
     enReparacion,
+    aprobarCalidad,
     resto,
   };
 }

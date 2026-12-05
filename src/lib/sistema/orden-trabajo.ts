@@ -75,7 +75,6 @@ export function transicionesOrden(
     case "control_calidad":
       return supervisa
         ? [
-            { estado: "terminado", boton: "Dar por terminada" },
             {
               estado: "en_reparacion",
               boton: "Devolver a reparación",

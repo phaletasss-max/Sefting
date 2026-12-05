@@ -7,6 +7,7 @@ import {
   type DocumentoServicio,
 } from "../src/lib/sistema/facturacion.ts";
 import { createAuthFixture } from "./sistema-auth-fixture.ts";
+import { aprobarCalidadSql } from "./taller-fixture.ts";
 
 test("flujo transaccional del taller y aislamiento del mecánico", async () => {
   const db = await PGlite.create();
@@ -160,8 +161,13 @@ test("flujo transaccional del taller y aislamiento del mecánico", async () => {
       (await db.query("select * from public.clientes")).rows,
       [],
     );
-    await rpc("avanzar_visita", { id: visita, estado: "listo" });
+    // PT-23.1: el mecánico no termina la orden; la termina el control de calidad aprobado.
+    await assert.rejects(
+      rpc("avanzar_visita", { id: visita, estado: "listo" }),
+      /control de calidad/,
+    );
     await as(ids.admin);
+    await db.query(aprobarCalidadSql, [visita]);
     await assert.rejects(
       rpc("avanzar_visita", {
         id: visita,

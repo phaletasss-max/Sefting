@@ -9,7 +9,7 @@ type SinRecoger = {
 };
 
 test("PT-21.5: días en taller y vehículos terminados sin recoger según la gracia", async () => {
-  const { db, como, uno, ingresar, enReparacion, orden } =
+  const { db, como, uno, ingresar, enReparacion, aprobarCalidad } =
     await prepararTaller();
   try {
     const terminada = await ingresar();
@@ -17,13 +17,7 @@ test("PT-21.5: días en taller y vehículos terminados sin recoger según la gra
     const enCurso = await ingresar();
     for (const v of [terminada, reciente]) {
       await enReparacion(v);
-      await db.query(
-        "select public.cambiar_estado_ot($1,'control_calidad',null)",
-        [await orden(v)],
-      );
-      await db.query("select public.cambiar_estado_ot($1,'terminado',null)", [
-        await orden(v),
-      ]);
+      await aprobarCalidad(v);
     }
     // La primera terminó hace 5 días e ingresó hace 8 (hora de Lima).
     await db.exec("reset role");
