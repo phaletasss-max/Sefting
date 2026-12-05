@@ -16,6 +16,7 @@ import {
 import { textoConstancia, type ReferenciasActa } from "./acta-comercial.ts";
 import { marcaAguaEmpresa } from "./marca-agua-pdf.ts";
 import {
+  anexoFotografico,
   dibujarFirma,
   evidenciaVacia,
   incrustarFirmas,
@@ -505,6 +506,15 @@ export async function renderActaCompacta(
     });
   texto("Firma del cliente / receptor", m, y - 14, 9);
   texto("Firma del responsable SEFTING", m + util / 2 + 12, y - 14, 9);
+  if (!plantilla && evidencia.fotos?.length)
+    await anexoFotografico(
+      doc,
+      normal,
+      bold,
+      evidencia.fotos,
+      tipo,
+      d.vehiculo.placa,
+    );
   const paginas = doc.getPages();
   paginas.forEach((pag, i) =>
     pag.drawText(

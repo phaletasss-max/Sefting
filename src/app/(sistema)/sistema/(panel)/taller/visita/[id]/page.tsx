@@ -140,6 +140,18 @@ export default async function Visit({
     revisada: revisionGuardada.safeParse(act.revision).data ?? null,
   }));
   const actaIngreso = actas.find((act) => act.tipo === "ingreso");
+  // PT-16.4: la salida muestra al lado las fotos vigentes del ingreso.
+  const fotosIngreso =
+    state === "listo"
+      ? ((
+          await client
+            .from("fotos_visita")
+            .select("tipo,ruta")
+            .eq("visita_id", visit.id)
+            .eq("momento", "ingreso")
+            .is("anulada", null)
+        ).data ?? [])
+      : [];
   // La salida parte de cómo entró el vehículo y de quién lo dejó.
   const inicialSalida: InicialActa = {
     combustible: actaIngreso?.combustible,
@@ -540,7 +552,11 @@ export default async function Visit({
             inicial={{ ...inicialSalida, kilometraje: visit.kilometraje }}
             kilometrajeMinimo={visit.kilometraje}
             boton="Generar acta de salida y conformidad"
-            evidencia={{ vehiculo: visit.vehiculo_id, obligatorias: false }}
+            evidencia={{
+              vehiculo: visit.vehiculo_id,
+              obligatorias: false,
+              comparar: fotosIngreso,
+            }}
           />
         </section>
       )}

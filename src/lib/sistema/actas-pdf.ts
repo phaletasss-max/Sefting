@@ -18,6 +18,7 @@ import {
 } from "./actas.ts";
 
 import {
+  anexoFotografico,
   dibujarFirma,
   evidenciaVacia,
   incrustarFirmas,
@@ -819,6 +820,15 @@ export async function renderActa(
     }
   });
 
+  if (!plantilla && evidencia.fotos?.length)
+    await anexoFotografico(
+      doc,
+      normal,
+      negrita,
+      evidencia.fotos,
+      tipo,
+      datos.vehiculo.placa,
+    );
   doc.getPages().forEach((p, i) => pie(p, i + 1));
   return doc.save();
 }

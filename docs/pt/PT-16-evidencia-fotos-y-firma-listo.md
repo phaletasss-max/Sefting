@@ -2,7 +2,7 @@
 
 |           |                 |
 | --------- | --------------- |
-| Estado    | ⬜ pendiente    |
+| Estado    | ✅ listo        |
 | Prioridad | Fase 3 · Taller |
 | Zona      | Zona 3 · Taller |
 | Partes    | 4               |
@@ -50,15 +50,16 @@ Estados actuales de la visita: ingresado → cotizado → aprobado → en_proces
 - **Hecho cuando:** el acta impresa lleva las dos firmas digitales.
 - **✅ 2026-12-05:** migración `20261207030200_firmas_acta` (tabla `firmas_acta` con firmante cliente o taller, nombre, documento y calidad tomados del acta o del usuario; una firma vigente por firmante; anulación con motivo solo admin; `registrar_firmas_acta` para firmar después; `ingresar_visita_evidencia` y `entregar_visita_evidencia` aceptan firmas). Lienzo táctil en los formularios de ingreso y salida con la opción «Firmará en papel»; el servidor valida el PNG con sharp (medida del lienzo, con trazo, ≤ 512 KB) y lo guarda en el bucket privado. La visita muestra las firmas de cada acta. Las dos actas PDF (compacta y detallada) imprimen las firmas sobre su línea con la constancia de firma en pantalla; sin firma digital queda la línea para firmar a mano. Test `evidencias-firmas`.
 
-### PT-16.4 🟨 Comparación en la salida
+### PT-16.4 ✅ Comparación en la salida
 
 - **Interfaz:** al registrar la salida, se muestran lado a lado las fotos del ingreso y se toman las de salida.
 - **Depende de:** PT-16.1
 - **Hecho cuando:** la salida muestra las fotos del ingreso.
+- **✅ 2026-12-05:** el formulario de salida muestra cada vista con la foto del ingreso al lado y toma la de salida (se guardan con `entregar_visita_evidencia`); la galería de la visita permite agregar fotos de salida con la misma comparación. Las actas PDF (compacta y detallada) añaden un anexo fotográfico: en el ingreso, las fotos del ingreso; en la salida, ingreso y salida lado a lado por vista. Sin SQL nuevo. Test `evidencias-comparacion`.
 
-## Desarrollo web de evidencia (04/12/2026)
+## Desarrollo web de evidencia
 
-Laboratorio autenticado con selección de las cinco fotos principales, detalle opcional, comparación lado a lado y dos lienzos táctiles con opción de papel. No persistente, no integra firmas ni fotos a actas oficiales. Pendientes backend, Storage, RPC, revisión manual y PDF con evidencia. Ver [SQL pendientes](../SQL_PENDIENTES.md).
+El laboratorio sin persistencia del 04/12/2026 se reemplazó por la función real (PT-16.1 a 16.4). Pendiente: aplicar en producción `20261207030100_evidencias_fotos` y `20261207030200_firmas_acta`, comprobar el bucket privado `evidencias` y la revisión manual en navegador y celular.
 
 ## Validación administrativa
 
