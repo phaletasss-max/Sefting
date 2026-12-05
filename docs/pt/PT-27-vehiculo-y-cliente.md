@@ -1,11 +1,11 @@
 # PT-27 · Vehículo y cliente completos
 
-| | |
-|---|---|
-| Estado | ⬜ pendiente |
-| Prioridad | Fase 3 · Taller |
-| Zona | Zona 2 · Comercial y Zona 3 · Taller |
-| Partes | 5 |
+|           |                                      |
+| --------- | ------------------------------------ |
+| Estado    | ⬜ pendiente                         |
+| Prioridad | Fase 3 · Taller                      |
+| Zona      | Zona 2 · Comercial y Zona 3 · Taller |
+| Partes    | 5                                    |
 
 Índice de todos los PT y orden de trabajo: [README.md](README.md) · Estándar: [ESTANDAR_ERP.md](../ESTANDAR_ERP.md) · Reglas del repositorio: [AGENTS.md](../../AGENTS.md)
 
@@ -32,13 +32,14 @@ Estados actuales de la visita: ingresado → cotizado → aprobado → en_proces
 
 ## Partes
 
-### PT-27.1 ⬜ Datos de contacto y etiquetas
+### PT-27.1 ✅ Datos de contacto y etiquetas
 
 - **Base:** en `clientes`: `whatsapp`, `correo`, `direccion`, `notas_internas` y `etiquetas` (frecuente, flota, moroso, más las que se creen).
 - **Interfaz:** edición en `clientes/` y filtro por etiqueta.
 - **Test:** `correccion-registros`: se guardan y validan (correo válido, WhatsApp con prefijo 51).
 - **Depende de:** —
 - **Hecho cuando:** el listado de clientes filtra por etiqueta.
+- **✅ 2026-12-05:** migración `20261207030300_clientes_contacto` (columnas de contacto y `etiquetas`, `actualizar_contacto_cliente` valida WhatsApp con prefijo 51, correo, dirección, notas y hasta 10 etiquetas normalizadas; `etiquetas_clientes` para el filtro). Sección «Contacto y etiquetas» en la ficha del cliente y filtro por etiqueta en el listado. Test en `clientes-contacto.test.ts` (separado de `correccion-registros` para no chocar con PT-15).
 
 ### PT-27.2 ⬜ Historial completo del cliente
 
@@ -46,25 +47,28 @@ Estados actuales de la visita: ingresado → cotizado → aprobado → en_proces
 - **Depende de:** PT-27.1, PT-15.2
 - **Hecho cuando:** desde el cliente se llega a cualquier documento suyo.
 
-### PT-27.3 ⬜ Datos técnicos
+### PT-27.3 ✅ Datos técnicos
 
 - **Base:** en `vehiculos`: `version`, `motor`, `combustible`, `transmision`.
 - **Interfaz:** en el registro y la ficha del vehículo.
 - **Depende de:** —
 - **Hecho cuando:** se editan desde la ficha.
+- **✅ 2026-12-05:** migración `20261207030400_vehiculos_datos_tecnicos` (versión, motor, combustible y transmisión con valores cerrados; `actualizar_ficha_vehiculo` para admin y vendedor). Campos en el registro del vehículo y formulario «Editar ficha técnica» en su ficha. Test en `vehiculo-ficha.test.ts`.
 
-### PT-27.4 ⬜ Varios propietarios
+### PT-27.4 ✅ Varios propietarios
 
 - **Base:** `propietarios_vehiculo` (vehículo, cliente, desde, hasta, principal); el `cliente_id` actual pasa a ser el principal.
 - **Test:** `registro-propietario`: cambio de propietario conserva el historial del vehículo.
 - **Depende de:** —
 - **Hecho cuando:** un vehículo de flota muestra a la empresa y al conductor.
+- **✅ 2026-12-05:** migración `20261207030500_propietarios_vehiculo` (vínculos con desde/hasta, propietario principal único y conductores o encargados; `cambiar_propietario_vehiculo`, `vincular_cliente_vehiculo`, `desvincular_cliente_vehiculo`; trigger que da principal a cada vehículo nuevo). Visitas y mantenimientos pasan a llave simple al vehículo para conservar el cliente de cada visita; un trigger exige que las visitas nuevas sean del propietario actual. Sección «Propietario y conductores» en la ficha del vehículo y vínculos en la ficha del cliente. Test en `registro-propietario.test.ts`.
 
-### PT-27.5 ⬜ SOAT y revisión técnica
+### PT-27.5 ✅ SOAT y revisión técnica
 
 - **Base:** vencimiento de SOAT y de revisión técnica en el vehículo; alertas a 30 días junto a los mantenimientos.
 - **Depende de:** PT-27.3
 - **Hecho cuando:** el tablero avisa de un SOAT por vencer.
+- **✅ 2026-12-05:** migración `20261207030600_vehiculos_vencimientos` (`soat_vence` y `revision_tecnica_vence` en vehiculos; `actualizar_vencimientos_vehiculo` para admin y vendedor; `alertas_vehiculos(dias)` junta SOAT, revisión técnica y mantenimientos programados por fecha o kilometraje alcanzado). Sección «Vencimientos y mantenimientos» (30 días) en el tablero del taller y fechas con su formulario en la ficha del vehículo. Test en `vehiculos-vencimientos.test.ts`.
 
 ## Al terminar este PT
 

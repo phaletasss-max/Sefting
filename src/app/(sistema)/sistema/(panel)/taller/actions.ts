@@ -8,6 +8,13 @@ import {
 } from "@/lib/sistema/actas";
 import { requireAccess } from "@/lib/sistema/auth";
 import { normalizarDocumentoCliente } from "@/lib/sistema/documentos-cliente";
+import { subirFirmasFormulario } from "@/lib/sistema/evidencias-subida";
+import { datosTecnicos, hayDatosTecnicos } from "@/lib/sistema/vehiculo-ficha";
+import { siguienteMantenimiento } from "@/lib/sistema/mantenimiento-propuesta";
+import {
+  avisoFotosFaltantes,
+  fotosDesdeFormulario,
+} from "@/lib/sistema/evidencias";
 
 const km = z.coerce.number().int().min(0).max(5_000_000);
 const notes = z.string().trim().max(2000);
@@ -60,7 +67,24 @@ export async function register(form: FormData) {
   const data = vehicle.safeParse(Object.fromEntries(form));
   if (!data.success)
     redirect("/sistema/taller?registro=1&error=datos#registro-vehiculo");
+  const tecnicos = datosTecnicos.safeParse(Object.fromEntries(form));
+  if (!tecnicos.success)
+    redirect("/sistema/taller?registro=1&error=datos#registro-vehiculo");
   const result = await client.rpc("registrar_vehiculo", { p: data.data });
+  // PT-27.3: los datos técnicos se guardan en la ficha recién creada.
+  if (!result.error && hayDatosTecnicos(tecnicos.data)) {
+    const ficha = await client.rpc("actualizar_ficha_vehiculo", {
+      p_id: result.data,
+      p: {
+        ...tecnicos.data,
+        anio: String(data.data.anio),
+        color: data.data.color,
+        vin: data.data.vin,
+      },
+    });
+    if (ficha.error)
+      redirect(`/sistema/taller/vehiculo/${result.data}?error=ficha`);
+  }
   if (result.error) {
     const errores: Record<string, string> = {
       SF001: "documento-duplicado",
@@ -120,8 +144,27 @@ export async function registrarIngreso(
   if (!base.success) return fallo("Revisa el kilometraje de ingreso.");
   const acta = actaDesdeFormulario(valores, "ingreso");
   if (!acta.ok) return fallo(acta.error);
-  const result = await client.rpc("ingresar_visita", {
-    p: { ...base.data, ...acta.datos },
+  // PT-16.1: las cuatro caras y el tablero se guardan con el acta, en la misma transacción.
+  if (valores.foto_pendiente === "si")
+    return fallo("Espera a que terminen de subir las fotos.");
+  const fotos = fotosDesdeFormulario(valores.fotos, base.data.vehiculo_id);
+  if (!fotos.ok) return fallo(fotos.error);
+  const faltan = avisoFotosFaltantes(fotos.fotos);
+  if (faltan) return fallo(faltan);
+  // PT-16.3: firmas dibujadas en pantalla (opcionales; se puede firmar en papel).
+  const firmas = await subirFirmasFormulario(
+    client,
+    base.data.vehiculo_id,
+    valores,
+  );
+  if (!firmas.ok) return fallo(firmas.error);
+  const result = await client.rpc("ingresar_visita_evidencia", {
+    p: {
+      ...base.data,
+      ...acta.datos,
+      fotos: fotos.fotos,
+      firmas: firmas.firmas,
+    },
   });
   if (result.error)
     return fallo(mensajeBase(result.error, "No se pudo registrar el ingreso."));
@@ -148,8 +191,38 @@ export async function registrarSalida(
   if (!base.success) return fallo("Revisa el kilometraje de salida.");
   const acta = actaDesdeFormulario(valores, "salida");
   if (!acta.ok) return fallo(acta.error);
-  const result = await client.rpc("avanzar_visita", {
-    p: { ...base.data, estado: "entregado", ...acta.datos },
+  // PT-16.3/16.4: fotos de salida y firmas en pantalla, opcionales, con el acta de salida.
+  if (valores.foto_pendiente === "si")
+    return fallo("Espera a que terminen de subir las fotos.");
+  const visita = await client
+    .from("visitas")
+    .select("vehiculo_id")
+    .eq("id", base.data.id)
+    .maybeSingle();
+  if (visita.error || !visita.data)
+    return fallo("No se pudo consultar la visita. Actualiza la página.");
+  const fotos = fotosDesdeFormulario(valores.fotos, visita.data.vehiculo_id);
+  if (!fotos.ok) return fallo(fotos.error);
+  const firmas = await subirFirmasFormulario(
+    client,
+    visita.data.vehiculo_id,
+    valores,
+  );
+  if (!firmas.ok) return fallo(firmas.error);
+  // PT-17.1: siguiente mantenimiento, programado en la misma transacción de la entrega.
+  const mantenimiento = siguienteMantenimiento.safeParse(valores);
+  if (!mantenimiento.success)
+    return fallo(
+      "Revisa el kilometraje y la fecha del siguiente mantenimiento.",
+    );
+  const result = await client.rpc("entregar_visita_evidencia", {
+    p: {
+      ...base.data,
+      ...acta.datos,
+      fotos: fotos.fotos,
+      firmas: firmas.firmas,
+      ...(mantenimiento.data ? { mantenimiento: mantenimiento.data } : {}),
+    },
   });
   if (result.error)
     return fallo(mensajeBase(result.error, "No se pudo registrar la salida."));

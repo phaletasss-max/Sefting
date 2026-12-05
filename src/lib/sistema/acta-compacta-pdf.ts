@@ -6,9 +6,22 @@ import {
   puntosDe,
   type DatosActaVisita,
 } from "./actas.ts";
-import { describirDano } from "./danos-vehiculo.ts";
+import { describirDano, type DanoVehiculo } from "./danos-vehiculo.ts";
+import {
+  altoDiagramaDanos,
+  anchoDiagramaDanos,
+  dibujarDiagramaDanos,
+  numeroZona,
+} from "./diagrama-danos-pdf.ts";
 import { textoConstancia, type ReferenciasActa } from "./acta-comercial.ts";
 import { marcaAguaEmpresa } from "./marca-agua-pdf.ts";
+import {
+  anexoFotografico,
+  dibujarFirma,
+  evidenciaVacia,
+  incrustarFirmas,
+  type EvidenciaPdf,
+} from "./evidencias-pdf.ts";
 const vino = rgb(0.49, 0.07, 0.16),
   tinta = rgb(0.12, 0.14, 0.17),
   gris = rgb(0.4, 0.4, 0.4),
@@ -63,13 +76,15 @@ export async function renderActaCompacta(
   logo: Uint8Array,
   ref: ReferenciasActa = {},
   plantilla = false,
+  evidencia: EvidenciaPdf = evidenciaVacia,
 ) {
   if (!d.empresa?.nombre || !/^\d{11}$/.test(d.empresa.ruc))
     throw new Error("Faltan los datos de empresa.");
   const doc = await PDFDocument.create(),
     normal = await doc.embedFont(StandardFonts.Helvetica),
     bold = await doc.embedFont(StandardFonts.HelveticaBold),
-    img = await doc.embedPng(logo);
+    img = await doc.embedPng(logo),
+    firmas = plantilla ? {} : await incrustarFirmas(doc, evidencia);
   const titulo =
     tipo === "ingreso"
       ? "ACTA DE INGRESO DE VEHÍCULO"
@@ -142,8 +157,14 @@ export async function renderActaCompacta(
     y = h - m;
     header();
   }
+  /** Mientras el texto corre junto al diagrama de daños, usa la columna izquierda. */
+  let columna: { hasta: number; pagina: typeof p } | null = null;
+  const anchoTexto = () =>
+    columna && columna.pagina === p && y > columna.hasta
+      ? util - anchoDiagramaDanos - 14
+      : util;
   function parrafo(s: string, t = 10, f = normal) {
-    for (const l of envolver(s, f, t, util)) {
+    for (const l of envolver(s, f, t, anchoTexto())) {
       reservar(t + 3);
       texto(l, m, y - t, t, f);
       y -= t + 3;
@@ -162,7 +183,7 @@ export async function renderActaCompacta(
       y -= 17;
       p.drawLine({
         start: { x: m, y },
-        end: { x: w - m, y },
+        end: { x: m + anchoTexto(), y },
         thickness: 0.5,
         color: borde,
       });
@@ -202,9 +223,31 @@ export async function renderActaCompacta(
     }
     y -= 4;
   }
+  /** Silueta del vehículo con las zonas dañadas (numeradas como en la lista). */
+  function diagrama(danos: DanoVehiculo[]) {
+    reservar(altoDiagramaDanos + 4);
+    dibujarDiagramaDanos(
+      p,
+      normal,
+      m + util - anchoDiagramaDanos,
+      y,
+      danos,
+      plantilla,
+    );
+    columna = { hasta: y - altoDiagramaDanos - 4, pagina: p };
+  }
+  /** Tras el texto junto al diagrama, continúa debajo de él. */
+  function cerrarDiagrama() {
+    if (columna?.pagina === p) y = Math.min(y, columna.hasta);
+    columna = null;
+  }
   /** Lista de control (los puntos con daño o faltante), daños por zona y objetos. */
   function estadoVehiculo(titulo: string, lineasPlantilla: number) {
     seccion(titulo);
+    // La plantilla de salida no lleva diagrama para caber en una hoja (la detallada sí).
+    if (plantilla) {
+      if (tipo === "ingreso") diagrama([]);
+    } else if (rev?.danos?.length) diagrama(rev.danos);
     const puntos = rev ? puntosConObservacion(rev) : [];
     const hayObs = !!(
       rev &&
@@ -223,6 +266,7 @@ export async function renderActaCompacta(
     );
     if (plantilla) {
       renglones(lineasPlantilla);
+      cerrarDiagrama();
       return;
     }
     if (!rev) return;
@@ -236,8 +280,10 @@ export async function renderActaCompacta(
       9,
     );
     if (rev.detalle) parrafo(rev.detalle, 9);
-    for (const x of rev.danos ?? []) parrafo(describirDano(x), 9);
+    for (const x of rev.danos ?? [])
+      parrafo(numeroZona(x.zona) + ". " + describirDano(x), 9);
     if (rev.objetos) parrafo("Objetos o documentos: " + rev.objetos, 9);
+    cerrarDiagrama();
   }
   header();
   ficha([
@@ -430,8 +476,27 @@ export async function renderActaCompacta(
   );
   parrafo("Responsable SEFTING: " + dato(a?.registrada_por), 9);
   if (plantilla) parrafo("Fecha de firma: ____ / ____ / ______", 9);
-  reservar(48);
-  y -= 25;
+  // Con firma en pantalla, el espacio sobre la línea crece para la imagen.
+  const conFirma = !!(firmas.cliente || firmas.taller);
+  reservar(conFirma ? 62 : 48);
+  y -= conFirma ? 37 : 25;
+  const firmasLinea = [firmas.cliente, firmas.taller];
+  firmasLinea.forEach((f, i) => {
+    if (f)
+      dibujarFirma(
+        p,
+        normal,
+        f,
+        i ? m + util / 2 + 12 : m,
+        y,
+        util / 2 - 24,
+        34,
+        {
+          y: y - 24,
+          tamano: 6.5,
+        },
+      );
+  });
   for (const x of [m, m + util / 2 + 12])
     p.drawLine({
       start: { x, y },
@@ -441,6 +506,15 @@ export async function renderActaCompacta(
     });
   texto("Firma del cliente / receptor", m, y - 14, 9);
   texto("Firma del responsable SEFTING", m + util / 2 + 12, y - 14, 9);
+  if (!plantilla && evidencia.fotos?.length)
+    await anexoFotografico(
+      doc,
+      normal,
+      bold,
+      evidencia.fotos,
+      tipo,
+      d.vehiculo.placa,
+    );
   const paginas = doc.getPages();
   paginas.forEach((pag, i) =>
     pag.drawText(

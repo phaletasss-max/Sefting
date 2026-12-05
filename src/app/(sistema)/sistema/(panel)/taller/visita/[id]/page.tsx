@@ -21,6 +21,8 @@ import { FormularioActa, type InicialActa } from "../../formulario-acta";
 import { puntosAdicionalesActa } from "@/lib/sistema/catalogos";
 import { describirDano } from "@/lib/sistema/danos-vehiculo";
 import { completarActa } from "./actions";
+import type { PropuestaMantenimiento } from "@/lib/sistema/mantenimiento-propuesta";
+import { EvidenciasVisita, FirmasActa } from "./evidencias";
 import {
   estadosCotizacion,
   fechaVigenciaCotizacion,
@@ -221,6 +223,24 @@ export default async function Visit({
     revisada: revisionGuardada.safeParse(act.revision).data ?? null,
   }));
   const actaIngreso = actas.find((act) => act.tipo === "ingreso");
+  // PT-16.4: la salida muestra al lado las fotos vigentes del ingreso.
+  const fotosIngreso =
+    state === "listo"
+      ? ((
+          await client
+            .from("fotos_visita")
+            .select("tipo,ruta")
+            .eq("visita_id", visit.id)
+            .eq("momento", "ingreso")
+            .is("anulada", null)
+        ).data ?? [])
+      : [];
+  // PT-17.1: siguiente mantenimiento propuesto según el servicio de la visita.
+  const propuesta =
+    state === "listo" && puedeActas
+      ? (((await client.rpc("propuesta_mantenimiento", { p_visita: visit.id }))
+          .data ?? null) as PropuestaMantenimiento | null)
+      : null;
   // La salida parte de cómo entró el vehículo y de quién lo dejó.
   const inicialSalida: InicialActa = {
     combustible: actaIngreso?.combustible,
@@ -478,6 +498,13 @@ export default async function Visit({
               </p>
             )}
             {act.observaciones && <p>{act.observaciones}</p>}
+            <FirmasActa
+              client={client}
+              visita={visit.id}
+              tipo={act.tipo as "ingreso" | "salida"}
+              firmanteNombre={act.firmante_nombre}
+              rol={profile.rol}
+            />
             {puedeActas && !act.revisada && (
               <Desplegable
                 etiqueta="Completar revisión del acta"
@@ -500,6 +527,13 @@ export default async function Visit({
           </section>
         );
       })}
+      <EvidenciasVisita
+        client={client}
+        visita={visit.id}
+        vehiculo={visit.vehiculo_id}
+        estado={state}
+        rol={profile.rol}
+      />
       {quotes.data && (
         <section className="erp-panel erp-card">
           <h2>Cotización</h2>
@@ -650,6 +684,12 @@ export default async function Visit({
             kilometrajeMinimo={visit.kilometraje}
             boton="Generar acta de salida y conformidad"
             adicionales={adicionales}
+            evidencia={{
+              vehiculo: visit.vehiculo_id,
+              obligatorias: false,
+              comparar: fotosIngreso,
+            }}
+            mantenimiento={{ propuesta }}
           />
         </section>
       )}

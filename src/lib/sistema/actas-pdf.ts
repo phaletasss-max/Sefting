@@ -18,6 +18,13 @@ import {
 } from "./actas.ts";
 
 import {
+  anexoFotografico,
+  dibujarFirma,
+  evidenciaVacia,
+  incrustarFirmas,
+  type EvidenciaPdf,
+} from "./evidencias-pdf.ts";
+import {
   zonasDano,
   describirDano,
   vistasLaterales,
@@ -97,6 +104,7 @@ export async function renderActa(
   tipo: "ingreso" | "salida",
   logo?: Uint8Array | null,
   plantilla = false,
+  evidencia: EvidenciaPdf = evidenciaVacia,
 ): Promise<Uint8Array> {
   const acta = datos.actas.find((a) => a.tipo === tipo);
   const ingreso = datos.actas.find((a) => a.tipo === "ingreso");
@@ -109,6 +117,7 @@ export async function renderActa(
   const normal = await doc.embedFont(StandardFonts.Helvetica);
   const negrita = await doc.embedFont(StandardFonts.HelveticaBold);
   const imagen = logo ? await doc.embedPng(logo).catch(() => null) : null;
+  const firmas = plantilla ? {} : await incrustarFirmas(doc, evidencia);
 
   let pagina: PDFPage = doc.addPage([A4.ancho, A4.alto]);
   let y = A4.alto - margen;
@@ -735,6 +744,7 @@ export async function renderActa(
     titulo: string;
     filas: [string, string][];
     calidad?: boolean;
+    firma?: (typeof firmas)["cliente"];
   }[] = [
     {
       titulo: "POR EL TALLER",
@@ -742,6 +752,7 @@ export async function renderActa(
         ["Nombre", acta?.registrada_por ?? ""],
         ["Cargo", ""],
       ],
+      firma: firmas.taller,
     },
     {
       titulo: salida ? "RECIBE POR EL CLIENTE" : "ENTREGA POR EL CLIENTE",
@@ -750,6 +761,7 @@ export async function renderActa(
         ["DNI / RUC", acta?.firmante_documento ?? ""],
       ],
       calidad: true,
+      firma: firmas.cliente,
     },
   ];
   bloques.forEach((bloque, i) => {
@@ -766,12 +778,24 @@ export async function renderActa(
       thickness: 0.7,
       color: tinta,
     });
-    escribir(
-      "Firma",
-      x + anchoFirma / 2 - normal.widthOfTextAtSize("Firma", 7.5) / 2,
-      y - 62,
-      { tamano: 7.5, color: gris },
-    );
+    if (bloque.firma)
+      dibujarFirma(
+        pagina,
+        normal,
+        bloque.firma,
+        x + 20,
+        y - 52,
+        anchoFirma - 40,
+        34,
+        { y: y - 62, tamano: 6.5 },
+      );
+    else
+      escribir(
+        "Firma",
+        x + anchoFirma / 2 - normal.widthOfTextAtSize("Firma", 7.5) / 2,
+        y - 62,
+        { tamano: 7.5, color: gris },
+      );
     bloque.filas.forEach(([etiqueta, valor], fila) => {
       const alto = y - 78 - fila * 13;
       escribir(`${etiqueta}:`, x + 8, alto, { tamano: 7.8, color: gris });
@@ -797,6 +821,15 @@ export async function renderActa(
     }
   });
 
+  if (!plantilla && evidencia.fotos?.length)
+    await anexoFotografico(
+      doc,
+      normal,
+      negrita,
+      evidencia.fotos,
+      tipo,
+      datos.vehiculo.placa,
+    );
   doc.getPages().forEach((p, i) => pie(p, i + 1));
   return doc.save();
 }

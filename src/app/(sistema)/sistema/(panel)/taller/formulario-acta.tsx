@@ -2,6 +2,11 @@
 
 import { useActionState } from "react";
 import { InspeccionDanos } from "./inspeccion-danos";
+import { CapturaFotos } from "./captura-fotos";
+import { FirmasPantalla } from "./firmas-pantalla";
+import { SiguienteMantenimiento } from "./siguiente-mantenimiento";
+import type { PropuestaMantenimiento } from "@/lib/sistema/mantenimiento-propuesta";
+import { fotosDesdeFormulario } from "@/lib/sistema/evidencias";
 import { validarDanos, type DanoVehiculo } from "@/lib/sistema/danos-vehiculo";
 import {
   calidadesFirmante,
@@ -23,6 +28,13 @@ export type InicialActa = {
   firmante_calidad?: string | null;
 };
 
+/** Fotos del acta (PT-16): vehículo dueño de las rutas y fotos del ingreso para comparar. */
+export type EvidenciaActa = {
+  vehiculo: string;
+  obligatorias: boolean;
+  comparar?: { tipo: string; ruta: string }[];
+};
+
 /**
  * Formulario de un acta de ingreso o de salida.
  * «modo»: ingreso o salida normal, retiro sin trabajo (pide el motivo) o completar
@@ -37,6 +49,8 @@ export function FormularioActa({
   kilometrajeMinimo = 0,
   boton,
   adicionales = [],
+  evidencia,
+  mantenimiento,
 }: {
   accion: (estado: EstadoActa, form: FormData) => Promise<EstadoActa>;
   tipo: "ingreso" | "salida";
@@ -47,6 +61,9 @@ export function FormularioActa({
   boton: string;
   /** Puntos agregados en Configuración → Catálogos (`puntosAdicionalesActa`). */
   adicionales?: PuntoAdicional[];
+  evidencia?: EvidenciaActa;
+  /** PT-17.1: siguiente mantenimiento propuesto al entregar. */
+  mantenimiento?: { propuesta: PropuestaMantenimiento | null };
 }) {
   const [estado, action, pending] = useActionState(accion, estadoActaInicial);
   const v = estado.valores;
@@ -74,6 +91,9 @@ export function FormularioActa({
   } catch {
     /* error de validación */
   }
+  const fotosPrevias = evidencia
+    ? fotosDesdeFormulario(v?.fotos, evidencia.vehiculo)
+    : null;
   const salida = tipo === "salida";
   const quien = salida ? "recibe" : "entrega";
 
@@ -219,6 +239,19 @@ export function FormularioActa({
       </fieldset>
 
       <InspeccionDanos inicial={danos} borrador={borrador} />
+      {evidencia && (
+        <CapturaFotos
+          vehiculo={evidencia.vehiculo}
+          obligatorias={evidencia.obligatorias}
+          inicial={fotosPrevias?.ok ? fotosPrevias.fotos : []}
+          comparar={evidencia.comparar}
+          titulo={
+            evidencia.comparar
+              ? "Fotos de salida junto a las del ingreso"
+              : undefined
+          }
+        />
+      )}
       <fieldset className="erp-acta-span erp-acta-grupo">
         <legend>Quién {quien} el vehículo por el cliente</legend>
         <label>
@@ -296,6 +329,12 @@ export function FormularioActa({
         </fieldset>
       )}
 
+      {mantenimiento && (
+        <SiguienteMantenimiento
+          propuesta={mantenimiento.propuesta}
+          valores={v}
+        />
+      )}
       {(modo === "ingreso" || modo === "salida") && (
         <label className="erp-acta-span">
           {salida
@@ -307,6 +346,15 @@ export function FormularioActa({
             defaultValue={valor("observaciones")}
           />
         </label>
+      )}
+      {evidencia && (
+        <FirmasPantalla
+          quien={quien}
+          inicial={{
+            cliente: v?.firma_cliente,
+            taller: v?.firma_taller,
+          }}
+        />
       )}
       {estado.error && (
         <p className="erp-notice erp-acta-span" role="alert">

@@ -2,6 +2,9 @@ import type { NextConfig } from "next";
 
 const config: NextConfig = {
   agentRules: false,
+  // Fotos de evidencia (PT-16): llegan reducidas desde el navegador; el límite cubre el
+  // original de hasta 8 MB cuando el navegador no puede reducirlo.
+  experimental: { serverActions: { bodySizeLimit: "9mb" } },
   async headers() {
     return [
       {

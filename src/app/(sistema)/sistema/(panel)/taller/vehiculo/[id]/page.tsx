@@ -6,6 +6,24 @@ import { dateTime, labels } from "@/lib/sistema/taller";
 import { registrarIngreso } from "../../actions";
 import { FormularioActa } from "../../formulario-acta";
 import { puntosAdicionalesActa } from "@/lib/sistema/catalogos";
+import { Desplegable } from "@/components/sistema/desplegable";
+import {
+  etiquetaCombustible,
+  etiquetaTransmision,
+} from "@/lib/sistema/vehiculo-ficha";
+import { FormularioFicha } from "./ficha";
+import { etiquetaRelacion } from "@/lib/sistema/propietarios";
+import {
+  diasAlerta,
+  fechaCorta,
+  textoVencimiento,
+} from "@/lib/sistema/vencimientos";
+import { FormularioVencimientos } from "./vencimientos";
+import {
+  CambiarPropietario,
+  CerrarVinculo,
+  VincularCliente,
+} from "./propietarios";
 export default async function Vehicle({
   params,
   searchParams,
@@ -31,11 +49,41 @@ export default async function Vehicle({
   ]);
   if (!vehicle.data) notFound();
   const item = vehicle.data;
-  const owner = await client
-    .from("clientes")
-    .select("nombre")
-    .eq("id", item.cliente_id)
-    .maybeSingle();
+  const edita = profile.rol !== "caja";
+  const [owner, vinculos, clientes] = await Promise.all([
+    client
+      .from("clientes")
+      .select("nombre")
+      .eq("id", item.cliente_id)
+      .maybeSingle(),
+    client
+      .from("propietarios_vehiculo")
+      .select(
+        "id,cliente_id,relacion,principal,desde,hasta,motivo_fin,cliente:clientes(nombre,documento)",
+      )
+      .eq("vehiculo_id", item.id)
+      .order("hasta", { ascending: false, nullsFirst: true })
+      .order("principal", { ascending: false })
+      .order("desde", { ascending: false }),
+    edita
+      ? client
+          .from("clientes")
+          .select("id,nombre")
+          .eq("activo", true)
+          .order("nombre")
+          .limit(250)
+      : null,
+  ]);
+  const listaVinculos = (vinculos.data ?? []).map((v) => ({
+    ...v,
+    cliente: Array.isArray(v.cliente) ? v.cliente[0] : v.cliente,
+  }));
+  const vigentes = listaVinculos.filter((v) => !v.hasta);
+  const anteriores = listaVinculos.filter((v) => v.hasta);
+  const fecha = fechaCorta;
+  const hoy = new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "America/Lima",
+  }).format(new Date());
   return (
     <>
       <Link href="/sistema/taller" className="underline">
@@ -49,19 +97,153 @@ export default async function Vehicle({
         Mantenimientos
       </Link>
       <p>
-        {item.marca} {item.modelo} · {item.kilometraje.toLocaleString("es-PE")}{" "}
-        km
+        {item.marca} {item.modelo}
+        {item.version && <> {item.version}</>} ·{" "}
+        {item.kilometraje.toLocaleString("es-PE")} km
       </p>
-      {owner.data && (
-        <p>
-          <Link
-            className="underline"
-            href={"/sistema/taller?cliente=" + item.cliente_id}
-          >
-            Vehículos de {owner.data.nombre}
-          </Link>
+      {(item.motor || item.combustible || item.transmision || item.anio) && (
+        <p className="erp-muted">
+          {[
+            item.anio,
+            item.motor && "Motor " + item.motor,
+            item.combustible && etiquetaCombustible[item.combustible],
+            item.transmision &&
+              "Transmisión " +
+                etiquetaTransmision[item.transmision].toLowerCase(),
+            item.color,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
         </p>
       )}
+      {paramsQuery.error === "ficha" && (
+        <p role="alert" className="erp-notice">
+          El vehículo se registró, pero faltó guardar sus datos técnicos.
+          Complétalos en la ficha.
+        </p>
+      )}
+      {profile.rol !== "caja" && (
+        <Desplegable etiqueta="Editar ficha técnica" etiquetaAbierta="Cerrar">
+          <FormularioFicha vehiculo={item} />
+        </Desplegable>
+      )}
+      <p>
+        {[
+          ["SOAT", item.soat_vence],
+          ["Revisión técnica", item.revision_tecnica_vence],
+        ].map(([nombre, vence], i) => {
+          const dias = vence
+            ? Math.round(
+                (Date.parse(vence + "T00:00:00Z") -
+                  Date.parse(hoy + "T00:00:00Z")) /
+                  86_400_000,
+              )
+            : null;
+          return (
+            <span
+              key={nombre}
+              className={
+                dias !== null && dias <= diasAlerta ? "font-medium" : ""
+              }
+            >
+              {i > 0 && " · "}
+              {nombre}:{" "}
+              {vence
+                ? `${fechaCorta(vence)}${dias !== null && dias <= diasAlerta ? ` (${textoVencimiento(dias)})` : ""}`
+                : "sin registrar"}
+            </span>
+          );
+        })}
+      </p>
+      {profile.rol !== "caja" && (
+        <Desplegable
+          etiqueta="SOAT y revisión técnica"
+          etiquetaAbierta="Cerrar"
+        >
+          <FormularioVencimientos vehiculo={item} />
+        </Desplegable>
+      )}
+      <section className="erp-panel erp-card">
+        <h2>Propietario y conductores</h2>
+        <ul className="space-y-2">
+          {vigentes.map((v) => (
+            <li key={v.id}>
+              <strong>
+                {v.principal
+                  ? "Propietario principal"
+                  : etiquetaRelacion[v.relacion]}
+                :
+              </strong>{" "}
+              <Link
+                className="underline"
+                href={"/sistema/clientes/" + v.cliente_id}
+              >
+                {v.cliente?.nombre}
+              </Link>
+              {v.cliente?.documento && <> · {v.cliente.documento}</>}
+              <span className="erp-muted"> · desde {fecha(v.desde)}</span>
+              {edita && !v.principal && (
+                <Desplegable
+                  etiqueta="Cerrar vínculo"
+                  etiquetaAbierta="Cancelar"
+                >
+                  <CerrarVinculo vehiculo={item.id} id={v.id} />
+                </Desplegable>
+              )}
+            </li>
+          ))}
+        </ul>
+        {owner.data && (
+          <p>
+            <Link
+              className="underline"
+              href={"/sistema/taller?cliente=" + item.cliente_id}
+            >
+              Vehículos de {owner.data.nombre}
+            </Link>
+          </p>
+        )}
+        {edita && (
+          <>
+            <Desplegable
+              etiqueta="Agregar conductor o encargado"
+              etiquetaAbierta="Cerrar"
+            >
+              <VincularCliente
+                vehiculo={item.id}
+                clientes={clientes?.data ?? []}
+              />
+            </Desplegable>
+            <Desplegable
+              etiqueta="Cambiar propietario"
+              etiquetaAbierta="Cerrar"
+            >
+              <CambiarPropietario
+                vehiculo={item.id}
+                clientes={(clientes?.data ?? []).filter(
+                  (c) => c.id !== item.cliente_id,
+                )}
+              />
+            </Desplegable>
+          </>
+        )}
+        {anteriores.length > 0 && (
+          <details>
+            <summary>Propietarios y conductores anteriores</summary>
+            <ul className="space-y-1">
+              {anteriores.map((v) => (
+                <li key={v.id}>
+                  {v.principal ? "Propietario" : etiquetaRelacion[v.relacion]}:{" "}
+                  {v.cliente?.nombre} · {fecha(v.desde)} al {fecha(v.hasta!)}
+                  {v.motivo_fin && (
+                    <span className="erp-muted"> · {v.motivo_fin}</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+      </section>
       {(paramsQuery.error || visits.error) && (
         <p role="alert" className="erp-notice">
           No se pudo completar la operación.
@@ -83,6 +265,7 @@ export default async function Vehicle({
               kilometrajeMinimo={item.kilometraje}
               boton="Generar acta de ingreso"
               adicionales={adicionales}
+              evidencia={{ vehiculo: item.id, obligatorias: true }}
             />
           </section>
         )}

@@ -770,3 +770,89 @@ path.erp-diferencia-contra {
   padding-left: 1.1rem;
   list-style: disc;
 }
+/* Evidencia del acta (PT-16): fotos privadas y firmas en pantalla. */
+.erp-evidencias {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr));
+}
+.erp-evidencia {
+  display: grid;
+  gap: 0.4rem;
+  align-content: start;
+  border: 1px solid var(--erp-line);
+  border-radius: 0.5rem;
+  padding: 0.5rem;
+  margin: 0;
+  min-width: 0;
+}
+.erp-evidencia-foto,
+.erp-evidencia-vacia {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 0.35rem;
+  background: var(--erp-bg);
+}
+.erp-evidencia-vacia {
+  display: grid;
+  place-items: center;
+  margin: 0;
+}
+.erp-evidencia-par {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem;
+}
+.erp-evidencia-par figure {
+  margin: 0;
+  display: grid;
+  gap: 0.2rem;
+  font-size: 0.75rem;
+  color: var(--erp-muted);
+  text-align: center;
+}
+.erp-evidencia-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.erp .erp-evidencia-boton {
+  cursor: pointer;
+}
+.erp-evidencias-momento {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 0.75rem;
+}
+.erp-firma-lienzo {
+  width: 100%;
+  max-width: 36rem;
+  aspect-ratio: 3 / 1;
+  touch-action: none;
+  background: #fff;
+  border: 1px solid var(--erp-line);
+  border-radius: 0.5rem;
+}
+.erp-firma-imagen {
+  width: 100%;
+  aspect-ratio: 3 / 1;
+  object-fit: contain;
+  background: #fff;
+  border-radius: 0.35rem;
+}
+/* Etiquetas del cliente (PT-27.1). */
+.erp-etiquetas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.9rem;
+  align-items: center;
+}
+.erp-etiqueta {
+  display: inline-block;
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  background: var(--erp-tint);
+  font-size: 0.78rem;
+  font-weight: 600;
+}

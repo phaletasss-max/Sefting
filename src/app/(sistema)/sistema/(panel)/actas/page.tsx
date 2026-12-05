@@ -151,9 +151,6 @@ export default async function Acts({
         <Link className="btn" href="/sistema/taller">
           Registrar ingreso desde taller
         </Link>
-        <Link className="btn btn-outline" href="/sistema/actas/evidencias">
-          Laboratorio de evidencias
-        </Link>
         <a
           className="btn btn-outline"
           href="/sistema/documento/plantilla/ingreso"

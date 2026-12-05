@@ -59,6 +59,13 @@ select migracion, aplicada from (values
     exists (select 1 from col where tabla = 'public.visitas' and columna = 'cotizacion_aprobada_id')
     and to_regprocedure('public.aprobar_cotizacion(uuid,text,text)') is not null
     and to_regprocedure('public.avanzar_visita(jsonb)') is not null),
+  ('20261207030100_evidencias_fotos',        to_regprocedure('public.ingresar_visita_evidencia(jsonb)') is not null),
+  ('20261207030200_firmas_acta',             to_regclass('public.firmas_acta') is not null),
+  ('20261207030300_clientes_contacto',       to_regprocedure('public.actualizar_contacto_cliente(uuid,text,text,text,text,text[])') is not null),
+  ('20261207030400_vehiculos_datos_tecnicos', to_regprocedure('public.actualizar_ficha_vehiculo(uuid,jsonb)') is not null),
+  ('20261207030500_propietarios_vehiculo',   to_regclass('public.propietarios_vehiculo') is not null),
+  ('20261207030600_vehiculos_vencimientos',  to_regprocedure('public.alertas_vehiculos(integer)') is not null),
+  ('20261207030700_mantenimiento_al_entregar', to_regprocedure('public.propuesta_mantenimiento(uuid)') is not null),
   ('20261207040100_regimen_historial',        to_regprocedure('public.cambiar_regimen_tributario(text,date,text,boolean)') is not null),
   ('20261207040200_comprobantes_regimen',     to_regprocedure('public.comprobantes_permitidos_erp()') is not null),
   ('20261207040300_topes_regimen',            to_regprocedure('public.topes_regimen_erp(text)') is not null),

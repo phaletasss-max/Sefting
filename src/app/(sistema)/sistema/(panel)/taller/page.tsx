@@ -5,6 +5,9 @@ import { Desplegable } from "@/components/sistema/desplegable";
 import { requireAccess } from "@/lib/sistema/auth";
 import { advance, register } from "./actions";
 import { VehiculoMarcaModelo } from "./vehiculo-marca-modelo";
+import { CamposTecnicos } from "./datos-tecnicos";
+import { AlertasVehiculos } from "./alertas-vehiculos";
+import { diasAlerta, type AlertaVehiculo } from "@/lib/sistema/vencimientos";
 import { PropietarioVehiculo } from "./propietario-vehiculo";
 import { states, labels, dateTime } from "@/lib/sistema/taller";
 import { diasTaller } from "@/lib/sistema/seguimiento-taller";
@@ -83,7 +86,7 @@ export default async function Taller({
     .limit(30);
   if (owner.success) query = query.eq("cliente_id", owner.data);
   if (plate.success) query = query.ilike("placa", plate.data + "%");
-  const [vehicles, owners, board, entregadas, requestedOwner] =
+  const [vehicles, owners, board, entregadas, requestedOwner, alertas] =
     await Promise.all([
       query,
       client
@@ -118,6 +121,8 @@ export default async function Taller({
             .eq("id", owner.data)
             .maybeSingle()
         : null,
+      // PT-27.5: SOAT, revisión técnica y mantenimientos de los próximos 30 días.
+      client.rpc("alertas_vehiculos", { p_dias: diasAlerta }),
     ]);
   const opciones = owners.data ?? [];
   const propietario = requestedOwner?.data;
@@ -138,6 +143,13 @@ export default async function Taller({
     <>
       <p className="erp-label">OPERACIÓN</p>
       <h1>Taller y vehículos</h1>
+      {profile.rol === "admin" && (
+        <p>
+          <Link className="underline" href="/sistema/taller/intervalos">
+            Intervalos de mantenimiento
+          </Link>
+        </p>
+      )}
       {(params.error || vehicles.error || board.error) && (
         <p className="erp-notice" role="alert">
           {typeof params.error === "string" &&
@@ -227,6 +239,7 @@ export default async function Taller({
               VIN
               <input name="vin" maxLength={40} />
             </label>
+            <CamposTecnicos />
             <button className="btn">Registrar vehículo</button>
           </form>
         </Desplegable>
@@ -298,6 +311,10 @@ export default async function Taller({
           ))}
         </div>
       </section>
+      <AlertasVehiculos
+        alertas={(alertas.data ?? []) as AlertaVehiculo[]}
+        error={!!alertas.error}
+      />
     </>
   );
 }
