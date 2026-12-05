@@ -4,16 +4,30 @@ import { Plus } from "lucide-react";
 import { z } from "zod";
 import { Desplegable } from "@/components/sistema/desplegable";
 import { requireAccess } from "@/lib/sistema/auth";
+import { FiltroListado } from "@/components/sistema/filtro-listado";
+import {
+  aplicarFiltros,
+  filtrosListado,
+  parametrosFiltros,
+  rutaExportar,
+} from "@/lib/sistema/demo-ruc";
 import { dateTime, sol } from "@/lib/sistema/taller";
 import { FormularioCompra, FormularioProveedor } from "./formularios";
 
 export default async function Compras({
   searchParams,
 }: {
-  searchParams: Promise<{ pagina?: string; proveedor?: string }>;
+  searchParams: Promise<{
+    pagina?: string;
+    proveedor?: string;
+    desde?: string;
+    hasta?: string;
+  }>;
 }) {
   const { client } = await requireAccess(true);
   const filtros = await searchParams;
+  const f = filtrosListado(filtros);
+  const conFiltros = parametrosFiltros({ desde: f.desde, hasta: f.hasta });
   const pagina = z.coerce
     .number()
     .int()
@@ -28,9 +42,16 @@ export default async function Compras({
       .select("id,nombre,ruc")
       .order("nombre")
       .order("id"),
-    client
-      .from("compras_erp")
-      .select("id,numero,proveedor_nombre,total,creada_en,recibida_en,anulada")
+    aplicarFiltros(
+      client
+        .from("compras_erp")
+        .select(
+          "id,numero,proveedor_nombre,total,creada_en,recibida_en,anulada",
+        ),
+      f,
+      "creada_en",
+      false,
+    )
       .order("creada_en", { ascending: false })
       .order("numero", { ascending: false })
       .range(desde, desde + 30),
@@ -87,6 +108,14 @@ export default async function Compras({
       </section>
       <section className="erp-panel erp-card">
         <h2>Órdenes de compra</h2>
+        <FiltroListado
+          filtros={f}
+          demoRuc={false}
+          exportar={rutaExportar("/sistema/compras/exportar", {
+            desde: f.desde,
+            hasta: f.hasta,
+          })}
+        />
         {ordenes.error ? (
           <p role="alert">No se pudieron cargar las órdenes.</p>
         ) : ordenes.data.length ? (
@@ -122,7 +151,7 @@ export default async function Compras({
             {pagina > 1 && (
               <Link
                 className="btn btn-outline"
-                href={`/sistema/compras?pagina=${pagina - 1}`}
+                href={`/sistema/compras?pagina=${pagina - 1}&${conFiltros}`}
               >
                 Anterior
               </Link>
@@ -130,7 +159,7 @@ export default async function Compras({
             {ordenes.data.length > 30 && (
               <Link
                 className="btn btn-outline"
-                href={`/sistema/compras?pagina=${pagina + 1}`}
+                href={`/sistema/compras?pagina=${pagina + 1}&${conFiltros}`}
               >
                 Siguiente
               </Link>

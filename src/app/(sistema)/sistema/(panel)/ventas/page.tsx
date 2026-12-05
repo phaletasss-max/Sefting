@@ -7,6 +7,7 @@ import {
   aplicarFiltros,
   filtrosListado,
   parametrosFiltros,
+  rutaExportar,
 } from "@/lib/sistema/demo-ruc";
 import { dateTime, sol } from "@/lib/sistema/taller";
 import {
@@ -166,7 +167,12 @@ export default async function Ventas({
             Ver todas las ventas
           </Link>
         )}
-        {!visita.success && <FiltroListado filtros={f} />}
+        {!visita.success && (
+          <FiltroListado
+            filtros={f}
+            exportar={rutaExportar("/sistema/ventas/exportar", f)}
+          />
+        )}
         {ventas.error ? (
           <p role="alert">No se pudo consultar el registro de ventas.</p>
         ) : ventas.data?.length ? (

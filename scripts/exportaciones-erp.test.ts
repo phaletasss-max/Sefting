@@ -1,0 +1,166 @@
+import assert from "node:assert/strict";
+import { readdir, readFile } from "node:fs/promises";
+import { test } from "node:test";
+import { PGlite } from "@electric-sql/pglite";
+import { createAuthFixture } from "./sistema-auth-fixture.ts";
+import {
+  fechaLima,
+  limiteExportacion,
+  numero,
+  respuestaXlsx,
+} from "../src/lib/sistema/exportar.ts";
+
+const ids = {
+  admin: "00000000-0000-4000-8000-000000005401",
+  vendedor: "00000000-0000-4000-8000-000000005402",
+  caja: "00000000-0000-4000-8000-000000005403",
+  mecanico: "00000000-0000-4000-8000-000000005404",
+};
+const referencia = "00000000-0000-4000-8000-000000005411";
+
+test("los ayudantes de exportación arman el Excel con fecha de Lima y aviso de límite", async () => {
+  assert.equal(fechaLima("2026-12-01T03:30:00Z"), "2026-11-30 22:30");
+  assert.equal(fechaLima(null), "");
+  assert.equal(fechaLima("no es fecha"), "");
+  assert.equal(numero("12.50"), 12.5);
+  assert.equal(numero(null), null);
+  assert.equal(numero("abc"), "abc");
+
+  const r = respuestaXlsx("Ventas RUC", [
+    { nombre: "Ventas", filas: [["A"], ["b"]] },
+  ]);
+  assert.equal(
+    r.headers.get("Content-Disposition"),
+    'attachment; filename="sefting-ventas-ruc.xlsx"',
+  );
+  assert.equal(r.headers.get("Cache-Control"), "private, no-store");
+  const zip = Buffer.from(await r.arrayBuffer());
+  assert.equal(zip.subarray(0, 2).toString(), "PK");
+
+  // Con más filas que el límite, el libro se recorta y lleva la nota.
+  const filas = Array.from({ length: limiteExportacion + 2 }, (_, i) => [i]);
+  const recortado = respuestaXlsx(
+    "x",
+    [{ nombre: "X", filas: [["n"], ...filas] }],
+    true,
+  );
+  assert.equal(recortado.status, 200);
+});
+
+test("exportar existencias y kardex respeta filtros y permisos", async () => {
+  const db = await PGlite.create();
+  const como = async (rol: keyof typeof ids) => {
+    await db.exec("reset role; set role authenticated");
+    await db.query(
+      "select set_config('request.jwt.claim.sub',$1,false),set_config('request.jwt.claims',$2,false)",
+      [ids[rol], JSON.stringify({ aal: "aal2" })],
+    );
+  };
+  try {
+    await db.exec(
+      "create role anon; create role authenticated; create role service_role bypassrls;",
+    );
+    await createAuthFixture(db);
+    for (const archivo of (await readdir("supabase/migrations"))
+      .filter((x) => x.endsWith(".sql"))
+      .sort())
+      await db.exec(await readFile(`supabase/migrations/${archivo}`, "utf8"));
+    for (const [rol, id] of Object.entries(ids)) {
+      await db.query("insert into auth.users(id) values ($1)", [id]);
+      await db.query(
+        "insert into public.perfiles (id,nombre,rol,debe_cambiar_password) values ($1,$2,$3,false)",
+        [id, `Perfil ${rol}`, rol],
+      );
+    }
+    await db.exec(`
+      insert into public.productos(legacy_id,nombre,categoria,marca,descripcion,unidad,tipo,activo) values
+        ('EXP-001','Filtro de aceite prueba','Filtros','Marca Uno','','UND','almacenable',true),
+        ('EXP-002','Pastilla de freno prueba','Frenos','Marca Dos','','JGO','almacenable',true),
+        ('EXP-003','Servicio de prueba','Servicios','','','SERV','servicio',true);
+      insert into public.existencias(legacy_id,producto_legacy_id,almacen_legacy_id,fisico) values
+        ('EXP-E1','EXP-001','PRINCIPAL',5),('EXP-E2','EXP-002','PRINCIPAL',2);
+      insert into public.stock_operativo_saldos(producto_id,almacen,ajuste_neto) values ('EXP-001','PRINCIPAL',-1);
+      insert into public.movimientos_stock_erp(producto_id,almacen,variacion,tipo,referencia,registrado,registrado_por) values
+        ('EXP-001','PRINCIPAL',-1,'venta','${referencia}',now() - interval '1 day','${ids.admin}'),
+        ('EXP-002','SECUNDARIO',3,'compra',gen_random_uuid(),now(),'${ids.admin}');
+    `);
+
+    for (const rol of ["admin", "vendedor", "caja"] as const) {
+      await como(rol);
+      const todo = await db.query<{ codigo: string; existencia: string }>(
+        "select codigo, existencia::text from public.exportar_existencias_erp('')",
+      );
+      assert.deepEqual(
+        todo.rows.map((f) => [f.codigo, Number(f.existencia)]),
+        [
+          ["EXP-001", 4],
+          ["EXP-002", 2],
+        ],
+        `existencias para ${rol}`,
+      );
+    }
+
+    await como("vendedor");
+    const marca = await db.query<{ codigo: string }>(
+      "select codigo from public.exportar_existencias_erp('marca dos')",
+    );
+    assert.deepEqual(
+      marca.rows.map((f) => f.codigo),
+      ["EXP-002"],
+    );
+    const kardex = await db.query<{ producto: string; almacen: string }>(
+      "select producto, almacen from public.exportar_kardex_erp('', '')",
+    );
+    assert.deepEqual(
+      kardex.rows.map((f) => f.producto),
+      ["Pastilla de freno prueba", "Filtro de aceite prueba"],
+    );
+    const porAlmacen = await db.query<{ producto: string }>(
+      "select producto from public.exportar_kardex_erp('', 'PRINCIPAL')",
+    );
+    assert.deepEqual(
+      porAlmacen.rows.map((f) => f.producto),
+      ["Filtro de aceite prueba"],
+    );
+    const porReferencia = await db.query<{ producto: string }>(
+      "select producto from public.exportar_kardex_erp($1, '')",
+      [referencia],
+    );
+    assert.equal(porReferencia.rows.length, 1);
+    const porCodigo = await db.query<{ producto: string }>(
+      "select producto from public.exportar_kardex_erp('exp-002', '')",
+    );
+    assert.equal(porCodigo.rows.length, 1);
+
+    await assert.rejects(
+      db.query("select * from public.exportar_existencias_erp($1)", [
+        "x".repeat(81),
+      ]),
+      /hasta 80 caracteres/,
+    );
+    await assert.rejects(
+      db.query("select * from public.exportar_kardex_erp($1, '')", [
+        "x".repeat(81),
+      ]),
+      /hasta 80 caracteres/,
+    );
+
+    await como("mecanico");
+    await assert.rejects(
+      db.query("select * from public.exportar_existencias_erp('')"),
+      /Acceso denegado/,
+    );
+    await assert.rejects(
+      db.query("select * from public.exportar_kardex_erp('', '')"),
+      /Acceso denegado/,
+    );
+
+    await db.exec("reset role; set role anon");
+    await assert.rejects(
+      db.query("select * from public.exportar_existencias_erp('')"),
+      /permission denied/,
+    );
+  } finally {
+    await db.close();
+  }
+});

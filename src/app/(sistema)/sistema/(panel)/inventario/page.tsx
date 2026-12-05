@@ -52,6 +52,12 @@ export default async function Inventory({
             <input name="q" type="search" maxLength={80} defaultValue={q} />
           </label>
           <button className="btn">Buscar</button>
+          <a
+            className="btn btn-outline"
+            href={"/sistema/inventario/exportar?" + new URLSearchParams({ q })}
+          >
+            Exportar a Excel
+          </a>
         </form>
         {result.error ? (
           <p className="erp-notice mt-3" role="alert">

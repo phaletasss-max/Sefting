@@ -29,11 +29,12 @@ Código actual de la zona:
 - **Hecho cuando:** el listado de ventas filtra Demo y RUC.
 - **Hecho:** migración `20261207050300_ventas_demo_ruc` (vista `ventas_demo_ruc_erp` con la columna `fiscal`, mismo criterio del dashboard y visible para admin, vendedor y caja); el listado de ventas filtra Demo/RUC y por rango de fechas. Reutilizable: `src/lib/sistema/demo-ruc.ts` (`filtrosListado`, `aplicarFiltros`, `rutaExportar`) y `src/components/sistema/filtro-listado.tsx` (`FiltroListado`). Pendiente: CxC (`cxc-consulta.ts`, área de cobros PT-28) puede filtrar con la misma vista; «Reporte del taller» solo cuenta visitas y no lleva montos. Test: `scripts/ventas-demo-ruc.test.ts`.
 
-### PT-13.2 ⬜ Exportar a Excel en cada listado
+### PT-13.2 ✅ Exportar a Excel en cada listado
 
 - **Interfaz:** botón «Exportar a Excel» con los filtros activos en ventas, compras, CxP, CxC, inventario, kardex, cotizaciones, clientes y caja (usar `src/lib/sistema/xlsx.ts` y una ruta `exportar/route.ts` por módulo, como `dashboard/exportar`).
 - **Depende de:** —
 - **Hecho cuando:** cada listado exporta lo que muestra.
+- **Hecho:** helper `src/lib/sistema/exportar.ts` (`respuestaXlsx`, `fechaLima`, `numero`, límite de 20 000 filas con aviso) y una ruta `exportar/route.ts` con los filtros activos en ventas (Demo/RUC y fechas), compras (fechas), CxP (estado), inventario, kardex, cotizaciones, clientes y caja; CxC ya tenía `cxc/excel`. Migración `20261207050400_exportaciones_erp` (`exportar_existencias_erp`, `exportar_kardex_erp`, admin/vendedor/caja). Test: `scripts/exportaciones-erp.test.ts`.
 
 ### PT-13.3 ⬜ Reportes del pedido
 
