@@ -20,6 +20,7 @@ const tipos: Record<string, string> = {
   saldo_inicial: "Saldo inicial",
   transferencia: "Transferencia",
   conteo: "Conteo físico",
+  merma: "Merma",
 };
 const etiquetaAlmacen = (id: string) => (id === "principal" ? "Principal" : id);
 
