@@ -31,7 +31,9 @@ Hoy el stock es el saldo importado (`existencias.fisico`) más `stock_operativo_
 - **Depende de:** PT-01.3
 - **Hecho cuando:** cada venta nueva tiene costo.
 
-### PT-07.2 ⬜ Utilidad bruta en dashboard y resultados
+### PT-07.2 ✅ Utilidad bruta en dashboard y resultados
+
+> Hecho: migración `20261207011000_utilidad_bruta` con `utilidad_bruta_erp(vista, año)` (ventas netas, costo de ventas, utilidad y margen por mes; servicios con costo 0; solo admin). Para no reescribir `dashboard_erp` ni `resumen-erp.tsx` (compartidos) es una función y un componente aparte, `utilidad-bruta.tsx`, con KPI y barras en el dashboard; hoja «Utilidad bruta» en la exportación a Excel. Test `utilidad-bruta`.
 
 - **Base:** `dashboard_erp` y `resultados_mensuales` agregan costo de ventas y utilidad bruta (ventas − costo) por mes; los servicios sin repuestos tienen costo 0 hasta PT-22.
 - **Interfaz:** KPI y barra de utilidad en `resumen-erp.tsx`; columna en la exportación a Excel.
