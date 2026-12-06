@@ -22,7 +22,7 @@ Código actual de la zona:
 
 ## Partes
 
-### PT-12.1 ⬜ Matriz rol × acción
+### PT-12.1 ✅ Matriz rol × acción
 
 - **Base:** `permisos (rol, accion)` con acciones como `venta.anular`, `stock.ajustar`, `caja.reabrir`, `cotizacion.aprobar`, `entrega.autorizar`, `descuento.autorizar`; función `privado.puede(accion)` que reemplaza los `rol in (...)` en las funciones nuevas y, de a poco, en las existentes.
 - **Test:** cada acción con un rol con y sin permiso.
