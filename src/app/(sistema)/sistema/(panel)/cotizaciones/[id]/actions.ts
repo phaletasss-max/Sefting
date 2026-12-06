@@ -90,3 +90,57 @@ export async function convertirCotizacionAVenta(
   if (visita) revalidatePath(`/sistema/taller/visita/${visita}`);
   redirect(`/sistema/ventas/${ventaId}`);
 }
+
+export type EstadoReserva = {
+  error: string;
+  ok: string;
+  motivo: string;
+  intento: number;
+};
+
+/** Libera a mano una reserva activa, con motivo (PT-04.1). */
+export async function liberarReserva(
+  previo: EstadoReserva,
+  form: FormData,
+): Promise<EstadoReserva> {
+  const { client, profile } = await requireAccess();
+  if (!puedeGestionarCotizaciones(profile.rol)) notFound();
+  const motivo = String(form.get("motivo") ?? "");
+  const fallo = (error: string) => ({
+    error,
+    ok: "",
+    motivo,
+    intento: previo.intento + 1,
+  });
+  const datos = z
+    .object({
+      reserva: z.uuid(),
+      cotizacion: z.uuid(),
+      motivo: z.string().trim().min(3).max(240),
+    })
+    .safeParse({
+      reserva: form.get("reserva"),
+      cotizacion: form.get("cotizacion"),
+      motivo,
+    });
+  if (!datos.success)
+    return fallo(
+      "Escribe el motivo para liberar la reserva (3 a 240 caracteres).",
+    );
+  const { error } = await client.rpc("liberar_reserva_erp", {
+    p_reserva: datos.data.reserva,
+    p_motivo: datos.data.motivo,
+  });
+  if (error?.code === "22023" || error?.code === "42501")
+    return fallo(error.message);
+  if (error) return fallo("No se pudo liberar la reserva. Vuelve a intentar.");
+  revalidatePath(`/sistema/cotizaciones/${datos.data.cotizacion}`);
+  const visita = z.uuid().safeParse(form.get("visita")).data;
+  if (visita) revalidatePath(`/sistema/taller/visita/${visita}`);
+  return {
+    error: "",
+    ok: "Reserva liberada.",
+    motivo: "",
+    intento: previo.intento + 1,
+  };
+}

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Estado | ⬜ pendiente |
+| Estado | ✅ listo |
 | Prioridad | Fase 2 · Inventario, kardex y costo |
 | Zona | Zona 2 · Comercial |
 | Partes | 3 |
@@ -22,20 +22,20 @@ Código actual de la zona:
 
 ## Partes
 
-### PT-04.1 ⬜ Reserva al aprobar
+### PT-04.1 ✅ Reserva al aprobar
 
 - **Base:** `reservas_stock_erp` (producto, almacén, cantidad, origen cotización u OT, estado activa → consumida o liberada). Aprobar una cotización reserva sus repuestos; rechazarla, vencerla o anularla libera la reserva.
 - **Test:** disponible = físico − reservado; no se vende en mostrador lo reservado.
 - **Depende de:** PT-03.2, PT-02.3
 - **Hecho cuando:** un repuesto reservado no se puede vender en mostrador.
 
-### PT-04.2 ⬜ Consumo en la OT
+### PT-04.2 ✅ Consumo en la OT
 
 - **Base:** los repuestos de taller (hoy en `20261203001200_repuestos_taller.sql`) salen como consumo código 10 al costo promedio y consumen la reserva.
 - **Depende de:** PT-04.1, PT-01.3
 - **Hecho cuando:** el kardex muestra el consumo con el número de OT.
 
-### PT-04.3 ⬜ Disponible en pantallas
+### PT-04.3 ✅ Disponible en pantallas
 
 - **Interfaz:** inventario, venta de mostrador y cotización muestran físico, reservado y disponible.
 - **Depende de:** PT-04.1

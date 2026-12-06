@@ -13,6 +13,8 @@ const producto = z.object({
   almacen: z.string(),
   existencia: z.number(),
   precio: z.number(),
+  fisico: z.number().optional(),
+  reservado: z.number().optional(),
 });
 
 export async function buscarMostrador(

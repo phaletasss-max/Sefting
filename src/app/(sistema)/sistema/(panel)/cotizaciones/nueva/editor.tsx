@@ -187,7 +187,13 @@ function BuscarCatalogo({
               <p className="erp-muted">
                 {opcion.existencias.length
                   ? opcion.existencias
-                      .map(({ almacen, cantidad }) => almacen + " " + cantidad)
+                      .map(
+                        ({ almacen, cantidad, fisico, reservado }) =>
+                          `${almacen}: disponible ${cantidad}` +
+                          (reservado
+                            ? ` (físico ${fisico}, reservado ${reservado})`
+                            : ""),
+                      )
                       .join(" · ")
                   : "Consulta la disponibilidad en el almacén."}
               </p>

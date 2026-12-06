@@ -199,24 +199,38 @@ export async function buscarCatalogoCotizacion(
       stockDisponible: false,
     };
   const { termino, tipo } = consulta.data;
-  const [catalogo, stock] = await Promise.all([
-    client.rpc("listar_productos_erp", {
-      p_tipo: tipo,
-      p_termino: termino,
-      p_limite: 30,
-      p_desde: 0,
-    }),
-    tipo === "almacenable"
-      ? client.rpc("buscar_stock_erp", { p_termino: termino })
-      : Promise.resolve({ data: [], error: null }),
-  ]);
+  const catalogo = await client.rpc("listar_productos_erp", {
+    p_tipo: tipo,
+    p_termino: termino,
+    p_limite: 30,
+    p_desde: 0,
+  });
+  // PT-04.3: por almacén, el disponible (físico − reservado) de los artículos encontrados.
+  const ids = z
+    .array(z.object({ id: z.string() }))
+    .catch([])
+    .parse(catalogo.data)
+    .map((x) => x.id);
+  const stock =
+    tipo === "almacenable" && !catalogo.error && ids.length
+      ? await client.rpc("stock_disponible_erp", { p_productos: ids })
+      : { data: [], error: null };
+  const saldos = Array.isArray(stock.data)
+    ? (stock.data as Record<string, unknown>[]).map((s) => ({
+        producto_id: s.producto_id,
+        almacen: s.almacen_nombre ?? s.almacen,
+        existencia: Number(s.disponible),
+        fisico: Number(s.fisico),
+        reservado: Number(s.reservado),
+      }))
+    : [];
   if (catalogo.error)
     return {
       opciones: [],
       aviso: "No se pudo consultar el catálogo.",
       stockDisponible: false,
     };
-  const opciones = opcionesCatalogo(catalogo.data, stock.data);
+  const opciones = opcionesCatalogo(catalogo.data, saldos);
   return {
     opciones,
     aviso: opciones.length

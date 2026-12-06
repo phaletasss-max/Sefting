@@ -18,6 +18,9 @@ const stock = z.object({
   producto_id: z.string(),
   almacen: z.string(),
   existencia: z.number().finite(),
+  /** Con stock_disponible_erp (PT-04.3): existencia es el disponible. */
+  fisico: z.number().finite().optional(),
+  reservado: z.number().finite().optional(),
 });
 export type OpcionCatalogo = {
   id: string;
@@ -26,7 +29,12 @@ export type OpcionCatalogo = {
   tipo: "almacenable" | "servicio";
   sku: string | null;
   precio: number | null;
-  existencias: { almacen: string; cantidad: number }[];
+  existencias: {
+    almacen: string;
+    cantidad: number;
+    fisico?: number;
+    reservado?: number;
+  }[];
 };
 export type ResultadoCatalogo = {
   opciones: OpcionCatalogo[];
@@ -59,7 +67,14 @@ export function opcionesCatalogo(
           ? []
           : (saldos.success ? saldos.data : [])
               .filter((s) => s.producto_id === x.id)
-              .map((s) => ({ almacen: s.almacen, cantidad: s.existencia })),
+              .map((s) => ({
+                almacen: s.almacen,
+                cantidad: s.existencia,
+                ...(s.fisico === undefined ? {} : { fisico: s.fisico }),
+                ...(s.reservado === undefined
+                  ? {}
+                  : { reservado: s.reservado }),
+              })),
     }));
 }
 export function lineaCatalogo(opcion: OpcionCatalogo): LineaBorrador {

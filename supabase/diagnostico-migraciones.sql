@@ -111,6 +111,9 @@ select migracion, aplicada from (values
   ('20261207050400_exportaciones_erp',        to_regprocedure('public.exportar_kardex_erp(text,text)') is not null),
   ('20261207050500_cancelacion_ot_cotizaciones', to_regprocedure('privado.validar_ot_no_cancelada(uuid)') is not null),
   ('20261207060000_convertir_cotizacion',     to_regprocedure('public.convertir_cotizacion(uuid)') is not null
-    and exists (select 1 from col where tabla = 'public.cotizaciones_erp' and columna = 'venta_id'))
+    and exists (select 1 from col where tabla = 'public.cotizaciones_erp' and columna = 'venta_id')),
+  ('20261207090000_reservas_stock',         to_regprocedure('public.reservas_cotizacion_erp(uuid)') is not null),
+  ('20261207090100_consumo_ot',             to_regprocedure('public.consumir_repuesto_ot(uuid,uuid,uuid,text,text,numeric,text)') is not null),
+  ('20261207090200_stock_disponible',       to_regprocedure('public.stock_disponible_erp(text[])') is not null)
 ) as m(migracion, aplicada)
 order by migracion;
