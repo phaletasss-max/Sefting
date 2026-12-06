@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Estado | ⬜ pendiente |
+| Estado | ✅ listo |
 | Prioridad | Fase 5 · Administración y plataforma |
 | Zona | Zona 1 · Almacén |
 | Partes | 1 |
@@ -23,7 +23,7 @@ Hoy el stock es el saldo importado (`existencias.fisico`) más `stock_operativo_
 
 ## Partes
 
-### PT-31.1 ⬜ Rol y permisos
+### PT-31.1 ✅ Rol y permisos
 
 - **Base:** agregar `almacen` a los roles de `perfiles` y a `privado.rol_sistema()`; acceso a inventario, compras, proveedores y productos; sin caja, ventas ni facturación.
 - **Interfaz:** menú filtrado (`src/lib/sistema/menu.ts`) y alta de usuarios con el nuevo rol.

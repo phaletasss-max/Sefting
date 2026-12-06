@@ -6,7 +6,8 @@ import {
   articulo,
   parametrosArticulo,
 } from "@/lib/sistema/catalogo-formulario";
-import { requireAccess } from "@/lib/sistema/auth";
+import { accesoAccion } from "@/lib/sistema/acceso-accion";
+import { registrarDenegado } from "@/lib/sistema/permisos";
 
 export type EstadoArticulo = { error: string; ok: string };
 
@@ -14,7 +15,7 @@ export async function guardarArticulo(
   _prev: EstadoArticulo,
   form: FormData,
 ): Promise<EstadoArticulo> {
-  const { client } = await requireAccess(true);
+  const { client } = await accesoAccion("producto.gestionar");
   const datos = articulo.safeParse(Object.fromEntries(form));
   if (!datos.success)
     return {
@@ -27,6 +28,7 @@ export async function guardarArticulo(
     "guardar_producto_erp",
     parametrosArticulo(d),
   );
+  if (error) await registrarDenegado(client, error);
   if (error)
     return {
       error:

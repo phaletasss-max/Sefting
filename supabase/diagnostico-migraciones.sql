@@ -114,6 +114,10 @@ select migracion, aplicada from (values
     and exists (select 1 from col where tabla = 'public.cotizaciones_erp' and columna = 'venta_id')),
   ('20261207090000_reservas_stock',         to_regprocedure('public.reservas_cotizacion_erp(uuid)') is not null),
   ('20261207090100_consumo_ot',             to_regprocedure('public.consumir_repuesto_ot(uuid,uuid,uuid,text,text,numeric,text)') is not null),
-  ('20261207090200_stock_disponible',       to_regprocedure('public.stock_disponible_erp(text[])') is not null)
+  ('20261207090200_stock_disponible',       to_regprocedure('public.stock_disponible_erp(text[])') is not null),
+  ('20261207100000_permisos_por_accion',    to_regprocedure('privado.puede(text)') is not null),
+  ('20261207100100_intentos_denegados',     to_regprocedure('public.registrar_acceso_denegado(text)') is not null),
+  ('20261207100200_pantalla_permisos',      to_regprocedure('public.guardar_permisos_accion(text,text[],text)') is not null),
+  ('20261207100300_rol_almacen',            to_regprocedure('public.compras_por_recibir_erp()') is not null)
 ) as m(migracion, aplicada)
 order by migracion;

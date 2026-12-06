@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { Desplegable } from "@/components/sistema/desplegable";
 import { requireAccess } from "@/lib/sistema/auth";
+import { misPermisos } from "@/lib/sistema/acceso-accion";
 import { dateTime } from "@/lib/sistema/taller";
 import { FormularioAjuste } from "./formulario-ajuste";
 
@@ -35,7 +36,8 @@ export default async function Kardex({
   }>;
 }) {
   const { client, profile } = await requireAccess();
-  if (!["admin", "vendedor", "caja"].includes(profile.rol)) notFound();
+  if (!["admin", "vendedor", "caja", "almacen"].includes(profile.rol))
+    notFound();
   const parametros = await searchParams;
   const q = z.string().trim().max(80).catch("").parse(parametros.q);
   const almacen = z.string().max(120).catch("").parse(parametros.almacen);
@@ -47,6 +49,7 @@ export default async function Kardex({
     .catch(1)
     .parse(parametros.pagina);
   const ajuste = z.uuid().safeParse(parametros.ajuste);
+  const puedeAjustar = (await misPermisos()).has("stock.ajustar");
 
   const [almacenes, saldos, movimientos] = await Promise.all([
     client.rpc("almacenes_stock_erp"),
@@ -134,7 +137,7 @@ export default async function Kardex({
       {q && (
         <section className="erp-panel erp-card">
           <h2>Existencias por almacén</h2>
-          {profile.rol === "admin" && saldosVisibles.length > 0 && (
+          {puedeAjustar && saldosVisibles.length > 0 && (
             <p className="erp-muted">
               Para ajustar un saldo, ingresa una cantidad positiva para sumar o
               negativa para restar.
@@ -150,7 +153,7 @@ export default async function Kardex({
                     <th scope="col">Repuesto</th>
                     <th scope="col">Almacén</th>
                     <th scope="col">Saldo</th>
-                    {profile.rol === "admin" && <th scope="col">Ajuste</th>}
+                    {puedeAjustar && <th scope="col">Ajuste</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -165,7 +168,7 @@ export default async function Kardex({
                       <td>
                         {cantidad.format(fila.existencia)} {fila.unidad}
                       </td>
-                      {profile.rol === "admin" && (
+                      {puedeAjustar && (
                         <td>
                           <Desplegable
                             etiqueta="Ajustar saldo"

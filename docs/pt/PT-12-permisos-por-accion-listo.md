@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Estado | ⬜ pendiente |
+| Estado | ✅ listo |
 | Prioridad | Fase 5 · Administración y plataforma |
 | Zona | Zona 6 · Administración y plataforma |
 | Partes | 3 |
@@ -22,20 +22,20 @@ Código actual de la zona:
 
 ## Partes
 
-### PT-12.1 ⬜ Matriz rol × acción
+### PT-12.1 ✅ Matriz rol × acción
 
 - **Base:** `permisos (rol, accion)` con acciones como `venta.anular`, `stock.ajustar`, `caja.reabrir`, `cotizacion.aprobar`, `entrega.autorizar`, `descuento.autorizar`; función `privado.puede(accion)` que reemplaza los `rol in (...)` en las funciones nuevas y, de a poco, en las existentes.
 - **Test:** cada acción con un rol con y sin permiso.
 - **Depende de:** —
 - **Hecho cuando:** las funciones nuevas usan `privado.puede`.
 
-### PT-12.2 ⬜ Pantalla de permisos
+### PT-12.2 ✅ Pantalla de permisos
 
 - **Interfaz:** en `seguridad/`, tabla editable de roles por acciones (solo admin); cada cambio queda en auditoría.
 - **Depende de:** PT-12.1
 - **Hecho cuando:** quitar un permiso a un rol se refleja de inmediato.
 
-### PT-12.3 ⬜ Intentos denegados en auditoría
+### PT-12.3 ✅ Intentos denegados en auditoría
 
 - **Base:** registrar en `auditoria` los intentos rechazados de acciones sensibles (anular, ajustar, reabrir, autorizar).
 - **Depende de:** PT-12.1

@@ -11,7 +11,7 @@ import {
 /** Movimientos del kardex con la búsqueda y el almacén del listado. */
 export async function GET(req: Request) {
   const { client, profile } = await requireAccess();
-  if (!["admin", "vendedor", "caja"].includes(profile.rol))
+  if (!["admin", "vendedor", "caja", "almacen"].includes(profile.rol))
     return new Response(null, { status: 404 });
   const p = new URL(req.url).searchParams;
   const q = z

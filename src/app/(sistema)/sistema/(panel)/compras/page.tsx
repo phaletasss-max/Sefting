@@ -3,7 +3,9 @@ import Link from "next/link";
 import { Plus } from "lucide-react";
 import { z } from "zod";
 import { Desplegable } from "@/components/sistema/desplegable";
+import { redirect } from "next/navigation";
 import { requireAccess } from "@/lib/sistema/auth";
+import { misPermisos } from "@/lib/sistema/acceso-accion";
 import { FiltroListado } from "@/components/sistema/filtro-listado";
 import {
   aplicarFiltros,
@@ -15,6 +17,7 @@ import { leerStockCritico, lineasSugeridas } from "@/lib/sistema/stock-critico";
 import { dateTime, sol } from "@/lib/sistema/taller";
 import { FormularioTopeAprobacion } from "./aprobacion";
 import { FormularioCompra, FormularioProveedor } from "./formularios";
+import { ComprasPorRecibir } from "./por-recibir";
 
 const estadosAprobacion = {
   borrador: "Borrador",
@@ -31,10 +34,16 @@ export default async function Compras({
     desde?: string;
     hasta?: string;
     sugeridas?: string;
+    recibida?: string;
   }>;
 }) {
-  const { client } = await requireAccess(true);
+  const { client, profile } = await requireAccess();
   const filtros = await searchParams;
+  if (profile.rol !== "admin") {
+    // Quien solo recibe (almacén, PT-31.1) ve las órdenes por ingresar, sin importes.
+    if (!(await misPermisos()).has("compra.recibir")) redirect("/sistema");
+    return <ComprasPorRecibir recibida={filtros.recibida === "1"} />;
+  }
   const f = filtrosListado(filtros);
   const conFiltros = parametrosFiltros({ desde: f.desde, hasta: f.hasta });
   const pagina = z.coerce

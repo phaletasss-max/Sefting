@@ -23,6 +23,8 @@ export async function proxy(req: NextRequest) {
     !(path === "/sistema" || path.startsWith("/sistema/"))
   )
     return NextResponse.next();
+  // La ruta pedida, para que requireAccess limite por rol (PT-31.1). Se pisa lo que mande el cliente.
+  req.headers.set("x-sefting-ruta", path);
   let response = NextResponse.next({ request: req });
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;

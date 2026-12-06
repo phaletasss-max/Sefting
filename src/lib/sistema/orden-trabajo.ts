@@ -31,7 +31,7 @@ export function esEstadoOrden(valor: unknown): valor is EstadoOrdenTrabajo {
   );
 }
 
-type Rol = "admin" | "vendedor" | "mecanico" | "caja";
+type Rol = "admin" | "vendedor" | "mecanico" | "caja" | "almacen";
 export type Transicion = {
   estado: EstadoOrdenTrabajo;
   boton: string;

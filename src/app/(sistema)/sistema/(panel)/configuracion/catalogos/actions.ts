@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireAccess } from "@/lib/sistema/auth";
+import { registrarDenegado } from "@/lib/sistema/permisos";
 import {
   formularioCategoria,
   formularioPunto,
@@ -85,6 +86,7 @@ export async function guardarCategoria(
     p_nombre: d.data.nombre,
     p_activo: d.data.activo,
   });
+  if (error) await registrarDenegado(client, error);
   if (error)
     return {
       error: mensaje(error, "No se pudo guardar la categoría."),

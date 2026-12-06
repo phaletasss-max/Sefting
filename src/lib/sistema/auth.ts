@@ -1,8 +1,9 @@
 import "server-only";
 import { createServerClient } from "@supabase/ssr";
-import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
+import { cookies, headers } from "next/headers";
+import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
+import { rutaPermitidaAlmacen } from "./menu";
 import type { roles } from "./schema";
 
 export async function authClient() {
@@ -68,5 +69,12 @@ export async function requireAccess(admin = false) {
   if (state.profile.rol === "admin" && state.aal !== "aal2")
     redirect("/sistema/mfa");
   if (admin && state.profile.rol !== "admin") redirect("/sistema");
+  if (state.profile.rol === "almacen") {
+    // PT-31.1: almacén solo entra a stock, productos y recepción de compras.
+    // El proxy pone la ruta pedida; sin ella no se adivina: se niega.
+    const ruta = (await headers()).get("x-sefting-ruta");
+    if (!ruta) notFound();
+    if (!rutaPermitidaAlmacen(ruta)) redirect("/sistema/inventario");
+  }
   return state;
 }

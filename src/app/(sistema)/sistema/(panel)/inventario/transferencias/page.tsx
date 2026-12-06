@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { Desplegable } from "@/components/sistema/desplegable";
 import { requireAccess } from "@/lib/sistema/auth";
+import { misPermisos } from "@/lib/sistema/acceso-accion";
 import {
   cabeceraTransferencia,
   columnasCabecera,
@@ -28,6 +29,7 @@ export default async function Transferencias({
 }) {
   const { client, profile } = await requireAccess();
   if (profile.rol === "mecanico") notFound();
+  const puedeAnular = (await misPermisos()).has("transferencia.anular");
   const estado = z
     .enum(estados as [EstadoTransferencia, ...EstadoTransferencia[]])
     .catch("enviada")
@@ -174,7 +176,7 @@ export default async function Transferencias({
                     />
                   </Desplegable>
                 )}
-                {t.estado === "enviada" && profile.rol === "admin" && (
+                {t.estado === "enviada" && puedeAnular && (
                   <Desplegable etiqueta="Anular" panel>
                     <FormularioAnulacion id={t.id} />
                   </Desplegable>
