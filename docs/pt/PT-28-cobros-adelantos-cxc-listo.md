@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Estado | 🟨 adelanto web |
+| Estado | ✅ listo |
 | Prioridad | Fase 1 · Núcleo: cotización, caja, bancos, ventas, compras y régimen |
 | Zona | Zona 4 · Caja y facturación |
 | Partes | 3 |
@@ -42,13 +42,18 @@ Código actual de la zona:
 
 - **Hecho:** migración `20261207080200_cuentas_por_cobrar.sql`: `cuentas_por_cobrar_erp(vista, corte, buscar, tramo, límite, desde)` agrega en la base, sin límite, las ventas con saldo a una fecha de corte (cobros hasta ese día, hora de Lima), por cliente y tramo, con saldo a favor (adelantos) por cliente y filtro Demo/RUC igual que `ventas_demo_ruc_erp`. Pantalla `cxc/` (vista, corte, búsqueda, tramo, paginación) y Excel con los mismos filtros; el total cuadra con `resumen_ventas_taller` y con el «saldo total por cobrar» del dashboard (test `scripts/cxc.test.ts`).
 
-### PT-28.3 🟨 Dólares
+### PT-28.3 ✅ Dólares
 
 - **Base:** moneda en cotizaciones, ventas y cobros (PEN o USD) con tipo de cambio del día registrado; los reportes convierten a soles.
 - **Depende de:** PT-03.1
 - **Hecho cuando:** una venta en USD se cobra en soles con el tipo de cambio del día.
 
-- **Adelanto web:** laboratorio local de venta y cobro PEN/USD, tasa explícita por operación y fecha ficticia, deuda en moneda original, equivalencia PEN y diferencia referencial. Conversión decimal exacta, redondeo half-up por operación, bloqueo de sobrepago. No modifica cotizaciones, caja, CxC ni CPE reales. Pendiente PT-03.1, criterio contable/tributario, persistencia y revisión manual. Las tres partes del PT tienen adelanto web; 0/3 operativas completas.
+- **Hecho (versión genérica):** migración `20261207080400_dolares.sql`. Los importes del ERP siguen en soles (caja, CxC, estado de cuenta y reportes no cambian); un documento en dólares guarda además moneda, tipo de cambio, fuente y fecha.
+  - `tipos_cambio_erp` (compra, venta y fuente SBS, SUNAT, BCRP o manual por día) con `registrar_tipo_cambio` (solo admin; idempotente; corrección con motivo y auditoría).
+  - `definir_moneda_cotizacion` (borrador) y `definir_moneda_venta` (sin cobros ni comprobante); la venta de una cotización en dólares nace en dólares con el tipo de cambio del día de la venta y su total en dólares.
+  - `registrar_cobro_moneda` (admin y caja; idempotente) cobra en soles o dólares con el tipo «venta» del día: descuenta la deuda en dólares, su valor en libros al tipo de cambio de la venta, y guarda la diferencia de cambio en el cobro; si es efectivo con turno abierto la registra como ingreso o retiro de caja con `registrar_movimiento_caja`. También cobra en dólares una venta en soles. El cobro normal se rechaza en una venta en dólares; los adelantos aplicados se convierten al tipo de la venta.
+  - Vista `resumen_moneda_ventas` (cobrado y saldo en dólares, diferencia de cambio). Pantalla `ventas/moneda` (tipo de cambio del día e histórico, ventas en dólares), sección «Moneda» en la venta y en la cotización. Test `scripts/dolares.test.ts`. Se retiró el laboratorio local.
+- **Pendiente del contador:** qué tipo de cambio usar (compra o venta; SBS o SUNAT) y si se carga a mano o desde una fuente; cómo contabilizar la diferencia de cambio (hoy ingreso o retiro de caja solo si es efectivo); si la caja debe llevar saldo en dólares (hoy los dólares en efectivo se registran por su valor en soles); emisión del comprobante electrónico en USD (hoy el CPE sale en soles); si la venta debe heredar el tipo de cambio de la cotización en vez del día de la venta.
 
 ## Al terminar este PT
 

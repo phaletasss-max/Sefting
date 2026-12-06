@@ -115,7 +115,7 @@ export default async function Ventas({
         Cuentas por cobrar
       </Link>
       <Link className="btn btn-outline" href="/sistema/ventas/moneda">
-        PEN / USD (prueba)
+        Dólares
       </Link>
       <Link className="btn btn-outline" href="/sistema/ventas/adelantos">
         Adelantos
