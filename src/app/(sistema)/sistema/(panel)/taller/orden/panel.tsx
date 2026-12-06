@@ -10,6 +10,7 @@ import {
 } from "@/lib/sistema/orden-trabajo";
 import type { InicialActa } from "../formulario-acta";
 import { PiezasRetiradas } from "./piezas";
+import { RepuestosOrden } from "./repuestos";
 import { TareasOrden } from "./tareas";
 import {
   AsignarOrden,
@@ -286,6 +287,18 @@ export async function PanelOrden({
             m.id === orden.operador_id ||
             asignados.some((a) => a.mecanico_id === m.id),
         )}
+      />
+      <RepuestosOrden
+        client={client}
+        profile={profile}
+        visita={visita.id}
+        orden={orden.id}
+        abierta={abierta && !["entregado", "cancelado"].includes(orden.estado)}
+        devuelve={orden.estado !== "entregado"}
+        asignado={
+          orden.operador_id === profile.id ||
+          asignados.some((a) => a.mecanico_id === profile.id)
+        }
       />
       <PiezasRetiradas
         client={client}

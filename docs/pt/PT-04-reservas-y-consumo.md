@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Estado | 🟡 en curso (1/3) |
+| Estado | 🟡 en curso (2/3) |
 | Prioridad | Fase 2 · Inventario, kardex y costo |
 | Zona | Zona 2 · Comercial |
 | Partes | 3 |
@@ -29,7 +29,7 @@ Código actual de la zona:
 - **Depende de:** PT-03.2, PT-02.3
 - **Hecho cuando:** un repuesto reservado no se puede vender en mostrador.
 
-### PT-04.2 ⬜ Consumo en la OT
+### PT-04.2 ✅ Consumo en la OT
 
 - **Base:** los repuestos de taller (hoy en `20261203001200_repuestos_taller.sql`) salen como consumo código 10 al costo promedio y consumen la reserva.
 - **Depende de:** PT-04.1, PT-01.3
