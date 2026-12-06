@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Estado | 🟨 adelanto web |
+| Estado | ✅ listo |
 | Prioridad | Fase 5 · Administración y plataforma |
 | Zona | Zona 2 · Comercial |
 | Partes | 2 |
@@ -22,12 +22,15 @@ Código actual de la zona:
 
 ## Partes
 
-### PT-15.1 ⬜ Fusión de duplicados
+### PT-15.1 ✅ Fusión de duplicados
 
 - **Base:** `fusionar_clientes(p_conservar, p_eliminar)` (solo admin): mueve vehículos, visitas, ventas y cotizaciones al cliente conservado y desactiva el otro, con auditoría.
 - **Test:** después de fusionar, el cliente conservado tiene todo el historial.
 - **Depende de:** —
 - **Hecho cuando:** se fusionan dos clientes desde `clientes/`.
+
+- **Hecho:** migración `20261207080300_fusion_clientes.sql`: `fusionar_clientes(conservar, duplicado, motivo)` (solo admin, motivo obligatorio) mueve vehículos (cerrando el vínculo de propietario repetido), visitas (con sus actas, órdenes y cotizaciones, por claves foráneas `on update cascade`), ventas de taller y mostrador, adelantos y toda columna `cliente_id` o clave foránea a `clientes`; el duplicado no se borra: queda inactivo y marcado `fusionado_en`, sin poder reactivarse, y hereda al conservado el documento y los datos de contacto que le falten. Cada fusión queda en `fusiones_clientes` con los conteos movidos y en la auditoría. `buscar_duplicados_cliente` propone candidatos por documento, nombre o teléfono. Interfaz en `clientes/[id]`: sección «Fusionar duplicado» (admin) y aviso en el cliente fusionado. Test `scripts/fusion-clientes.test.ts`.
+  - Pendiente de decisión: si ambos clientes tienen documento distinto, el conservado mantiene el suyo y el del duplicado queda solo en el registro fusionado.
 
 ### PT-15.2 ✅ Estado de cuenta
 
