@@ -33,14 +33,14 @@ Código actual de la zona:
 - **Hecho:** migración `20261207080000_adelantos.sql`: tabla `adelantos_erp` (ADL-000001, cotización u OT, cliente, medio, turno de caja, liberación con motivo), vista `resumen_adelantos_erp` (aplicado, disponible, estado), `registrar_adelanto` (admin y caja; idempotente; tope = total aprobado; en efectivo exige turno abierto y registra el ingreso con `registrar_movimiento_caja`), `aplicar_adelanto` (saldo a favor a una venta del mismo cliente), `liberar_adelanto` (solo admin: devolución con retiro de caja o referencia, o saldo a favor) y `documentos_para_adelanto`. Al crear la venta de la cotización o de la visita de la OT, un trigger aplica los adelantos como cobro (`ventas_taller_cobros.adelanto_id`, sin turno para no contarlo dos veces en caja). Pantalla `ventas/adelantos` (registro, filtros, Excel y liberación), adelantos del cliente en la venta y del turno en `caja/[id]`. Test `scripts/adelantos.test.ts`.
 - **Pendiente del contador:** si el adelanto debe emitir comprobante de anticipo ante SUNAT y cómo se deduce en la factura final (hoy el adelanto es un cobro interno).
 
-### PT-28.2 🟨 Cuentas por cobrar
+### PT-28.2 ✅ Cuentas por cobrar
 
 - **Base:** ventas con saldo pendiente forman la CxC por cliente, con antigüedad (0–30, 31–60, 61–90, más de 90 días).
 - **Interfaz:** `cxc/` con filtros y Excel; en el dashboard, total por cobrar.
 - **Depende de:** PT-15.2
 - **Hecho cuando:** el reporte de CxC cuadra con los saldos de las ventas.
 
-- **Adelanto web:** reporte autenticado de saldos de ventas existentes, agrupación por identificador de cliente, tramos desde fecha de venta en Lima, búsqueda, paginación, Excel y enlace desde dashboard. Límite 500 ventas pendientes con conteo exacto; no publica totales parciales. Pendiente agregación transaccional sin límite, ajustes fiscales, anticipos integrados y revisión manual.
+- **Hecho:** migración `20261207080200_cuentas_por_cobrar.sql`: `cuentas_por_cobrar_erp(vista, corte, buscar, tramo, límite, desde)` agrega en la base, sin límite, las ventas con saldo a una fecha de corte (cobros hasta ese día, hora de Lima), por cliente y tramo, con saldo a favor (adelantos) por cliente y filtro Demo/RUC igual que `ventas_demo_ruc_erp`. Pantalla `cxc/` (vista, corte, búsqueda, tramo, paginación) y Excel con los mismos filtros; el total cuadra con `resumen_ventas_taller` y con el «saldo total por cobrar» del dashboard (test `scripts/cxc.test.ts`).
 
 ### PT-28.3 🟨 Dólares
 

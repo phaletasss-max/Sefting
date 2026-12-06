@@ -2,32 +2,45 @@ import { requireAccess } from "@/lib/sistema/auth";
 import { consultarCxc } from "@/lib/sistema/cxc-consulta";
 import { filtrosCxc, tramos, diaLima } from "@/lib/sistema/cxc";
 import { crearXlsx } from "@/lib/sistema/xlsx";
+
+const maximo = 10000;
+
 export async function GET(req: Request) {
   const { client, profile } = await requireAccess();
   if (!["admin", "vendedor", "caja"].includes(profile.rol))
     return new Response(null, { status: 404 });
-  const f = filtrosCxc(Object.fromEntries(new URL(req.url).searchParams)),
-    q = await consultarCxc(client, f);
+  const f = filtrosCxc(Object.fromEntries(new URL(req.url).searchParams));
+  const q = await consultarCxc(client, f, { limite: maximo, desde: 0 });
   if (q.estado !== "ok")
-    return new Response("Reporte no disponible", {
-      status: q.estado === "limite" ? 409 : 500,
-    });
+    return new Response("Reporte no disponible", { status: 500 });
   const r = q.reporte;
+  if (r.cantidad > maximo)
+    return new Response("Más de 10000 ventas: filtra por cliente o tramo", {
+      status: 409,
+    });
   const bytes = crearXlsx([
     {
       nombre: "Resumen",
       filas: [
-        ["Corte", "PEN", "Saldo sin filtros", "Saldo filtrado"],
-        [q.hoy, "PEN", r.total / 100, r.totalFiltrado / 100],
-        ["Antigüedad desde venta, no vencimiento contractual"],
-        ["Cliente", ...tramos, "Total"],
+        ["Corte", "Vista", "Moneda", "Saldo total", "Saldo filtrado"],
+        [
+          r.corte,
+          r.vista === "ruc" ? "RUC" : "Demo",
+          "PEN",
+          r.total,
+          r.total_filtrado,
+        ],
+        ["Antigüedad desde la fecha de venta (Lima)"],
+        ["Cliente", "Documento", ...tramos, "Total", "Saldo a favor"],
         ...r.clientes.map((c) => [
-          c.cliente + (c.clienteId ? "" : " (sin vínculo)"),
-          ...c.tramos.map((n) => n / 100),
-          c.total / 100,
+          c.cliente + (c.cliente_id ? "" : " (sin cliente registrado)"),
+          c.documento,
+          ...c.tramos,
+          c.total,
+          c.saldo_favor,
         ]),
       ],
-      anchos: [42, 18, 18, 18, 18, 18],
+      anchos: [42, 16, 16, 16, 16, 16, 16, 16],
     },
     {
       nombre: "Ventas pendientes",
@@ -39,21 +52,23 @@ export async function GET(req: Request) {
           "Placa",
           "Fecha Lima",
           "Días",
+          "Tramo",
           "Total PEN",
           "Saldo PEN",
         ],
-        ...r.filtradas.map((v) => [
+        ...r.ventas.map((v) => [
           "NV-" + v.numero,
           v.cliente,
           v.documento,
           v.placa,
           diaLima(new Date(v.registrada)),
           v.dias,
+          tramos[v.tramo],
           v.total,
-          v.centimos / 100,
+          v.saldo,
         ]),
       ],
-      anchos: [15, 40, 20, 14, 15, 12, 18, 18],
+      anchos: [15, 40, 20, 14, 15, 10, 12, 16, 16],
     },
   ]);
   return new Response(bytes, {
