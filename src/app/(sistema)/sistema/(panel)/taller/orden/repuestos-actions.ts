@@ -158,6 +158,11 @@ const filaStock = z.object({
   almacen: z.string(),
   existencia: z.coerce.number(),
 });
+const filaDisponible = z.object({
+  producto_id: z.string(),
+  almacen: z.string(),
+  disponible: z.coerce.number(),
+});
 
 /** Busca repuestos del almacén para un consumo adicional (administración y ventas). */
 export async function buscarRepuestoOrden(
@@ -182,17 +187,32 @@ export async function buscarRepuestoOrden(
       aviso: "No se pudo consultar el almacén.",
       repuestos: [],
     };
+  // PT-04.3: lo que se puede usar es el disponible (físico − reservado).
+  const ids = [...new Set(filas.data.map((f) => f.producto_id))].slice(0, 100);
+  const stock = ids.length
+    ? await client.rpc("stock_disponible_erp", { p_productos: ids })
+    : { data: [], error: null };
+  const disponible = z.array(filaDisponible).safeParse(stock.data);
+  if (stock.error || !disponible.success)
+    return {
+      termino: termino.data,
+      aviso: "No se pudo consultar el disponible del almacén.",
+      repuestos: [],
+    };
   const repuestos = filas.data
-    .filter((f) => f.existencia > 0)
-    .slice(0, 20)
     .map((f) => ({
       producto_id: f.producto_id,
       nombre: f.nombre,
       unidad: f.unidad,
       almacen: f.almacen,
-      disponible: f.existencia,
+      disponible:
+        disponible.data.find(
+          (d) => d.producto_id === f.producto_id && d.almacen === f.almacen,
+        )?.disponible ?? 0,
       solicitud: randomUUID(),
-    }));
+    }))
+    .filter((f) => f.disponible > 0)
+    .slice(0, 20);
   return {
     termino: termino.data,
     aviso: repuestos.length ? "" : "Sin repuestos con stock.",

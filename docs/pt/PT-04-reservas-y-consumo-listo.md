@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Estado | 🟡 en curso (2/3) |
+| Estado | ✅ listo |
 | Prioridad | Fase 2 · Inventario, kardex y costo |
 | Zona | Zona 2 · Comercial |
 | Partes | 3 |
@@ -35,7 +35,7 @@ Código actual de la zona:
 - **Depende de:** PT-04.1, PT-01.3
 - **Hecho cuando:** el kardex muestra el consumo con el número de OT.
 
-### PT-04.3 ⬜ Disponible en pantallas
+### PT-04.3 ✅ Disponible en pantallas
 
 - **Interfaz:** inventario, venta de mostrador y cotización muestran físico, reservado y disponible.
 - **Depende de:** PT-04.1

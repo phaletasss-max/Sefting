@@ -6,11 +6,14 @@ import { leerStockCritico } from "@/lib/sistema/stock-critico";
 
 const quantity = new Intl.NumberFormat("es-PE", { maximumFractionDigits: 4 });
 type Stock = {
+  producto_id: string;
   nombre: string;
   categoria: string;
   marca: string;
   unidad: string;
-  existencia: number;
+  fisico: number;
+  reservado: number;
+  disponible: number;
 };
 export default async function Inventory({
   searchParams,
@@ -31,9 +34,9 @@ export default async function Inventory({
   const bajo = params.bajo === "1";
   const critico = bajo ? await client.rpc("stock_critico_erp") : null;
   const filasCriticas = critico?.error ? null : leerStockCritico(critico?.data);
-  const result = await client.rpc("consultar_existencias_sistema", {
-    termino: q,
-    pagina: page,
+  const result = await client.rpc("existencias_disponibles_erp", {
+    p_termino: q,
+    p_pagina: page,
   });
   const rows = (result.data ?? []) as Stock[];
   const pageUrl = (n: number) =>
@@ -44,7 +47,9 @@ export default async function Inventory({
       <h1>Existencias del taller</h1>
       <p>
         Consulta el saldo físico de repuestos e insumos sumado entre los
-        almacenes.
+        almacenes (sin lo que está en tránsito), lo reservado por cotizaciones
+        aprobadas y órdenes de trabajo, y lo disponible para vender o usar
+        (físico − reservado).
       </p>
       <Link className="btn btn-outline" href="/sistema/inventario/kardex">
         Ver Kardex y stock por almacén
@@ -160,17 +165,32 @@ export default async function Inventory({
                   <th scope="col">Repuesto o insumo</th>
                   <th scope="col">Categoría</th>
                   <th scope="col">Marca</th>
-                  <th scope="col">Saldo físico</th>
+                  <th scope="col">Físico</th>
+                  <th scope="col">Reservado</th>
+                  <th scope="col">Disponible</th>
                 </tr>
               </thead>
               <tbody>
-                {rows.slice(0, 25).map((row, index) => (
-                  <tr key={index}>
-                    <td>{row.nombre}</td>
+                {rows.slice(0, 25).map((row) => (
+                  <tr key={row.producto_id}>
+                    <td>
+                      {row.nombre}
+                      <br />
+                      <span className="erp-muted">{row.producto_id}</span>
+                    </td>
                     <td>{row.categoria}</td>
                     <td>{row.marca}</td>
                     <td>
-                      {quantity.format(row.existencia)} {row.unidad}
+                      {quantity.format(Number(row.fisico))} {row.unidad}
+                    </td>
+                    <td>
+                      {Number(row.reservado) > 0
+                        ? quantity.format(Number(row.reservado))
+                        : "—"}
+                    </td>
+                    <td>
+                      <strong>{quantity.format(Number(row.disponible))}</strong>{" "}
+                      {row.unidad}
                     </td>
                   </tr>
                 ))}

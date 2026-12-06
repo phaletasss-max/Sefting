@@ -3,6 +3,7 @@ import {
   cantidadStock,
   estadosReserva,
   leerReservasCotizacion,
+  leerStockDisponible,
 } from "@/lib/sistema/reservas";
 import { LiberarReserva } from "./liberar-reserva";
 
@@ -25,9 +26,27 @@ export async function ReservasCotizacion({
   });
   const lineas = error ? null : leerReservasCotizacion(data);
   if (lineas && lineas.length === 0) return null;
+  // PT-04.3: físico, reservado y disponible de cada repuesto, sumados entre almacenes.
+  const stock = lineas
+    ? await client.rpc("stock_disponible_erp", {
+        p_productos: [...new Set(lineas.map((l) => l.producto_id))],
+      })
+    : null;
+  const almacen = leerStockDisponible(stock?.error ? null : stock?.data);
+  const total = (producto: string) =>
+    almacen
+      ?.filter((s) => s.producto_id === producto)
+      .reduce(
+        (t, s) => ({
+          fisico: t.fisico + s.fisico,
+          reservado: t.reservado + s.reservado,
+          disponible: t.disponible + s.disponible,
+        }),
+        { fisico: 0, reservado: 0, disponible: 0 },
+      );
   return (
     <section className="erp-panel erp-card">
-      <h2>Repuestos reservados</h2>
+      <h2>Repuestos: reserva y disponibilidad</h2>
       <p className="erp-muted text-sm">
         Al aprobar, cada repuesto reserva hasta lo disponible en el almacén con
         más stock. Lo reservado no se vende ni se transfiere; se consume en la
@@ -47,6 +66,7 @@ export async function ReservasCotizacion({
                 <th scope="col">Reservado</th>
                 <th scope="col">Consumido</th>
                 <th scope="col">Falta</th>
+                <th scope="col">En almacén ahora</th>
                 <th scope="col">Detalle</th>
               </tr>
             </thead>
@@ -69,6 +89,24 @@ export async function ReservasCotizacion({
                     ) : (
                       "—"
                     )}
+                  </td>
+                  <td>
+                    {(() => {
+                      const t = total(l.producto_id);
+                      return t ? (
+                        <>
+                          Disponible{" "}
+                          <strong>{cantidadStock.format(t.disponible)}</strong>
+                          <br />
+                          <span className="erp-muted">
+                            Físico {cantidadStock.format(t.fisico)} · reservado{" "}
+                            {cantidadStock.format(t.reservado)}
+                          </span>
+                        </>
+                      ) : (
+                        <span className="erp-muted">Sin consultar</span>
+                      );
+                    })()}
                   </td>
                   <td>
                     {l.reservas.length === 0 && (

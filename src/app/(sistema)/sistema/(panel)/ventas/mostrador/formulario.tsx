@@ -81,9 +81,16 @@ export function FormularioMostrador({
                   className="flex flex-wrap items-center justify-between gap-2"
                 >
                   <p>
-                    <strong>{producto.nombre}</strong> · {producto.almacen} ·{" "}
-                    {producto.existencia} {producto.unidad} ·{" "}
-                    {sol.format(producto.precio)} con IGV
+                    <strong>{producto.nombre}</strong> · {producto.almacen} ·
+                    disponible {producto.existencia} {producto.unidad}
+                    {!!producto.reservado && (
+                      <span className="erp-muted">
+                        {" "}
+                        (físico {producto.fisico}, reservado{" "}
+                        {producto.reservado})
+                      </span>
+                    )}{" "}
+                    · {sol.format(producto.precio)} con IGV
                   </p>
                   <button
                     type="button"
