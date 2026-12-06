@@ -12,6 +12,7 @@ import {
   textosEdicionCotizacion,
 } from "@/lib/sistema/cotizaciones";
 import { dateTime, sol } from "@/lib/sistema/taller";
+import { ReservasCotizacion } from "./reservas";
 import { ConvertirAVenta, TransicionesCotizacion } from "./transiciones";
 
 const cantidad = new Intl.NumberFormat("es-PE", { maximumFractionDigits: 3 });
@@ -324,6 +325,15 @@ export default async function DetalleCotizacion({
           </div>
         </dl>
       </section>
+
+      {!c.presupuesto_global && (
+        <ReservasCotizacion
+          client={client}
+          cotizacion={id.data}
+          visita={c.visita_id}
+          gestiona={puedeGestionarCotizaciones(profile.rol)}
+        />
+      )}
 
       {(c.condiciones || c.garantia) && (
         <section className="erp-panel erp-card">

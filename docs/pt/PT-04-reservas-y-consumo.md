@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Estado | ⬜ pendiente |
+| Estado | 🟡 en curso (1/3) |
 | Prioridad | Fase 2 · Inventario, kardex y costo |
 | Zona | Zona 2 · Comercial |
 | Partes | 3 |
@@ -22,7 +22,7 @@ Código actual de la zona:
 
 ## Partes
 
-### PT-04.1 ⬜ Reserva al aprobar
+### PT-04.1 ✅ Reserva al aprobar
 
 - **Base:** `reservas_stock_erp` (producto, almacén, cantidad, origen cotización u OT, estado activa → consumida o liberada). Aprobar una cotización reserva sus repuestos; rechazarla, vencerla o anularla libera la reserva.
 - **Test:** disponible = físico − reservado; no se vende en mostrador lo reservado.
