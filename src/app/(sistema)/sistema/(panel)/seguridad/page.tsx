@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { FilaEditable } from "@/components/sistema/desplegable";
 import { requireAccess, type Profile } from "@/lib/sistema/auth";
 import { roles } from "@/lib/sistema/schema";
@@ -69,7 +70,7 @@ export default async function Users({
     client.from("sedes").select("id,nombre").order("nombre"),
     client
       .from("auditoria")
-      .select("id,tabla,operacion,fecha")
+      .select("id,tabla,operacion,fecha,despues")
       .order("fecha", { ascending: false })
       .limit(20),
     searchParams,
@@ -83,6 +84,9 @@ export default async function Users({
     <>
       <p className="erp-label">SISTEMA</p>
       <h1>Seguridad y auditoría</h1>
+      <Link className="underline" href="/sistema/seguridad/permisos">
+        Permisos por acción
+      </Link>
       {(params.error || profiles.error || sites.error || audit.error) && (
         <p role="alert" className="erp-notice">
           No se pudo completar la operación.
@@ -135,8 +139,10 @@ export default async function Users({
           <ul>
             {audit.data.map((entry) => (
               <li key={entry.id}>
-                {date.format(new Date(entry.fecha))} · {entry.tabla} ·{" "}
-                {entry.operacion}
+                {date.format(new Date(entry.fecha))} ·{" "}
+                {entry.operacion === "DENEGADO"
+                  ? `Acceso denegado: ${entry.despues?.descripcion ?? entry.despues?.accion} (${entry.despues?.rol})`
+                  : `${entry.tabla} · ${entry.operacion}`}
               </li>
             ))}
           </ul>

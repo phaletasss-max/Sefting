@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { Desplegable } from "@/components/sistema/desplegable";
 import { requireAccess } from "@/lib/sistema/auth";
+import { misPermisos } from "@/lib/sistema/acceso-accion";
 import {
   diferenciaConteo,
   estadosConteo,
@@ -69,6 +70,7 @@ export default async function Conteo({
       </p>
     );
   const admin = profile.rol === "admin";
+  const permisos = await misPermisos();
   const resumen = resumenConteo(filas.data);
   return (
     <>
@@ -105,16 +107,17 @@ export default async function Conteo({
               <CerrarConteo id={c.id} pendientes={resumen.pendientes} />
             </Desplegable>
           )}
-          {c.estado === "contado" && admin && (
+          {c.estado === "contado" && permisos.has("conteo.aprobar") && (
             <Desplegable etiqueta="Aprobar" primario panel>
               <AprobarConteo id={c.id} />
             </Desplegable>
           )}
-          {(c.estado === "abierto" || c.estado === "contado") && admin && (
-            <Desplegable etiqueta="Anular" panel>
-              <AnularConteo id={c.id} />
-            </Desplegable>
-          )}
+          {(c.estado === "abierto" || c.estado === "contado") &&
+            permisos.has("conteo.anular") && (
+              <Desplegable etiqueta="Anular" panel>
+                <AnularConteo id={c.id} />
+              </Desplegable>
+            )}
         </div>
         {filas.data.length ? (
           <div className="erp-table-wrap mt-4">

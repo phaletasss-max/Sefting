@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Estado | ⬜ pendiente |
+| Estado | ✅ listo |
 | Prioridad | Fase 5 · Administración y plataforma |
 | Zona | Zona 6 · Administración y plataforma |
 | Partes | 3 |
@@ -29,7 +29,7 @@ Código actual de la zona:
 - **Depende de:** —
 - **Hecho cuando:** las funciones nuevas usan `privado.puede`.
 
-### PT-12.2 ⬜ Pantalla de permisos
+### PT-12.2 ✅ Pantalla de permisos
 
 - **Interfaz:** en `seguridad/`, tabla editable de roles por acciones (solo admin); cada cambio queda en auditoría.
 - **Depende de:** PT-12.1

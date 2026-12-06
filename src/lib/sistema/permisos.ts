@@ -8,6 +8,7 @@
  *   borraría cualquier registro hecho dentro de la función (PT-12.3).
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { z } from "zod";
 
 type Cliente = Pick<SupabaseClient, "from" | "rpc">;
 type ErrorRpc = { code?: string; hint?: string | null } | null | undefined;
@@ -47,3 +48,42 @@ export async function permisosDe(client: Cliente, rol: string) {
   return new Set((data ?? []).map((fila: { accion: string }) => fila.accion));
 }
 
+/** Respuesta de `permisos_erp()` (PT-12.2, solo admin). */
+export const matrizPermisos = z.object({
+  roles: z.array(z.object({ codigo: z.string(), nombre: z.string() })),
+  acciones: z.array(
+    z.object({
+      codigo: z.string(),
+      modulo: z.string(),
+      descripcion: z.string(),
+      conectada: z.boolean(),
+      roles: z.array(z.string()),
+    }),
+  ),
+  historial: z.array(
+    z.object({
+      fecha: z.string(),
+      rol: z.string(),
+      accion: z.string(),
+      antes: z.boolean(),
+      despues: z.boolean(),
+      motivo: z.string(),
+      usuario: z.string(),
+    }),
+  ),
+});
+export type MatrizPermisos = z.infer<typeof matrizPermisos>;
+
+/** Lo que envía el formulario de una acción: roles marcados y motivo. */
+export const cambioPermisos = z.object({
+  accion: z.string().regex(codigoAccion),
+  roles: z.array(z.string().regex(/^[a-z]{3,20}$/)).max(20),
+  motivo: z
+    .string()
+    .trim()
+    .min(3, "Escribe el motivo del cambio (3 a 240 caracteres).")
+    .max(240, "Escribe el motivo del cambio (3 a 240 caracteres)."),
+});
+
+/** La acción que da acceso a la pantalla de permisos: fija para el administrador. */
+export const accionPermisos = "permisos.gestionar";
