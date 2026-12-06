@@ -55,11 +55,22 @@ test("los paquetes de inventario y taller se aplican en secuencia y actualizan e
     }
     await verificarDiagnostico(base);
 
-    for (const { nombre, hasta } of paquetes) {
-      const sql = readFileSync(
+    const leer = (nombre: string) =>
+      readFileSync(
         new URL(`aplicar-produccion-${nombre}.sql`, supabase),
         "utf8",
       );
+    for (const [i, { nombre, hasta }] of paquetes.entries()) {
+      // Ningún paquete posterior se aplica antes que este: el orden es obligatorio.
+      for (const posterior of paquetes.slice(i + 1)) {
+        await assert.rejects(
+          db.exec(leer(posterior.nombre)),
+          /Falta una migración anterior/,
+          `${posterior.nombre} no debe aplicarse antes de ${nombre}`,
+        );
+        await db.exec("rollback");
+      }
+      const sql = leer(nombre);
       await db.exec(sql);
       await assert.rejects(db.exec(sql), /Estas migraciones ya se aplicaron/);
       await db.exec("rollback");

@@ -64,6 +64,8 @@ Al 05/12/2026, los paquetes están validados en bases locales. El responsable de
 
 El paquete 62–70 incorpora Storage privado, metadatos por visita y acta, firma en papel como opción y comparación entre ingreso y salida. Para las actas oficiales, validar la carga y lectura de fotos y firmas en un proyecto Supabase de pruebas antes de publicar. Las vistas laterales usan las zonas de inspección de la migración 31.
 
+**Después del paquete 62-70:** la migración crea el bucket privado `evidencias` (8 MB por archivo, JPEG y PNG). Confirmar en Supabase → Storage que existe y que no es público.
+
 ## Cotizaciones PT-03 (siguientes partes)
 
 La conversión a venta, el PDF de cotizaciones con líneas y el seguimiento se completan en PT-03.5 a PT-03.7.
@@ -100,6 +102,6 @@ PT-03.4 / PT-14 vincula la aprobación comercial con la visita y consulta el est
 
 ### 71-78 — Régimen tributario, ventas suspendidas y compras
 
-- Requiere `20261206000400_cotizacion_visita`. Aplicar en el orden de la tabla. El paquete rechaza una segunda ejecución.
+- Requiere el paquete 62-70 (`20261207030900_avanzar_visita_orden_existente`). Cada paquete exige el anterior de la tabla y rechaza una segunda ejecución; `scripts/sql-produccion-integracion.test.ts` comprueba la cadena completa y que ninguno corre fuera de orden.
 - Ningún tope, UIT ni obligación queda fijo: se cargan como parámetros con fuente y fecha. **El contador debe confirmar** la UIT y los topes del año, desde qué mes rige el régimen migrado, si los topes se miden con o sin IGV y sobre qué ventas, el formato PLE o SIRE, el IGV de compras (hoy estimado), las obligaciones y si una factura emitida antes de pasar a NRUS admite nota de crédito.
 - Pendiente del negocio: cuándo caducan las ventas suspendidas. La CxP manual aún no entra en los totales del dashboard.

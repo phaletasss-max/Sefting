@@ -11,8 +11,8 @@ begin;
 
 do $$
 begin
-  if not (to_regprocedure('public.aprobar_cotizacion(uuid,text,text)') is not null and exists (select 1 from information_schema.columns where table_schema='public' and table_name='visitas' and column_name='cotizacion_aprobada_id')) then
-    raise exception 'Falta una migración anterior (20261206000400_cotizacion_visita). Aplica primero las migraciones previas.';
+  if not (position('o.operador_id = asignado' in coalesce(pg_get_functiondef(to_regprocedure('public.avanzar_visita(jsonb)')), '')) > 0) then
+    raise exception 'Falta una migración anterior (20261207030900_avanzar_visita_orden_existente). Aplica primero las migraciones previas.';
   end if;
   if to_regprocedure('public.cambiar_regimen_tributario(text,date,text,boolean)') is not null then
     raise exception 'Estas migraciones ya se aplicaron (al menos en parte). Revisa la pantalla Diagnóstico antes de continuar.';

@@ -11,7 +11,7 @@ begin;
 
 do $$
 begin
-  if not (to_regprocedure('privado.bloquear_visita_cotizacion(uuid)') is not null) then
+  if not (to_regprocedure('public.aprobar_cotizacion(uuid,text,text)') is not null and exists (select 1 from information_schema.columns where table_schema='public' and table_name='visitas' and column_name='cotizacion_aprobada_id')) then
     raise exception 'Falta una migración anterior (20261206000400_cotizacion_visita). Aplica primero las migraciones previas.';
   end if;
   if to_regclass('public.saldos_stock_erp') is not null then
