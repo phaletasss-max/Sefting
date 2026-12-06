@@ -1,11 +1,11 @@
 # PT-10 · Caja y bancos
 
-| | |
-|---|---|
-| Estado | 🟨 adelanto web |
+|           |                                                                      |
+| --------- | -------------------------------------------------------------------- |
+| Estado    | 🟨 adelanto web                                                      |
 | Prioridad | Fase 1 · Núcleo: cotización, caja, bancos, ventas, compras y régimen |
-| Zona | Zona 4 · Caja y facturación |
-| Partes | 4 |
+| Zona      | Zona 4 · Caja y facturación                                          |
+| Partes    | 4                                                                    |
 
 Índice de todos los PT y orden de trabajo: [README.md](README.md) · Estándar: [ESTANDAR_ERP.md](../ESTANDAR_ERP.md) · Reglas del repositorio: [AGENTS.md](../../AGENTS.md)
 
@@ -23,7 +23,7 @@ Código actual de la zona:
 
 ## Partes
 
-### PT-10.1 🟨 Arqueo por denominación
+### PT-10.1 ✅ Arqueo por denominación
 
 - **Base:** al cerrar el turno se registran billetes y monedas por denominación (200, 100, 50, 20, 10 soles; 5, 2, 1, 0.50, 0.20, 0.10); la base calcula lo contado y la diferencia con lo esperado. Una diferencia exige explicación.
 - **Interfaz:** formulario de cierre en `caja/` y PDF del arqueo.
@@ -31,7 +31,7 @@ Código actual de la zona:
 - **Depende de:** —
 - **Hecho cuando:** el cierre muestra contado, esperado y diferencia.
 
-- **Adelanto web:** conteo auxiliar por denominación en el detalle del turno abierto, validación en céntimos, esperado/contado/diferencia, explicación requerida para validar el borrador. El cierre real existente sigue sin cambios: no guarda denominaciones ni explicación. PDF de resumen del cierre existente con logo y RUC, sin inventar denominaciones. Pendientes RPC, PDF del arqueo detallado y revisión autenticada.
+- **Hecho:** migración `20261207070000_arqueo_denominacion.sql`: tablas `caja_cierres` (un registro por cierre, con esperado, contado, diferencia, explicación y, si se reabre, quién, cuándo y por qué) y `caja_cierre_denominaciones`; función `cerrar_turno_caja_arqueo(id, turno, conteo, explicación)` que calcula lo contado en la base y rechaza una diferencia sin explicación. `cerrar_turno_caja(uuid,numeric)` se conserva para turnos cuadrados y ya no acepta diferencias. El detalle del turno muestra el formulario de conteo (con vista previa), el conteo guardado y la explicación; el PDF del cierre incluye el arqueo. Test: `scripts/caja-arqueo-erp.test.ts`.
 
 ### PT-10.2 🟨 Reabrir turno con aprobación
 

@@ -12,6 +12,13 @@ type Cierre = {
   efectivo_esperado: number;
   efectivo_contado: number;
   diferencia: number;
+  /** Detalle del arqueo (PT-10.1); vacío en cierres anteriores al conteo por denominación. */
+  denominaciones?: {
+    denominacion: number;
+    cantidad: number;
+    importe: number;
+  }[];
+  explicacion?: string | null;
 };
 export async function renderArqueo(
   c: Cierre,
@@ -26,7 +33,7 @@ export async function renderArqueo(
         timeZone: "America/Lima",
       }).format(new Date(s));
   return documentPdf(
-    "Resumen de cierre de caja",
+    "Arqueo y cierre de caja",
     [
       "Turno: " + c.id,
       "Operador: " + c.operador,
@@ -46,7 +53,26 @@ export async function renderArqueo(
           : "Diferencia") +
         ": " +
         sol(Math.abs(c.diferencia)),
-      "Resumen del registro existente. El detalle por denominación y la explicación no se almacenan todavía.",
+      ...(c.explicacion
+        ? ["Explicación de la diferencia: " + c.explicacion]
+        : []),
+      ...(c.denominaciones?.length
+        ? [
+            "Arqueo por denominación:",
+            ...c.denominaciones
+              .filter((d) => d.cantidad > 0)
+              .map(
+                (d) =>
+                  "   " +
+                  sol(d.denominacion) +
+                  " x " +
+                  d.cantidad +
+                  " = " +
+                  sol(d.importe),
+              ),
+            "   Total contado: " + sol(c.efectivo_contado),
+          ]
+        : ["Cierre registrado sin conteo por denominación."]),
       "Firma del responsable: __________________________",
     ],
     logo,

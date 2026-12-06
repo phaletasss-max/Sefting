@@ -3,7 +3,15 @@
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 import { requireAccess } from "@/lib/sistema/auth";
+import { denominaciones } from "@/lib/sistema/arqueo-caja";
 import { rolesCaja } from "./datos";
+
+/** Los errores de validación y acceso de la base ya vienen en español claro. */
+function mensaje(error: { code?: string; message: string }, otro: string) {
+  return error.code === "22023" || error.code === "42501"
+    ? `${error.message}.`
+    : otro;
+}
 
 const importe = z
   .string()
@@ -68,27 +76,61 @@ export async function registrarMovimiento(
   redirect(`/sistema/caja/${turno}?movimiento=${id}#movimientos`);
 }
 
+export type EstadoArqueo = {
+  error: string;
+  valores?: Record<string, string>;
+};
+
+/** Cierra el turno con el conteo por denominación (PT-10.1). La base calcula y valida. */
 export async function cerrarTurno(
-  _previous: { error: string },
+  _previous: EstadoArqueo,
   form: FormData,
-) {
+): Promise<EstadoArqueo> {
   const { client, profile } = await requireAccess();
   if (!rolesCaja.includes(profile.rol)) notFound();
+  const valores = Object.fromEntries(
+    [...form.entries()].map(([k, v]) => [k, String(v)]),
+  );
+  const cantidad = z
+    .string()
+    .trim()
+    .regex(/^\d{0,8}$/);
   const parsed = z
-    .object({ turno: z.uuid(), contado: importe })
-    .safeParse(Object.fromEntries(form));
-  if (!parsed.success) return { error: "Revisa el efectivo contado." };
-  const { error } = await client.rpc("cerrar_turno_caja", {
-    p_turno: parsed.data.turno,
-    p_efectivo_contado: parsed.data.contado,
-  });
-  if (error) {
+    .object({
+      id: z.uuid(),
+      turno: z.uuid(),
+      explicacion: z.string().trim().max(240),
+      ...Object.fromEntries(
+        denominaciones.map((d) => ["d_" + d, cantidad] as const),
+      ),
+    })
+    .safeParse(valores);
+  if (!parsed.success)
     return {
       error:
-        error.code === "22023"
-          ? "El cierre no se guardó. Revisa si el turno ya está cerrado."
-          : "No se pudo confirmar el cierre. Puedes reintentar.",
+        "Escribe cantidades enteras de billetes y monedas (sin decimales ni signos).",
+      valores,
     };
-  }
-  redirect(`/sistema/caja/${parsed.data.turno}?cerrado=1#arqueo`);
+  const datos = parsed.data as Record<string, string>;
+  const conteo = Object.fromEntries(
+    denominaciones.map((d) => [
+      (d / 100).toFixed(2),
+      Number(datos["d_" + d] || "0"),
+    ]),
+  );
+  const { error } = await client.rpc("cerrar_turno_caja_arqueo", {
+    p_id: datos.id,
+    p_turno: datos.turno,
+    p_conteo: conteo,
+    p_explicacion: datos.explicacion,
+  });
+  if (error)
+    return {
+      error: mensaje(
+        error,
+        "No se pudo confirmar el cierre. Puedes reintentar: no se cerrará dos veces.",
+      ),
+      valores,
+    };
+  redirect(`/sistema/caja/${datos.turno}?cerrado=1#arqueo`);
 }

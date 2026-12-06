@@ -17,6 +17,16 @@ const registro = z.object({
   efectivo_contado: z.number(),
   diferencia: z.number(),
 });
+const detalle = z.object({
+  explicacion: z.string().nullable(),
+  caja_cierre_denominaciones: z.array(
+    z.object({
+      denominacion: z.number(),
+      cantidad: z.number(),
+      importe: z.number(),
+    }),
+  ),
+});
 export async function GET(
   req: Request,
   { params }: { params: Promise<{ id: string }> },
@@ -39,12 +49,31 @@ export async function GET(
   const datos = registro.safeParse(q.data);
   if (!datos.success)
     return new Response("Registro de cierre incompleto", { status: 409 });
+  const cierre = await client
+    .from("caja_cierres")
+    .select(
+      "explicacion,caja_cierre_denominaciones(denominacion,cantidad,importe)",
+    )
+    .eq("turno_id", id.data)
+    .is("reabierto", null)
+    .maybeSingle();
+  if (cierre.error)
+    return new Response("No se pudo consultar el arqueo", { status: 500 });
+  const arqueo = cierre.data ? detalle.safeParse(cierre.data) : null;
+  if (arqueo && !arqueo.success)
+    return new Response("Registro de arqueo incompleto", { status: 409 });
   const empresa = await getCompany(),
     logo = await prepararLogo({}, false);
   if (!logo || !empresa.name || !/^\d{11}$/.test(empresa.ruc))
     return new Response("Configura razón social, RUC y logo", { status: 409 });
   const pdf = await renderArqueo(
-    datos.data,
+    {
+      ...datos.data,
+      explicacion: arqueo?.data.explicacion ?? null,
+      denominaciones: (arqueo?.data.caja_cierre_denominaciones ?? []).sort(
+        (a, b) => b.denominacion - a.denominacion,
+      ),
+    },
     { nombre: empresa.name, ruc: empresa.ruc },
     logo,
   );
@@ -55,7 +84,7 @@ export async function GET(
         (new URL(req.url).searchParams.get("descargar") === "1"
           ? "attachment"
           : "inline") +
-        '; filename="cierre-caja-' +
+        '; filename="arqueo-caja-' +
         id.data.slice(0, 8) +
         '.pdf"',
       "Cache-Control": "private, no-store",

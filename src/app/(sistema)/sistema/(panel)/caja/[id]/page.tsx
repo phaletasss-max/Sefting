@@ -6,8 +6,24 @@ import { requireAccess } from "@/lib/sistema/auth";
 import { dateTime, sol } from "@/lib/sistema/taller";
 import { columnasTurno, rolesCaja, type Turno } from "../datos";
 import { FormularioCierre, FormularioMovimiento } from "../formularios";
-import { ArqueoBorrador } from "../arqueo-borrador";
 import { ReaperturaPrueba } from "../reapertura";
+
+type Cierre = {
+  id: string;
+  origen: string;
+  cerrado: string;
+  efectivo_esperado: number;
+  efectivo_contado: number;
+  diferencia: number;
+  explicacion: string | null;
+  reabierto: string | null;
+  motivo_reapertura: string | null;
+  caja_cierre_denominaciones: {
+    denominacion: number;
+    cantidad: number;
+    importe: number;
+  }[];
+};
 
 export default async function DetalleTurno({
   params,
@@ -20,7 +36,7 @@ export default async function DetalleTurno({
   const id = z.uuid().safeParse((await params).id);
   if (!id.success || !rolesCaja.includes(profile.rol)) notFound();
 
-  const [cabecera, movimientos, filtros] = await Promise.all([
+  const [cabecera, movimientos, filtros, cierres] = await Promise.all([
     client
       .from("resumen_turnos_caja")
       .select(columnasTurno)
@@ -34,6 +50,13 @@ export default async function DetalleTurno({
       .order("id")
       .limit(50),
     searchParams,
+    client
+      .from("caja_cierres")
+      .select(
+        "id,origen,cerrado,efectivo_esperado,efectivo_contado,diferencia,explicacion,reabierto,motivo_reapertura,caja_cierre_denominaciones(denominacion,cantidad,importe)",
+      )
+      .eq("turno_id", id.data)
+      .order("cerrado", { ascending: false }),
   ]);
   if (!cabecera.data) {
     if (cabecera.error)
@@ -57,6 +80,11 @@ export default async function DetalleTurno({
           .is("cerrada", null)
           .limit(1)
       : null;
+  const listaCierres = (cierres.data ?? []) as Cierre[];
+  const vigente = listaCierres.find((c) => !c.reabierto);
+  const conteo = (vigente?.caja_cierre_denominaciones ?? [])
+    .filter((d) => d.cantidad > 0)
+    .sort((a, b) => b.denominacion - a.denominacion);
   const movimientoConfirmado = movimientos.data?.some(
     (movimiento) => movimiento.id === filtros.movimiento,
   );
@@ -120,7 +148,53 @@ export default async function DetalleTurno({
           calcula con la apertura, los cobros en efectivo y los movimientos de
           caja.
         </p>
-        {!turno.cerrada && <FormularioCierre turno={turno.id} />}
+        {vigente?.explicacion && (
+          <p>
+            <strong>Explicación de la diferencia:</strong> {vigente.explicacion}
+          </p>
+        )}
+        {conteo.length > 0 && (
+          <div className="erp-table-wrap">
+            <table className="erp-table">
+              <caption>Conteo por denominación</caption>
+              <thead>
+                <tr>
+                  <th>Billete o moneda</th>
+                  <th>Cantidad</th>
+                  <th>Importe</th>
+                </tr>
+              </thead>
+              <tbody>
+                {conteo.map((d) => (
+                  <tr key={d.denominacion}>
+                    <td>{sol.format(d.denominacion)}</td>
+                    <td>{d.cantidad}</td>
+                    <td>{sol.format(d.importe)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {cierres.error && (
+          <p role="alert" className="erp-notice">
+            No se pudo consultar el detalle del arqueo.
+          </p>
+        )}
+        {!turno.cerrada && (
+          <>
+            <h3>Cerrar turno con arqueo</h3>
+            <p>
+              Cuenta los billetes y monedas de la caja. Si lo contado no
+              coincide con lo esperado, explica la diferencia.
+            </p>
+            <FormularioCierre
+              turno={turno.id}
+              intento={randomUUID()}
+              esperado={Math.round(turno.efectivo_esperado * 100)}
+            />
+          </>
+        )}
         {turno.cerrada && (
           <div className="flex flex-wrap gap-3">
             <a
@@ -140,9 +214,6 @@ export default async function DetalleTurno({
           </div>
         )}
       </section>
-      {!turno.cerrada && (
-        <ArqueoBorrador esperado={Math.round(turno.efectivo_esperado * 100)} />
-      )}
       {turno.cerrada &&
         profile.rol === "admin" &&
         (otro?.error ? (
