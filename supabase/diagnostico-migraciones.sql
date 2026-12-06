@@ -112,6 +112,10 @@ select migracion, aplicada from (values
   ('20261207050500_cancelacion_ot_cotizaciones', to_regprocedure('privado.validar_ot_no_cancelada(uuid)') is not null),
   ('20261207060000_convertir_cotizacion',     to_regprocedure('public.convertir_cotizacion(uuid)') is not null
     and exists (select 1 from col where tabla = 'public.cotizaciones_erp' and columna = 'venta_id')),
+  ('20261207070000_arqueo_denominacion',    to_regprocedure('public.cerrar_turno_caja_arqueo(uuid,uuid,jsonb,text)') is not null),
+  ('20261207070100_reabrir_turno_caja',     to_regprocedure('public.reabrir_turno_caja(uuid,text)') is not null),
+  ('20261207070200_medios_yape_plin',       exists (select 1 from pg_constraint where conname = 'ventas_taller_cobros_operacion_billetera')),
+  ('20261207070300_cuentas_bancarias',      to_regprocedure('public.depositar_caja_banco(uuid,uuid,uuid,numeric,text)') is not null),
   ('20261207090000_reservas_stock',         to_regprocedure('public.reservas_cotizacion_erp(uuid)') is not null),
   ('20261207090100_consumo_ot',             to_regprocedure('public.consumir_repuesto_ot(uuid,uuid,uuid,text,text,numeric,text)') is not null),
   ('20261207090200_stock_disponible',       to_regprocedure('public.stock_disponible_erp(text[])') is not null),

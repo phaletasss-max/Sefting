@@ -35,7 +35,7 @@ test("rechaza decimales, negativos y exceso de importe", () => {
 import { PDFDocument } from "pdf-lib";
 import { prepararLogo } from "../src/lib/sistema/documentos-venta/logo.ts";
 import { renderArqueo } from "../src/lib/sistema/arqueo-pdf.ts";
-test("resumen de cierre genera PDF A4 con logo", async () => {
+test("arqueo de cierre genera PDF A4 con logo", async () => {
   const logo = await prepararLogo({}, false);
   assert.ok(logo);
   const bytes = await renderArqueo(
@@ -52,11 +52,20 @@ test("resumen de cierre genera PDF A4 con logo", async () => {
       efectivo_esperado: 140,
       efectivo_contado: 139,
       diferencia: -1,
+      explicacion: "Faltante de prueba",
+      denominaciones: [
+        { denominacion: 100, cantidad: 1, importe: 100 },
+        { denominacion: 20, cantidad: 1, importe: 20 },
+        { denominacion: 10, cantidad: 1, importe: 10 },
+        { denominacion: 5, cantidad: 1, importe: 5 },
+        { denominacion: 2, cantidad: 2, importe: 4 },
+        { denominacion: 0.5, cantidad: 0, importe: 0 },
+      ],
     },
     { nombre: "Empresa ficticia", ruc: "00000000000" },
     logo,
   );
   const pdf = await PDFDocument.load(bytes);
-  assert.equal(pdf.getTitle(), "Resumen de cierre de caja");
+  assert.equal(pdf.getTitle(), "Arqueo y cierre de caja");
   assert.ok(pdf.getPages().every((p) => Math.abs(p.getWidth() - 595.28) < 1));
 });

@@ -2,12 +2,12 @@
 
 import { useActionState, useState } from "react";
 import { sol } from "@/lib/sistema/taller";
-import { mediosCobro } from "@/lib/sistema/ventas";
+import { nombresMedio } from "@/lib/sistema/ventas";
 import { registrarDevolucion } from "./actions";
 
 export type CobroParaDevolver = {
   id: string;
-  medio: keyof typeof mediosCobro;
+  medio: string;
   importe: number;
   referencia: string | null;
 };
@@ -58,7 +58,7 @@ export function FormularioDevolucion({
         {cobros.map((cobro) => (
           <div key={cobro.id}>
             <p>
-              {mediosCobro[cobro.medio]} ·{" "}
+              {nombresMedio[cobro.medio] ?? cobro.medio} ·{" "}
               <strong>{sol.format(cobro.importe)}</strong>
               {cobro.referencia ? ` · Cobro ${cobro.referencia}` : ""}
             </p>

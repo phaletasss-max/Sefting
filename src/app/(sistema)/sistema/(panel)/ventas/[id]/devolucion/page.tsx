@@ -4,7 +4,7 @@ import { z } from "zod";
 import { requireAccess } from "@/lib/sistema/auth";
 import { dateTime, sol } from "@/lib/sistema/taller";
 import {
-  mediosCobro,
+  nombresMedio,
   numeroVenta,
   rolesRegistrarCobro,
   rolesVentas,
@@ -74,7 +74,7 @@ export default async function DevolucionMostrador({
             <ul className="space-y-2">
               {partidas.data.map((partida) => (
                 <li key={partida.id}>
-                  {mediosCobro[partida.medio as keyof typeof mediosCobro]} ·{" "}
+                  {nombresMedio[partida.medio] ?? partida.medio} ·{" "}
                   {sol.format(partida.importe)}
                   {partida.referencia ? ` · ${partida.referencia}` : ""}
                 </li>

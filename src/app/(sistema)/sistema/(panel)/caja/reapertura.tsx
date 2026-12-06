@@ -1,49 +1,41 @@
 "use client";
-import { useState } from "react";
-import { evaluarReapertura } from "@/lib/sistema/caja-control";
-export function ReaperturaPrueba({
-  cerrada,
-  otroAbierto,
-  ahora,
-}: {
-  cerrada: string;
-  otroAbierto: boolean;
-  ahora: string;
-}) {
-  const [motivo, setMotivo] = useState(""),
-    [resultado, setResultado] = useState("");
+
+import { useActionState } from "react";
+import { reabrirTurno, type EstadoReapertura } from "./actions";
+
+/** Reapertura de un turno cerrado hoy (PT-10.2). Solo admin; la base vuelve a validar todo. */
+export function FormularioReapertura({ turno }: { turno: string }) {
+  const [feedback, action, pending] = useActionState<
+    EstadoReapertura,
+    FormData
+  >(reabrirTurno, { error: "" });
   return (
-    <section className="erp-panel erp-card">
-      <h2>Reapertura administrativa (evaluación auxiliar)</h2>
-      <p className="erp-notice">
-        No reabre ni solicita autorización real. Evalúa las condiciones sobre la
-        consulta actual; la autorización y auditoría transaccional se
-        implementarán después.
+    <form action={action} className="erp-form grid gap-3">
+      <input type="hidden" name="turno" value={turno} />
+      <p>
+        El cierre actual no se borra: queda en el historial del turno como
+        reabierto, con tu nombre, la hora y el motivo. El operador podrá
+        registrar cobros y movimientos y deberá volver a cerrar con arqueo.
       </p>
       <label>
-        Motivo de reapertura
+        Motivo de la reapertura
         <textarea
-          value={motivo}
+          name="motivo"
+          required
+          minLength={3}
           maxLength={240}
-          onChange={(e) => {
-            setMotivo(e.target.value);
-            setResultado("");
-          }}
+          defaultValue={feedback.motivo ?? ""}
+          key={feedback.motivo ?? ""}
         />
       </label>
-      <button
-        type="button"
-        className="btn btn-outline"
-        onClick={() =>
-          setResultado(
-            evaluarReapertura("admin", cerrada, ahora, otroAbierto, motivo) ||
-              "Cumple condiciones preliminares. No se ha reabierto el turno.",
-          )
-        }
-      >
-        Evaluar condiciones
+      <button className="btn" disabled={pending}>
+        {pending ? "Reabriendo…" : "Reabrir turno"}
       </button>
-      {resultado && <p role="status">{resultado}</p>}
-    </section>
+      {feedback.error && (
+        <p className="erp-notice" role="alert">
+          {feedback.error}
+        </p>
+      )}
+    </form>
   );
 }

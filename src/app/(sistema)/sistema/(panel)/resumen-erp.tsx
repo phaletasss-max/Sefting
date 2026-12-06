@@ -47,6 +47,8 @@ const medios: Record<string, string> = {
   tarjeta: "Tarjeta",
   transferencia: "Transferencia",
   billetera: "Billetera digital",
+  yape: "Yape",
+  plin: "Plin",
 };
 
 /** Enlace al dashboard con la vista y el año; el año en curso no se escribe en la URL. */

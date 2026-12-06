@@ -69,12 +69,9 @@ export default async function Caja({
   return (
     <>
       <h1>Caja y arqueo</h1>
-      <Link href="/sistema/caja/medios" className="btn btn-outline">
-        Simulación de medios de pago
-      </Link>
       {profile.rol === "admin" && (
         <Link href="/sistema/caja/bancos" className="btn btn-outline">
-          Bancos y conciliación (prueba)
+          Cuentas bancarias y conciliación
         </Link>
       )}
       <section className="erp-panel erp-card">

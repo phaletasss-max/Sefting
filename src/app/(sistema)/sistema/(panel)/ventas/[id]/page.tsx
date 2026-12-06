@@ -5,7 +5,7 @@ import { z } from "zod";
 import { requireAccess } from "@/lib/sistema/auth";
 import { dateTime, sol } from "@/lib/sistema/taller";
 import {
-  mediosCobro,
+  nombresMedio,
   numeroVenta,
   rolesRegistrarCobro,
   rolesVentas,
@@ -290,8 +290,8 @@ export default async function Venta({
                     {["enviando", "pendiente", "incierto"].includes(
                       nota.estado,
                     ) && (
-                        <AccionNotaCredito venta={id.data} accion="consultar" />
-                      )}
+                      <AccionNotaCredito venta={id.data} accion="consultar" />
+                    )}
                     {nota.estado === "aceptado" && (
                       <p role="status">
                         SUNAT aceptó la nota. Registra la devolución del dinero
@@ -358,17 +358,17 @@ export default async function Venta({
           !venta.anulada &&
           fiscalLibre &&
           cobradoBruto > 0)) && (
-          <p>
-            <Link
-              className="btn btn-outline"
-              href={`/sistema/ventas/${id.data}/devolucion`}
-            >
-              {venta.devolucion_id
-                ? "Ver devolución"
-                : "Registrar devolución y anular"}
-            </Link>
-          </p>
-        )}
+        <p>
+          <Link
+            className="btn btn-outline"
+            href={`/sistema/ventas/${id.data}/devolucion`}
+          >
+            {venta.devolucion_id
+              ? "Ver devolución"
+              : "Registrar devolución y anular"}
+          </Link>
+        </p>
+      )}
       <section id="cobros" className="erp-panel erp-card">
         <h2>Cobros</h2>
         <p>
@@ -383,7 +383,7 @@ export default async function Venta({
             {cobros.data.map((cobro) => (
               <li key={cobro.id}>
                 {sol.format(cobro.importe)} ·{" "}
-                {mediosCobro[cobro.medio as keyof typeof mediosCobro]} ·{" "}
+                {nombresMedio[cobro.medio] ?? cobro.medio} ·{" "}
                 {dateTime.format(new Date(cobro.registrado))}
                 {cobro.referencia && <span> · {cobro.referencia}</span>}
               </li>
