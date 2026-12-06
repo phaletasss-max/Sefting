@@ -123,6 +123,14 @@ export default async function Venta({
             Ver visita y cotización
           </Link>
         )}
+        {venta.cotizacion_id && (
+          <Link
+            className="btn btn-outline"
+            href={`/sistema/cotizaciones/${venta.cotizacion_id}`}
+          >
+            Ver cotización
+          </Link>
+        )}
       </div>
       <section className="erp-panel erp-card" aria-labelledby="documentos">
         <h2 id="documentos">Documentos de la venta</h2>
@@ -282,8 +290,8 @@ export default async function Venta({
                     {["enviando", "pendiente", "incierto"].includes(
                       nota.estado,
                     ) && (
-                      <AccionNotaCredito venta={id.data} accion="consultar" />
-                    )}
+                        <AccionNotaCredito venta={id.data} accion="consultar" />
+                      )}
                     {nota.estado === "aceptado" && (
                       <p role="status">
                         SUNAT aceptó la nota. Registra la devolución del dinero
@@ -350,17 +358,17 @@ export default async function Venta({
           !venta.anulada &&
           fiscalLibre &&
           cobradoBruto > 0)) && (
-        <p>
-          <Link
-            className="btn btn-outline"
-            href={`/sistema/ventas/${id.data}/devolucion`}
-          >
-            {venta.devolucion_id
-              ? "Ver devolución"
-              : "Registrar devolución y anular"}
-          </Link>
-        </p>
-      )}
+          <p>
+            <Link
+              className="btn btn-outline"
+              href={`/sistema/ventas/${id.data}/devolucion`}
+            >
+              {venta.devolucion_id
+                ? "Ver devolución"
+                : "Registrar devolución y anular"}
+            </Link>
+          </p>
+        )}
       <section id="cobros" className="erp-panel erp-card">
         <h2>Cobros</h2>
         <p>
