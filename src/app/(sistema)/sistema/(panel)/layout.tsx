@@ -3,7 +3,7 @@ import { MobileNav } from "../mobile-nav";
 import Link from "next/link";
 import Image from "next/image";
 import { FormEventTheme } from "../theme";
-import { menu, modulosHabilitados } from "@/lib/sistema/menu";
+import { menu, modulosAlmacen, modulosHabilitados } from "@/lib/sistema/menu";
 import { requireAccess } from "@/lib/sistema/auth";
 import { logout } from "../actions";
 import { Search, LogOut } from "lucide-react";
@@ -32,6 +32,7 @@ export default async function Panel({
                   (!["facturacion", "caja", "cxp"].includes(id) ||
                     ["admin", "caja"].includes(profile.rol)) &&
                   (profile.rol === "admin" ||
+                    (profile.rol === "almacen" && id === "compras") ||
                     ![
                       "seguridad",
                       "configuracion",
@@ -39,7 +40,8 @@ export default async function Panel({
                       "regimen",
                     ].includes(id)) &&
                   (profile.rol !== "mecanico" ||
-                    ["dashboard", "taller"].includes(id)),
+                    ["dashboard", "taller"].includes(id)) &&
+                  (profile.rol !== "almacen" || modulosAlmacen.has(id)),
               );
               return (
                 items.length > 0 && (
@@ -59,22 +61,24 @@ export default async function Panel({
                 )
               );
             })}
-            <section>
-              <h2>Nuevos módulos</h2>
-              {profile.rol !== "mecanico" && (
-                <Link href="/sistema/taller#vehiculos">Vehículos</Link>
-              )}
-              <Link href="/sistema/taller#tablero">Taller</Link>
-              {profile.rol !== "mecanico" && (
-                <Link href="/sistema/actas">Actas</Link>
-              )}
-            </section>
+            {profile.rol !== "almacen" && (
+              <section>
+                <h2>Nuevos módulos</h2>
+                {profile.rol !== "mecanico" && (
+                  <Link href="/sistema/taller#vehiculos">Vehículos</Link>
+                )}
+                <Link href="/sistema/taller#tablero">Taller</Link>
+                {profile.rol !== "mecanico" && (
+                  <Link href="/sistema/actas">Actas</Link>
+                )}
+              </section>
+            )}
           </nav>
         </MobileNav>
       </aside>
       <div className="erp-body">
         <header className="erp-top">
-          {profile.rol !== "mecanico" && (
+          {profile.rol !== "mecanico" && profile.rol !== "almacen" && (
             <form className="erp-search" action="/sistema/buscar" method="get">
               <Search size={18} aria-hidden="true" />
               <input

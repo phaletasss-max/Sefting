@@ -36,7 +36,8 @@ export default async function Kardex({
   }>;
 }) {
   const { client, profile } = await requireAccess();
-  if (!["admin", "vendedor", "caja"].includes(profile.rol)) notFound();
+  if (!["admin", "vendedor", "caja", "almacen"].includes(profile.rol))
+    notFound();
   const parametros = await searchParams;
   const q = z.string().trim().max(80).catch("").parse(parametros.q);
   const almacen = z.string().max(120).catch("").parse(parametros.almacen);

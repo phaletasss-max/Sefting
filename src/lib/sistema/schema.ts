@@ -1,5 +1,11 @@
 import { z } from "zod";
-export const roles = ["admin", "vendedor", "mecanico", "caja"] as const;
+export const roles = [
+  "admin",
+  "vendedor",
+  "mecanico",
+  "caja",
+  "almacen",
+] as const;
 export const loginSchema = z.object({
   email: z.email().max(254),
   password: z.string().min(1).max(256),

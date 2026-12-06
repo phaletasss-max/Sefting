@@ -8,7 +8,7 @@ import {
 import { crearXlsx } from "@/lib/sistema/xlsx";
 export async function GET(req: Request) {
   const { client, profile } = await requireAccess();
-  if (!["admin", "vendedor", "caja"].includes(profile.rol))
+  if (!["admin", "vendedor", "caja", "almacen"].includes(profile.rol))
     return new Response(null, { status: 404 });
   const query = z
     .object({

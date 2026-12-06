@@ -2,20 +2,23 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { baseErp, type UsuarioPrueba } from "./erp-prueba-fixture.ts";
 
-// PT-12.1: permisos por defecto = los que había antes de la matriz.
+type Rol = Exclude<UsuarioPrueba, "vendedor2"> | "almacen";
+
+// PT-12.1: permisos por defecto = los que había antes de la matriz; PT-31.1 suma el rol almacén.
 const porDefecto: Record<string, string[]> = {
+  "inventario.ver": ["admin", "vendedor", "caja", "almacen"],
   "stock.ajustar": ["admin"],
   "almacen.gestionar": ["admin"],
-  "transferencia.enviar": ["admin", "vendedor", "caja"],
-  "transferencia.recibir": ["admin", "vendedor", "caja"],
+  "transferencia.enviar": ["admin", "vendedor", "caja", "almacen"],
+  "transferencia.recibir": ["admin", "vendedor", "caja", "almacen"],
   "transferencia.anular": ["admin"],
-  "conteo.registrar": ["admin", "vendedor", "caja"],
+  "conteo.registrar": ["admin", "vendedor", "caja", "almacen"],
   "conteo.aprobar": ["admin"],
   "conteo.anular": ["admin"],
   "producto.gestionar": ["admin"],
   "proveedor.gestionar": ["admin"],
   "compra.registrar": ["admin"],
-  "compra.recibir": ["admin"],
+  "compra.recibir": ["admin", "almacen"],
   "compra.anular": ["admin"],
   "venta.anular": ["admin"],
   "descuento.autorizar": ["admin"],
@@ -29,6 +32,7 @@ const porDefecto: Record<string, string[]> = {
 // Una llamada por acción conectada. Los argumentos no importan: el permiso se revisa primero.
 const z = "00000000-0000-4000-8000-0000000000ff";
 const llamadas: Record<string, string> = {
+  "inventario.ver": `select public.exportar_existencias_erp('')`,
   "stock.ajustar": `select public.ajustar_stock_erp('${z}','x','x',1)`,
   "almacen.gestionar": `select public.editar_almacen_erp('${z}','Almacén',null,null)`,
   "transferencia.enviar": `select public.enviar_transferencia_erp('${z}','a','b','[]'::jsonb,null)`,
@@ -46,6 +50,15 @@ const llamadas: Record<string, string> = {
 
 test("la matriz rol × acción reproduce los permisos de antes y cada función la respeta", async () => {
   const { db, usar } = await baseErp();
+  const almacen = "00000000-0000-4000-8000-000000003206";
+  const usarRol = async (rol: Rol) => {
+    if (rol !== "almacen") return usar(rol);
+    await db.exec("reset role; set role authenticated");
+    await db.query(
+      "select set_config('request.jwt.claim.sub',$1,false),set_config('request.jwt.claims',$2,false)",
+      [almacen, JSON.stringify({ aal: "aal1" })],
+    );
+  };
   try {
     await db.exec("reset role");
     const { rows } = await db.query<{
@@ -65,7 +78,7 @@ test("la matriz rol × acción reproduce los permisos de antes y cada función l
     const { rows: filas } = await db.query<{ n: number }>(
       "select count(*)::int as n from public.permisos_rol",
     );
-    assert.equal(filas[0].n, Object.keys(porDefecto).length * 4);
+    assert.equal(filas[0].n, Object.keys(porDefecto).length * 5);
     // Toda acción conectada tiene su prueba; las demás siguen con el rol fijo.
     assert.deepEqual(
       rows
@@ -75,10 +88,16 @@ test("la matriz rol × acción reproduce los permisos de antes y cada función l
       Object.keys(llamadas).sort(),
     );
 
-    const roles: UsuarioPrueba[] = ["admin", "vendedor", "caja", "mecanico"];
+    // Usuario de almacén (PT-31.1), fuera del fixture común.
+    await db.query("insert into auth.users (id) values ($1)", [almacen]);
+    await db.query(
+      "insert into public.perfiles (id,nombre,rol,debe_cambiar_password) values ($1,'Almacén de prueba','almacen',false)",
+      [almacen],
+    );
+    const roles: Rol[] = ["admin", "vendedor", "caja", "mecanico", "almacen"];
     for (const [accion, sql] of Object.entries(llamadas))
       for (const rol of roles) {
-        await usar(rol);
+        await usarRol(rol);
         const { rows: puede } = await db.query<{ ok: boolean }>(
           "select privado.puede($1) as ok",
           [accion],
@@ -129,7 +148,7 @@ test("la matriz rol × acción reproduce los permisos de antes y cada función l
     );
     // Nadie escribe la matriz directamente.
     for (const rol of roles) {
-      await usar(rol);
+      await usarRol(rol);
       await assert.rejects(
         db.query(
           "update public.permisos_rol set permitido = true where accion = 'stock.ajustar'",
@@ -150,7 +169,7 @@ test("la matriz rol × acción reproduce los permisos de antes y cada función l
     const todos = await db.query<{ n: number }>(
       "select count(distinct rol)::int as n from public.permisos_rol",
     );
-    assert.equal(todos.rows[0].n, 4);
+    assert.equal(todos.rows[0].n, 5);
   } finally {
     await db.close();
   }

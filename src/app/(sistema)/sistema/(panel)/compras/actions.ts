@@ -120,7 +120,7 @@ export async function crearCompra(_prev: { error: string }, form: FormData) {
 }
 
 export async function recibirCompra(_prev: { error: string }, form: FormData) {
-  const { client } = await accesoAccion("compra.recibir");
+  const { client, profile } = await accesoAccion("compra.recibir");
   const datos = z
     .object({
       id,
@@ -156,7 +156,12 @@ export async function recibirCompra(_prev: { error: string }, form: FormData) {
             ? `${error.message}.`
             : "No se pudo recibir la orden. Revisa los productos y los almacenes.",
     };
-  redirect(`/sistema/compras/${datos.data.id}?recibida=1`);
+  // Almacén recibe sin ver la orden con costos: vuelve a su lista (PT-31.1).
+  redirect(
+    ["admin", "caja"].includes(profile.rol)
+      ? `/sistema/compras/${datos.data.id}?recibida=1`
+      : "/sistema/compras?recibida=1",
+  );
 }
 
 export async function pagarCompra(_prev: { error: string }, form: FormData) {

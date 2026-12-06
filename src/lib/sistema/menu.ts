@@ -18,6 +18,23 @@ export const menu = [
   ["configuracion", "Configuración", "Sistema"],
 ] as const;
 
+/** Módulos del rol almacén (PT-31.1): stock, productos y recepción de compras, sin dinero. */
+export const modulosAlmacen = new Set<string>([
+  "inventario",
+  "productos",
+  "compras",
+]);
+
+/** Rutas del panel que puede abrir el rol almacén; el resto lo lleva a existencias. */
+export function rutaPermitidaAlmacen(ruta: string) {
+  const dentro = (base: string) => ruta === base || ruta.startsWith(base + "/");
+  return (
+    ["/sistema/inventario", "/sistema/productos", "/sistema/compras"].some(
+      dentro,
+    ) || dentro("/sistema/documento/transferencia")
+  );
+}
+
 export const modulosHabilitados = new Set<string>([
   "dashboard",
   "cotizaciones",
