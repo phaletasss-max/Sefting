@@ -7,6 +7,7 @@ import { dateTime, sol } from "@/lib/sistema/taller";
 import { columnasTurno, rolesCaja, type Turno } from "../datos";
 import { FormularioCierre, FormularioMovimiento } from "../formularios";
 import { FormularioReapertura } from "../reapertura";
+import { FormularioDeposito } from "../bancos/formularios";
 import { Desplegable } from "@/components/sistema/desplegable";
 
 type Cierre = {
@@ -35,6 +36,7 @@ export default async function DetalleTurno({
     movimiento?: string;
     cerrado?: string;
     reabierto?: string;
+    deposito?: string;
   }>;
 }) {
   const { client, profile } = await requireAccess();
@@ -90,6 +92,15 @@ export default async function DetalleTurno({
   const conteo = (vigente?.caja_cierre_denominaciones ?? [])
     .filter((d) => d.cantidad > 0)
     .sort((a, b) => b.denominacion - a.denominacion);
+  const propio = !turno.cerrada && turno.operador_id === profile.id;
+  // Cuentas activas para depositar el efectivo del turno (PT-10.3).
+  const cuentas = propio
+    ? await client
+        .from("cuentas_bancarias")
+        .select("id,nombre,banco")
+        .eq("activa", true)
+        .order("nombre")
+    : null;
   const movimientoConfirmado = movimientos.data?.some(
     (movimiento) => movimiento.id === filtros.movimiento,
   );
@@ -290,6 +301,11 @@ export default async function DetalleTurno({
       <section className="erp-panel erp-card" id="movimientos">
         <h2>Movimientos de efectivo</h2>
         {movimientoConfirmado && <p role="status">Movimiento registrado.</p>}
+        {filtros.deposito === "1" && (
+          <p role="status">
+            Depósito registrado: salió de la caja y entró a la cuenta.
+          </p>
+        )}
         {movimientos.error ? (
           <p className="erp-notice" role="alert">
             No se pudo cargar el historial de movimientos.
@@ -321,6 +337,15 @@ export default async function DetalleTurno({
               intento={randomUUID()}
             />
           )}
+        {propio && !!cuentas?.data?.length && (
+          <Desplegable etiqueta="Depositar efectivo en el banco" panel>
+            <FormularioDeposito
+              intento={randomUUID()}
+              turno={turno.id}
+              cuentas={cuentas.data}
+            />
+          </Desplegable>
+        )}
       </section>
     </>
   );
