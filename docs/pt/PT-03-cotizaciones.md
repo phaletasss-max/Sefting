@@ -61,12 +61,13 @@ Código actual de la zona:
 - Los presupuestos globales de visitas anteriores siguen su flujo histórico. La recepción preliminar y la ejecución por línea se integran en los PT de taller.
 - Chrome con datos ficticios verificó la creación desde una visita, el envío, la aprobación y la generación de la orden con las líneas autorizadas. La entrega quedó bloqueada por el saldo. Se revisaron escritorio claro y móvil oscuro.
 
-### PT-03.5 🟨 Conversión a venta
+### PT-03.5 ✅ Conversión a venta
 
 - **Base:** `convertir_cotizacion(p_id)` crea la venta (taller o mostrador) con las mismas líneas y totales; la cotización queda `convertida` y enlazada a la venta.
 - **Test:** los totales de la venta son iguales a los de la cotización.
 - **Depende de:** PT-03.3
 - **Hecho cuando:** una cotización de mostrador aprobada se convierte en venta con un clic.
+- Migración `20261207060000_convertir_cotizacion` (`convertir_cotizacion(uuid)`, columna `cotizaciones_erp.venta_id`, enlace en `resumen_cotizaciones_erp` y liberación a `aprobada` si la venta se anula sin cobros). Interfaz en `cotizaciones/[id]` con botón «Convertir a venta» y enlace directo entre cotización y venta. Validado con PGlite (`scripts/convertir-cotizacion.test.ts`), `npm test`, `typecheck`, `lint` y `build`. [SQL pendiente de producción](../SQL_PENDIENTES.md)
 
 ### PT-03.6 🟨 PDF profesional
 

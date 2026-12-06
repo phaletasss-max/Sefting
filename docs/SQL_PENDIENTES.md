@@ -17,6 +17,7 @@ Al 05/12/2026, los paquetes están validados en bases locales. El responsable de
 | 71-78 | `20261207040100` a `20261207040800`              | [aplicar-produccion-regimen-compras.sql](../supabase/aplicar-produccion-regimen-compras.sql)             | Régimen, registros y obligaciones tributarias, ventas suspendidas, aprobación de compras, CxP manual e historial de costos (PT-32, PT-09.1, PT-08.1 y PT-08.4).           | Pendiente de aplicación |
 | 79-83 | `20261207050000` a `20261207050400`              | [aplicar-produccion-configuracion.sql](../supabase/aplicar-produccion-configuracion.sql)                 | Empresa y logo, series y parámetros, puntos del acta y catálogos, vista Demo/RUC de ventas y Excel (PT-11.1, 11.3, 11.4, 13.1 y 13.2).                                    | Pendiente de aplicación |
 | 84    | `20261207050500_cancelacion_ot_cotizaciones.sql` | [aplicar-produccion-cancelacion-ot.sql](../supabase/aplicar-produccion-cancelacion-ot.sql)               | Cancela órdenes con cotizaciones por líneas, conserva su historial y habilita el retiro con acta.                                                                         | Pendiente de aplicación |
+| 85    | `20261207060000_convertir_cotizacion.sql`        | [aplicar-produccion-convertir-cotizacion.sql](../supabase/aplicar-produccion-convertir-cotizacion.sql)   | Convierte una cotización aprobada (taller o mostrador) a venta con las mismas líneas y totales, enlazando ambos registros (PT-03.5).                                      | Pendiente de aplicación |
 
 ### 31 — Inspección de daños
 
@@ -105,3 +106,7 @@ PT-03.4 / PT-14 vincula la aprobación comercial con la visita y consulta el est
 - Requiere el paquete 62-70 (`20261207030900_avanzar_visita_orden_existente`). Cada paquete exige el anterior de la tabla y rechaza una segunda ejecución; `scripts/sql-produccion-integracion.test.ts` comprueba la cadena completa y que ninguno corre fuera de orden.
 - Ningún tope, UIT ni obligación queda fijo: se cargan como parámetros con fuente y fecha. **El contador debe confirmar** la UIT y los topes del año, desde qué mes rige el régimen migrado, si los topes se miden con o sin IGV y sobre qué ventas, el formato PLE o SIRE, el IGV de compras (hoy estimado), las obligaciones y si una factura emitida antes de pasar a NRUS admite nota de crédito.
 - Pendiente del negocio: cuándo caducan las ventas suspendidas. La CxP manual aún no entra en los totales del dashboard.
+
+### 84-85 — Cancelación de OT y conversión de cotización a venta
+
+- 84 requiere el paquete 79-83 (`20261207050400_exportaciones_erp`); 85 requiere el 84 (`20261207050500_cancelacion_ot_cotizaciones`). Ambos rechazan una segunda ejecución.

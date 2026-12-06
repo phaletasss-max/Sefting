@@ -109,6 +109,8 @@ select migracion, aplicada from (values
   ('20261207050200_catalogos_editables',      to_regprocedure('public.guardar_punto_checklist_erp(uuid,text,text,integer,boolean)') is not null),
   ('20261207050300_ventas_demo_ruc',          to_regclass('public.ventas_demo_ruc_erp') is not null),
   ('20261207050400_exportaciones_erp',        to_regprocedure('public.exportar_kardex_erp(text,text)') is not null),
-  ('20261207050500_cancelacion_ot_cotizaciones', to_regprocedure('privado.validar_ot_no_cancelada(uuid)') is not null)
+  ('20261207050500_cancelacion_ot_cotizaciones', to_regprocedure('privado.validar_ot_no_cancelada(uuid)') is not null),
+  ('20261207060000_convertir_cotizacion',     to_regprocedure('public.convertir_cotizacion(uuid)') is not null
+    and exists (select 1 from col where tabla = 'public.cotizaciones_erp' and columna = 'venta_id'))
 ) as m(migracion, aplicada)
 order by migracion;

@@ -7,7 +7,10 @@ import {
   type AccionCotizacion,
   type EstadoTransicionCotizacion,
 } from "@/lib/sistema/cotizaciones";
-import { registrarTransicionCotizacion } from "./actions";
+import {
+  convertirCotizacionAVenta,
+  registrarTransicionCotizacion,
+} from "./actions";
 
 const inicial: EstadoTransicionCotizacion = {
   error: "",
@@ -137,5 +140,35 @@ export function TransicionesCotizacion({
         <FormularioTransicion id={id} visita={visita} accion="rechazar" />
       </Desplegable>
     </>
+  );
+}
+
+export function ConvertirAVenta({
+  id,
+  visita,
+}: {
+  id: string;
+  visita: string | null;
+}) {
+  const [estado, form, pendiente] = useActionState(convertirCotizacionAVenta, {
+    error: "",
+  });
+  return (
+    <form action={form} className="erp-form">
+      <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="visita" value={visita ?? ""} />
+      <p className="erp-muted">
+        Crea una venta con las mismas líneas y totales de esta cotización
+        aprobada.
+      </p>
+      {estado.error && (
+        <p role="alert" className="erp-notice">
+          {estado.error}
+        </p>
+      )}
+      <button className="btn justify-self-start" disabled={pendiente}>
+        {pendiente ? "Convirtiendo…" : "Convertir a venta"}
+      </button>
+    </form>
   );
 }

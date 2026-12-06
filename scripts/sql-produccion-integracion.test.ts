@@ -17,6 +17,7 @@ test("los paquetes de inventario y taller se aplican en secuencia y actualizan e
     { nombre: "regimen-compras", hasta: "20261207040800" },
     { nombre: "configuracion", hasta: "20261207050400" },
     { nombre: "cancelacion-ot", hasta: "20261207050500" },
+    { nombre: "convertir-cotizacion", hasta: "20261207060000" },
   ];
   const base = "20261206000400";
   const diagnostico = readFileSync(

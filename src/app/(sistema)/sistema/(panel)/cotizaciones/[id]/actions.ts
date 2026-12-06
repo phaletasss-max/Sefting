@@ -62,3 +62,31 @@ export async function registrarTransicionCotizacion(
   if (visita) revalidatePath(`/sistema/taller/visita/${visita}`);
   redirect(detalle);
 }
+
+export async function convertirCotizacionAVenta(
+  _previo: { error: string },
+  form: FormData,
+): Promise<{ error: string }> {
+  const { client, profile } = await requireAccess();
+  if (!puedeGestionarCotizaciones(profile.rol)) notFound();
+  const id = z.uuid().safeParse(form.get("id"));
+  if (!id.success) return { error: "Cotización inválida." };
+
+  const { data: ventaId, error } = await client.rpc("convertir_cotizacion", {
+    p_id: id.data,
+  });
+  if (error?.code === "22023" || error?.code === "42501")
+    return { error: error.message };
+  if (error || typeof ventaId !== "string")
+    return {
+      error: "No se pudo convertir la cotización a venta. Vuelve a intentar.",
+    };
+
+  const detalle = `/sistema/cotizaciones/${id.data}`;
+  revalidatePath("/sistema/cotizaciones");
+  revalidatePath(detalle);
+  revalidatePath("/sistema/ventas");
+  const visita = z.uuid().safeParse(form.get("visita")).data;
+  if (visita) revalidatePath(`/sistema/taller/visita/${visita}`);
+  redirect(`/sistema/ventas/${ventaId}`);
+}

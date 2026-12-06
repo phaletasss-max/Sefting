@@ -12,7 +12,7 @@ import {
   textosEdicionCotizacion,
 } from "@/lib/sistema/cotizaciones";
 import { dateTime, sol } from "@/lib/sistema/taller";
-import { TransicionesCotizacion } from "./transiciones";
+import { ConvertirAVenta, TransicionesCotizacion } from "./transiciones";
 
 const cantidad = new Intl.NumberFormat("es-PE", { maximumFractionDigits: 3 });
 type Linea = {
@@ -50,7 +50,7 @@ export default async function DetalleCotizacion({
   const { data: c, error } = await client
     .from("resumen_cotizaciones_erp")
     .select(
-      "codigo,version,origen,visita_id,creada,vence,estado,condiciones,garantia,subtotal,igv,total,presupuesto_global,motivo_rechazo,cliente,placa,lineas,reemplazada_por,enviada_en,aprobada_en,aprobada_nombre,aprobada_medio,rechazada_en",
+      "codigo,version,origen,visita_id,creada,vence,estado,condiciones,garantia,subtotal,igv,total,presupuesto_global,motivo_rechazo,cliente,placa,lineas,reemplazada_por,enviada_en,aprobada_en,aprobada_nombre,aprobada_medio,rechazada_en,venta_id",
     )
     .eq("id", id.data)
     .maybeSingle();
@@ -100,6 +100,11 @@ export default async function DetalleCotizacion({
             Ver visita
           </Link>
         )}
+        {c.venta_id && (
+          <Link className="btn" href={"/sistema/ventas/" + c.venta_id}>
+            Ver venta
+          </Link>
+        )}
         {pdf && (
           <a
             className="btn btn-outline"
@@ -122,6 +127,15 @@ export default async function DetalleCotizacion({
           />
         </section>
       )}
+      {c.estado === "aprobada" &&
+        !c.presupuesto_global &&
+        !c.reemplazada_por &&
+        puedeGestionarCotizaciones(profile.rol) && (
+          <section className="erp-panel erp-card">
+            <h2>Conversión a venta</h2>
+            <ConvertirAVenta id={id.data} visita={c.visita_id} />
+          </section>
+        )}
 
       <section className="erp-panel erp-card">
         <h2>Datos de la cotización</h2>
