@@ -22,7 +22,7 @@ export async function GET(req: Request) {
   let consulta = client
     .from("resumen_turnos_caja")
     .select(
-      "operador,abierta,cerrada,apertura,cobros_efectivo,cobros_otros_medios,cantidad_cobros,ingresos_efectivo,retiros_efectivo,efectivo_esperado,efectivo_contado,diferencia",
+      "operador,abierta,cerrada,apertura,cobros_efectivo,cobros_otros_medios,cantidad_cobros,ingresos_efectivo,retiros_efectivo,efectivo_esperado,efectivo_contado,diferencia,cobros_tarjeta,cobros_transferencia,cobros_yape,cobros_plin,cobros_billetera",
     );
   if (f.buscar) consulta = consulta.ilike("operador", "%" + f.buscar + "%");
   if (f.estado === "abierto") consulta = consulta.is("cerrada", null);
@@ -51,6 +51,11 @@ export async function GET(req: Request) {
     numero(t.efectivo_esperado),
     numero(t.efectivo_contado),
     numero(t.diferencia),
+    numero(t.cobros_tarjeta),
+    numero(t.cobros_transferencia),
+    numero(t.cobros_yape),
+    numero(t.cobros_plin),
+    numero(t.cobros_billetera),
   ]);
   return respuestaXlsx(
     "caja",
@@ -71,10 +76,17 @@ export async function GET(req: Request) {
             "Efectivo esperado",
             "Efectivo contado",
             "Diferencia",
+            "Tarjeta",
+            "Transferencia",
+            "Yape",
+            "Plin",
+            "Billetera (anterior)",
           ],
           ...filas,
         ],
-        anchos: [28, 17, 17, 12, 14, 14, 10, 14, 14, 14, 14, 12],
+        anchos: [
+          28, 17, 17, 12, 14, 14, 10, 14, 14, 14, 14, 12, 12, 13, 12, 12, 14,
+        ],
       },
     ],
     filas.length > limiteExportacion,

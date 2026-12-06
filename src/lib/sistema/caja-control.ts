@@ -64,22 +64,3 @@ export function validarCobroPrueba(c: CobroPrueba) {
     return "Yape y Plin requieren número de operación.";
   return "";
 }
-export function resumenMedios(cobros: CobroPrueba[]) {
-  const totales = Object.fromEntries(mediosCaja.map((m) => [m, 0])) as Record<
-    MedioCaja,
-    number
-  >;
-  for (const c of cobros) {
-    if (validarCobroPrueba(c)) return null;
-    totales[c.medio] += importeCentimos(c.importe)!;
-  }
-  const total = Object.values(totales).reduce((a, b) => a + b, 0);
-  return Number.isSafeInteger(total)
-    ? {
-        totales,
-        total,
-        efectivo: totales.efectivo,
-        otros: total - totales.efectivo,
-      }
-    : null;
-}

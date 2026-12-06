@@ -1,8 +1,12 @@
 "use client";
 
 import { useActionState, useRef, useState, useTransition } from "react";
-import { mediosCobro } from "@/lib/sistema/ventas";
-import { buscarRepuestosVenta, registrarCobro, registrarVenta } from "./actions";
+import { mediosCobroVenta, mediosConOperacion } from "@/lib/sistema/ventas";
+import {
+  buscarRepuestosVenta,
+  registrarCobro,
+  registrarVenta,
+} from "./actions";
 
 type Busqueda = Awaited<ReturnType<typeof buscarRepuestosVenta>>;
 type Repuesto = Busqueda["opciones"][number];
@@ -25,7 +29,10 @@ function SelectorRepuesto({
   elegir: (opcion: Repuesto) => void;
 }) {
   const [termino, setTermino] = useState("");
-  const [resultado, setResultado] = useState<Busqueda>({ opciones: [], error: "" });
+  const [resultado, setResultado] = useState<Busqueda>({
+    opciones: [],
+    error: "",
+  });
   const [buscando, iniciarBusqueda] = useTransition();
 
   function buscar() {
@@ -34,7 +41,10 @@ function SelectorRepuesto({
       try {
         setResultado(await buscarRepuestosVenta(termino));
       } catch {
-        setResultado({ opciones: [], error: "No se pudo consultar el inventario." });
+        setResultado({
+          opciones: [],
+          error: "No se pudo consultar el inventario.",
+        });
       }
     });
   }
@@ -54,20 +64,38 @@ function SelectorRepuesto({
           }}
         />
       </label>
-      <button type="button" className="btn btn-outline" disabled={buscando || !termino.trim()} onClick={buscar}>
+      <button
+        type="button"
+        className="btn btn-outline"
+        disabled={buscando || !termino.trim()}
+        onClick={buscar}
+      >
         {buscando ? "Buscando…" : "Buscar en inventario"}
       </button>
-      {resultado.error && <p className="erp-muted" role="status">{resultado.error}</p>}
+      {resultado.error && (
+        <p className="erp-muted" role="status">
+          {resultado.error}
+        </p>
+      )}
       {resultado.opciones.length > 0 && (
         <label>
           Resultados de inventario{" "}
-          <select value="" disabled={buscando} onChange={(event) => {
-            if (event.target.value) elegir(resultado.opciones[Number(event.target.value)]);
-          }}>
+          <select
+            value=""
+            disabled={buscando}
+            onChange={(event) => {
+              if (event.target.value)
+                elegir(resultado.opciones[Number(event.target.value)]);
+            }}
+          >
             <option value="">Elegir producto y almacén</option>
             {resultado.opciones.map((opcion, index) => (
-              <option key={JSON.stringify([opcion.producto_id, opcion.almacen])} value={String(index)}>
-                {opcion.nombre} ({opcion.producto_id}) · {opcion.almacen} · {opcion.existencia} {opcion.unidad}
+              <option
+                key={JSON.stringify([opcion.producto_id, opcion.almacen])}
+                value={String(index)}
+              >
+                {opcion.nombre} ({opcion.producto_id}) · {opcion.almacen} ·{" "}
+                {opcion.existencia} {opcion.unidad}
               </option>
             ))}
           </select>
@@ -75,10 +103,14 @@ function SelectorRepuesto({
       )}
       {seleccionado ? (
         <p role="status">
-          {seleccionado.nombre} ({seleccionado.producto_id}) · {seleccionado.almacen} · {seleccionado.existencia} {seleccionado.unidad} disponibles
+          {seleccionado.nombre} ({seleccionado.producto_id}) ·{" "}
+          {seleccionado.almacen} · {seleccionado.existencia}{" "}
+          {seleccionado.unidad} disponibles
         </p>
       ) : (
-        <p className="erp-muted">Selecciona el repuesto y su almacén para registrar la venta.</p>
+        <p className="erp-muted">
+          Selecciona el repuesto y su almacén para registrar la venta.
+        </p>
       )}
     </div>
   );
@@ -117,7 +149,9 @@ export function FormularioVenta({
     );
   }
 
-  const faltanRepuestos = lineas.some((linea) => linea.usarInventario && !linea.repuesto);
+  const faltanRepuestos = lineas.some(
+    (linea) => linea.usarInventario && !linea.repuesto,
+  );
 
   return (
     <form action={action} className="erp-form">
@@ -131,31 +165,56 @@ export function FormularioVenta({
               name="tipo"
               value={linea.tipo}
               onChange={(event) => {
-                const tipo = event.target.value === "repuesto" ? "repuesto" : "servicio";
-                actualizar(linea.id, { tipo, usarInventario: tipo === "repuesto", repuesto: null });
+                const tipo =
+                  event.target.value === "repuesto" ? "repuesto" : "servicio";
+                actualizar(linea.id, {
+                  tipo,
+                  usarInventario: tipo === "repuesto",
+                  repuesto: null,
+                });
               }}
             >
               <option value="servicio">Servicio</option>
               <option value="repuesto">Repuesto</option>
             </select>
           </label>
-          <input type="hidden" name="producto_id" value={linea.repuesto?.producto_id ?? ""} />
-          <input type="hidden" name="almacen" value={linea.repuesto?.almacen ?? ""} />
+          <input
+            type="hidden"
+            name="producto_id"
+            value={linea.repuesto?.producto_id ?? ""}
+          />
+          <input
+            type="hidden"
+            name="almacen"
+            value={linea.repuesto?.almacen ?? ""}
+          />
           {linea.tipo === "repuesto" && (
             <>
               <label>
                 Origen del repuesto{" "}
-                <select value={linea.usarInventario ? "inventario" : "manual"} onChange={(event) =>
-                  actualizar(linea.id, { usarInventario: event.target.value === "inventario", repuesto: null })
-                }>
+                <select
+                  value={linea.usarInventario ? "inventario" : "manual"}
+                  onChange={(event) =>
+                    actualizar(linea.id, {
+                      usarInventario: event.target.value === "inventario",
+                      repuesto: null,
+                    })
+                  }
+                >
                   <option value="inventario">Inventario del ERP</option>
                   <option value="manual">Sin descuento de inventario</option>
                 </select>
               </label>
               {linea.usarInventario && (
-                <SelectorRepuesto seleccionado={linea.repuesto} elegir={(repuesto) =>
-                  actualizar(linea.id, { repuesto, descripcion: repuesto.nombre.slice(0, 1000) })
-                } />
+                <SelectorRepuesto
+                  seleccionado={linea.repuesto}
+                  elegir={(repuesto) =>
+                    actualizar(linea.id, {
+                      repuesto,
+                      descripcion: repuesto.nombre.slice(0, 1000),
+                    })
+                  }
+                />
               )}
             </>
           )}
@@ -295,7 +354,7 @@ export function FormularioCobro({
           value={medio}
           onChange={(event) => setMedio(event.target.value)}
         >
-          {Object.entries(mediosCobro).map(([id, titulo]) => (
+          {Object.entries(mediosCobroVenta).map(([id, titulo]) => (
             <option key={id} value={id}>
               {titulo}
             </option>
@@ -303,10 +362,18 @@ export function FormularioCobro({
         </select>
       </label>
       <label>
-        Referencia{" "}
+        {mediosConOperacion.includes(medio)
+          ? "Número de operación (obligatorio)"
+          : "Referencia"}{" "}
         <input
           name="referencia"
           maxLength={100}
+          required={mediosConOperacion.includes(medio)}
+          pattern={
+            mediosConOperacion.includes(medio)
+              ? "[A-Za-z0-9-]{3,40}"
+              : undefined
+          }
           value={referencia}
           onChange={(event) => setReferencia(event.target.value)}
         />

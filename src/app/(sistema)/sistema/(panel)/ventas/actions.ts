@@ -3,7 +3,12 @@
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 import { requireAccess } from "@/lib/sistema/auth";
-import { rolesRegistrarCobro, rolesRegistrarVenta } from "@/lib/sistema/ventas";
+import {
+  mediosCobroVenta,
+  mediosConOperacion,
+  rolesRegistrarCobro,
+  rolesRegistrarVenta,
+} from "@/lib/sistema/ventas";
 
 const decimal = (pattern: RegExp) =>
   z
@@ -66,8 +71,16 @@ export async function registrarVenta(
     p_items: detalle.data,
   });
   if (error || !data) {
-    if (error?.code === "22023" && /Stock insuficiente|Almacén no disponible|Repuesto almacenable no disponible/.test(error.message)) {
-      return { error: "Algún repuesto ya no tiene suficiente stock en el almacén elegido. Revisa la selección antes de registrar la venta." };
+    if (
+      error?.code === "22023" &&
+      /Stock insuficiente|Almacén no disponible|Repuesto almacenable no disponible/.test(
+        error.message,
+      )
+    ) {
+      return {
+        error:
+          "Algún repuesto ya no tiene suficiente stock en el almacén elegido. Revisa la selección antes de registrar la venta.",
+      };
     }
     return {
       error:
@@ -103,11 +116,15 @@ export async function buscarRepuestosVenta(termino: string) {
   const opciones = (Array.isArray(data) ? data : [])
     .flatMap((fila) => {
       const validado = stockRepuesto.safeParse(fila);
-      return validado.success && validado.data.existencia >= 0.001 ? [validado.data] : [];
+      return validado.success && validado.data.existencia >= 0.001
+        ? [validado.data]
+        : [];
     })
     .slice(0, 40);
   return {
-    error: opciones.length ? "" : "No hay resultados con existencias para esta búsqueda. Prueba con el código exacto del repuesto.",
+    error: opciones.length
+      ? ""
+      : "No hay resultados con existencias para esta búsqueda. Prueba con el código exacto del repuesto.",
     opciones,
   };
 }
@@ -116,7 +133,7 @@ const cobro = z.object({
   id: z.uuid(),
   venta: z.uuid(),
   importe: precio.refine((valor) => Number(valor) > 0),
-  medio: z.enum(["efectivo", "tarjeta", "transferencia", "billetera"]),
+  medio: z.enum(["efectivo", "tarjeta", "transferencia", "yape", "plin"]),
   referencia: z.string().trim().max(100),
 });
 
@@ -130,6 +147,13 @@ export async function registrarCobro(
   if (!parsed.success)
     return { error: "Revisa el importe y el medio de cobro." };
   const { id, venta, importe, medio, referencia } = parsed.data;
+  if (
+    mediosConOperacion.includes(medio) &&
+    !/^[A-Za-z0-9-]{3,40}$/.test(referencia)
+  )
+    return {
+      error: `Escribe el número de operación de ${mediosCobroVenta[medio]} (de 3 a 40 letras o números).`,
+    };
   const { error } = await client.rpc("registrar_cobro_taller", {
     p_id: id,
     p_venta: venta,
@@ -139,8 +163,9 @@ export async function registrarCobro(
   });
   if (error?.code === "22023")
     return {
-      error:
-        "El importe supera el saldo disponible o el cobro ya fue registrado con otros datos. Actualiza la venta para revisar el saldo.",
+      error: /operación/.test(error.message)
+        ? `${error.message}.`
+        : "El importe supera el saldo disponible o el cobro ya fue registrado con otros datos. Actualiza la venta para revisar el saldo.",
     };
   if (error)
     return {

@@ -47,11 +47,12 @@ Código actual de la zona:
 - **Depende de:** PT-10.1
 - **Hecho cuando:** un depósito sale de la caja y entra a la cuenta.
 
-### PT-10.4 🟨 Medios de pago separados
+### PT-10.4 ✅ Medios de pago separados
 
 - **Base:** distinguir `yape` y `plin` dentro de billetera (sin romper los cobros existentes, que quedan como billetera), con número de operación obligatorio.
 - **Depende de:** —
 - **Hecho cuando:** el cierre de caja suma Yape y Plin por separado.
+- **Hecho:** migración `20261207070200_medios_yape_plin.sql`: `ventas_taller_cobros` y `devoluciones_mostrador_cobros` aceptan `yape` y `plin`; `registrar_cobro_taller` (redefinida, mismo comportamiento) exige número de operación para ambos y rechaza una operación repetida del mismo medio. `billetera` se sigue aceptando y mostrando como «Billetera digital (anterior)». `resumen_turnos_caja` agrega al final `cobros_tarjeta`, `cobros_transferencia`, `cobros_yape`, `cobros_plin` y `cobros_billetera`; el detalle del turno, el PDF del cierre y el Excel los muestran por separado. Se quitó la simulación `caja/medios`. Test: `scripts/caja-medios-erp.test.ts`.
 
 ## Adelanto web de administración
 

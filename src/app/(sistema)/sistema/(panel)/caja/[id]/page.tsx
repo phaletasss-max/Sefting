@@ -96,10 +96,25 @@ export default async function DetalleTurno({
   const detalle = [
     { concepto: "Efectivo de apertura", importe: turno.apertura },
     { concepto: "Cobros en efectivo", importe: turno.cobros_efectivo },
-    { concepto: "Otros cobros", importe: turno.cobros_otros_medios },
     { concepto: "Ingresos adicionales", importe: turno.ingresos_efectivo },
     { concepto: "Retiros de efectivo", importe: turno.retiros_efectivo },
     { concepto: "Efectivo esperado", importe: turno.efectivo_esperado },
+  ];
+  // Cobros que no entran a la caja física, cada medio por separado (PT-10.4).
+  const otrosMedios = [
+    { concepto: "Tarjeta", importe: turno.cobros_tarjeta },
+    { concepto: "Transferencia", importe: turno.cobros_transferencia },
+    { concepto: "Yape", importe: turno.cobros_yape },
+    { concepto: "Plin", importe: turno.cobros_plin },
+    ...(turno.cobros_billetera
+      ? [
+          {
+            concepto: "Billetera digital (anterior)",
+            importe: turno.cobros_billetera,
+          },
+        ]
+      : []),
+    { concepto: "Total otros medios", importe: turno.cobros_otros_medios },
   ];
 
   return (
@@ -150,6 +165,15 @@ export default async function DetalleTurno({
               </div>
             </>
           )}
+        </dl>
+        <h3>Cobros por otros medios (no se cuentan en la caja)</h3>
+        <dl className="erp-fields">
+          {otrosMedios.map(({ concepto, importe }) => (
+            <div key={concepto}>
+              <dt>{concepto}</dt>
+              <dd className="font-semibold">{sol.format(importe)}</dd>
+            </div>
+          ))}
         </dl>
         <p>
           {turno.cantidad_cobros} cobros vinculados. El efectivo esperado se

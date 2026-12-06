@@ -12,6 +12,8 @@ type Cierre = {
   efectivo_esperado: number;
   efectivo_contado: number;
   diferencia: number;
+  /** Cobros por medio (PT-10.4); opcionales para cierres impresos sin ese detalle. */
+  medios?: { medio: string; importe: number }[];
   /** Detalle del arqueo (PT-10.1); vacío en cierres anteriores al conteo por denominación. */
   denominaciones?: {
     denominacion: number;
@@ -42,6 +44,7 @@ export async function renderArqueo(
       "Fondo inicial: " + sol(c.apertura),
       "Cobros en efectivo: " + sol(c.cobros_efectivo),
       "Otros cobros (no efectivo): " + sol(c.cobros_otros_medios),
+      ...(c.medios ?? []).map((m) => "   " + m.medio + ": " + sol(m.importe)),
       "Ingresos de efectivo: " + sol(c.ingresos_efectivo),
       "Retiros de efectivo: " + sol(c.retiros_efectivo),
       "Efectivo esperado al cierre: " + sol(c.efectivo_esperado),
