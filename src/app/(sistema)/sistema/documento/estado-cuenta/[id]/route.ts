@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { requireAccess } from "@/lib/sistema/auth";
-import { consultarCuenta } from "@/lib/sistema/estado-cuenta-consulta";
+import {
+  consultarCuenta,
+  filtrosCuenta,
+} from "@/lib/sistema/estado-cuenta-consulta";
 import { getCompany } from "@/lib/db/public";
 import { prepararLogo } from "@/lib/sistema/documentos-venta/logo";
 import { renderEstadoCuenta } from "@/lib/sistema/estado-cuenta-pdf";
@@ -12,7 +15,12 @@ export async function GET(
   const id = z.uuid().safeParse((await params).id);
   if (!id.success || !["admin", "vendedor", "caja"].includes(profile.rol))
     return new Response(null, { status: 404 });
-  const r = await consultarCuenta(client, id.data);
+  const url = new URL(req.url);
+  const r = await consultarCuenta(
+    client,
+    id.data,
+    filtrosCuenta(Object.fromEntries(url.searchParams)),
+  );
   if (r.estado !== "ok")
     return new Response("Estado de cuenta no disponible", {
       status: r.estado === "no_existe" ? 404 : 409,
@@ -32,9 +40,7 @@ export async function GET(
     headers: {
       "Content-Type": "application/pdf",
       "Content-Disposition":
-        (new URL(req.url).searchParams.get("descargar") === "1"
-          ? "attachment"
-          : "inline") +
+        (url.searchParams.get("descargar") === "1" ? "attachment" : "inline") +
         '; filename="estado-cuenta-' +
         id.data.slice(0, 8) +
         '.pdf"',

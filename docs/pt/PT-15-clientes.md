@@ -29,14 +29,14 @@ Código actual de la zona:
 - **Depende de:** —
 - **Hecho cuando:** se fusionan dos clientes desde `clientes/`.
 
-### PT-15.2 🟨 Estado de cuenta
+### PT-15.2 ✅ Estado de cuenta
 
 - **Base:** saldo por cliente (ventas − cobros − notas de crédito) y movimientos por fecha.
 - **Interfaz:** pestaña «Estado de cuenta» en el cliente, con PDF.
 - **Depende de:** —
 - **Hecho cuando:** el saldo del cliente cuadra con sus ventas y cobros.
 
-- **Adelanto web:** estado de cuenta de solo lectura por identificador de cliente, ventas de taller y mostrador, cobros, anulaciones y devoluciones; validación contra saldo existente y PDF con cabecera empresarial. Límite explícito 500 ventas/2000 cobros, sin totales parciales. Pendiente reporte transaccional, anticipos, ajustes fiscales independientes y revisión autenticada.
+- **Hecho:** migración `20261207080100_estado_cuenta.sql`: `estado_cuenta_cliente(cliente, desde, hasta)` (admin, vendedor y caja) calcula en la base, sin límite de registros, ventas, anulaciones (con la nota de crédito aceptada), cobros, devoluciones, adelantos recibidos, aplicados y devueltos, saldo anterior, saldo acumulado por movimiento, saldo pendiente de ventas, saldo a favor y comprueba que cuadren (`cuadra`). Pantalla `clientes/[id]/estado-cuenta` con filtro de fechas y PDF con el mismo periodo. Test `scripts/estado-cuenta.test.ts`.
 
 ## Al terminar este PT
 

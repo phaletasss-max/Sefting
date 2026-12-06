@@ -1,69 +1,159 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { randomUUID } from "node:crypto";
+import { after, before, test } from "node:test";
 import { PDFDocument } from "pdf-lib";
-import {
-  construirCuenta,
-  type VentaCuenta,
-} from "../src/lib/sistema/estado-cuenta.ts";
+import { construirCuenta } from "../src/lib/sistema/estado-cuenta.ts";
 import { renderEstadoCuenta } from "../src/lib/sistema/estado-cuenta-pdf.ts";
 import { prepararLogo } from "../src/lib/sistema/documentos-venta/logo.ts";
-const f = "2026-12-04T13:00:00Z",
-  v: VentaCuenta = {
-    id: "v1",
-    numero: 1,
-    registrada: f,
-    total: 300,
-    cobrado: 100,
-    cobrado_bruto: 100,
-    devuelto: 0,
-    saldo: 200,
-    anulada: null,
-  },
-  c = {
-    id: "c1",
-    venta_id: "v1",
-    importe: 100,
-    registrado: "2026-12-04T14:00:00Z",
-    medio: "efectivo",
-  };
-test("saldo coincide con venta y cobro registrado", () => {
-  const r = construirCuenta([v], [c], []);
-  assert.equal(r?.saldo, 20000);
-  assert.equal(r?.movimientos.at(-1)?.saldo, 20000);
-  assert.equal(construirCuenta([v], [], []), null);
-  assert.equal(construirCuenta([{ ...v, saldo: 199 }], [c], []), null);
+import { crearBase, denegada, invalida } from "./cobros-fixture.ts";
+
+let base: Awaited<ReturnType<typeof crearBase>>;
+before(async () => {
+  base = await crearBase();
 });
-test("anulación y devolución no se descuentan dos veces", () => {
-  const d = {
-    id: "d1",
-    venta_id: v.id,
-    importe: 100,
-    registrada: "2026-12-04T15:00:00Z",
-  };
-  const r = construirCuenta(
-    [{ ...v, cobrado: 0, devuelto: 100, saldo: 0, anulada: d.registrada }],
-    [c],
-    [d],
+after(async () => {
+  await base?.db.close();
+});
+
+async function cuenta(
+  cliente: string,
+  desde: string | null = null,
+  hasta: string | null = null,
+) {
+  return base.valor<Record<string, unknown>>(
+    "select public.estado_cuenta_cliente($1, $2, $3) as dato",
+    [cliente, desde, hasta],
   );
-  assert.equal(r?.saldo, 0);
-  assert.equal(r?.movimientos.at(-1)?.saldo, 0);
-  assert.equal(r?.movimientos.length, 4);
-  assert.equal(construirCuenta([], [], [])?.saldo, 0);
-});
-test("estado de cuenta PDF A4 con logo y cabecera de empresa", async () => {
+}
+
+test("el saldo del cliente cuadra con sus ventas, cobros, anulaciones y adelantos", async () => {
+  const { visita, cliente } = await base.ingresarVisita(
+    "Cliente cuenta ficticio",
+    "10101010",
+  );
+  // Venta de taller de 300 con adelanto de 100 y cobro de 50.
+  const cot = await base.cotizacionAprobada({ visita }, "300.00");
+  await base.como("caja");
+  await base.valor(
+    "select public.registrar_adelanto($1, 'cotizacion', $2, 100, 'transferencia', 'OP-1') as dato",
+    [randomUUID(), cot],
+  );
+  const venta = await base.convertir(cot);
+  await base.cobrar(venta, "50.00");
+  // Venta de mostrador de 80 anulada sin cobros.
+  const cot2 = await base.cotizacionAprobada({ cliente }, "80.00");
+  const anulada = await base.convertir(cot2);
+  await base.db.query(
+    "select public.anular_venta_mostrador($1, 'Error de registro')",
+    [anulada],
+  );
+  // Adelanto de 40 dejado como saldo a favor.
+  const cot3 = await base.cotizacionAprobada({ cliente }, "40.00");
+  await base.como("caja");
+  const favor = await base.valor<string>(
+    "select public.registrar_adelanto($1, 'cotizacion', $2, 40, 'tarjeta', 'V-9') as dato",
+    [randomUUID(), cot3],
+  );
+  await base.como("admin");
+  await base.db.query(
+    "select public.liberar_adelanto($1, 'saldo_favor', 'Cliente desiste', null)",
+    [favor],
+  );
+
+  await base.como("vendedor");
+  const r = construirCuenta(await cuenta(cliente));
+  assert.ok(r, "la respuesta cuadra");
+  assert.equal(r.saldoVentas, 15000);
+  assert.equal(r.saldoFavor, 4000);
+  assert.equal(r.saldo, 11000);
+  assert.equal(r.saldoFinal, 11000);
+  assert.equal(r.totales.ventas, 38000);
+  assert.equal(r.totales.anulaciones, 8000);
+  assert.equal(r.totales.cobros, 5000);
+  assert.equal(r.totales.adelantos, 14000);
+  const tipos = r.movimientos.map((m) => m.tipo);
+  assert.ok(tipos.includes("aplicacion"));
+  assert.equal(r.movimientos.find((m) => m.tipo === "aplicacion")?.abono, 0);
+
+  // Cuadra con el saldo de las ventas (resumen_ventas_taller).
+  const pendiente = await base.valor<string>(
+    "select sum(saldo)::text as dato from public.resumen_ventas_taller where id in ($1, $2)",
+    [venta, anulada],
+  );
+  assert.equal(Number(pendiente) * 100, r.saldoVentas);
+
+  // Con periodo: el saldo anterior más los movimientos del rango da el saldo al cierre.
+  const hoy = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Lima",
+  }).format(new Date());
+  const conRango = construirCuenta(await cuenta(cliente, hoy, hoy));
+  assert.ok(conRango);
+  assert.equal(conRango.saldoAnterior, 0);
+  assert.equal(conRango.saldoFinal, 11000);
+  const futuro = construirCuenta(await cuenta(cliente, "2099-01-01", null));
+  assert.ok(futuro);
+  assert.equal(futuro.saldoAnterior, 11000);
+  assert.equal(futuro.movimientos.length, 0);
+
+  // PDF A4 con logo y cabecera.
   const logo = await prepararLogo({}, false);
   assert.ok(logo);
-  const r = construirCuenta([v], [c], []);
-  assert.ok(r);
   const pdf = await PDFDocument.load(
     await renderEstadoCuenta(
       r,
-      { nombre: "Cliente ficticio", documento: null },
+      r.cliente,
       { nombre: "Empresa ficticia", ruc: "00000000000" },
       logo,
-      f,
+      new Date().toISOString(),
     ),
   );
   assert.equal(pdf.getTitle(), "Estado de cuenta del cliente");
   assert.ok(pdf.getPages().every((p) => Math.abs(p.getWidth() - 595.28) < 1));
+});
+
+test("una devolución con adelanto aplicado deja el saldo en cero", async () => {
+  const { cliente } = await base.ingresarVisita(
+    "Cliente devolución ficticio",
+    "20202020",
+  );
+  const cot = await base.cotizacionAprobada({ cliente }, "60.00");
+  await base.como("caja");
+  await base.valor(
+    "select public.registrar_adelanto($1, 'cotizacion', $2, 20, 'transferencia', 'OP-2') as dato",
+    [randomUUID(), cot],
+  );
+  const venta = await base.convertir(cot);
+  await base.cobrar(venta, "40.00");
+  await base.como("admin");
+  const cobros = await base.valor<Record<string, string>>(
+    "select jsonb_object_agg(id::text, 'DEV-1') as dato from public.ventas_taller_cobros where venta_id = $1",
+    [venta],
+  );
+  await base.db.query(
+    "select public.devolver_venta_mostrador($1, 'Cliente devuelve', $2)",
+    [venta, cobros],
+  );
+  const r = construirCuenta(await cuenta(cliente));
+  assert.ok(r);
+  assert.equal(r.saldo, 0);
+  assert.equal(r.totales.devoluciones, 6000);
+});
+
+test("permisos y validaciones del estado de cuenta", async () => {
+  const { cliente } = await base.ingresarVisita(
+    "Cliente permisos ficticio",
+    "30303030",
+  );
+  await base.como("mecanico");
+  await assert.rejects(cuenta(cliente), denegada);
+  await base.como("caja");
+  await assert.rejects(cuenta(randomUUID()), invalida);
+  await assert.rejects(cuenta(cliente, "2026-12-10", "2026-12-01"), invalida);
+  const vacio = construirCuenta(await cuenta(cliente));
+  assert.equal(vacio?.saldo, 0);
+  assert.equal(vacio?.movimientos.length, 0);
+  // Una respuesta alterada no se muestra.
+  const dato = await cuenta(cliente);
+  assert.equal(construirCuenta({ ...dato, cuadra: false }), null);
+  assert.equal(construirCuenta({ ...dato, saldo_final: 1 }), null);
 });
