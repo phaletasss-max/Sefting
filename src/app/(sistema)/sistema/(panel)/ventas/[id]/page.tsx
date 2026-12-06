@@ -21,6 +21,7 @@ import {
 } from "./comprobante";
 import { tiposNotaCredito } from "@/lib/sistema/cpe/pse";
 import { FormularioAnulacionMostrador } from "../mostrador/formulario";
+import { AdelantosVenta } from "../adelantos/adelantos-venta";
 
 const estadosCpe: Record<string, string> = {
   preparado: "Preparado",
@@ -391,6 +392,13 @@ export default async function Venta({
           </ul>
         ) : (
           <p>Sin cobros registrados.</p>
+        )}
+        {venta.saldo > 0 && !venta.anulada && (
+          <AdelantosVenta
+            client={client}
+            venta={id.data}
+            puedeAplicar={rolesRegistrarCobro.includes(profile.rol)}
+          />
         )}
         {rolesRegistrarCobro.includes(profile.rol) &&
           venta.saldo > 0 &&

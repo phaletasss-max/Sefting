@@ -8,6 +8,7 @@ import { columnasTurno, rolesCaja, type Turno } from "../datos";
 import { FormularioCierre, FormularioMovimiento } from "../formularios";
 import { ArqueoBorrador } from "../arqueo-borrador";
 import { ReaperturaPrueba } from "../reapertura";
+import { AdelantosTurno } from "../../ventas/adelantos/adelantos-turno";
 
 export default async function DetalleTurno({
   params,
@@ -191,6 +192,7 @@ export default async function DetalleTurno({
             />
           )}
       </section>
+      <AdelantosTurno client={client} turno={turno.id} />
     </>
   );
 }

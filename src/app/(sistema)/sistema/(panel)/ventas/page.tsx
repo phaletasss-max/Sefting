@@ -117,11 +117,9 @@ export default async function Ventas({
       <Link className="btn btn-outline" href="/sistema/ventas/moneda">
         PEN / USD (prueba)
       </Link>
-      {["admin", "caja"].includes(profile.rol) && (
-        <Link className="btn btn-outline" href="/sistema/ventas/adelantos">
-          Adelantos (prueba)
-        </Link>
-      )}
+      <Link className="btn btn-outline" href="/sistema/ventas/adelantos">
+        Adelantos
+      </Link>
       {canCreate && (
         <section className="erp-panel erp-card">
           <h2>Cotizaciones aprobadas pendientes de venta</h2>

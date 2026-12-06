@@ -23,14 +23,15 @@ Código actual de la zona:
 
 ## Partes
 
-### PT-28.1 🟨 Adelantos
+### PT-28.1 ✅ Adelantos
 
 - **Base:** cobro a cuenta de una cotización aprobada u OT antes de la venta (para comprar repuestos); al registrar la venta se aplica como pago. Si se anula, se devuelve o queda como saldo a favor.
 - **Test:** un adelanto de S/ 100 deja la venta de S/ 300 con saldo S/ 200, y la entrega (PT-20) lo respeta.
 - **Depende de:** PT-03.2
 - **Hecho cuando:** el adelanto aparece en la venta y en la caja del día en que se cobró.
 
-- **Adelanto web:** laboratorio autenticado admin/caja, cotización ficticia aprobada, registro local de adelantos por medio y fecha, aplicación a venta sin duplicar ingreso, anulación previa a venta con devolución o saldo a favor. Validación de sobrepago y duplicados. No registra cobros ni caja reales, no modifica entrega PT-20, falta PT-03.2 y RPC/SQL.
+- **Hecho:** migración `20261207080000_adelantos.sql`: tabla `adelantos_erp` (ADL-000001, cotización u OT, cliente, medio, turno de caja, liberación con motivo), vista `resumen_adelantos_erp` (aplicado, disponible, estado), `registrar_adelanto` (admin y caja; idempotente; tope = total aprobado; en efectivo exige turno abierto y registra el ingreso con `registrar_movimiento_caja`), `aplicar_adelanto` (saldo a favor a una venta del mismo cliente), `liberar_adelanto` (solo admin: devolución con retiro de caja o referencia, o saldo a favor) y `documentos_para_adelanto`. Al crear la venta de la cotización o de la visita de la OT, un trigger aplica los adelantos como cobro (`ventas_taller_cobros.adelanto_id`, sin turno para no contarlo dos veces en caja). Pantalla `ventas/adelantos` (registro, filtros, Excel y liberación), adelantos del cliente en la venta y del turno en `caja/[id]`. Test `scripts/adelantos.test.ts`.
+- **Pendiente del contador:** si el adelanto debe emitir comprobante de anticipo ante SUNAT y cómo se deduce en la factura final (hoy el adelanto es un cobro interno).
 
 ### PT-28.2 🟨 Cuentas por cobrar
 
