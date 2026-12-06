@@ -329,7 +329,7 @@ test("clientes, cotizaciones y ventas de taller se corrigen sin perder el rastro
     );
     await assert.rejects(
       db.query("select public.editar_cotizacion($1,'Frenos',250)", [visita2]),
-      /no tiene una cotización vigente/,
+      /no tiene una cotización vigente|está cancelada/,
     );
 
     await como("admin");

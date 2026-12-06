@@ -309,6 +309,10 @@ export const datosActaVisita = z.object({
       garantia_dias: n,
       garantia_hasta: z.string().nullable(),
       mecanico: z.string().nullable(),
+      // Los agrega la ruta del PDF desde ordenes_trabajo (PT-21.1).
+      codigo: z.string().optional(),
+      motivo_ingreso: z.string().nullable().optional(),
+      problemas_reportados: z.string().nullable().optional(),
     })
     .nullable(),
   trabajos: z.array(
@@ -318,7 +322,28 @@ export const datosActaVisita = z.object({
       cantidad: n,
     }),
   ),
+  // Los agrega la ruta del PDF desde ot_piezas_retiradas (PT-23.2).
+  piezas_retiradas: z
+    .array(
+      z.object({
+        descripcion: z.string(),
+        cantidad: n,
+        unidad: z.string(),
+        cliente_se_lleva: z.boolean(),
+      }),
+    )
+    .optional(),
 });
+
+/** Texto de una pieza retirada para el acta de salida. */
+export function textoPiezaRetirada(p: {
+  descripcion: string;
+  cantidad: number;
+  unidad: string;
+  cliente_se_lleva: boolean;
+}) {
+  return `${p.cantidad} ${p.unidad} · ${p.descripcion} · ${p.cliente_se_lleva ? "el cliente se la lleva" : "queda en el taller"}`;
+}
 export type DatosActaVisita = z.infer<typeof datosActaVisita>;
 
 /** La revisión guardada, o null si el acta se registró sin ella. */

@@ -128,6 +128,8 @@ const ingresoActa = z.object({
   vehiculo_id: z.uuid(),
   kilometraje: km,
   observaciones: notes.default(""),
+  motivo_ingreso: z.string().trim().min(3).max(500),
+  problemas_reportados: z.string().trim().max(2000).default(""),
 });
 export async function registrarIngreso(
   previo: EstadoActa,
@@ -141,7 +143,10 @@ export async function registrarIngreso(
     intento: previo.intento + 1,
   });
   const base = ingresoActa.safeParse(valores);
-  if (!base.success) return fallo("Revisa el kilometraje de ingreso.");
+  if (!base.success)
+    return fallo(
+      "Revisa el kilometraje y escribe el motivo de ingreso (3 a 500 caracteres).",
+    );
   const acta = actaDesdeFormulario(valores, "ingreso");
   if (!acta.ok) return fallo(acta.error);
   // PT-16.1: las cuatro caras y el tablero se guardan con el acta, en la misma transacción.

@@ -44,6 +44,39 @@ export async function GET(
       !datos.data.actas.some((a) => a.tipo === tipo)
     )
       return new Response(null, { status: 404 });
+    // Número de la orden de trabajo y motivo de ingreso (PT-21.1).
+    const ot = await client
+      .from("ordenes_trabajo")
+      .select("id,codigo,motivo_ingreso,problemas_reportados")
+      .eq("visita_id", id)
+      .maybeSingle();
+    if (ot.error)
+      return new Response("No se pudo consultar la orden de trabajo", {
+        status: 409,
+      });
+    // Piezas retiradas vigentes para el acta de salida (PT-23.2).
+    if (ot.data && tipo === "salida") {
+      const piezas = await client
+        .from("ot_piezas_retiradas")
+        .select("descripcion,cantidad,unidad,cliente_se_lleva")
+        .eq("orden_id", ot.data.id)
+        .is("anulada", null)
+        .order("registrada");
+      if (piezas.error)
+        return new Response("No se pudo consultar las piezas retiradas", {
+          status: 409,
+        });
+      datos.data.piezas_retiradas = piezas.data.map((p) => ({
+        ...p,
+        cantidad: Number(p.cantidad),
+      }));
+    }
+    if (ot.data && datos.data.orden)
+      Object.assign(datos.data.orden, {
+        codigo: ot.data.codigo,
+        motivo_ingreso: ot.data.motivo_ingreso,
+        problemas_reportados: ot.data.problemas_reportados,
+      });
     const logo = await prepararLogo({}, false);
     // Un acta firmada siempre se puede imprimir: sin logo, razón social o RUC
     // válidos se usa el formato detallado, que no los exige.
@@ -59,17 +92,12 @@ export async function GET(
     if (detalle || !logo)
       pdf = await renderActa(datos.data, tipo, logo, false, evidencia);
     else {
-      const [acta, orden, cotizacion, venta] = await Promise.all([
+      const [acta, cotizacion, venta] = await Promise.all([
         client
           .from("actas")
           .select("id")
           .eq("visita_id", id)
           .eq("tipo", tipo)
-          .maybeSingle(),
-        client
-          .from("ordenes_trabajo")
-          .select("id")
-          .eq("visita_id", id)
           .maybeSingle(),
         client
           .from("cotizaciones")
@@ -85,19 +113,13 @@ export async function GET(
               .maybeSingle()
           : Promise.resolve({ data: null, error: null }),
       ]);
-      if (
-        acta.error ||
-        orden.error ||
-        cotizacion.error ||
-        venta.error ||
-        !acta.data
-      )
+      if (acta.error || cotizacion.error || venta.error || !acta.data)
         return new Response("No se pudo verificar las referencias del acta", {
           status: 409,
         });
       const refs: ReferenciasActa = {
         acta: acta.data.id,
-        orden: orden.data?.id,
+        orden: ot.data?.codigo,
         cotizacion: cotizacion.data?.id,
       };
       if (venta.data) {
@@ -164,19 +186,27 @@ export async function GET(
   if (tipo === "orden") {
     const { data, error } = await client
       .from("ordenes_trabajo")
-      .select("id,placa,descripcion,creada,garantia_dias,garantia_hasta")
+      .select(
+        "id,codigo,placa,descripcion,motivo_ingreso,problemas_reportados,creada,garantia_dias,garantia_hasta",
+      )
       .eq("visita_id", id)
       .maybeSingle();
     if (error)
       return new Response("No se pudo consultar la orden", { status: 500 });
     if (!data) return new Response(null, { status: 404 });
     const lines = [
-      "Referencia de orden: " + data.id,
+      "N.° de orden de trabajo: " + data.codigo,
       "Referencia de servicio: " + id,
       `Placa: ${data.placa}`,
-      `Fecha: ${dateTime.format(new Date(data.creada))}`,
-      data.descripcion,
+      `Fecha de ingreso: ${dateTime.format(new Date(data.creada))}`,
+      "Motivo de ingreso: " + (data.motivo_ingreso ?? "sin registrar"),
     ];
+    if (data.problemas_reportados)
+      lines.push("Reporta el cliente: " + data.problemas_reportados);
+    lines.push(
+      "Instrucciones: " +
+        (data.descripcion || "pendientes de asignar al mecánico responsable"),
+    );
     if (data.garantia_dias) lines.push(`Garantía: ${data.garantia_dias} días`);
     if (data.garantia_hasta)
       lines.push("Vigencia hasta: " + data.garantia_hasta);
@@ -202,7 +232,7 @@ export async function GET(
             ? "attachment"
             : "inline") +
           '; filename="orden-' +
-          id.slice(0, 8) +
+          data.codigo +
           '.pdf"',
         "Cache-Control": "private, no-store",
       },

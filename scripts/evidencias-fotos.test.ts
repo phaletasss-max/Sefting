@@ -157,7 +157,28 @@ test("el ingreso guarda las 5 fotos obligatorias en el bucket privado y nada se 
       ...(await cincoFotos(v)),
       { tipo: "dano", ruta: await foto(v), nota: "Rayón en la puerta" },
     ];
+    // PT-21.1: sin motivo de ingreso no se crea la visita.
+    await assert.rejects(
+      uno<string>("select public.ingresar_visita_evidencia($1)::text r", [
+        {
+          vehiculo_id: v,
+          kilometraje: 1200,
+          ...datosActa("ingreso"),
+          motivo_ingreso: " ",
+          fotos,
+        },
+      ]),
+      /motivo de ingreso/,
+    );
     const visita = (await ingresar(fotos))!;
+    // El motivo queda en la orden de trabajo que nace con el ingreso.
+    assert.equal(
+      await uno<string>(
+        "select motivo_ingreso r from public.ordenes_trabajo where visita_id=$1",
+        [visita],
+      ),
+      "Mantenimiento preventivo",
+    );
     const guardadas = (
       await db.query<{
         tipo: string;

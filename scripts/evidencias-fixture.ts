@@ -107,5 +107,8 @@ export function datosActa(
     tipo,
   );
   assert.ok(r.ok, r.ok ? "" : r.error);
-  return r.datos;
+  // PT-21.1: el ingreso exige el motivo, que queda en la orden de trabajo.
+  return tipo === "ingreso"
+    ? { motivo_ingreso: "Mantenimiento preventivo", ...r.datos }
+    : r.datos;
 }

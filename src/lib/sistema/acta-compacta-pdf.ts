@@ -4,6 +4,7 @@ import {
   etiquetaCalidad,
   puntosConObservacion,
   puntosDe,
+  textoPiezaRetirada,
   type DatosActaVisita,
 } from "./actas.ts";
 import { describirDano, type DanoVehiculo } from "./danos-vehiculo.ts";
@@ -292,10 +293,7 @@ export async function renderActaCompacta(
       plantilla ? "N.° de servicio" : "Referencia del servicio",
       dato(d.visita.id),
     ],
-    [
-      plantilla ? "N.° de orden de trabajo" : "Referencia de orden",
-      dato(ref.orden),
-    ],
+    ["N.° de orden de trabajo", dato(ref.orden)],
     [
       plantilla ? "N.° de cotización" : "Referencia de cotización",
       dato(ref.cotizacion),
@@ -441,6 +439,11 @@ export async function renderActaCompacta(
         "No consta una venta vigente con líneas verificadas; no se certifican trabajos facturados.",
         9,
       );
+    if (!plantilla && d.piezas_retiradas?.length) {
+      seccion("Piezas retiradas");
+      for (const p of d.piezas_retiradas)
+        parrafo("• " + textoPiezaRetirada(p), 9);
+    }
     seccion("Recomendaciones y observaciones de salida");
     if (a?.observaciones) {
       parrafo(a.observaciones, 9);

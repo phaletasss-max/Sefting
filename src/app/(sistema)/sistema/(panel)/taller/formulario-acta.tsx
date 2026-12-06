@@ -118,6 +118,28 @@ export function FormularioActa({
           />
         </label>
       )}
+      {modo === "ingreso" && (
+        <>
+          <label className="erp-acta-span">
+            Motivo de ingreso
+            <textarea
+              name="motivo_ingreso"
+              required
+              minLength={3}
+              maxLength={500}
+              defaultValue={valor("motivo_ingreso")}
+            />
+          </label>
+          <label className="erp-acta-span">
+            Problemas que reporta el cliente
+            <textarea
+              name="problemas_reportados"
+              maxLength={2000}
+              defaultValue={valor("problemas_reportados")}
+            />
+          </label>
+        </>
+      )}
       {modo !== "completar" && (
         <label>
           {salida ? "Kilometraje de salida" : "Kilometraje de ingreso"}

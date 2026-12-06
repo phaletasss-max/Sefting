@@ -1,0 +1,82 @@
+import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import { test } from "node:test";
+import { PGlite } from "@electric-sql/pglite";
+import { createAuthFixture } from "./sistema-auth-fixture.ts";
+
+test("los paquetes de inventario y taller se aplican en secuencia y actualizan el diagnóstico", async () => {
+  const supabase = new URL("../supabase/", import.meta.url);
+  const migraciones = new URL("migrations/", supabase);
+  const archivos = readdirSync(migraciones)
+    .filter((nombre) => nombre.endsWith(".sql"))
+    .sort();
+  const paquetes = [
+    { nombre: "inventario-valorizado", hasta: "20261207011400" },
+    { nombre: "ordenes-taller", hasta: "20261207021000" },
+    { nombre: "evidencias-vehiculos", hasta: "20261207030900" },
+    { nombre: "regimen-compras", hasta: "20261207040800" },
+    { nombre: "configuracion", hasta: "20261207050400" },
+    { nombre: "cancelacion-ot", hasta: "20261207050500" },
+  ];
+  const base = "20261206000400";
+  const diagnostico = readFileSync(
+    new URL("diagnostico-migraciones.sql", supabase),
+    "utf8",
+  );
+  const verificadas = archivos
+    .filter((nombre) => nombre.slice(0, 14) <= paquetes.at(-1)!.hasta)
+    .map((nombre) => nombre.slice(0, -4));
+  const db = new PGlite();
+  const verificarDiagnostico = async (hasta: string) => {
+    const { rows } = await db.query<{ migracion: string; aplicada: boolean }>(
+      diagnostico,
+    );
+    assert.deepEqual(
+      rows.filter(
+        (fila) => fila.migracion.slice(0, 14) <= paquetes.at(-1)!.hasta,
+      ),
+      verificadas.map((migracion) => ({
+        migracion,
+        aplicada: migracion.slice(0, 14) <= hasta,
+      })),
+    );
+  };
+  try {
+    await db.exec(`
+      create role anon;
+      create role authenticated;
+      create role service_role bypassrls;
+      create schema supabase_migrations;
+      create table supabase_migrations.schema_migrations (version text primary key, name text);
+    `);
+    await createAuthFixture(db);
+    for (const nombre of archivos.filter((fila) => fila.slice(0, 14) <= base)) {
+      await db.exec(readFileSync(new URL(nombre, migraciones), "utf8"));
+    }
+    await verificarDiagnostico(base);
+
+    for (const { nombre, hasta } of paquetes) {
+      const sql = readFileSync(
+        new URL(`aplicar-produccion-${nombre}.sql`, supabase),
+        "utf8",
+      );
+      await db.exec(sql);
+      await assert.rejects(db.exec(sql), /Estas migraciones ya se aplicaron/);
+      await db.exec("rollback");
+      await verificarDiagnostico(hasta);
+      const historial = await db.query<{ migracion: string }>(`
+        select version || '_' || name as migracion
+        from supabase_migrations.schema_migrations order by version
+      `);
+      assert.deepEqual(
+        historial.rows.map((fila) => fila.migracion),
+        verificadas.filter((fila) => {
+          const version = fila.slice(0, 14);
+          return version > base && version <= hasta;
+        }),
+      );
+    }
+  } finally {
+    await db.close();
+  }
+});

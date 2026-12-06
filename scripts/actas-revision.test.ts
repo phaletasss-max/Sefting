@@ -3,6 +3,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
 import { createAuthFixture } from "./sistema-auth-fixture.ts";
+import { aprobarCalidadSql } from "./taller-fixture.ts";
 import {
   actaDesdeFormulario,
   datosActaVisita,
@@ -238,9 +239,9 @@ test("las actas guardan la revisión, quién firma y la conformidad, y se imprim
         ]),
       ],
     );
-    await como("mecanico");
-    await avanzar("listo");
+    // PT-23.1: la orden se termina con el control de calidad aprobado.
     await como("vendedor");
+    await db.query(aprobarCalidadSql, [visita]);
     const salida = acta("salida", {
       danos: JSON.stringify([
         {

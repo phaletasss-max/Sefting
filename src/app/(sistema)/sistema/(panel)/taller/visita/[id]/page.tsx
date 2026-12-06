@@ -28,6 +28,8 @@ import {
   fechaVigenciaCotizacion,
   puedeGestionarCotizaciones,
 } from "@/lib/sistema/cotizaciones";
+import { PanelOrden } from "../../orden/panel";
+import { LineaTiempoOrden } from "../../orden/linea-tiempo";
 import {
   AutorizarEntrega,
   EditarCotizacion,
@@ -129,7 +131,9 @@ export default async function Visit({
       .maybeSingle(),
     client
       .from("ordenes_trabajo")
-      .select("id,descripcion,operador_id,garantia_hasta,creada,finalizada")
+      .select(
+        "id,codigo,estado,descripcion,operador_id,garantia_hasta,creada,finalizada",
+      )
       .eq("visita_id", id.data)
       .maybeSingle(),
     client.rpc("mecanicos_taller"),
@@ -210,6 +214,7 @@ export default async function Visit({
   const puedeActas = puedeGestionarCotizaciones(profile.rol);
   const puedeCotizar =
     puedeCorregir &&
+    orders.data?.estado !== "cancelado" &&
     ["ingresado", "cotizado"].includes(state) &&
     !visit.salida &&
     !quotes.error &&
@@ -249,9 +254,6 @@ export default async function Visit({
     firmante_documento: actaIngreso?.firmante_documento,
     firmante_calidad: actaIngreso?.firmante_calidad,
   };
-  const assigned = Array.isArray(workers.data)
-    ? workers.data.find((worker) => worker.id === orders.data?.operador_id)
-    : null;
   const dias = diasTaller(
     visit.ingreso,
     visit.salida ?? new Date().toISOString(),
@@ -280,7 +282,9 @@ export default async function Visit({
       >
         Volver al vehículo
       </Link>
-      <h1>Visita · {labels[state]}</h1>
+      <h1>
+        {orders.data?.codigo ?? "Visita"} · {labels[state]}
+      </h1>
       <p>
         {dateTime.format(new Date(visit.ingreso))} ·{" "}
         {dias === null ? "Estancia no verificable" : dias + " días calendario"}
@@ -304,6 +308,12 @@ export default async function Visit({
           ))}
         </ol>
       </section>
+      <LineaTiempoOrden
+        client={client}
+        profile={profile}
+        visita={visit.id}
+        abierta={!visit.salida}
+      />
 
       {["admin", "caja"].includes(profile.rol) && (
         <p>
@@ -593,25 +603,16 @@ export default async function Visit({
             )}
         </section>
       )}
-      {orders.data && (
-        <section className="erp-panel erp-card">
-          <h2>Orden de trabajo</h2>
-          <a
-            className="underline"
-            href={"/sistema/documento/orden/" + visit.id}
-          >
-            Descargar orden PDF
-          </a>
-          <p className="erp-muted">Referencia de orden: {orders.data.id}</p>
-          <p>{orders.data.descripcion}</p>
-          {assigned && <p>Responsable: {assigned.nombre}</p>}
-          {orders.data.garantia_hasta && (
-            <p>Garantía hasta {orders.data.garantia_hasta}</p>
-          )}
-        </section>
-      )}
+      <PanelOrden
+        client={client}
+        profile={profile}
+        visita={visit}
+        inicialSalida={inicialSalida}
+        adicionales={adicionales}
+      />
       {puedeCorregir &&
-        ["ingresado", "cotizado", "aprobado"].includes(state) && (
+        ["ingresado", "cotizado", "aprobado"].includes(state) &&
+        orders.data?.estado !== "cancelado" && (
           <RetirarSinTrabajo
             visita={visit.id}
             kilometraje={visit.kilometraje}
@@ -693,54 +694,59 @@ export default async function Visit({
           />
         </section>
       )}
-      {siguiente && puedeActas && (
-        <section className="erp-panel erp-card">
-          <form action={advance} className="erp-form erp-fields">
-            <input type="hidden" name="id" value={visit.id} />
-            <input type="hidden" name="estado" value={siguiente.estado} />
-            {state === "aprobado" && (
-              <>
-                <label>
-                  Mecánico
-                  <select name="operador_id" required>
-                    <option value="">Selecciona un mecánico</option>
-                    {Array.isArray(workers.data) &&
-                      workers.data.map((user) => (
-                        <option key={user.id} value={user.id}>
-                          {user.nombre}
-                        </option>
-                      ))}
-                  </select>
-                </label>
-                <label>
-                  Instrucciones de trabajo
-                  <textarea
-                    name="instrucciones"
-                    defaultValue={instrucciones}
-                    required
-                    maxLength={1000}
-                  />
-                  <span className="erp-muted text-sm">
-                    Revisa las instrucciones con base en la cotización aprobada.
-                  </span>
-                </label>
-                <label>
-                  Garantía en días
-                  <input
-                    name="garantia_dias"
-                    type="number"
-                    min={0}
-                    max={3650}
-                    defaultValue={0}
-                    required
-                  />
-                </label>
-              </>
-            )}
-            <button className="btn">{siguiente.etiqueta}</button>
-          </form>
-        </section>
-      )}
+      {siguiente &&
+        puedeActas &&
+        // PT-23.1: «listo» solo sale del control de calidad aprobado.
+        state !== "en_proceso" &&
+        orders.data?.estado !== "cancelado" && (
+          <section className="erp-panel erp-card">
+            <form action={advance} className="erp-form erp-fields">
+              <input type="hidden" name="id" value={visit.id} />
+              <input type="hidden" name="estado" value={siguiente.estado} />
+              {state === "aprobado" && (
+                <>
+                  <label>
+                    Mecánico
+                    <select name="operador_id" required>
+                      <option value="">Selecciona un mecánico</option>
+                      {Array.isArray(workers.data) &&
+                        workers.data.map((user) => (
+                          <option key={user.id} value={user.id}>
+                            {user.nombre}
+                          </option>
+                        ))}
+                    </select>
+                  </label>
+                  <label>
+                    Instrucciones de trabajo
+                    <textarea
+                      name="instrucciones"
+                      defaultValue={instrucciones}
+                      required
+                      maxLength={1000}
+                    />
+                    <span className="erp-muted text-sm">
+                      Revisa las instrucciones con base en la cotización
+                      aprobada.
+                    </span>
+                  </label>
+                  <label>
+                    Garantía en días
+                    <input
+                      name="garantia_dias"
+                      type="number"
+                      min={0}
+                      max={3650}
+                      defaultValue={0}
+                      required
+                    />
+                  </label>
+                </>
+              )}
+              <button className="btn">{siguiente.etiqueta}</button>
+            </form>
+          </section>
+        )}
     </>
   );
 }

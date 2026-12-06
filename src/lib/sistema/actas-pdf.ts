@@ -13,6 +13,7 @@ import {
   nivelesCombustible,
   puntosDe,
   revisionDe,
+  textoPiezaRetirada,
   type ActaGuardada,
   type DatosActaVisita,
 } from "./actas.ts";
@@ -203,7 +204,11 @@ export async function renderActa(
   };
   const pie = (p: PDFPage, numero: number) => {
     escribir(
-      (plantilla ? "Plantilla manual" : "Visita " + datos.visita.id) +
+      (plantilla
+        ? "Plantilla manual"
+        : (datos.orden?.codigo ? datos.orden.codigo + " · " : "") +
+          "Visita " +
+          datos.visita.id) +
         " · Página " +
         numero,
       margen,
@@ -637,6 +642,11 @@ export async function renderActa(
   if (plantilla && !salida) {
     tituloSeccion("Motivo de ingreso y fallas reportadas");
     renglones(3);
+  } else if (!salida && datos.orden?.motivo_ingreso) {
+    tituloSeccion("Motivo de ingreso y fallas reportadas");
+    parrafo(datos.orden.motivo_ingreso, 9);
+    if (datos.orden.problemas_reportados)
+      parrafo("Reporta el cliente: " + datos.orden.problemas_reportados, 8.8);
   }
   // ------------------------------------------------------------ Trabajos (salida)
   if (salida) {
@@ -684,7 +694,7 @@ export async function renderActa(
         y -= alto;
       }
       y -= 6;
-    } else if (datos.orden || datos.cotizacion) {
+    } else if (datos.orden?.descripcion || datos.cotizacion) {
       parrafo(
         (datos.orden?.descripcion || datos.cotizacion?.descripcion) ?? "",
         9,
@@ -700,6 +710,12 @@ export async function renderActa(
     y -= 4;
   }
 
+  if (salida && !plantilla && datos.piezas_retiradas?.length) {
+    tituloSeccion("Piezas retiradas");
+    for (const p of datos.piezas_retiradas)
+      parrafo("• " + textoPiezaRetirada(p), 8.8);
+    y -= 4;
+  }
   // ------------------------------------------------------------ Declaración
   tituloSeccion(salida ? "Conformidad del cliente" : "Declaración");
   if (salida) {
