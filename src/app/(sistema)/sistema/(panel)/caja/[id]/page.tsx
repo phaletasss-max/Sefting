@@ -6,7 +6,8 @@ import { requireAccess } from "@/lib/sistema/auth";
 import { dateTime, sol } from "@/lib/sistema/taller";
 import { columnasTurno, rolesCaja, type Turno } from "../datos";
 import { FormularioCierre, FormularioMovimiento } from "../formularios";
-import { ReaperturaPrueba } from "../reapertura";
+import { FormularioReapertura } from "../reapertura";
+import { Desplegable } from "@/components/sistema/desplegable";
 
 type Cierre = {
   id: string;
@@ -30,7 +31,11 @@ export default async function DetalleTurno({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ movimiento?: string; cerrado?: string }>;
+  searchParams: Promise<{
+    movimiento?: string;
+    cerrado?: string;
+    reabierto?: string;
+  }>;
 }) {
   const { client, profile } = await requireAccess();
   const id = z.uuid().safeParse((await params).id);
@@ -71,15 +76,15 @@ export default async function DetalleTurno({
     notFound();
   }
   const turno = cabecera.data as Turno;
-  const otro =
-    turno.cerrada && profile.rol === "admin"
-      ? await client
-          .from("resumen_turnos_caja")
-          .select("id")
-          .eq("operador_id", turno.operador_id)
-          .is("cerrada", null)
-          .limit(1)
-      : null;
+  const diaLima = (fecha: Date) =>
+    new Intl.DateTimeFormat("en-CA", { timeZone: "America/Lima" }).format(
+      fecha,
+    );
+  // La base vuelve a comprobar el día, el rol y que no haya otro turno abierto.
+  const reabrible =
+    profile.rol === "admin" &&
+    !!turno.cerrada &&
+    diaLima(new Date(turno.cerrada)) === diaLima(new Date());
   const listaCierres = (cierres.data ?? []) as Cierre[];
   const vigente = listaCierres.find((c) => !c.reabierto);
   const conteo = (vigente?.caja_cierre_denominaciones ?? [])
@@ -112,6 +117,9 @@ export default async function DetalleTurno({
         <h2>Arqueo</h2>
         {turno.cerrada && filtros.cerrado === "1" && (
           <p role="status">Turno cerrado.</p>
+        )}
+        {!turno.cerrada && filtros.reabierto === "1" && (
+          <p role="status">Turno reabierto. Queda registrado el motivo.</p>
         )}
         <dl className="erp-fields">
           {detalle.map(({ concepto, importe }) => (
@@ -211,22 +219,50 @@ export default async function DetalleTurno({
             >
               Descargar PDF
             </a>
+            {reabrible && (
+              <Desplegable etiqueta="Reabrir turno" panel>
+                <FormularioReapertura turno={turno.id} />
+              </Desplegable>
+            )}
           </div>
         )}
       </section>
-      {turno.cerrada &&
-        profile.rol === "admin" &&
-        (otro?.error ? (
-          <p role="alert" className="erp-notice">
-            No se pudo comprobar si hay otro turno abierto.
-          </p>
-        ) : (
-          <ReaperturaPrueba
-            cerrada={turno.cerrada}
-            otroAbierto={!!otro?.data?.length}
-            ahora={new Date().toISOString()}
-          />
-        ))}
+      {listaCierres.some((c) => c.reabierto) && (
+        <section className="erp-panel erp-card">
+          <h2>Historial de cierres y reaperturas</h2>
+          <div className="erp-table-wrap">
+            <table className="erp-table">
+              <thead>
+                <tr>
+                  <th>Cierre</th>
+                  <th>Esperado</th>
+                  <th>Contado</th>
+                  <th>Diferencia</th>
+                  <th>Reapertura</th>
+                </tr>
+              </thead>
+              <tbody>
+                {listaCierres.map((c) => (
+                  <tr key={c.id}>
+                    <td>{dateTime.format(new Date(c.cerrado))}</td>
+                    <td>{sol.format(c.efectivo_esperado)}</td>
+                    <td>{sol.format(c.efectivo_contado)}</td>
+                    <td>
+                      {sol.format(c.diferencia)}
+                      {c.explicacion && ` · ${c.explicacion}`}
+                    </td>
+                    <td>
+                      {c.reabierto
+                        ? `${dateTime.format(new Date(c.reabierto))} · ${c.motivo_reapertura}`
+                        : "Vigente"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
       <section className="erp-panel erp-card" id="movimientos">
         <h2>Movimientos de efectivo</h2>
         {movimientoConfirmado && <p role="status">Movimiento registrado.</p>}

@@ -134,3 +134,32 @@ export async function cerrarTurno(
     };
   redirect(`/sistema/caja/${datos.turno}?cerrado=1#arqueo`);
 }
+
+export type EstadoReapertura = { error: string; motivo?: string };
+
+/** Reabre un turno cerrado hoy, con motivo (PT-10.2). Solo el administrador. */
+export async function reabrirTurno(
+  _previous: EstadoReapertura,
+  form: FormData,
+): Promise<EstadoReapertura> {
+  const { client } = await requireAccess(true);
+  const motivo = String(form.get("motivo") ?? "");
+  const parsed = z
+    .object({ turno: z.uuid(), motivo: z.string().trim().min(3).max(240) })
+    .safeParse({ turno: form.get("turno"), motivo });
+  if (!parsed.success)
+    return {
+      error: "Escribe el motivo de la reapertura (de 3 a 240 caracteres).",
+      motivo,
+    };
+  const { error } = await client.rpc("reabrir_turno_caja", {
+    p_turno: parsed.data.turno,
+    p_motivo: parsed.data.motivo,
+  });
+  if (error)
+    return {
+      error: mensaje(error, "No se pudo confirmar la reapertura. Reintenta."),
+      motivo,
+    };
+  redirect(`/sistema/caja/${parsed.data.turno}?reabierto=1#arqueo`);
+}

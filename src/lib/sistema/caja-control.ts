@@ -34,35 +34,6 @@ export function filtrosCaja(q: Record<string, string | string[] | undefined>) {
     pagina: Number.isSafeInteger(p) && p >= 1 && p <= 100000 ? p : 1,
   };
 }
-const diaLima = (fecha: string) =>
-  new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Lima",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date(fecha));
-export function evaluarReapertura(
-  rol: string,
-  cerrada: string | null,
-  ahora: string,
-  otroAbierto: boolean,
-  motivo: string,
-) {
-  if (rol !== "admin")
-    return "Solo administración puede autorizar la reapertura.";
-  if (
-    !cerrada ||
-    !Number.isFinite(Date.parse(cerrada)) ||
-    !Number.isFinite(Date.parse(ahora)) ||
-    Date.parse(cerrada) > Date.parse(ahora) ||
-    diaLima(cerrada) !== diaLima(ahora)
-  )
-    return "Solo un turno cerrado hoy en Lima puede reabrirse.";
-  if (otroAbierto) return "El operador ya tiene otro turno abierto.";
-  if (motivo.trim().length < 3 || motivo.trim().length > 240)
-    return "Indica un motivo de 3 a 240 caracteres.";
-  return "";
-}
 export const mediosCaja = [
   "efectivo",
   "tarjeta",

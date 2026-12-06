@@ -33,11 +33,12 @@ Código actual de la zona:
 
 - **Hecho:** migración `20261207070000_arqueo_denominacion.sql`: tablas `caja_cierres` (un registro por cierre, con esperado, contado, diferencia, explicación y, si se reabre, quién, cuándo y por qué) y `caja_cierre_denominaciones`; función `cerrar_turno_caja_arqueo(id, turno, conteo, explicación)` que calcula lo contado en la base y rechaza una diferencia sin explicación. `cerrar_turno_caja(uuid,numeric)` se conserva para turnos cuadrados y ya no acepta diferencias. El detalle del turno muestra el formulario de conteo (con vista previa), el conteo guardado y la explicación; el PDF del cierre incluye el arqueo. Test: `scripts/caja-arqueo-erp.test.ts`.
 
-### PT-10.2 🟨 Reabrir turno con aprobación
+### PT-10.2 ✅ Reabrir turno con aprobación
 
 - **Base:** solo admin reabre un turno cerrado del mismo día, con motivo; queda en auditoría.
 - **Depende de:** —
 - **Hecho cuando:** un cajero no puede reabrir y el admin sí, con motivo.
+- **Hecho:** migración `20261207070100_reabrir_turno_caja.sql`: `reabrir_turno_caja(turno, motivo)` solo para admin, turno cerrado hoy (Lima), sin otro turno abierto del operador. El cierre vigente queda en `caja_cierres` como reabierto (quién, cuándo, motivo); los cierres anteriores al arqueo se guardan como origen «anterior». En el detalle del turno, el admin ve «Reabrir turno» y el historial de cierres y reaperturas. Test: `scripts/caja-reapertura-erp.test.ts`.
 
 ### PT-10.3 🟨 Cuentas bancarias y depósitos
 

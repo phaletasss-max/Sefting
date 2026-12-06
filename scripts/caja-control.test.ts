@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   filtrosCaja,
-  evaluarReapertura,
   resumenMedios,
   validarCobroPrueba,
 } from "../src/lib/sistema/caja-control.ts";
@@ -22,17 +21,6 @@ test("historial valida fechas y paginación", () => {
   assert.ok(
     filtrosCaja({ desde: "2026-12-04", hasta: "2026-12-03" }).rangoInvalido,
   );
-});
-test("reapertura solo admin, mismo día Lima, motivo y turno único", () => {
-  const c = "2026-12-04T23:00:00Z",
-    a = "2026-12-05T04:59:00Z";
-  assert.equal(evaluarReapertura("admin", c, a, false, "Corrección"), "");
-  assert.ok(evaluarReapertura("caja", c, a, false, "Corrección"));
-  assert.ok(
-    evaluarReapertura("admin", c, "2026-12-05T05:00:00Z", false, "Corrección"),
-  );
-  assert.ok(evaluarReapertura("admin", c, a, true, "Corrección"));
-  assert.ok(evaluarReapertura("admin", c, a, false, ""));
 });
 test("Yape y Plin separados sin aumentar efectivo; billetera histórica independiente", () => {
   assert.ok(
