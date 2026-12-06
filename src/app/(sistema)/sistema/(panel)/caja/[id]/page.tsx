@@ -6,6 +6,7 @@ import { requireAccess } from "@/lib/sistema/auth";
 import { dateTime, sol } from "@/lib/sistema/taller";
 import { columnasTurno, rolesCaja, type Turno } from "../datos";
 import { FormularioCierre, FormularioMovimiento } from "../formularios";
+import { AdelantosTurno } from "../../ventas/adelantos/adelantos-turno";
 import { FormularioReapertura } from "../reapertura";
 import { FormularioDeposito } from "../bancos/formularios";
 import { Desplegable } from "@/components/sistema/desplegable";
@@ -347,6 +348,7 @@ export default async function DetalleTurno({
           </Desplegable>
         )}
       </section>
+      <AdelantosTurno client={client} turno={turno.id} />
     </>
   );
 }

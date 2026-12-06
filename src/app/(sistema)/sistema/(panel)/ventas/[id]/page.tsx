@@ -21,6 +21,9 @@ import {
 } from "./comprobante";
 import { tiposNotaCredito } from "@/lib/sistema/cpe/pse";
 import { FormularioAnulacionMostrador } from "../mostrador/formulario";
+import { AdelantosVenta } from "../adelantos/adelantos-venta";
+import { MonedaVenta } from "../moneda/moneda-venta";
+import { usd } from "@/lib/sistema/moneda";
 
 const estadosCpe: Record<string, string> = {
   preparado: "Preparado",
@@ -42,7 +45,7 @@ export default async function Venta({
   const id = z.uuid().safeParse((await params).id);
   if (!id.success || !rolesVentas.includes(profile.rol)) notFound();
 
-  const [cabecera, lineas, cobros, cpe, notaCredito, filtros] =
+  const [cabecera, lineas, cobros, cpe, notaCredito, filtros, moneda] =
     await Promise.all([
       client
         .from("resumen_ventas_taller")
@@ -58,7 +61,7 @@ export default async function Venta({
         .order("orden"),
       client
         .from("ventas_taller_cobros")
-        .select("id,importe,medio,referencia,registrado")
+        .select("id,importe,medio,referencia,registrado,moneda,importe_moneda")
         .eq("venta_id", id.data)
         .order("registrado", { ascending: false })
         .limit(50),
@@ -73,7 +76,14 @@ export default async function Venta({
         .eq("venta_id", id.data)
         .maybeSingle(),
       searchParams,
+      client
+        .from("ventas_taller")
+        .select("moneda")
+        .eq("id", id.data)
+        .maybeSingle(),
     ]);
+  // Una venta en dólares se cobra con el formulario de moneda (PT-28.3).
+  const enDolares = moneda.data?.moneda === "USD";
   const comprobante = cpe.data;
   const nota = notaCredito.data;
   if (cabecera.error)
@@ -385,6 +395,12 @@ export default async function Venta({
                 {sol.format(cobro.importe)} ·{" "}
                 {nombresMedio[cobro.medio] ?? cobro.medio} ·{" "}
                 {dateTime.format(new Date(cobro.registrado))}
+                {cobro.moneda === "USD" && cobro.importe_moneda && (
+                  <span> · recibido {usd.format(cobro.importe_moneda)}</span>
+                )}
+                {cobro.moneda === "PEN" && cobro.importe_moneda && (
+                  <span> · recibido {sol.format(cobro.importe_moneda)}</span>
+                )}
                 {cobro.referencia && <span> · {cobro.referencia}</span>}
               </li>
             ))}
@@ -392,8 +408,17 @@ export default async function Venta({
         ) : (
           <p>Sin cobros registrados.</p>
         )}
+        {venta.saldo > 0 && !venta.anulada && (
+          <AdelantosVenta
+            client={client}
+            venta={id.data}
+            puedeAplicar={rolesRegistrarCobro.includes(profile.rol)}
+          />
+        )}
         {rolesRegistrarCobro.includes(profile.rol) &&
           venta.saldo > 0 &&
+          !enDolares &&
+          !moneda.error &&
           !cobros.error && (
             <FormularioCobro
               key={venta.cobrado}
@@ -403,6 +428,16 @@ export default async function Venta({
             />
           )}
       </section>
+      {!cobros.error && (
+        <MonedaVenta
+          client={client}
+          venta={id.data}
+          rol={profile.rol}
+          saldo={Number(venta.saldo)}
+          conCobros={Boolean(cobros.data?.length)}
+          conComprobante={Boolean(comprobante)}
+        />
+      )}
     </>
   );
 }

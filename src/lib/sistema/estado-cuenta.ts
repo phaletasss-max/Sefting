@@ -1,142 +1,103 @@
+/**
+ * Estado de cuenta del cliente (PT-15.2). La base lo calcula (`estado_cuenta_cliente`);
+ * aquí solo se valida la respuesta, se pasan los montos a céntimos y se comprueba
+ * que el saldo acumulado cuadre antes de mostrarlo o imprimirlo.
+ */
 import { z } from "zod";
-const importe = z.number().finite().min(0).max(9999999999.99);
+
+const monto = z.coerce.number().finite().min(-9999999999.99).max(9999999999.99);
 const fecha = z.string().refine((v) => Number.isFinite(Date.parse(v)));
-export const ventaCuenta = z.object({
-  id: z.uuid(),
-  numero: z.number().int().positive(),
-  registrada: fecha,
-  total: importe,
-  cobrado: importe,
-  cobrado_bruto: importe,
-  devuelto: importe,
-  saldo: importe,
-  anulada: fecha.nullable(),
+
+export const tiposMovimiento = {
+  venta: "Venta",
+  anulacion: "Anulación",
+  cobro: "Cobro",
+  aplicacion: "Adelanto aplicado",
+  devolucion: "Devolución",
+  adelanto: "Adelanto recibido",
+  devolucion_adelanto: "Adelanto devuelto",
+  aplicacion_externa: "Adelanto usado en otra venta",
+} as const;
+
+const movimiento = z.object({
+  id: z.string(),
+  fecha,
+  tipo: z.enum(Object.keys(tiposMovimiento) as [keyof typeof tiposMovimiento]),
+  documento: z.string(),
+  venta_id: z.uuid().nullable(),
+  cargo: monto,
+  abono: monto,
+  detalle: z.string().nullable(),
+  saldo: monto,
 });
-export const cobroCuenta = z.object({
-  id: z.uuid(),
-  venta_id: z.uuid(),
-  importe,
-  registrado: fecha,
-  medio: z.string(),
+
+export const respuestaCuenta = z.object({
+  cliente: z.object({
+    id: z.uuid(),
+    nombre: z.string(),
+    documento: z.string().nullable(),
+    activo: z.boolean(),
+  }),
+  desde: z.string().nullable(),
+  hasta: z.string().nullable(),
+  saldo_anterior: monto,
+  movimientos: z.array(movimiento),
+  totales: z.object({
+    ventas: monto,
+    anulaciones: monto,
+    cobros: monto,
+    devoluciones: monto,
+    adelantos: monto,
+    adelantos_devueltos: monto,
+    cargos: monto,
+    abonos: monto,
+  }),
+  saldo_final: monto,
+  saldo_ventas: monto,
+  saldo_favor: monto,
+  saldo: monto,
+  cuadra: z.boolean(),
 });
-export const devolucionCuenta = z.object({
-  id: z.uuid(),
-  venta_id: z.uuid(),
-  importe,
-  registrada: fecha,
-});
-export type VentaCuenta = z.infer<typeof ventaCuenta>;
-export type MovimientoCuenta = {
-  id: string;
-  fecha: string;
-  tipo: "Venta" | "Cobro" | "Anulación" | "Devolución";
-  numero: number;
-  cargo: number;
-  abono: number;
-  detalle: string;
-};
+
 export const centimos = (n: number) => Math.round(n * 100);
-export function construirCuenta(
-  ventas: VentaCuenta[],
-  cobros: z.infer<typeof cobroCuenta>[],
-  devoluciones: z.infer<typeof devolucionCuenta>[],
-) {
-  const mapa = new Map(ventas.map((v) => [v.id, v]));
-  if (mapa.size !== ventas.length) return null;
-  const movimientos: MovimientoCuenta[] = [];
-  let total = 0,
-    cobrado = 0,
-    devuelto = 0,
-    saldo = 0,
-    anulado = 0;
-  for (const v of ventas) {
-    const bruto = cobros
-      .filter((c) => c.venta_id === v.id)
-      .reduce((s, c) => s + centimos(c.importe), 0);
-    const devol = devoluciones
-      .filter((c) => c.venta_id === v.id)
-      .reduce((s, c) => s + centimos(c.importe), 0);
-    if (
-      bruto !== centimos(v.cobrado_bruto) ||
-      devol !== centimos(v.devuelto) ||
-      bruto - devol !== centimos(v.cobrado)
-    )
-      return null;
-    const t = centimos(v.total),
-      s = centimos(v.saldo);
-    if (s !== (v.anulada ? 0 : t - bruto)) return null;
-    total += t;
-    cobrado += bruto;
-    devuelto += devol;
-    saldo += s;
-    movimientos.push({
-      id: v.id,
-      fecha: v.registrada,
-      tipo: "Venta",
-      numero: v.numero,
-      cargo: t,
-      abono: 0,
-      detalle: "",
-    });
-    if (v.anulada) {
-      anulado += t;
-      movimientos.push({
-        id: v.id + "-anulacion",
-        fecha: v.anulada,
-        tipo: "Anulación",
-        numero: v.numero,
-        cargo: 0,
-        abono: t,
-        detalle: "",
-      });
-    }
+
+/** Pasa la respuesta a céntimos y verifica el acumulado; null si algo no cuadra. */
+export function construirCuenta(dato: unknown) {
+  const r = respuestaCuenta.safeParse(dato);
+  if (!r.success || !r.data.cuadra) return null;
+  const c = r.data;
+  let acumulado = centimos(c.saldo_anterior);
+  const movimientos = [];
+  for (const m of c.movimientos) {
+    const cargo = centimos(m.cargo),
+      abono = centimos(m.abono);
+    acumulado += cargo - abono;
+    if (acumulado !== centimos(m.saldo)) return null;
+    movimientos.push({ ...m, cargo, abono, saldo: acumulado });
   }
-  for (const c of cobros) {
-    const v = mapa.get(c.venta_id);
-    if (!v) return null;
-    movimientos.push({
-      id: c.id,
-      fecha: c.registrado,
-      tipo: "Cobro",
-      numero: v.numero,
-      cargo: 0,
-      abono: centimos(c.importe),
-      detalle: c.medio,
-    });
-  }
-  for (const d of devoluciones) {
-    const v = mapa.get(d.venta_id);
-    if (!v) return null;
-    movimientos.push({
-      id: d.id,
-      fecha: d.registrada,
-      tipo: "Devolución",
-      numero: v.numero,
-      cargo: centimos(d.importe),
-      abono: 0,
-      detalle: "",
-    });
-  }
-  if (
-    total - anulado - cobrado + devuelto !== saldo ||
-    ![total, anulado, cobrado, devuelto, saldo].every(Number.isSafeInteger)
-  )
-    return null;
-  movimientos.sort(
-    (a, b) =>
-      Date.parse(a.fecha) - Date.parse(b.fecha) || a.id.localeCompare(b.id),
-  );
-  let acumulado = 0;
+  if (acumulado !== centimos(c.saldo_final)) return null;
+  // Sin filtro de fechas, el saldo final es el saldo actual del cliente.
+  if (!c.desde && !c.hasta && acumulado !== centimos(c.saldo)) return null;
+  const t = c.totales;
   return {
-    total,
-    anulado,
-    cobrado,
-    devuelto,
-    saldo,
-    movimientos: movimientos.map((m) => ({
-      ...m,
-      saldo: (acumulado += m.cargo - m.abono),
-    })),
+    cliente: c.cliente,
+    desde: c.desde,
+    hasta: c.hasta,
+    saldoAnterior: centimos(c.saldo_anterior),
+    saldoFinal: acumulado,
+    saldoVentas: centimos(c.saldo_ventas),
+    saldoFavor: centimos(c.saldo_favor),
+    saldo: centimos(c.saldo),
+    totales: {
+      ventas: centimos(t.ventas),
+      anulaciones: centimos(t.anulaciones),
+      cobros: centimos(t.cobros),
+      devoluciones: centimos(t.devoluciones),
+      adelantos: centimos(t.adelantos),
+      adelantosDevueltos: centimos(t.adelantos_devueltos),
+    },
+    movimientos,
   };
 }
 export type EstadoCuenta = NonNullable<ReturnType<typeof construirCuenta>>;
+export type MovimientoCuenta = EstadoCuenta["movimientos"][number];

@@ -14,6 +14,7 @@ import {
 import { dateTime, sol } from "@/lib/sistema/taller";
 import { ReservasCotizacion } from "./reservas";
 import { ConvertirAVenta, TransicionesCotizacion } from "./transiciones";
+import { MonedaCotizacion } from "../../ventas/moneda/moneda-cotizacion";
 
 const cantidad = new Intl.NumberFormat("es-PE", { maximumFractionDigits: 3 });
 type Linea = {
@@ -128,6 +129,12 @@ export default async function DetalleCotizacion({
           />
         </section>
       )}
+      <MonedaCotizacion
+        client={client}
+        cotizacion={id.data}
+        rol={profile.rol}
+        total={Number(c.total)}
+      />
       {c.estado === "aprobada" &&
         !c.presupuesto_global &&
         !c.reemplazada_por &&

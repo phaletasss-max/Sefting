@@ -7,11 +7,14 @@ import { numeroVenta } from "@/lib/sistema/ventas";
 import { FormularioCliente } from "./formulario";
 import { FormularioContacto } from "./contacto";
 import { etiquetaRelacion } from "@/lib/sistema/propietarios";
+import { AvisoFusionado, SeccionFusion } from "./fusion-seccion";
 
 export default async function Cliente({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ duplicado?: string | string[] }>;
 }) {
   const { client, profile } = await requireAccess();
   const id = z.uuid().safeParse((await params).id);
@@ -21,7 +24,7 @@ export default async function Cliente({
     client
       .from("clientes")
       .select(
-        "id,nombre,documento,telefono,activo,whatsapp,correo,direccion,notas_internas,etiquetas",
+        "id,nombre,documento,telefono,activo,whatsapp,correo,direccion,notas_internas,etiquetas,fusionado_en",
       )
       .eq("id", id.data)
       .maybeSingle(),
@@ -61,7 +64,9 @@ export default async function Cliente({
     );
   if (!cliente.data) notFound();
   const c = cliente.data;
-  const puedeEditar = profile.rol !== "caja";
+  const puedeEditar = profile.rol !== "caja" && !c.fusionado_en;
+  const duplicado = (await searchParams).duplicado;
+  const termino = (typeof duplicado === "string" ? duplicado : "").slice(0, 80);
   return (
     <>
       <Link className="underline" href="/sistema/clientes">
@@ -105,6 +110,9 @@ export default async function Cliente({
       >
         Estado de cuenta
       </Link>
+      {c.fusionado_en && (
+        <AvisoFusionado client={client} conservado={c.fusionado_en} />
+      )}
       {puedeEditar && (
         <section className="erp-panel erp-card">
           <h2>Datos del cliente</h2>
@@ -128,6 +136,9 @@ export default async function Cliente({
             )}
           />
         </section>
+      )}
+      {profile.rol === "admin" && !c.fusionado_en && (
+        <SeccionFusion client={client} cliente={id.data} termino={termino} />
       )}
       {!puedeEditar && c.notas_internas && (
         <p className="erp-muted">Notas internas: {c.notas_internas}</p>
