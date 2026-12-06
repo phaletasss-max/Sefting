@@ -1,9 +1,9 @@
 "use server";
 
-import { notFound } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requireAccess } from "@/lib/sistema/auth";
+import { accesoAccion } from "@/lib/sistema/acceso-accion";
+import { registrarDenegado } from "@/lib/sistema/permisos";
 
 export type EstadoFormulario = { error: string; ok: string };
 export type OpcionProducto = {
@@ -21,17 +21,11 @@ const cantidad = texto
 const mensaje = (error: { code?: string; message: string }, defecto: string) =>
   error.code === "22023" || error.code === "42501" ? error.message : defecto;
 
-async function acceso() {
-  const sesion = await requireAccess();
-  if (sesion.profile.rol === "mecanico") notFound();
-  return sesion;
-}
-
 export async function buscarProductosTransferencia(
   _anterior: { error: string; opciones: OpcionProducto[] },
   form: FormData,
 ) {
-  const { client } = await acceso();
+  const { client } = await accesoAccion("transferencia.enviar");
   const datos = z
     .object({ q: texto.min(1).max(80), origen: texto.min(1).max(40) })
     .safeParse(Object.fromEntries(form));
@@ -74,7 +68,7 @@ export async function enviarTransferencia(
   _anterior: EstadoFormulario,
   form: FormData,
 ): Promise<EstadoFormulario> {
-  const { client } = await acceso();
+  const { client } = await accesoAccion("transferencia.enviar");
   const cantidades = form.getAll("cantidad");
   const datos = z
     .object({
@@ -111,6 +105,7 @@ export async function enviarTransferencia(
     p_lineas: datos.data.lineas,
     p_nota: datos.data.nota,
   });
+  if (error) await registrarDenegado(client, error);
   if (error)
     return {
       error: mensaje(error, "No se pudo enviar la transferencia. Reintenta."),
@@ -127,7 +122,7 @@ export async function recibirTransferencia(
   _anterior: EstadoFormulario,
   form: FormData,
 ): Promise<EstadoFormulario> {
-  const { client } = await acceso();
+  const { client } = await accesoAccion("transferencia.recibir");
   const recibidas = form.getAll("recibida");
   const datos = z
     .object({
@@ -160,6 +155,7 @@ export async function recibirTransferencia(
     p_lineas: datos.data.lineas,
     p_nota: datos.data.nota,
   });
+  if (error) await registrarDenegado(client, error);
   if (error)
     return {
       error: mensaje(error, "No se pudo registrar la recepción. Reintenta."),
@@ -179,7 +175,7 @@ export async function anularTransferencia(
   _anterior: EstadoFormulario,
   form: FormData,
 ): Promise<EstadoFormulario> {
-  const { client } = await requireAccess(true);
+  const { client } = await accesoAccion("transferencia.anular");
   const datos = z
     .object({ id: z.uuid(), motivo: texto.min(3).max(240) })
     .safeParse(Object.fromEntries(form));
@@ -189,6 +185,7 @@ export async function anularTransferencia(
     p_id: datos.data.id,
     p_motivo: datos.data.motivo,
   });
+  if (error) await registrarDenegado(client, error);
   if (error)
     return {
       error: mensaje(error, "No se pudo anular la transferencia. Reintenta."),

@@ -3,6 +3,8 @@
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 import { requireAccess } from "@/lib/sistema/auth";
+import { accesoAccion } from "@/lib/sistema/acceso-accion";
+import { registrarDenegado } from "@/lib/sistema/permisos";
 
 const id = z.uuid();
 const texto = z.string().trim();
@@ -15,7 +17,7 @@ const proveedor = z.object({
 });
 
 export async function crearProveedor(_prev: { error: string }, form: FormData) {
-  const { client } = await requireAccess(true);
+  const { client } = await accesoAccion("proveedor.gestionar");
   const datos = proveedor.safeParse(Object.fromEntries(form));
   if (!datos.success)
     return {
@@ -28,6 +30,7 @@ export async function crearProveedor(_prev: { error: string }, form: FormData) {
     p_ruc: datos.data.ruc,
     p_contacto: datos.data.contacto,
   });
+  if (error) await registrarDenegado(client, error);
   if (error)
     return {
       error:
@@ -49,7 +52,7 @@ export async function buscarProductosCompra(
   _prev: { error: string; opciones: z.infer<typeof opcion>[] },
   form: FormData,
 ) {
-  const { client } = await requireAccess(true);
+  const { client } = await accesoAccion("compra.registrar");
   const consulta = texto.min(1).max(80).safeParse(form.get("q"));
   if (!consulta.success)
     return { error: "Escribe el nombre o código del producto.", opciones: [] };
@@ -93,7 +96,7 @@ function lineasDelFormulario(form: FormData) {
 }
 
 export async function crearCompra(_prev: { error: string }, form: FormData) {
-  const { client } = await requireAccess(true);
+  const { client } = await accesoAccion("compra.registrar");
   const solicitud = id.safeParse(form.get("id"));
   const proveedorId = id.safeParse(form.get("proveedor"));
   const lineas = lineasDelFormulario(form);
@@ -107,6 +110,7 @@ export async function crearCompra(_prev: { error: string }, form: FormData) {
     p_proveedor: proveedorId.data,
     p_lineas: lineas.data,
   });
+  if (error) await registrarDenegado(client, error);
   if (error)
     return {
       error:
@@ -116,7 +120,7 @@ export async function crearCompra(_prev: { error: string }, form: FormData) {
 }
 
 export async function recibirCompra(_prev: { error: string }, form: FormData) {
-  const { client } = await requireAccess(true);
+  const { client } = await accesoAccion("compra.recibir");
   const datos = z
     .object({
       id,
@@ -142,6 +146,7 @@ export async function recibirCompra(_prev: { error: string }, form: FormData) {
         p_referencia: datos.data.referencia,
         p_vence: datos.data.vence || null,
       });
+  if (error) await registrarDenegado(client, error);
   if (error)
     return {
       error:
@@ -185,7 +190,7 @@ export async function pagarCompra(_prev: { error: string }, form: FormData) {
 }
 
 export async function editarCompra(_prev: { error: string }, form: FormData) {
-  const { client } = await requireAccess(true);
+  const { client } = await accesoAccion("compra.registrar");
   const compra = id.safeParse(form.get("id"));
   const lineas = lineasDelFormulario(form);
   if (!compra.success || !lineas.success)
@@ -194,6 +199,7 @@ export async function editarCompra(_prev: { error: string }, form: FormData) {
     p_compra: compra.data,
     p_lineas: lineas.data,
   });
+  if (error) await registrarDenegado(client, error);
   if (error)
     return {
       error:
@@ -205,7 +211,7 @@ export async function editarCompra(_prev: { error: string }, form: FormData) {
 }
 
 export async function anularCompra(_prev: { error: string }, form: FormData) {
-  const { client } = await requireAccess(true);
+  const { client } = await accesoAccion("compra.anular");
   const datos = z
     .object({ id, motivo: texto.min(3).max(240) })
     .safeParse(Object.fromEntries(form));
@@ -214,6 +220,7 @@ export async function anularCompra(_prev: { error: string }, form: FormData) {
     p_compra: datos.data.id,
     p_motivo: datos.data.motivo,
   });
+  if (error) await registrarDenegado(client, error);
   if (error)
     return {
       error:

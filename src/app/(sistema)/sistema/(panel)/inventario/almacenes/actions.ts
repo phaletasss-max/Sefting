@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requireAccess } from "@/lib/sistema/auth";
+import { accesoAccion } from "@/lib/sistema/acceso-accion";
+import { registrarDenegado } from "@/lib/sistema/permisos";
 
 export type EstadoAlmacen = {
   error: string;
@@ -31,7 +32,7 @@ export async function guardarAlmacen(
   _anterior: EstadoAlmacen,
   formulario: FormData,
 ): Promise<EstadoAlmacen> {
-  const { client } = await requireAccess(true);
+  const { client } = await accesoAccion("almacen.gestionar");
   const valores = Object.fromEntries(
     [...formulario.entries()].map(([k, v]) => [k, String(v)]),
   );
@@ -59,6 +60,7 @@ export async function guardarAlmacen(
           p_sede: d.sede,
           p_responsable: d.responsable,
         });
+  if (error) await registrarDenegado(client, error);
   if (error) return { error: mensaje(error), ok: "", valores };
   revalidatePath("/sistema/inventario/almacenes");
   return { error: "", ok: "Almacén guardado.", valores };
@@ -68,7 +70,7 @@ export async function cambiarEstadoAlmacen(
   _anterior: EstadoAlmacen,
   formulario: FormData,
 ): Promise<EstadoAlmacen> {
-  const { client } = await requireAccess(true);
+  const { client } = await accesoAccion("almacen.gestionar");
   const datos = z
     .object({ id: z.uuid(), activo: z.enum(["si", "no"]) })
     .safeParse(Object.fromEntries(formulario));
@@ -78,6 +80,7 @@ export async function cambiarEstadoAlmacen(
     p_id: datos.data.id,
     p_activo: datos.data.activo === "si",
   });
+  if (error) await registrarDenegado(client, error);
   if (error) return { error: mensaje(error), ok: "", valores: {} };
   revalidatePath("/sistema/inventario/almacenes");
   return {

@@ -1,9 +1,10 @@
 "use server";
 
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requireAccess } from "@/lib/sistema/auth";
+import { accesoAccion } from "@/lib/sistema/acceso-accion";
+import { registrarDenegado } from "@/lib/sistema/permisos";
 
 export type EstadoConteo = { error: string; ok: string; lecturas: number };
 
@@ -11,18 +12,13 @@ const texto = z.string().trim();
 const mensaje = (error: { code?: string; message: string }, defecto: string) =>
   error.code === "22023" || error.code === "42501" ? error.message : defecto;
 
-async function acceso() {
-  const sesion = await requireAccess();
-  if (sesion.profile.rol === "mecanico") notFound();
-  return sesion;
-}
 const ruta = (id: string) => `/sistema/inventario/conteos/${id}`;
 
 export async function abrirConteo(
   _anterior: EstadoConteo,
   form: FormData,
 ): Promise<EstadoConteo> {
-  const { client } = await acceso();
+  const { client } = await accesoAccion("conteo.registrar");
   const datos = z
     .object({
       id: z.uuid(),
@@ -44,6 +40,7 @@ export async function abrirConteo(
     p_categoria: datos.data.categoria,
     p_nota: datos.data.nota,
   });
+  if (error) await registrarDenegado(client, error);
   if (error)
     return {
       error: mensaje(error, "No se pudo abrir el conteo. Reintenta."),
@@ -57,7 +54,7 @@ export async function registrarLectura(
   anterior: EstadoConteo,
   form: FormData,
 ): Promise<EstadoConteo> {
-  const { client } = await acceso();
+  const { client } = await accesoAccion("conteo.registrar");
   const datos = z
     .object({
       id: z.uuid(),
@@ -79,6 +76,7 @@ export async function registrarLectura(
     p_cantidad: datos.data.cantidad,
     p_sumar: datos.data.modo === "sumar",
   });
+  if (error) await registrarDenegado(client, error);
   if (error)
     return {
       error: mensaje(error, "No se pudo registrar la lectura. Reintenta."),
@@ -103,8 +101,13 @@ async function accionConteo(
   form: FormData,
   ok: string,
 ): Promise<EstadoConteo> {
-  const { client } =
-    rpc === "cerrar_conteo_erp" ? await acceso() : await requireAccess(true);
+  const { client } = await accesoAccion(
+    rpc === "cerrar_conteo_erp"
+      ? "conteo.registrar"
+      : rpc === "aprobar_conteo_erp"
+        ? "conteo.aprobar"
+        : "conteo.anular",
+  );
   const datos = z
     .object({
       id: z.uuid(),
@@ -124,6 +127,7 @@ async function accionConteo(
       : rpc === "anular_conteo_erp"
         ? await client.rpc(rpc, { p_id: id, p_motivo: motivo })
         : await client.rpc(rpc, { p_id: id });
+  if (error) await registrarDenegado(client, error);
   if (error)
     return {
       error: mensaje(error, "No se pudo completar la operación. Reintenta."),

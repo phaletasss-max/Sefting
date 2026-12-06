@@ -2,7 +2,8 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { requireAccess } from "@/lib/sistema/auth";
+import { accesoAccion } from "@/lib/sistema/acceso-accion";
+import { registrarDenegado } from "@/lib/sistema/permisos";
 
 const datosAjuste = z.object({
   id: z.uuid(),
@@ -20,7 +21,7 @@ export async function registrarAjuste(
   _anterior: { error: string },
   formulario: FormData,
 ) {
-  const { client } = await requireAccess(true);
+  const { client } = await accesoAccion("stock.ajustar");
   const datos = datosAjuste.safeParse(Object.fromEntries(formulario));
   if (!datos.success)
     return { error: "Revisa el repuesto, el almacén y la variación." };
@@ -32,6 +33,7 @@ export async function registrarAjuste(
     p_almacen: ajuste.almacen,
     p_delta: ajuste.variacion,
   });
+  if (error) await registrarDenegado(client, error);
   if (error)
     return {
       error:

@@ -35,7 +35,7 @@ Código actual de la zona:
 - **Depende de:** PT-12.1
 - **Hecho cuando:** quitar un permiso a un rol se refleja de inmediato.
 
-### PT-12.3 ⬜ Intentos denegados en auditoría
+### PT-12.3 ✅ Intentos denegados en auditoría
 
 - **Base:** registrar en `auditoria` los intentos rechazados de acciones sensibles (anular, ajustar, reabrir, autorizar).
 - **Depende de:** PT-12.1
