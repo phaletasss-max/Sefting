@@ -17,6 +17,10 @@ const tipos: Record<string, string> = {
   venta: "Venta",
   devolucion: "Devolución",
   ajuste: "Ajuste",
+  saldo_inicial: "Saldo inicial",
+  transferencia: "Transferencia",
+  conteo: "Conteo físico",
+  merma: "Merma",
 };
 const etiquetaAlmacen = (id: string) => (id === "principal" ? "Principal" : id);
 
@@ -82,6 +86,14 @@ export default async function Kardex({
         Volver a existencias
       </Link>
       <h1>Kardex del taller</h1>
+      {profile.rol === "admin" && (
+        <Link
+          className="btn btn-outline"
+          href="/sistema/inventario/kardex/valorizado"
+        >
+          Kardex valorizado por periodo
+        </Link>
+      )}
       <section className="erp-panel erp-card">
         <form
           className="erp-form erp-fields"

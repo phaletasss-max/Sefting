@@ -64,16 +64,19 @@ export function FormularioCompra({
   proveedores,
   proveedorInicial,
   edicion,
+  iniciales,
 }: {
   solicitud: string;
   proveedores: { id: string; nombre: string }[];
   proveedorInicial: string;
   /** Líneas actuales de una orden pendiente: el formulario la corrige en vez de crear otra. */
   edicion?: Linea[];
+  /** Líneas precargadas para una orden nueva (por ejemplo, la compra sugerida por stock mínimo). */
+  iniciales?: Linea[];
 }) {
   const [id] = useState(solicitud);
   const [proveedor, setProveedor] = useState(proveedorInicial);
-  const [lineas, setLineas] = useState<Linea[]>(edicion ?? []);
+  const [lineas, setLineas] = useState<Linea[]>(edicion ?? iniciales ?? []);
   const [busqueda, buscar, buscando] = useActionState(buscarProductosCompra, {
     error: "",
     opciones: [],
@@ -234,6 +237,8 @@ export function FormularioRecepcion({ compra }: { compra: string }) {
   });
   const [referencia, setReferencia] = useState("");
   const [vence, setVence] = useState("");
+  const [fecha, setFecha] = useState("");
+  const [motivo, setMotivo] = useState("");
   return (
     <form action={action} className="erp-form erp-fields">
       <input type="hidden" name="id" value={compra} />
@@ -255,6 +260,27 @@ export function FormularioRecepcion({ compra }: { compra: string }) {
           onChange={(event) => setVence(event.target.value)}
         />
       </label>
+      <label>
+        Fecha de recepción (solo si fue antes de hoy){" "}
+        <input
+          name="fecha"
+          type="date"
+          value={fecha}
+          onChange={(event) => setFecha(event.target.value)}
+        />
+      </label>
+      {fecha && (
+        <label>
+          Motivo de la fecha anterior{" "}
+          <input
+            name="motivo"
+            maxLength={240}
+            required
+            value={motivo}
+            onChange={(event) => setMotivo(event.target.value)}
+          />
+        </label>
+      )}
       <div>
         <button className="btn" disabled={pending}>
           Confirmar recepción total

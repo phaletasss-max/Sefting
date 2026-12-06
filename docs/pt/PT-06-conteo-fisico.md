@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Estado | ⬜ pendiente |
+| Estado | 🟨 en curso |
 | Prioridad | Fase 2 · Inventario, kardex y costo |
 | Zona | Zona 1 · Almacén |
 | Partes | 3 |
@@ -23,14 +23,18 @@ Hoy el stock es el saldo importado (`existencias.fisico`) más `stock_operativo_
 
 ## Partes
 
-### PT-06.1 ⬜ Toma de inventario
+### PT-06.1 ✅ Toma de inventario
+
+> Hecho: migración `20261207011300_conteo_fisico` (`conteos_erp` y `conteo_lineas_erp` auditadas, un conteo en curso por almacén; `abrir_conteo_erp` congela saldo y promedio; `registrar_conteo_erp` por código interno, SKU o código de barras, sumando lecturas o reemplazando; `cerrar_conteo_erp` exige contar todo o confirmar cero; `anular_conteo_erp` solo admin; `conteo_diferencias_erp` con valor solo para admin). Test `conteo-fisico`.
 
 - **Base:** `conteos_erp` (almacén, categoría opcional, estado abierto → contado → aprobado o anulado) y sus líneas con el saldo teórico congelado al abrir.
 - **Test:** abrir, registrar cantidades y ver las diferencias.
 - **Depende de:** PT-01.3
 - **Hecho cuando:** las diferencias se calculan contra el saldo del momento de apertura.
 
-### PT-06.2 ⬜ Aprobación y ajuste
+### PT-06.2 ✅ Aprobación y ajuste
+
+> Hecho: migración `20261207011400_aprobar_conteo` (`aprobar_conteo_erp`, solo admin y con la captura cerrada: un movimiento 28 por diferencia, valorizado al promedio, sin duplicar si se repite; el kardex muestra «Conteo CI-n»). Test `conteo-aprobacion`.
 
 - **Base:** al aprobar (solo admin) se generan los movimientos 28 por cada diferencia, valorizados al promedio.
 - **Test:** tras aprobar, el stock es igual a lo contado.
@@ -38,6 +42,8 @@ Hoy el stock es el saldo importado (`existencias.fisico`) más `stock_operativo_
 - **Hecho cuando:** el kardex muestra los ajustes con el número de conteo.
 
 ### PT-06.3 ⬜ Pantalla con lector
+
+> Implementado: `inventario/conteos/` (abrir por almacén o categoría, lista de conteos) e `inventario/conteos/[id]` (captura con foco automático que suma cada lectura del lector, diferencias valorizadas solo para admin, cerrar, aprobar y anular). Test `conteo-resumen`. Queda ⬜ hasta contar un almacén de prueba con el lector físico (revisión manual en un Supabase de pruebas).
 
 - **Interfaz:** `inventario/conteos/`: captura rápida por código de barras o SKU (el lector actúa como teclado), lista de diferencias valorizadas, aprobar o anular.
 - **Depende de:** PT-06.2

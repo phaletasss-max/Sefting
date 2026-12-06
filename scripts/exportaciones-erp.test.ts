@@ -80,9 +80,9 @@ test("exportar existencias y kardex respeta filtros y permisos", async () => {
       insert into public.existencias(legacy_id,producto_legacy_id,almacen_legacy_id,fisico) values
         ('EXP-E1','EXP-001','PRINCIPAL',5),('EXP-E2','EXP-002','PRINCIPAL',2);
       insert into public.stock_operativo_saldos(producto_id,almacen,ajuste_neto) values ('EXP-001','PRINCIPAL',-1);
-      insert into public.movimientos_stock_erp(producto_id,almacen,variacion,tipo,referencia,registrado,registrado_por) values
-        ('EXP-001','PRINCIPAL',-1,'venta','${referencia}',now() - interval '1 day','${ids.admin}'),
-        ('EXP-002','SECUNDARIO',3,'compra',gen_random_uuid(),now(),'${ids.admin}');
+      insert into public.movimientos_stock_erp(producto_id,almacen,variacion,tipo,referencia,registrado,registrado_por,tipo_sunat,costo_unitario,costo_total,saldo_cantidad,costo_promedio,saldo_valor) values
+        ('EXP-001','PRINCIPAL',-1,'venta','${referencia}',now() - interval '1 day','${ids.admin}','01',0,0,4,0,0),
+        ('EXP-002','SECUNDARIO',3,'compra',gen_random_uuid(),now(),'${ids.admin}','02',0,0,3,0,0);
     `);
 
     for (const rol of ["admin", "vendedor", "caja"] as const) {
@@ -108,20 +108,29 @@ test("exportar existencias y kardex respeta filtros y permisos", async () => {
       marca.rows.map((f) => f.codigo),
       ["EXP-002"],
     );
-    const kardex = await db.query<{ producto: string; almacen: string }>(
-      "select producto, almacen from public.exportar_kardex_erp('', '')",
+    const kardex = await db.query<{
+      producto: string;
+      almacen: string;
+      tipo: string;
+    }>(
+      "select producto, almacen, tipo from public.exportar_kardex_erp('', '')",
     );
+    // PT-01.2: el kardex abre cada saldo con un movimiento «saldo_inicial».
     assert.deepEqual(
-      kardex.rows.map((f) => f.producto),
+      kardex.rows
+        .filter((f) => f.tipo !== "saldo_inicial")
+        .map((f) => f.producto),
       ["Pastilla de freno prueba", "Filtro de aceite prueba"],
     );
-    const porAlmacen = await db.query<{ producto: string }>(
-      "select producto from public.exportar_kardex_erp('', 'PRINCIPAL')",
+    assert.equal(
+      kardex.rows.filter((f) => f.tipo === "saldo_inicial").length,
+      2,
     );
-    assert.deepEqual(
-      porAlmacen.rows.map((f) => f.producto),
-      ["Filtro de aceite prueba"],
+    const porAlmacen = await db.query<{ producto: string; almacen: string }>(
+      "select producto, almacen from public.exportar_kardex_erp('', 'PRINCIPAL')",
     );
+    assert.equal(porAlmacen.rows.length, 3);
+    assert.ok(porAlmacen.rows.every((f) => f.almacen === "PRINCIPAL"));
     const porReferencia = await db.query<{ producto: string }>(
       "select producto from public.exportar_kardex_erp($1, '')",
       [referencia],
@@ -130,7 +139,10 @@ test("exportar existencias y kardex respeta filtros y permisos", async () => {
     const porCodigo = await db.query<{ producto: string }>(
       "select producto from public.exportar_kardex_erp('exp-002', '')",
     );
-    assert.equal(porCodigo.rows.length, 1);
+    assert.equal(porCodigo.rows.length, 2);
+    assert.ok(
+      porCodigo.rows.every((f) => f.producto === "Pastilla de freno prueba"),
+    );
 
     await assert.rejects(
       db.query("select * from public.exportar_existencias_erp($1)", [

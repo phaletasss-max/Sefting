@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Estado | ⬜ pendiente |
+| Estado | ✅ listo |
 | Prioridad | Fase 2 · Inventario, kardex y costo |
 | Zona | Zona 1 · Almacén |
 | Partes | 2 |
@@ -23,14 +23,18 @@ Hoy el stock es el saldo importado (`existencias.fisico`) más `stock_operativo_
 
 ## Partes
 
-### PT-05.1 ⬜ Envío y recepción
+### PT-05.1 ✅ Envío y recepción
+
+> Hecho: migración `20261207011200_transferencias` (almacén virtual `TRANSITO`; `transferencias_erp` y `transferencia_lineas_erp` auditadas; `enviar_transferencia_erp` saca del origen con código 11 y entra al tránsito al mismo costo; `recibir_transferencia_erp` pasa al destino al costo de salida y lo faltante sale como merma 13 con nota obligatoria; `anular_transferencia_erp` solo admin antes de recibir; el kardex muestra el documento `TR-n`). Test `transferencias`.
 
 - **Base:** `transferencias_erp` y sus líneas, con estados enviada → recibida (o recibida con diferencias). Al enviar sale del origen (11) a un almacén virtual «en tránsito»; al recibir entra al destino al mismo costo.
 - **Test:** `scripts/transferencias.test.ts`: lo enviado no está disponible en el destino hasta confirmarlo.
 - **Depende de:** PT-02.2
 - **Hecho cuando:** el kardex de ambos almacenes muestra la transferencia con su documento.
 
-### PT-05.2 ⬜ Pantalla y guía interna
+### PT-05.2 ✅ Pantalla y guía interna
+
+> Hecho: pantalla `inventario/transferencias/` (nueva transferencia con búsqueda por nombre o código y stock del origen, lista por estado, recepción marcando diferencias, anulación para admin) y guía interna en PDF en `/sistema/documento/transferencia/[id]`. Test `transferencia-guia`. Falta la revisión manual en un Supabase de pruebas.
 
 - **Interfaz:** `inventario/transferencias/`: crear, listar por estado, recibir (marcando diferencias) y PDF de guía interna.
 - **Depende de:** PT-05.1

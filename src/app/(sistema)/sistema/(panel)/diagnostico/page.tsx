@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { requireAccess } from "@/lib/sistema/auth";
+import { DiagnosticoInventario } from "./inventario";
 
 const modulos = [
   ["clientes", "Clientes y propietarios"],
@@ -76,6 +77,7 @@ export default async function Diagnostico() {
           </p>
         )}
       </section>
+      <DiagnosticoInventario />
       <section className="erp-panel erp-card">
         <h2>Verificación operativa</h2>
         <ul className="space-y-2">

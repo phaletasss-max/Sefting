@@ -5,6 +5,7 @@ import {
   hojasDashboard,
   resumenDashboard,
 } from "@/lib/sistema/dashboard";
+import { hojaUtilidad, utilidadBruta } from "@/lib/sistema/utilidad";
 import { crearXlsx } from "@/lib/sistema/xlsx";
 
 /** Descarga en Excel la vista general del dashboard (vista y año elegidos). */
@@ -34,6 +35,18 @@ export async function GET(request: Request) {
       headers,
     });
 
+  // Administración recibe además la utilidad bruta por mes (PT-07.2).
+  const utilidad =
+    profile.rol === "admin"
+      ? utilidadBruta.safeParse(
+          (
+            await client.rpc("utilidad_bruta_erp", {
+              p_vista: vista,
+              p_anio: anio,
+            })
+          ).data,
+        )
+      : null;
   headers.set(
     "Content-Type",
     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -42,5 +55,7 @@ export async function GET(request: Request) {
     "Content-Disposition",
     `attachment; filename="sefting-dashboard-${vista}-${anio}.xlsx"`,
   );
-  return new Response(crearXlsx(hojasDashboard(datos.data)), { headers });
+  const hojas = hojasDashboard(datos.data);
+  if (utilidad?.success) hojas.push(hojaUtilidad(utilidad.data));
+  return new Response(crearXlsx(hojas), { headers });
 }

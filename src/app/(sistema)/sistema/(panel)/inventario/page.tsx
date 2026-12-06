@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { requireAccess } from "@/lib/sistema/auth";
+import { leerStockCritico } from "@/lib/sistema/stock-critico";
 
 const quantity = new Intl.NumberFormat("es-PE", { maximumFractionDigits: 4 });
 type Stock = {
@@ -14,7 +15,7 @@ type Stock = {
 export default async function Inventory({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; pagina?: string }>;
+  searchParams: Promise<{ q?: string; pagina?: string; bajo?: string }>;
 }) {
   const { client, profile } = await requireAccess();
   if (profile.rol === "mecanico") notFound();
@@ -27,6 +28,9 @@ export default async function Inventory({
     .max(1000)
     .catch(1)
     .parse(params.pagina);
+  const bajo = params.bajo === "1";
+  const critico = bajo ? await client.rpc("stock_critico_erp") : null;
+  const filasCriticas = critico?.error ? null : leerStockCritico(critico?.data);
   const result = await client.rpc("consultar_existencias_sistema", {
     termino: q,
     pagina: page,
@@ -44,7 +48,92 @@ export default async function Inventory({
       </p>
       <Link className="btn btn-outline" href="/sistema/inventario/kardex">
         Ver Kardex y stock por almacén
-      </Link>
+      </Link>{" "}
+      <Link
+        className="btn btn-outline"
+        href={bajo ? "/sistema/inventario" : "/sistema/inventario?bajo=1"}
+      >
+        {bajo ? "Ver todas las existencias" : "Bajo mínimo"}
+      </Link>{" "}
+      <Link
+        className="btn btn-outline"
+        href="/sistema/inventario/transferencias"
+      >
+        Transferencias
+      </Link>{" "}
+      <Link className="btn btn-outline" href="/sistema/inventario/conteos">
+        Conteo físico
+      </Link>{" "}
+      {profile.rol === "admin" && (
+        <Link className="btn btn-outline" href="/sistema/inventario/almacenes">
+          Almacenes
+        </Link>
+      )}{" "}
+      {profile.rol === "admin" && (
+        <Link className="btn btn-outline" href="/sistema/inventario/valorizado">
+          Inventario valorizado
+        </Link>
+      )}
+      {bajo && (
+        <section className="erp-panel erp-card">
+          <h2>Repuestos bajo el stock mínimo</h2>
+          {!filasCriticas ? (
+            <p className="erp-notice" role="alert">
+              No se pudo consultar el stock mínimo.
+            </p>
+          ) : filasCriticas.length ? (
+            <>
+              {profile.rol === "admin" &&
+                filasCriticas.some((fila) => fila.sugerido > 0) && (
+                  <Link
+                    className="btn"
+                    href="/sistema/compras?sugeridas=1#nueva-orden"
+                  >
+                    Crear orden de compra con las sugerencias
+                  </Link>
+                )}
+              <div className="erp-table-wrap mt-4">
+                <table className="erp-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Repuesto</th>
+                      <th scope="col">Ubicación</th>
+                      <th scope="col">Disponible</th>
+                      <th scope="col">Mínimo</th>
+                      <th scope="col">Máximo</th>
+                      <th scope="col">Comprar</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filasCriticas.map((fila) => (
+                      <tr key={fila.producto_id}>
+                        <td>
+                          {fila.nombre}
+                          <br />
+                          <span className="erp-muted">{fila.producto_id}</span>
+                        </td>
+                        <td>{fila.ubicacion ?? "—"}</td>
+                        <td>
+                          {quantity.format(fila.disponible)} {fila.unidad}
+                        </td>
+                        <td>{quantity.format(fila.stock_minimo)}</td>
+                        <td>
+                          {fila.stock_maximo === null
+                            ? "—"
+                            : quantity.format(fila.stock_maximo)}
+                        </td>
+                        <td>{quantity.format(fila.sugerido)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          ) : (
+            <p>Ningún repuesto está bajo su stock mínimo.</p>
+          )}
+        </section>
+      )}
       <section className="erp-panel erp-card">
         <form className="erp-form erp-fields" action="/sistema/inventario">
           <label>

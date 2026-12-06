@@ -36,7 +36,9 @@ export async function registrarAjuste(
     return {
       error:
         error.code === "22023"
-          ? "El ajuste no se pudo aplicar. Verifica la disponibilidad y actualiza el saldo antes de volver a intentar."
+          ? error.message.startsWith("Stock insuficiente")
+            ? `${error.message}. Actualiza el saldo antes de volver a intentar.`
+            : "El ajuste no se pudo aplicar. Verifica la disponibilidad y actualiza el saldo antes de volver a intentar."
           : "No se pudo confirmar el ajuste. Puedes reintentar desde este formulario.",
     };
 

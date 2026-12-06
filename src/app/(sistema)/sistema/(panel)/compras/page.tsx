@@ -11,6 +11,7 @@ import {
   parametrosFiltros,
   rutaExportar,
 } from "@/lib/sistema/demo-ruc";
+import { leerStockCritico, lineasSugeridas } from "@/lib/sistema/stock-critico";
 import { dateTime, sol } from "@/lib/sistema/taller";
 import { FormularioTopeAprobacion } from "./aprobacion";
 import { FormularioCompra, FormularioProveedor } from "./formularios";
@@ -29,6 +30,7 @@ export default async function Compras({
     proveedor?: string;
     desde?: string;
     hasta?: string;
+    sugeridas?: string;
   }>;
 }) {
   const { client } = await requireAccess(true);
@@ -70,6 +72,13 @@ export default async function Compras({
       .limit(5),
   ]);
   const topeActual = topes.data?.[0];
+  // Orden precargada con las compras sugeridas por stock mínimo (PT-02.4).
+  const sugeridas =
+    filtros.sugeridas === "1"
+      ? lineasSugeridas(
+          leerStockCritico((await client.rpc("stock_critico_erp")).data) ?? [],
+        )
+      : [];
   const solicitudProveedor = randomUUID();
   const proveedor = proveedores.data?.find(
     (item) => item.id === filtros.proveedor,
@@ -136,17 +145,25 @@ export default async function Compras({
         {proveedor && (
           <p role="status">Proveedor seleccionado: {proveedor.nombre}.</p>
         )}
+        {filtros.sugeridas === "1" && (
+          <p role="status">
+            {sugeridas.length
+              ? `Se precargaron ${sugeridas.length} líneas con la compra sugerida por stock mínimo. Revisa cantidades y costos antes de guardar.`
+              : "No hay compras sugeridas por stock mínimo."}
+          </p>
+        )}
         {proveedores.error ? (
           <p role="alert">No se pudieron cargar los proveedores.</p>
         ) : proveedores.data.length ? (
           <FormularioCompra
-            key={proveedor?.id ?? "nueva"}
+            key={`${proveedor?.id ?? "nueva"}-${sugeridas.length}`}
             solicitud={randomUUID()}
             proveedores={proveedores.data.map(({ id, nombre, ruc }) => ({
               id,
               nombre: ruc ? `${nombre} · ${ruc}` : nombre,
             }))}
             proveedorInicial={proveedor?.id ?? ""}
+            iniciales={sugeridas}
           />
         ) : (
           <p>Registra un proveedor para crear la primera orden.</p>

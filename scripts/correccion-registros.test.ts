@@ -48,7 +48,7 @@ async function preparar() {
     await db.exec("reset role");
     return Number(
       await uno<string>(
-        "select coalesce(sum(variacion),0)::text as r from public.movimientos_stock_erp where producto_id=$1",
+        "select coalesce(sum(variacion),0)::text as r from public.movimientos_stock_erp where producto_id=$1 and tipo <> 'saldo_inicial'",
         [producto],
       ),
     );

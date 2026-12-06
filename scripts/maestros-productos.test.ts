@@ -70,7 +70,8 @@ test("administración crea y edita productos y servicios; el resto solo consulta
       .filter(
         (archivo) =>
           archivo.endsWith(".sql") &&
-          archivo <= "20261203001500_maestros_productos.sql",
+          (archivo <= "20261203001500_maestros_productos.sql" ||
+            archivo === "20261207010500_inventario_producto.sql"),
       )
       .sort();
     for (const archivo of migraciones) {
@@ -131,7 +132,7 @@ test("administración crea y edita productos y servicios; el resto solo consulta
       }),
     );
     await db.query(
-      "select public.guardar_producto_erp($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)",
+      "select public.guardar_producto_erp($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)",
       [
         args.p_id,
         args.p_tipo,
@@ -145,6 +146,11 @@ test("administración crea y edita productos y servicios; el resto solo consulta
         args.p_costo,
         args.p_precio,
         args.p_activo,
+        args.p_unidad_sunat,
+        args.p_stock_minimo,
+        args.p_stock_maximo,
+        args.p_ubicacion,
+        args.p_permite_negativo,
       ],
     );
     await assert.rejects(
@@ -242,6 +248,62 @@ test("administración crea y edita productos y servicios; el resto solo consulta
       (await listar("almacenable", "fil-001")).rows[0].costo,
       "12.5",
     );
+    // PT-02.1: datos de inventario del producto, validados en la base.
+    const inventario = (
+      minimo: number | null,
+      maximo: number | null,
+      unidad = "GLL",
+      tipo = "almacenable",
+      id = nuevo,
+    ) =>
+      db.query(
+        "select public.guardar_producto_erp($1,$2,'Filtro de aceite Ñandú','Frenos','Bosch','','UND','FIL-001','7750000000011',12.5,25,true,$3,$4,$5,' Estante A-3 ',false)",
+        [id, tipo, unidad, minimo, maximo],
+      );
+    await inventario(2, 10);
+    assert.deepEqual(
+      (
+        await db.query(
+          "select unidad_sunat, stock_minimo::float as minimo, stock_maximo::float as maximo, ubicacion, permite_negativo from public.listar_productos_erp('almacenable','fil-001',5,0)",
+        )
+      ).rows,
+      [
+        {
+          unidad_sunat: "GLL",
+          minimo: 2,
+          maximo: 10,
+          ubicacion: "Estante A-3",
+          permite_negativo: false,
+        },
+      ],
+    );
+    await assert.rejects(inventario(11, 10), /mínimo no puede ser mayor/);
+    await assert.rejects(inventario(1, 10, "XYZ"), /unidad de medida SUNAT/);
+    await assert.rejects(
+      inventario(1, 10, "ZZ", "servicio", servicio),
+      /no lleva stock/,
+    );
+    assert.equal(
+      articulo.safeParse({
+        id: nuevo,
+        nuevo: "no",
+        tipo: "almacenable",
+        nombre: "Filtro",
+        categoria: "",
+        descripcion: "",
+        unidad: "",
+        sku: "",
+        costo: "",
+        precio: "",
+        activo: "si",
+        stock_minimo: "5",
+        stock_maximo: "2",
+      }).success,
+      false,
+    );
+    await autenticar(vendedor);
+    await assert.rejects(inventario(2, 10), /Acceso denegado/);
+    await autenticar(admin);
     const { modulos } = (
       await db.query<{ modulos: Record<string, boolean> }>(
         "select public.diagnostico_erp() as modulos",

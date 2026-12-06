@@ -122,15 +122,26 @@ export async function recibirCompra(_prev: { error: string }, form: FormData) {
       id,
       referencia: texto.max(100),
       vence: z.union([z.iso.date(), z.literal("")]),
+      fecha: z.union([z.iso.date(), z.literal("")]).default(""),
+      motivo: texto.max(240).default(""),
     })
     .safeParse(Object.fromEntries(form));
   if (!datos.success)
     return { error: "Revisa la referencia y la fecha de vencimiento." };
-  const { error } = await client.rpc("recibir_compra_erp", {
-    p_compra: datos.data.id,
-    p_referencia: datos.data.referencia,
-    p_vence: datos.data.vence || null,
-  });
+  // Con fecha de recepción anterior a hoy, el kardex recalcula los costos posteriores (PT-01.5).
+  const { error } = datos.data.fecha
+    ? await client.rpc("recibir_compra_con_fecha_erp", {
+        p_compra: datos.data.id,
+        p_referencia: datos.data.referencia,
+        p_vence: datos.data.vence || null,
+        p_fecha: datos.data.fecha,
+        p_motivo: datos.data.motivo,
+      })
+    : await client.rpc("recibir_compra_erp", {
+        p_compra: datos.data.id,
+        p_referencia: datos.data.referencia,
+        p_vence: datos.data.vence || null,
+      });
   if (error)
     return {
       error:
