@@ -16,6 +16,7 @@ import { requireAccess } from "@/lib/sistema/auth";
 import { anioActualLima, anioElegido } from "@/lib/sistema/dashboard";
 import { Resultados } from "./resultados";
 import { ResumenErp } from "./resumen-erp";
+import { SeguimientoCotizaciones } from "./seguimiento-cotizaciones";
 import { StockCritico } from "./stock-critico";
 import { UtilidadBruta } from "./utilidad-bruta";
 import { VentasIndicadores } from "./ventas-indicadores";
@@ -28,6 +29,8 @@ export default async function Dashboard({
     resultado?: string;
     vista?: string;
     anio?: string;
+    mesCotizacion?: string;
+    vendedorCotizacion?: string;
   }>;
 }) {
   const { client, profile } = await requireAccess();
@@ -128,11 +131,22 @@ export default async function Dashboard({
           vista={vista}
           anio={anio}
           admin={profile.rol === "admin"}
+          mesCotizacion={filtros.mesCotizacion}
+          vendedorCotizacion={filtros.vendedorCotizacion}
         />
       )}
       {profile.rol === "vendedor" && <VentasIndicadores client={client} />}
       {profile.rol === "admin" && (
         <UtilidadBruta client={client} vista={vista} anio={anio} />
+      )}
+      {["admin", "vendedor", "caja"].includes(profile.rol) && (
+        <SeguimientoCotizaciones
+          client={client}
+          anio={anio}
+          vista={vista}
+          mes={filtros.mesCotizacion}
+          vendedor={filtros.vendedorCotizacion}
+        />
       )}
       {comercial && <StockCritico client={client} />}
       <Resultados mes={filtros.mes} resultado={filtros.resultado} />

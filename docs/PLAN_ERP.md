@@ -11,6 +11,8 @@ La rama `feat/pt-16-2-actas-danos` reúne **72 de 108 partes validadas en códig
 - **Producción:** siguen pendientes la aplicación del SQL y la promoción del código. [Orden de aplicación y diagnóstico](SQL_PENDIENTES.md)
 - **Siguiente parte del flujo de taller:** PT-03.6, PDF oficial de la cotización con líneas (PT-03.5, conversión a venta, ya está hecha). [PT-03](pt/PT-03-cotizaciones.md)
 
+PT-03.7: implementada la lectura de seguimiento comercial y su exportación; queda validar la interfaz autenticada y el límite de consulta con los datos del negocio antes de subir el dashboard a 100 %.
+
 ## Decisiones tomadas
 
 | Tema                                                                                      | Decisión                                                                                                                                                                                                                                                                                                                                                                                                       |

@@ -84,6 +84,8 @@ Código actual de la zona:
 - **Depende de:** PT-03.2
 - **Hecho cuando:** el dashboard muestra la tasa de aprobación del mes.
 
+- PT-03.7: indicadores de versiones enviadas por mes en Lima y vendedor, aprobaciones/convertidas, horas promedio hasta respuesta, próximas a vencer dentro de la cohorte y exportación Excel integrada y separada. Lectura de columnas existentes, sin SQL nuevo; pendiente revisión autenticada. No se cuenta como aprobación la versión reemplazada ni como envío el presupuesto global histórico.
+
 ## Al terminar este PT
 
 Cuando todas sus partes estén ✅ (validadas con `npm test`, `npm run typecheck`, `npm run lint`, `npm run build` y su revisión manual), renombra este archivo a `PT-03-cotizaciones-listo.md` con `git mv`, cambia su estado a «✅ listo» y actualiza la tabla de [README.md](README.md).

@@ -65,11 +65,15 @@ export async function ResumenErp({
   vista,
   anio,
   admin,
+  mesCotizacion,
+  vendedorCotizacion,
 }: {
   client: Awaited<ReturnType<typeof requireAccess>>["client"];
   vista: Vista;
   anio: number;
   admin: boolean;
+  mesCotizacion?: string;
+  vendedorCotizacion?: string;
 }) {
   const { data, error } = await client.rpc("dashboard_erp", {
     p_vista: vista,
@@ -127,7 +131,15 @@ export async function ResumenErp({
           {datos && (
             <a
               className="btn btn-outline"
-              href={`/sistema/dashboard/exportar?vista=${vista}&anio=${anio}`}
+              href={
+                "/sistema/dashboard/exportar?" +
+                new URLSearchParams({
+                  vista,
+                  anio: String(anio),
+                  mesCotizacion: mesCotizacion ?? "",
+                  vendedorCotizacion: vendedorCotizacion ?? "",
+                })
+              }
               download
             >
               <Download size={16} aria-hidden="true" />

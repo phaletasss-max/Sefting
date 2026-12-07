@@ -6,6 +6,11 @@ import {
   resumenDashboard,
 } from "@/lib/sistema/dashboard";
 import { hojaUtilidad, utilidadBruta } from "@/lib/sistema/utilidad";
+import { consultarSeguimiento } from "@/lib/sistema/consulta-seguimiento-cotizaciones";
+import {
+  filtrosSeguimiento,
+  hojaSeguimiento,
+} from "@/lib/sistema/seguimiento-cotizaciones";
 import { crearXlsx } from "@/lib/sistema/xlsx";
 
 /** Descarga en Excel la vista general del dashboard (vista y año elegidos). */
@@ -57,5 +62,24 @@ export async function GET(request: Request) {
   );
   const hojas = hojasDashboard(datos.data);
   if (utilidad?.success) hojas.push(hojaUtilidad(utilidad.data));
+  const filtro = filtrosSeguimiento(
+    anio,
+    parametros.get("mesCotizacion"),
+    parametros.get("vendedorCotizacion"),
+  );
+  const seguimiento = await consultarSeguimiento(client, filtro);
+  if (seguimiento)
+    hojas.push(
+      hojaSeguimiento(filtro, seguimiento.filas, seguimiento.vendedores),
+    );
+  else
+    hojas.push({
+      nombre: "Cotizaciones",
+      filas: [
+        [
+          "Seguimiento no disponible. Consulta las migraciones y vuelve a intentar. No se exportaron cifras parciales.",
+        ],
+      ],
+    });
   return new Response(crearXlsx(hojas), { headers });
 }
