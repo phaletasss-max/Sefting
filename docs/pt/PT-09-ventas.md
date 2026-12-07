@@ -48,3 +48,7 @@ Código actual de la zona:
 ## Al terminar este PT
 
 Cuando todas sus partes estén ✅ (validadas con `npm test`, `npm run typecheck`, `npm run lint`, `npm run build` y su revisión manual), renombra este archivo a `PT-09-ventas-listo.md` con `git mv`, cambia su estado a «✅ listo» y actualiza la tabla de [README.md](README.md).
+
+### Solicitud preliminar persistente
+
+Candidato: formulario y RPC admin/caja para ventas directas de mostrador en PEN, sin adelantos, moneda extranjera, NC ni devolución total previa. Verifica base/IGV, origen de cada salida y cantidades; guarda propuesta inmutable por UUID, operador y snapshot. Historial últimas 100. No ejecuta devolución, no reserva unidades, no reembolsa, no modifica saldo. Antes de habilitar ejecución: revalidar bajo bloqueo, ajustar CxC/cobros/reportes/estado de cuenta/NC, mapear taller y costos. Pendiente CI y recorrido manual.

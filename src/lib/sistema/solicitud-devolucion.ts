@@ -1,0 +1,22 @@
+import { z } from "zod";
+const entero=z.number().int().nonnegative().max(999999999999);
+export const contextoSolicitud=z.object({
+  id:z.uuid(), base:entero, igv:entero, cobrado:entero, requiere_revision_fiscal:z.boolean(),
+  lineas:z.array(z.object({id:z.uuid(),descripcion:z.string(),almacen:z.string(),cantidad:entero.positive(),base:entero,igv:entero})).min(1).max(100),
+});
+export type ContextoSolicitud=z.infer<typeof contextoSolicitud>;
+export const propuestaDevolucion=z.object({
+  id:z.uuid(),venta_id:z.uuid(),estado:z.literal("propuesta"),base:entero,igv:entero,total:entero,
+  neto_nuevo:entero,reembolso:entero,saldo_nuevo:entero,reduccion_deuda:entero,requiere_revision_fiscal:z.boolean(),
+  partidas:z.array(z.object({linea_id:z.uuid(),cantidad:entero.positive(),base:entero,igv:entero,total:entero,cantidad_restante:entero,devolver_stock:z.boolean(),origen_id:z.uuid()})).min(1).max(100),
+}).refine(r=>r.base+r.igv===r.total&&r.reembolso+r.reduccion_deuda===r.total&&r.partidas.reduce((s,p)=>s+p.total,0)===r.total);
+export type PropuestaDevolucion=z.infer<typeof propuestaDevolucion>;
+export const historialSolicitud=z.array(z.object({propuesta:propuestaDevolucion,motivo:z.string(),registrada:z.string()})).max(100);
+export function cantidadesSolicitud(form:FormData){
+  const ids=form.getAll("linea"), cantidades=form.getAll("cantidad");
+  if(ids.length!==cantidades.length||ids.length>100)return null;
+  const parsed=z.array(z.object({linea:z.uuid(),cantidad:z.string().regex(/^\d{1,5}(\.\d{1,3})?$/)})).safeParse(ids.map((linea,i)=>({linea,cantidad:cantidades[i]})));
+  if(!parsed.success||new Set(parsed.data.map(l=>l.linea)).size!==ids.length)return null;
+  const lineas=parsed.data.filter(l=>Number(l.cantidad)>0).map(l=>({linea_id:l.linea,cantidad:Math.round(Number(l.cantidad)*1000),devolver_stock:form.get("stock_"+l.linea)==="si"}));
+  return lineas.length?lineas:null;
+}

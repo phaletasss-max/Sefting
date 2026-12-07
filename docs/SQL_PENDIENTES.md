@@ -183,3 +183,7 @@ Paquete `aplicar-produccion-conciliacion-cxp-dashboard.sql`, posterior a devoluc
 | 20261207101200 | [conciliacion-cxp-dashboard](../supabase/aplicar-produccion-conciliacion-cxp-dashboard.sql) | Pendiente |
 
 La validación previa corresponde a los commits originales, no certifica el conjunto consolidado. No aplicar paquetes candidatos sin superar las pruebas sobre una copia y validar los criterios contables.
+
+### PT-09.2 — Solicitud preliminar de devolución parcial
+
+Paquete `aplicar-produccion-solicitudes-devolucion-parcial.sql`, después de conciliación CxP/dashboard (20261207101200). Añade propuestas privadas y RPC de preparación. No ejecuta devoluciones ni toca saldos. Pendiente CI.

@@ -142,6 +142,9 @@ export default async function Venta({
           </Link>
         )}
       </div>
+      {!venta.anulada && rolesRegistrarCobro.includes(profile.rol) && !enDolares && (
+        <Link className="btn btn-outline" href={"/sistema/ventas/"+id.data+"/devolucion-parcial"}>Preparar devolución parcial</Link>
+      )}
       <section className="erp-panel erp-card" aria-labelledby="documentos">
         <h2 id="documentos">Documentos de la venta</h2>
         <ul className="space-y-3">

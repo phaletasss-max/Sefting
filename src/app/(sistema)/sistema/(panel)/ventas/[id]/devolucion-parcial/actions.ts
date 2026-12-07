@@ -1,0 +1,18 @@
+"use server";
+import { z } from "zod";
+import { notFound } from "next/navigation";
+import { requireAccess } from "@/lib/sistema/auth";
+import { cantidadesSolicitud, propuestaDevolucion, type PropuestaDevolucion } from "@/lib/sistema/solicitud-devolucion";
+export async function guardarSolicitud(_prev:{error:string;propuesta:PropuestaDevolucion|null},form:FormData){
+  const {client,profile}=await requireAccess();
+  if(!["admin","caja"].includes(profile.rol))notFound();
+  const d=z.object({id:z.uuid(),venta:z.uuid(),motivo:z.string().trim().min(3).max(240)}).safeParse(Object.fromEntries(form));
+  const lineas=cantidadesSolicitud(form);
+  if(!d.success||!lineas)return {error:"Revisa cantidades y motivo.",propuesta:null};
+  const q=await client.rpc("guardar_solicitud_devolucion_parcial_erp",{p_id:d.data.id,p_venta:d.data.venta,p_motivo:d.data.motivo,p_lineas:lineas});
+  const p=propuestaDevolucion.safeParse(q.data);
+  if(q.error||!p.success||p.data.id!==d.data.id||p.data.venta_id!==d.data.venta)return {
+    error:q.error?.code==="22023"?q.error.message:"No se pudo confirmar la propuesta. Consulta el historial.",propuesta:null,
+  };
+  return {error:"",propuesta:p.data};
+}

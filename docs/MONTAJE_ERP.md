@@ -28,3 +28,5 @@
 ## Promoción
 
 Solo después de aprobar las verificaciones: aplicar SQL en el orden documentado al proyecto objetivo, comprobar diagnóstico, permisos RLS y datos, y desplegar el mismo commit probado. El responsable del proyecto realiza la promoción de Vercel y la aplicación de SQL.
+
+- PT-09.2: la preparación de devoluciones de mostrador es una propuesta preliminar, no devolución operativa. No habilitar la ejecución antes de integrar caja, CxC, kardex, reportes y nota de crédito.
