@@ -6,6 +6,7 @@ import { z } from "zod";
 import { Desplegable, FilaEditable } from "@/components/sistema/desplegable";
 import { requireAccess } from "@/lib/sistema/auth";
 import { dateTime, sol } from "@/lib/sistema/taller";
+import { reporteCxp, reporteCxpCuadra } from "@/lib/sistema/reportes-finanzas";
 import {
   FormularioAnularCxp,
   FormularioCxpManual,
@@ -43,10 +44,10 @@ export default async function CuentasPorPagar({
   const consulta = client
     .from("resumen_cxp_erp")
     .select(
-      "id,numero,proveedor_nombre,total,pagado,saldo,vence,recibida_en,referencia_proveedor",
+      "id,numero,proveedor_nombre,total,pagado,saldo,credito_devoluciones,saldo_favor,vence,recibida_en,referencia_proveedor",
     );
   const { data, error } = await (
-    estado === "pendientes" ? consulta.gt("saldo", 0) : consulta
+    estado === "pendientes" ? consulta.or("saldo.gt.0,saldo_favor.gt.0") : consulta
   )
     .order("vence", { nullsFirst: false })
     .order("recibida_en", { ascending: false })
@@ -58,7 +59,7 @@ export default async function CuentasPorPagar({
     .select(
       "id,numero,acreedor,concepto,documento,emitida,vence,total,pagado,saldo,anulada,motivo_anulacion",
     );
-  const [manuales, proveedores] = await Promise.all([
+  const [manuales, proveedores, reporte] = await Promise.all([
     (estado === "pendientes" ? consultaManual.gt("saldo", 0) : consultaManual)
       .order("vence")
       .order("numero", { ascending: false })
@@ -70,7 +71,10 @@ export default async function CuentasPorPagar({
           .order("nombre")
           .order("id")
       : Promise.resolve({ data: [], error: null }),
+    client.rpc("reporte_cxp_erp",{p_estado:estado}),
   ]);
+  const parsed=reporteCxp.safeParse(reporte.data);
+  const resumen=!reporte.error&&parsed.success&&reporteCxpCuadra(parsed.data)?parsed.data:null;
   const hoy = fechaLima.format(new Date());
   const solicitud = randomUUID();
   const avisoManual = filtros.registrada
@@ -97,13 +101,19 @@ export default async function CuentasPorPagar({
         </a>
         <a className="btn btn-outline" href={"/sistema/cxp/exportar?estado=" + estado + "&formato=pdf"}>Exportar PDF</a>
       </header>
+      {resumen ? <section className="erp-panel erp-card">
+        <h2>Resumen consolidado de las cuentas seleccionadas</h2>
+        <p>Saldo pendiente <strong>{sol.format(resumen.saldo_total)}</strong> · Vencido {sol.format(resumen.saldo_vencido)}</p>
+        <p>Compras {sol.format(resumen.saldo_compras)} · Manuales {sol.format(resumen.saldo_manual)}</p>
+        <p>Créditos confirmados {sol.format(resumen.credito_total)} · Saldo a favor {sol.format(resumen.saldo_favor)} (sin compensar)</p>
+      </section> : <p role="alert">No se pudo conciliar el resumen de CxP.</p>}
       <nav className="flex flex-wrap gap-3" aria-label="Estado de las cuentas">
         <Link
           aria-current={estado === "pendientes" ? "page" : undefined}
           href="/sistema/cxp"
           className="underline"
         >
-          Pendientes
+          Pendientes y saldos a favor
         </Link>
         <Link
           aria-current={estado === "todas" ? "page" : undefined}
@@ -131,7 +141,7 @@ export default async function CuentasPorPagar({
                     dateTime.format(new Date(cuenta.recibida_en))}{" "}
                   · Total {sol.format(cuenta.total)} · Pagado{" "}
                   {sol.format(cuenta.pagado)} ·{" "}
-                  <strong>Saldo {sol.format(cuenta.saldo)}</strong>
+                  <strong>Saldo {sol.format(cuenta.saldo)}</strong> · Crédito {sol.format(cuenta.credito_devoluciones)} · A favor {sol.format(cuenta.saldo_favor)}
                 </p>
                 {cuenta.vence && (
                   <p>

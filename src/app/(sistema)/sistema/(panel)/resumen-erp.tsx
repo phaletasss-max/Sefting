@@ -264,9 +264,9 @@ function Contenido({
         : `Comprobantes aceptados en ${datos.anio}`,
     },
     {
-      titulo: "Por pagar a proveedores",
+      titulo: "Cuentas por pagar",
       valor: sol.format(datos.cxp_pendiente),
-      detalle: "Saldo de compras recibidas a la fecha",
+      detalle: datos.cxp_manual === undefined ? "Saldo de compras recibidas a la fecha (esquema anterior)" : "Compras " + sol.format(datos.cxp_compras ?? 0) + " · Manuales " + sol.format(datos.cxp_manual) + " · A favor " + sol.format(datos.cxp_saldo_favor ?? 0) + " (sin compensar)",
     },
     {
       titulo: "Catálogo",

@@ -39,7 +39,18 @@ test("PT-08.3: devolución idempotente, kardex 06 y crédito al proveedor sin al
     assert.equal(mov.length,1);
     assert.equal(mov[0].tipo_sunat,"06");
     assert.equal(Number(mov[0].variacion),-2);
+    await usar("admin");
+    await db.query("select public.registrar_cxp_manual($1,null,'Acreedor ficticio','Alquiler',null,current_date,current_date,30)",[uuid(0x8307)]);
     await usar("caja");
+    const reporte=(await db.query<{r:{saldo_total:number;saldo_compras:number;saldo_manual:number;saldo_favor:number;credito_total:number}}>("select public.reporte_cxp_erp('pendientes') r")).rows[0].r;
+    assert.equal(reporte.saldo_total,130);
+    assert.equal(reporte.saldo_compras,100);
+    assert.equal(reporte.saldo_manual,30);
+    assert.equal(reporte.saldo_favor,10);
+    assert.equal(reporte.credito_total,20);
+    const dashboard=(await db.query<{r:{cxp_pendiente:number;cxp_saldo_favor:number}}>("select public.dashboard_erp('demo') r")).rows[0].r;
+    assert.equal(dashboard.cxp_pendiente,reporte.saldo_total);
+    assert.equal(dashboard.cxp_saldo_favor,10);
     await assert.rejects(db.query("select public.pagar_compra_erp($1,$2,1,'transferencia',null)",[uuid(0x8306),compra]),/excede el saldo/);
     await assert.rejects(db.query("select public.detalle_devoluciones_compra_erp($1)",[compra]),/Acceso denegado/);
   }finally{await db.close();}

@@ -57,3 +57,7 @@ Hoy el stock es el saldo importado (`existencias.fisico`) más `stock_operativo_
 ## Al terminar este PT
 
 Cuando todas sus partes estén ✅ (validadas con `npm test`, `npm run typecheck`, `npm run lint`, `npm run build` y su revisión manual), renombra este archivo a `PT-08-compras-listo.md` con `git mv`, cambia su estado a «✅ listo» y actualiza la tabla de [README.md](README.md).
+
+### Conciliación de CxP y dashboard
+
+Candidato: los reportes y el dashboard separan saldo de compras, manuales y saldo a favor sin compensación automática. Excel/PDF conservan importe original, pagos y créditos; el filtro pendiente incluye saldos a favor. No se reescribe el registro histórico de compras ni se presume emisión fiscal. Pendiente CI, validación contable y revisión autenticada.

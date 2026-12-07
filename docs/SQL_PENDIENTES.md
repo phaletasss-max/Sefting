@@ -155,3 +155,7 @@ Paquete `aplicar-produccion-recepcion-parcial-compras.sql`, posterior a reportes
 ### PT-08.3 — Devolución a proveedor (candidato)
 
 Paquete `aplicar-produccion-devoluciones-proveedor.sql`, posterior a recepción parcial. Registra crédito comercial, salida 06 y diferencia de valoración, protege pagos posteriores y conserva pagos históricos. No aplicar hasta conciliar CI, interfaz, reportes y política contable/fiscal.
+
+### PT-08.3 — Conciliación CxP/dashboard
+
+Paquete `aplicar-produccion-conciliacion-cxp-dashboard.sql`, posterior a devoluciones de proveedor. Mantiene compras históricas brutas, separa créditos y deuda actual sin compensar. No aplicado.
