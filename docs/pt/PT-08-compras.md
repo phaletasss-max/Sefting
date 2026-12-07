@@ -39,11 +39,12 @@ Hoy el stock es el saldo importado (`existencias.fisico`) más `stock_operativo_
 - **Hecho cuando:** dos recepciones parciales completan la orden y el stock suma bien.
 - **Candidato backend:** recepciones y líneas privadas, RPC idempotente por solicitud, cantidades pendientes, movimientos de compra al costo aprobado y protección contra anulación, retorno a borrador, recepción completa antigua y fecha anterior. CxP y documento de compra siguen reconocidos al cierre completo; falta confirmar política de facturas/obligaciones parciales y validar la UI de administración y almacén. Formularios de recepción parcial integrados, estados visibles en el listado y bloqueo de recepción antigua cuando ya hay entregas. Pendiente CI y recorrido autenticado.
 
-### PT-08.3 ⬜ Devolución a proveedor
+### PT-08.3 🟨 Devolución a proveedor
 
 - **Base:** devolución desde una compra recibida: sale del stock (06) al costo de entrada y reduce la CxP o genera saldo a favor.
 - **Depende de:** PT-01.3
 - **Hecho cuando:** la devolución baja el stock y la deuda con el proveedor.
+- **Candidato backend:** devolución idempotente por línea de orden completamente recibida, máximo recibido menos devoluciones, stock libre de reservas, código 06, crédito al costo original acumulado y saldo a favor sin modificar pagos. El kardex mantiene promedio ponderado y expone la diferencia frente al crédito (criterio provisional que requiere aprobación contable; no cumple aún el costo de salida original de la PT). Pendiente CI, interfaz, dashboard/CxP y registro fiscal, tratamiento de devoluciones de recepciones parciales y aplicación de créditos a otras compras.
 
 ### PT-08.4 ✅ CxP manual e historial de precios
 

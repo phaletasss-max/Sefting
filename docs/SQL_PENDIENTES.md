@@ -151,3 +151,7 @@ Paquete `aplicar-produccion-reportes-cxp.sql`, posterior a reportes de ventas. C
 ### PT-08.2 — Recepción parcial de compras (backend candidato)
 
 Paquete `aplicar-produccion-recepcion-parcial-compras.sql`, posterior a reportes CxP en esta rama independiente. Conciliar orden y diagnóstico con las ramas de reportes antes de integrar. No aplicar: falta UI, CI y confirmar tratamiento contable de recepciones parciales.
+
+### PT-08.3 — Devolución a proveedor (candidato)
+
+Paquete `aplicar-produccion-devoluciones-proveedor.sql`, posterior a recepción parcial. Registra crédito comercial, salida 06 y diferencia de valoración, protege pagos posteriores y conserva pagos históricos. No aplicar hasta conciliar CI, interfaz, reportes y política contable/fiscal.
