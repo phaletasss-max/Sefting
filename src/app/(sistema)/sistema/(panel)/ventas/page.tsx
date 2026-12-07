@@ -79,7 +79,7 @@ export default async function Ventas({
   const consultaVentas = aplicarFiltros(
     client
       .from("ventas_demo_ruc_erp")
-      .select("id,numero,cliente,placa,registrada,total,saldo,anulada,fiscal"),
+      .select("id,numero,cliente,placa,registrada,total,saldo,anulada,fiscal,total_neto,ajuste_parcial"),
     f,
     "registrada",
   );
@@ -186,7 +186,7 @@ export default async function Ventas({
                 </Link>
                 <p>
                   {dateTime.format(new Date(venta.registrada))} · Total{" "}
-                  {sol.format(venta.total)} ·{" "}
+                  {sol.format(venta.total_neto ?? venta.total)} neto ·{" "}
                   {venta.anulada
                     ? "Anulada"
                     : `Saldo ${sol.format(venta.saldo)}`}

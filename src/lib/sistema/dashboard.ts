@@ -30,6 +30,8 @@ export const resumenDashboard = z.object({
   caja_efectivo: n,
   caja_turnos_abiertos: n,
   cobros_hoy: z.record(z.string(), n),
+  reembolsos_parciales_hoy: n.optional(),
+  cxc_pendiente: n.optional(),
   cpe: z.record(z.string(), z.object({ cantidad: n, importe: n })),
   doce_meses: z.array(
     z.object({ mes: z.string(), ventas: n, compras: n, diferencia: n }),
@@ -84,7 +86,7 @@ export function hojasDashboard(datos: ResumenDashboard): Hoja[] {
     : String(datos.anio);
   const vista =
     datos.vista === "demo"
-      ? "Demo: todas las ventas vigentes"
+      ? "Demo: ventas vigentes netas por fecha original (no registro fiscal histórico)"
       : "RUC: solo ventas aceptadas por SUNAT";
   return [
     {

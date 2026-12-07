@@ -142,6 +142,7 @@ select migracion, aplicada from (values
   ('20261207101200_conciliacion_cxp_dashboard', coalesce((select strpos(p.prosrc,'cxp_saldo_favor')>0 from pg_proc p where p.oid=to_regprocedure('public.dashboard_erp(text,integer)')),false)),
   ('20261207101300_solicitudes_devolucion_parcial', to_regclass('privado.solicitudes_devolucion_parcial_erp') is not null and to_regprocedure('public.guardar_solicitud_devolucion_parcial_erp(uuid,uuid,text,jsonb)') is not null),
   ('20261207101400_nucleo_devolucion_parcial', to_regclass('privado.devoluciones_parciales_erp') is not null and to_regprocedure('privado.ejecutar_devolucion_parcial_erp(uuid)') is not null),
-  ('20261207101500_devolucion_parcial_cxc', coalesce((select strpos(p.prosrc,'ajuste_devolucion_parcial')>0 from pg_proc p where p.oid=to_regprocedure('privado.movimientos_cuenta_cliente(uuid)')),false))
+  ('20261207101500_devolucion_parcial_cxc', coalesce((select strpos(p.prosrc,'ajuste_devolucion_parcial')>0 from pg_proc p where p.oid=to_regprocedure('privado.movimientos_cuenta_cliente(uuid)')),false)),
+  ('20261207101600_devolucion_parcial_reportes', to_regclass('public.ajustes_devolucion_parcial_erp') is not null)
 ) as m(migracion, aplicada)
 order by migracion;

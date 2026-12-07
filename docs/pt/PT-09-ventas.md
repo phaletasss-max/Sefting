@@ -60,3 +60,7 @@ Candidato: `privado.ejecutar_devolucion_parcial_erp` sin permiso de ejecución p
 ### Conciliación de cuentas por cobrar
 
 Candidato: CxC histórico por corte Lima descuenta la devolución ejecutada, suma el reembolso efectivamente efectuado y conserva el total original. Estado de cuenta registra abono de ajuste y cargo de reembolso separados, con conciliación de saldo actual. Se amplía el esquema TS del estado de cuenta. Núcleo aún privado. Pendientes dashboard, resumen de venta, cobros posteriores, reportes y fiscal; CI y recorrido manual.
+
+### Reportes y resumen de ventas
+
+Candidato: vistas resumen y Demo/RUC preservan total original, muestran neto, saldo y ajuste; dashboard y gerencia atribuyen el neto vigente al periodo original, mientras indicadores de ventas registran ajustes por fecha de ejecución. Cobros brutos y reembolso parcial se separan. Vista de ajustes sin costos para admin/vendedor/caja. Pendientes costos/margen, cobros posteriores, exportaciones históricas/fiscales y UI de ejecución, CI. Núcleo sigue privado.

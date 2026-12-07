@@ -195,3 +195,7 @@ Paquete `aplicar-produccion-nucleo-devolucion-parcial.sql`, después de solicitu
 ### PT-09.2 — Conciliación CxC y estado de cuenta
 
 Paquete `aplicar-produccion-devolucion-parcial-cxc.sql`, después del núcleo privado de devolución parcial. Ajusta consultas, no registra devoluciones durante la migración. Pendiente CI.
+
+### PT-09.2 — Reportes de devolución parcial
+
+Paquete `aplicar-produccion-devolucion-parcial-reportes.sql`, después de CxC de devolución parcial. Vistas netas e indicadores gerenciales, sin activar ejecución. Pendiente CI.

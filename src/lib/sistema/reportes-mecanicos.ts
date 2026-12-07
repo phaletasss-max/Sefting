@@ -16,7 +16,7 @@ export const reporteMecanicos = z.object({
   })),
 });
 export type ReporteMecanicos=z.infer<typeof reporteMecanicos>;
-export const criterioMecanicos="Atribución por responsable actual de la orden, no por ejecución histórica ni comisiones. Mostrador y taller sin responsable se informan por separado. Venta vigente por fecha de registro Lima.";
+export const criterioMecanicos="Atribución por responsable actual de la orden, no por ejecución histórica ni comisiones. Mostrador y taller sin responsable se informan por separado. Venta vigente neta por fecha original de registro Lima.";
 export function reporteMecanicosCuadra(r:ReporteMecanicos) {
   const cent=(n:number)=>Math.round(n*100);
   return r.grupos.reduce((s,g)=>s+g.ventas,0)===r.ventas

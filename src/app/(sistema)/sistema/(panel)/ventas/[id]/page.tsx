@@ -353,7 +353,8 @@ export default async function Venta({
         )}
         <p>
           Subtotal {sol.format(venta.subtotal)} · IGV {sol.format(venta.igv)} ·{" "}
-          <strong>Total {sol.format(venta.total)}</strong>
+          <strong>Total original {sol.format(venta.total)}</strong>
+          {Number(venta.ajuste_parcial ?? 0)>0 && <span> · Ajuste {sol.format(venta.ajuste_parcial ?? 0)} · Neto {sol.format(venta.total_neto ?? venta.total)} · Reembolso {sol.format(venta.reembolso_parcial ?? 0)}</span>}
         </p>
       </section>
       {!venta.anulada && !fiscalLibre && profile.rol === "admin" && (

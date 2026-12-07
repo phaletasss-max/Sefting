@@ -38,7 +38,7 @@ export function filtroReporte(vista?: string, periodo?: string) {
 }
 export function avisosReporte(r: ReporteVentas) {
   const avisos = [
-    "Ventas actualmente vigentes, por fecha de registro en Lima; no es un registro tributario histórico.",
+    "Ventas actualmente vigentes, netas de devoluciones parciales, por fecha original de registro en Lima; no es un registro tributario histórico.",
     "Artículos y servicios se agrupan por descripción exacta registrada; no se suman cantidades de unidades distintas.",
   ];
   if (r.ventas_con_diferencia)

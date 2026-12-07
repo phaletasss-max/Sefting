@@ -94,7 +94,7 @@ export async function ResumenErp({
           </h2>
           <p className="erp-muted">
             {vista === "demo"
-              ? "Sefting Demo: todas las ventas vigentes, internas y con comprobante."
+              ? "Sefting Demo: ventas vigentes netas por fecha original; no es un registro fiscal histórico."
               : "Sefting RUC: solo ventas con comprobante aceptado por SUNAT."}
           </p>
         </div>
@@ -205,6 +205,7 @@ function Contenido({
     0,
   );
   const cobrosHoy = Object.values(datos.cobros_hoy).reduce((a, b) => a + b, 0);
+  const reembolsosHoy = datos.reembolsos_parciales_hoy ?? 0;
   const tarjetas: { titulo: string; valor: string; detalle: ReactNode }[] = [
     {
       titulo: `Ventas ${nombreAnio}`,
@@ -341,6 +342,8 @@ function Contenido({
             ))}
           </ul>
           <h3 className="mt-4">Cobros de hoy por medio</h3>
+          <p>Reembolsos parciales en efectivo hoy: {sol.format(reembolsosHoy)} (separados de los cobros brutos).</p>
+          {datos.cxc_pendiente !== undefined && <p>Cuentas por cobrar vigentes: {sol.format(datos.cxc_pendiente)}</p>}
           {Object.keys(datos.cobros_hoy).length ? (
             <ul className="space-y-2">
               {Object.entries(datos.cobros_hoy).map(([medio, importe]) => (
