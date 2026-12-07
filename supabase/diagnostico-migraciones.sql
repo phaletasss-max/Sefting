@@ -130,6 +130,8 @@ select migracion, aplicada from (values
   ('20261207100200_pantalla_permisos',      to_regprocedure('public.guardar_permisos_accion(text,text[],text)') is not null),
   ('20261207100300_rol_almacen',            to_regprocedure('public.compras_por_recibir_erp()') is not null),
   ('20261207100400_lecturas_conteo_idempotentes', to_regclass('privado.lecturas_conteo_erp') is not null
-    and to_regprocedure('public.registrar_lectura_conteo_erp(uuid,uuid,text,numeric,boolean)') is not null)
+    and to_regprocedure('public.registrar_lectura_conteo_erp(uuid,uuid,text,numeric,boolean)') is not null),
+  ('20261207100500_configuracion_ubicaciones', to_regprocedure('public.guardar_sede_erp(uuid,text,boolean)') is not null
+    and to_regprocedure('public.guardar_bahia_erp(uuid,text,integer,boolean,boolean)') is not null)
 ) as m(migracion, aplicada)
 order by migracion;

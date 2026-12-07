@@ -31,11 +31,12 @@ Código actual de la zona:
 - **Hecho cuando:** cambiar el logo se refleja en todos los PDF sin tocar código.
 - **Hecho:** migración `20261207050000_configuracion_empresa` (`empresa_erp`, `actualizar_empresa_erp`, `registrar_logo_empresa_erp`, `retirar_logo_empresa_erp`, tabla `empresa_logos` con historial y vista `empresa_logo_publico`); pantalla `configuracion/empresa`; `prepararLogo({}, …)` toma el logo cargado sin cambiar ninguna ruta de PDF y vuelve al archivo `public/media/logo-sefting.webp` si no hay logo o la base no responde. El logo se guarda en la base (PNG ≤ 1 MB) y no en Storage para no depender de buckets ni claves. Test: `scripts/configuracion-empresa.test.ts`.
 
-### PT-11.2 ⬜ Sedes, almacenes y bahías
+### PT-11.2 🟨 Sedes, almacenes y bahías
 
 - **Interfaz:** pantallas de sedes, almacenes (de PT-02.2) y bahías (de PT-21.3).
 - **Depende de:** PT-02.2, PT-21.3
 - **Hecho cuando:** se crean sin SQL.
+- **Candidato:** RPC de sedes y bahías, permisos admin, bloqueo de ubicaciones en uso, formulario y acceso a almacenes existentes. Pendientes CI y recorrido autenticado; no cerrar todavía.
 
 ### PT-11.3 ✅ Series y parámetros
 

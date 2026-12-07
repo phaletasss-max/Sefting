@@ -3,6 +3,11 @@ import { requireAccess } from "@/lib/sistema/auth";
 
 const secciones = [
   {
+    href: "/sistema/configuracion/ubicaciones",
+    titulo: "Sedes, almacenes y bahías",
+    detalle: "Administra ubicaciones del taller y almacenes sin modificar su historial.",
+  },
+  {
     href: "/sistema/configuracion/empresa",
     titulo: "Datos de la empresa y logo",
     detalle:

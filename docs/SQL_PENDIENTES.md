@@ -135,3 +135,7 @@ PT-06.3: el RPC registrar_conteo_erp acumula lecturas sin clave de solicitud. La
 
 - Paquete `aplicar-produccion-lecturas-conteo.sql`, posterior a permisos y rol de almacén. El nuevo RPC conserva la respuesta por UUID de solicitud, operador y datos; el reintento idéntico no suma de nuevo. No cambia el stock por sí mismo ni expone el comprobante privado.
 - Cliente integrado en rama candidata: UUID y datos conservados en sessionStorage de la pestaña. Pendiente CI, prueba física autenticada y revisión del entorno. El RPC anterior sigue disponible por compatibilidad; no garantiza idempotencia. No se incrementan las partes cerradas.
+
+### PT-11.2 — Configuración de ubicaciones (candidato)
+
+Paquete `aplicar-produccion-configuracion-ubicaciones.sql`, después de lecturas de conteo. Agrega RPC de sedes y bahías, bloqueo de desactivación en uso y validación de asignaciones a sedes activas. No aplica cambios en producción. Pendientes CI y prueba autenticada.
