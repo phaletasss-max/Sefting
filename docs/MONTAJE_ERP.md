@@ -31,4 +31,3 @@ Solo después de aprobar las verificaciones: aplicar SQL en el orden documentado
 
 - PT-09.2: la preparación de devoluciones de mostrador es una propuesta preliminar, no devolución operativa. El interruptor privado de ejecución queda deshabilitado por defecto; la preparación fiscal de NC parcial es offline. No activarlo sin aceptación de las reglas y pruebas del alcance.
 
-- Metodología y criterios de las fases grandes: [FASES_MONTAJE.md](FASES_MONTAJE.md).

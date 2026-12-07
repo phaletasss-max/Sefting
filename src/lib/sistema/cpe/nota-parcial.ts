@@ -25,7 +25,7 @@ export function prepararPayloadNcParcial(nota:Comprobante,afectado:Comprobante,m
   });
   if(lineas.reduce((a,l)=>a+l.subtotal,0)!==p.base||lineas.reduce((a,l)=>a+l.igv,0)!==p.igv)throw Error("El detalle no cuadra.");
   const parcial:Venta={...venta,lineas,totales:{subtotal:p.base,igv:p.igv,total:p.total}};
-  return {...payloadEmision(nota,parcial),enviar_automaticamente_a_la_sunat:false,
+  return {...payloadEmision(nota,parcial),total:(p.total/100).toFixed(2),enviar_automaticamente_a_la_sunat:false,
     documento_que_se_modifica_tipo:afectado.tipo==="factura"?1:2,
     documento_que_se_modifica_serie:afectado.serie,documento_que_se_modifica_numero:afectado.numero,
     tipo_de_nota_de_credito:7,observaciones:motivo.trim()};
