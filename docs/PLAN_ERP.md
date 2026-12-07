@@ -19,6 +19,8 @@ PT-27.2: historial de cliente paginado implementado, enlaza vehículos, visitas,
 
 PT-24.1: conciliación de cotización autorizada contra consumo neto de repuestos en la orden, sin inferir ejecución ni cobrar diferencias. Código parcial; falta contrato transaccional de adicionales y ejecución por línea, reservado para la fase SQL. Se conserva 75/108 con código completo, 72 cerradas.
 
+PT-24.1: implementado núcleo de consolidación previa por líneas completas, con revisión de alcance basada en la cotización real y exclusión de trabajos diferidos. Pendientes persistencia de adicionales, decisiones y conversión transaccional, así como revisión manual. Se mantiene 75/108 (69,44 %) con código completo y 72 cerradas; PT-24.1 sigue en curso.
+
 ## Decisiones tomadas
 
 | Tema                                                                                      | Decisión                                                                                                                                                                                                                                                                                                                                                                                                       |

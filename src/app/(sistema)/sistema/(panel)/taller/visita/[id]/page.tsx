@@ -28,6 +28,8 @@ import {
   fechaVigenciaCotizacion,
   puedeGestionarCotizaciones,
 } from "@/lib/sistema/cotizaciones";
+import { alcancePrincipal } from "@/lib/sistema/alcance-venta";
+import { RevisionAlcance } from "../../orden/alcance";
 import { ConciliacionOrden } from "../../orden/conciliacion";
 import { PanelOrden } from "../../orden/panel";
 import { LineaTiempoOrden } from "../../orden/linea-tiempo";
@@ -68,7 +70,7 @@ const cantidadCotizada = new Intl.NumberFormat("es-PE", {
   maximumFractionDigits: 3,
 });
 const resumenComercial =
-  "id,codigo,version,estado,creada,vence,aprobada_en,subtotal,igv,total,lineas";
+  "id,codigo,version,estado,creada,vence,aprobada_en,subtotal,igv,total,lineas,visita_id,reemplazada_por,presupuesto_global";
 type LineaAutorizada = {
   cantidad: number;
   unidad: string;
@@ -212,6 +214,22 @@ export default async function Visit({
     puedeGestionarCotizaciones(profile.rol) &&
     !ventaVigente.error &&
     !ventaVigente.data;
+  const alcance =
+    puedeCorregir &&
+    cotizacionOficial &&
+    !errorCotizacion &&
+    !orders.error &&
+    orders.data &&
+    !visit.salida &&
+    ["en_proceso", "listo"].includes(state) &&
+    !["cancelado", "entregado"].includes(orders.data.estado)
+      ? alcancePrincipal(
+          cotizacion,
+          visit.id,
+          orders.data.id,
+          visit.cotizacion_aprobada_id,
+        )
+      : null;
   const puedeActas = puedeGestionarCotizaciones(profile.rol);
   const puedeCotizar =
     puedeCorregir &&
@@ -318,6 +336,7 @@ export default async function Visit({
           aprobadaId={visit.cotizacion_aprobada_id}
         />
       )}
+      {alcance && <RevisionAlcance key={alcance.id} cotizacion={alcance} />}
       <LineaTiempoOrden
         client={client}
         profile={profile}

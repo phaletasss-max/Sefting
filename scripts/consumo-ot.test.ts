@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
+import {
+  alcancePrincipal,
+  consolidarAlcance,
+} from "../src/lib/sistema/alcance-venta.ts";
 import { conciliarOrden } from "../src/lib/sistema/conciliacion-orden.ts";
 import { ids, prepararTaller } from "./taller-fixture.ts";
 
@@ -175,6 +179,27 @@ test("PT-04.2: el consumo en la orden sale como código 10 al costo promedio, co
     assert.equal(conciliacion.filas[0].diferencia, 1);
     assert.equal(conciliacion.filas[0].estado, "exceso");
     assert.equal(conciliacion.sinVinculo.length, 1);
+
+    const alcance = alcancePrincipal(cotizacionReal, visita, ot, cot);
+    assert.ok(alcance);
+    const plan = consolidarAlcance(
+      { visita, orden: ot, principal: cot, cotizaciones: [alcance] },
+      alcance.lineas.map((l) =>
+        l.producto_id
+          ? {
+              linea_id: l.id,
+              estado: "diferida",
+              motivo: "Cliente pospone el repuesto",
+            }
+          : { linea_id: l.id, estado: "realizada" },
+      ),
+    );
+    assert.ok(plan.ok);
+    assert.equal(plan.total, 118);
+    assert.equal(plan.subtotal, 100);
+    assert.equal(plan.igv, 18);
+    assert.equal(plan.realizadas.length, 1);
+    assert.equal(plan.diferidas.length, 1);
 
     // El kardex muestra el consumo (10) y su devolución (20) con el número de la orden.
     await como("admin");

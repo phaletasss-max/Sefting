@@ -34,6 +34,8 @@ Código relacionado: `src/proxy.ts` (separación entre el sistema y el sitio pú
 
 **Avance:** conciliación comercial en la visita con la cotización aprobada y los consumos netos reales de la OT; agrupa por producto y unidad exactos, distingue consumos adicionales, devoluciones y líneas sin vínculo. No convierte diferencias automáticamente en ventas ni modifica la aprobación. Tests en scripts/conciliacion-orden.test.ts. Falta persistencia y autorización de adicionales y conversión atómica por línea.
 
+**Segundo avance:** núcleo de consolidación de versiones aprobadas y adicionales relacionadas a la misma OT, con decisión explícita por línea completa, conciliación de importes en centavos, exclusión de diferidas y rechazo de duplicados, estados pendientes y relaciones cruzadas. Revisión previa en visita real para administración/ventas sin venta vigente; no guarda ni modifica registros. Cantidades parciales requieren nuevo desglose autorizado, no se prorratea descuento sin política acordada. Falta persistencia y conversión atómica; no cerrar PT.
+
 ### PT-24.2 ⬜ Enlace de aprobación
 
 - **Base:** `enlaces_cliente` (token en hash, cotización u OT, vence, revocado). Funciones públicas `ver_cotizacion_publica(token)` y `responder_cotizacion_publica(token, decisión, líneas aprobadas, nombre)`.
