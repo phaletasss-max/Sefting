@@ -1,6 +1,6 @@
 # Sefting ERP — SQL pendientes de aplicación
 
-Al 05/12/2026, los paquetes están validados en bases locales. El responsable de Supabase aplicará el SQL en producción y confirmará el diagnóstico antes de promover la rama.
+Los paquetes originales documentan validación local; los candidatos posteriores requieren CI y revisión antes de aplicación. No se han aplicado a producción. El responsable de Supabase aplicará el SQL en producción y confirmará el diagnóstico antes de promover la rama.
 
 ## Inventario de paquetes pendientes
 
@@ -148,9 +148,17 @@ Paquete `aplicar-produccion-reportes-ventas-gerencia.sql`, posterior a configura
 
 Paquete `aplicar-produccion-reportes-cxp.sql`, posterior a reportes de ventas. Consolida CxP de compras y manuales en lectura, admin/caja; no aplicado. CxC PDF reutiliza el RPC vigente.
 
+### PT-13.3 — Inventario gerencial
+
+Paquete `aplicar-produccion-reportes-inventario-gerencia.sql`, después de reportes CxP. Solo lectura, admin, rotación y disponible real. No aplicado.
+
+### PT-13.3 — Ventas por responsable
+
+Paquete `aplicar-produccion-reportes-ventas-mecanicos.sql`, posterior a inventario gerencial. Solo lectura, admin. No aplicado.
+
 ### PT-08.2 — Recepción parcial de compras (backend candidato)
 
-Paquete `aplicar-produccion-recepcion-parcial-compras.sql`, posterior a reportes CxP en esta rama independiente. Conciliar orden y diagnóstico con las ramas de reportes antes de integrar. No aplicar: falta UI, CI y confirmar tratamiento contable de recepciones parciales.
+Paquete `aplicar-produccion-recepcion-parcial-compras.sql`, posterior a reportes de ventas por mecánico en la rama consolidada. No aplicar: falta UI, CI y confirmar tratamiento contable de recepciones parciales.
 
 ### PT-08.3 — Devolución a proveedor (candidato)
 
@@ -159,3 +167,19 @@ Paquete `aplicar-produccion-devoluciones-proveedor.sql`, posterior a recepción 
 ### PT-08.3 — Conciliación CxP/dashboard
 
 Paquete `aplicar-produccion-conciliacion-cxp-dashboard.sql`, posterior a devoluciones de proveedor. Mantiene compras históricas brutas, separa créditos y deuda actual sin compensar. No aplicado.
+
+## Orden de montaje consolidado (candidatos posteriores al paquete de permisos)
+
+| Versión | Paquete | Validación |
+| --- | --- | --- |
+| 20261207100400 | [lecturas-conteo](../supabase/aplicar-produccion-lecturas-conteo.sql) | CI previa aprobada |
+| 20261207100500 | [configuracion-ubicaciones](../supabase/aplicar-produccion-configuracion-ubicaciones.sql) | CI previa aprobada |
+| 20261207100600 | [reportes-ventas-gerencia](../supabase/aplicar-produccion-reportes-ventas-gerencia.sql) | CI previa aprobada |
+| 20261207100700 | [reportes-cxp](../supabase/aplicar-produccion-reportes-cxp.sql) | CI previa aprobada |
+| 20261207100800 | [reportes-inventario-gerencia](../supabase/aplicar-produccion-reportes-inventario-gerencia.sql) | Pendiente |
+| 20261207100900 | [reportes-ventas-mecanicos](../supabase/aplicar-produccion-reportes-ventas-mecanicos.sql) | Pendiente |
+| 20261207101000 | [recepcion-parcial-compras](../supabase/aplicar-produccion-recepcion-parcial-compras.sql) | Pendiente |
+| 20261207101100 | [devoluciones-proveedor](../supabase/aplicar-produccion-devoluciones-proveedor.sql) | Pendiente |
+| 20261207101200 | [conciliacion-cxp-dashboard](../supabase/aplicar-produccion-conciliacion-cxp-dashboard.sql) | Pendiente |
+
+La validación previa corresponde a los commits originales, no certifica el conjunto consolidado. No aplicar paquetes candidatos sin superar las pruebas sobre una copia y validar los criterios contables.

@@ -26,6 +26,8 @@ test("los paquetes de inventario y taller se aplican en secuencia y actualizan e
     { nombre: "configuracion-ubicaciones", hasta: "20261207100500" },
     { nombre: "reportes-ventas-gerencia", hasta: "20261207100600" },
     { nombre: "reportes-cxp", hasta: "20261207100700" },
+    { nombre: "reportes-inventario-gerencia", hasta: "20261207100800" },
+    { nombre: "reportes-ventas-mecanicos", hasta: "20261207100900" },
     { nombre: "recepcion-parcial-compras", hasta: "20261207101000" },
     { nombre: "devoluciones-proveedor", hasta: "20261207101100" },
     { nombre: "conciliacion-cxp-dashboard", hasta: "20261207101200" },

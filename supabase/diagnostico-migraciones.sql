@@ -135,6 +135,8 @@ select migracion, aplicada from (values
     and to_regprocedure('public.guardar_bahia_erp(uuid,text,integer,boolean,boolean)') is not null),
   ('20261207100600_reportes_ventas_gerencia', to_regprocedure('public.reportes_ventas_gerencia(text,text)') is not null),
   ('20261207100700_reportes_cxp', to_regprocedure('public.reporte_cxp_erp(text)') is not null),
+  ('20261207100800_reportes_inventario_gerencia', to_regprocedure('public.reportes_inventario_gerencia(text)') is not null),
+  ('20261207100900_reportes_ventas_mecanicos', to_regprocedure('public.reportes_ventas_mecanicos(text,text)') is not null),
   ('20261207101000_recepcion_parcial_compras', to_regclass('privado.recepciones_compra_erp') is not null and to_regprocedure('public.recibir_compra_parcial_erp(uuid,uuid,jsonb,text,date)') is not null),
   ('20261207101100_devoluciones_proveedor', to_regclass('public.devoluciones_proveedor_erp') is not null and to_regprocedure('public.devolver_compra_erp(uuid,uuid,jsonb,text,text)') is not null),
   ('20261207101200_conciliacion_cxp_dashboard', coalesce((select strpos(p.prosrc,'cxp_saldo_favor')>0 from pg_proc p where p.oid=to_regprocedure('public.dashboard_erp(text,integer)')),false))

@@ -11,8 +11,8 @@ begin;
 
 do $$
 begin
-  if not (to_regprocedure('public.reporte_cxp_erp(text)') is not null) then
-    raise exception 'Falta una migración anterior (20261207100700_reportes_cxp). Aplica primero las migraciones previas.';
+  if not (to_regprocedure('public.reportes_ventas_mecanicos(text,text)') is not null) then
+    raise exception 'Falta una migración anterior (20261207100900_reportes_ventas_mecanicos). Aplica primero las migraciones previas.';
   end if;
   if to_regclass('privado.recepciones_compra_erp') is not null then
     raise exception 'Estas migraciones ya se aplicaron (al menos en parte). Revisa la pantalla Diagnóstico antes de continuar.';
