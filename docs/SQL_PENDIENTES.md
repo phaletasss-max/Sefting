@@ -267,3 +267,7 @@ Paquete `aplicar-produccion-portal-cliente.sql` (2 migraciones), posterior a pla
 ### PT-26.2 y PT-17.2 — Mensajes y recordatorios
 
 Paquete `aplicar-produccion-mensajes-recordatorios.sql` (2 migraciones), posterior al portal del cliente. Registro de mensajes enviados por WhatsApp desde la orden y lista diaria de mantenimientos por avisar. No aplicado.
+
+### PT-25.2 — Fotos y documentos en el portal
+
+Paquete `aplicar-produccion-portal-documentos.sql` (1 migración), posterior a mensajes y recordatorios. Fotos marcadas «visible al cliente», cotizaciones enviadas y actas en PDF con el documento enmascarado, por el mismo enlace del portal y solo con `service_role`. No aplicado.

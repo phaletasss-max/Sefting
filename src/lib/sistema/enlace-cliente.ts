@@ -50,3 +50,24 @@ export const ordenPublica=z.strictObject({
   estado:estadoOrden.nullable(),acta:z.enum(["ingreso","salida"]).nullable()})).max(500),
 }).refine(o=>o.tareas_terminadas<=o.tareas_total);
 export type OrdenPublica=z.infer<typeof ordenPublica>;
+
+// PT-25.2 · Fotos autorizadas y documentos. La ruta de la foto solo la usa el servidor.
+export const estadosCotizacionPublica = {
+ enviada:"Pendiente de su respuesta",aprobada:"Aprobada",rechazada:"Rechazada",vencida:"Vencida",convertida:"Aprobada y facturada",
+} as const;
+export const documentosOrdenPublica=z.strictObject({
+ fotos:z.array(z.strictObject({
+  ruta:z.string().regex(/^vehiculo\/[0-9a-f-]{36}\/foto-[0-9a-f-]{36}\.jpg$/),
+  momento:z.enum(["ingreso","avance","salida"]),
+  tipo:z.enum(["frente","posterior","izquierda","derecha","tablero","dano"]),
+  registrada:instante,
+ })).max(24),
+ cotizaciones:z.array(z.strictObject({
+  codigo:z.string(),version:z.number().int().positive(),
+  estado:z.enum(Object.keys(estadosCotizacionPublica) as [keyof typeof estadosCotizacionPublica,...(keyof typeof estadosCotizacionPublica)[]]),
+  total:monto,vence:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),creada:instante,
+ })).max(50),
+ actas:z.array(z.enum(["ingreso","salida"])).max(2),
+});
+export type DocumentosOrdenPublica=z.infer<typeof documentosOrdenPublica>;
+export const tipoActaPublica=z.enum(["ingreso","salida"]);

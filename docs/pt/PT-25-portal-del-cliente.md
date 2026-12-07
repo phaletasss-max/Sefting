@@ -33,11 +33,12 @@ Código relacionado: `src/proxy.ts` (separación entre el sistema y el sitio pú
 - **Hecho cuando:** el enlace muestra el estado actual de la orden.
 - **Avance 2026-12-07:** migración `20261207103100_portal_orden_cliente`: `privado.enlaces_portal` (huella SHA-256, un enlace activo por orden), `emitir_enlace_portal_erp` (admin y ventas; regenerar revoca el anterior; queda en la línea de tiempo) y `ver_orden_publica(huella, ip)` solo para `service_role`, con el límite por IP de PT-24.2. Devuelve placa, vehículo, código, estado, fecha prometida, avance de tareas y estados/actas con fecha; sin IDs, importes, notas, detalle de cambios ni nombres del personal. Página `/o/[token]` (misma activación que `/c/`: `SEFTING_ENLACES_CLIENTE=1` y `SEFTING_CLIENTE_ORIGIN`; cabeceras no-store/no-referrer/noindex). Sección «Portal del cliente» en la visita. Test `portal-orden-cliente` (otra orden, vencido, revocado, roles y anon). Pendiente recorrido en celular contra un Supabase de pruebas.
 
-### PT-25.2 ⬜ Fotos autorizadas y documentos
+### PT-25.2 🟨 Fotos autorizadas y documentos
 
 - **Interfaz:** en el portal, fotos marcadas como visibles, cotizaciones (con enlace a PT-24), acta de salida y garantía en PDF.
 - **Depende de:** PT-25.1, PT-16.1
 - **Hecho cuando:** el cliente ve las fotos autorizadas y descarga su acta.
+- **Avance 2026-12-07:** migración `20261207103500_portal_documentos_cliente`: `documentos_orden_publica(huella, ip)` devuelve al servidor las fotos vigentes marcadas «visible al cliente» (hasta 24, sin la nota interna), las cotizaciones enviadas de la visita (última versión que no es borrador: código, estado, total y vigencia) y qué actas existen; `acta_orden_publica(huella, ip, tipo)` devuelve los datos del acta de ingreso o de salida con la garantía, con el documento enmascarado (`*****912`), sin teléfono y sin nombres del personal. Las dos usan el mismo enlace, vencimiento y límite por IP de PT-25.1/25.3 y solo las ejecuta `service_role`. La página `/o/[token]` muestra las fotos reducidas dentro de la propia página (el navegador nunca recibe la ruta ni una URL de Storage) y la lista de documentos; `/o/[token]/acta/[tipo]` genera el PDF en formato detallado, sin firmas ni fotos incrustadas. La aprobación de cotizaciones sigue por el enlace de PT-24.2 (el token no se puede reconstruir desde la base). Test `portal-documentos-cliente` (foto oculta, anulada y de otra orden; borradores; enmascarado; PDF; revocado; anon). Paquete `aplicar-produccion-portal-documentos.sql`. Pendiente recorrido en celular contra un Supabase de pruebas.
 
 ### PT-25.3 🟨 Vencimiento y revocación
 
