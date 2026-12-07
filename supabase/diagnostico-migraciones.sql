@@ -140,6 +140,7 @@ select migracion, aplicada from (values
   ('20261207101000_recepcion_parcial_compras', to_regclass('privado.recepciones_compra_erp') is not null and to_regprocedure('public.recibir_compra_parcial_erp(uuid,uuid,jsonb,text,date)') is not null),
   ('20261207101100_devoluciones_proveedor', to_regclass('public.devoluciones_proveedor_erp') is not null and to_regprocedure('public.devolver_compra_erp(uuid,uuid,jsonb,text,text)') is not null),
   ('20261207101200_conciliacion_cxp_dashboard', coalesce((select strpos(p.prosrc,'cxp_saldo_favor')>0 from pg_proc p where p.oid=to_regprocedure('public.dashboard_erp(text,integer)')),false)),
-  ('20261207101300_solicitudes_devolucion_parcial', to_regclass('privado.solicitudes_devolucion_parcial_erp') is not null and to_regprocedure('public.guardar_solicitud_devolucion_parcial_erp(uuid,uuid,text,jsonb)') is not null)
+  ('20261207101300_solicitudes_devolucion_parcial', to_regclass('privado.solicitudes_devolucion_parcial_erp') is not null and to_regprocedure('public.guardar_solicitud_devolucion_parcial_erp(uuid,uuid,text,jsonb)') is not null),
+  ('20261207101400_nucleo_devolucion_parcial', to_regclass('privado.devoluciones_parciales_erp') is not null and to_regprocedure('privado.ejecutar_devolucion_parcial_erp(uuid)') is not null)
 ) as m(migracion, aplicada)
 order by migracion;

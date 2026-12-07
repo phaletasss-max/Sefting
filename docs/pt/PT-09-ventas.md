@@ -52,3 +52,7 @@ Cuando todas sus partes estén ✅ (validadas con `npm test`, `npm run typecheck
 ### Solicitud preliminar persistente
 
 Candidato: formulario y RPC admin/caja para ventas directas de mostrador en PEN, sin adelantos, moneda extranjera, NC ni devolución total previa. Verifica base/IGV, origen de cada salida y cantidades; guarda propuesta inmutable por UUID, operador y snapshot. Historial últimas 100. No ejecuta devolución, no reserva unidades, no reembolsa, no modifica saldo. Antes de habilitar ejecución: revalidar bajo bloqueo, ajustar CxC/cobros/reportes/estado de cuenta/NC, mapear taller y costos. Pendiente CI y recorrido manual.
+
+### Núcleo privado de ejecución
+
+Candidato: `privado.ejecutar_devolucion_parcial_erp` sin permiso de ejecución para roles API. Revalida snapshot bajo bloqueo de venta, primera devolución parcial de mostrador PEN sin CPE, toma costo de movimiento original, registra retiro de efectivo y asignación FIFO a cobros, evita duplicados y bloquea temporalmente anulación, nuevos cobros y CPE posteriores. No habilitado desde UI. Pendientes devoluciones sucesivas, CxC/estado de cuenta/reportes/costo de venta, reembolsos externos/moneda/adelantos y taller. CI y revisión manual pendientes. No promover a producción.

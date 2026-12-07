@@ -187,3 +187,7 @@ La validación previa corresponde a los commits originales, no certifica el conj
 ### PT-09.2 — Solicitud preliminar de devolución parcial
 
 Paquete `aplicar-produccion-solicitudes-devolucion-parcial.sql`, después de conciliación CxP/dashboard (20261207101200). Añade propuestas privadas y RPC de preparación. No ejecuta devoluciones ni toca saldos. Pendiente CI.
+
+### PT-09.2 — Núcleo privado de ejecución
+
+Paquete `aplicar-produccion-nucleo-devolucion-parcial.sql`, después de solicitudes preliminares. Sin GRANT a roles API, no ejecuta devoluciones durante la migración. Guardias temporales hasta integrar saldos, CxC, reportes y fiscal. No aplicado; pendiente CI.
