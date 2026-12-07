@@ -4,6 +4,11 @@ import { useActionState, useEffect, useState } from "react";
 import type { EstadoOrden } from "./actions";
 import { Mensajes } from "./formularios";
 import { cronometroTarea } from "./tareas-actions";
+import {
+  encolar,
+  nuevaOperacion,
+  sinSenal,
+} from "@/lib/sistema/cola-sin-conexion";
 
 const inicial: EstadoOrden = { error: "", ok: "", valores: null, intento: 0 };
 
@@ -38,37 +43,125 @@ function Tiempo({
   );
 }
 
-/** Botones grandes para el celular: iniciar, pausar y terminar una tarea. */
+const etiquetaAccion = {
+  iniciar: "Iniciar",
+  pausar: "Pausar",
+  terminar: "Terminar",
+} as const;
+type Accion = keyof typeof etiquetaAccion;
+type Local = { segundos: number; activo: boolean; terminada: boolean };
+
+/**
+ * Botones grandes para el celular: iniciar, pausar y terminar una tarea. Sin señal (PT-30.2) la
+ * operación se guarda en el celular con su hora y el cronómetro sigue en pantalla.
+ */
 export function Cronometro({
   tarea,
   visita,
+  descripcion,
+  usuario,
   segundos,
   activoDesde,
   minutosEstandar,
 }: {
   tarea: string;
   visita: string;
+  descripcion: string;
+  usuario?: string;
   segundos: number;
   activoDesde: string | null;
   minutosEstandar: number;
 }) {
-  const [estado, action, pending] = useActionState(cronometroTarea, inicial);
+  const [local, setLocal] = useState<Local | null>(null);
+  const [desde, setDesde] = useState(() => Date.now());
+  const efectivo = local ?? {
+    segundos,
+    activo: !!activoDesde,
+    terminada: false,
+  };
+  const guardarLocal = async (
+    previo: EstadoOrden,
+    accion: Accion,
+  ): Promise<EstadoOrden> => {
+    const siguiente = { ...previo, valores: null, intento: previo.intento + 1 };
+    try {
+      await encolar(
+        nuevaOperacion({
+          usuario: usuario!,
+          tipo: accion,
+          tarea,
+          orden: null,
+          texto: null,
+          descripcion: `${etiquetaAccion[accion]} «${descripcion}»`.slice(
+            0,
+            200,
+          ),
+        }),
+      );
+    } catch {
+      return {
+        ...siguiente,
+        ok: "",
+        error: "No hay señal y no se pudo guardar en el celular.",
+      };
+    }
+    const ahora = Date.now();
+    setLocal({
+      segundos:
+        efectivo.segundos + (efectivo.activo ? (ahora - desde) / 1000 : 0),
+      activo: accion === "iniciar",
+      terminada: accion === "terminar",
+    });
+    setDesde(ahora);
+    return {
+      ...siguiente,
+      error: "",
+      ok: "Guardado en el celular; se enviará al volver la señal.",
+    };
+  };
+  const [estado, action, pending] = useActionState(
+    async (previo: EstadoOrden, form: FormData) => {
+      const accion = form.get("accion");
+      const offline =
+        !!usuario &&
+        (accion === "iniciar" || accion === "pausar" || accion === "terminar");
+      if (offline && sinSenal()) return guardarLocal(previo, accion);
+      try {
+        return await cronometroTarea(previo, form);
+      } catch (e) {
+        // La red se cayó durante el envío: se guarda para enviarlo después.
+        if (offline) return guardarLocal(previo, accion);
+        throw e;
+      }
+    },
+    inicial,
+  );
+  if (efectivo.terminada)
+    return (
+      <div className="erp-form">
+        <p>
+          <strong>Tarea terminada</strong>{" "}
+          <span className="erp-muted text-sm">(pendiente de enviar)</span>
+        </p>
+        <Mensajes estado={estado} />
+      </div>
+    );
   return (
     <form action={action} className="erp-form">
       <input type="hidden" name="tarea" value={tarea} />
       <input type="hidden" name="visita" value={visita} />
       <p>
         <Tiempo
-          key={`${segundos}-${activoDesde}`}
-          segundos={segundos}
-          activoDesde={activoDesde}
+          key={`${efectivo.segundos}-${efectivo.activo}-${desde}`}
+          segundos={efectivo.segundos}
+          activoDesde={efectivo.activo ? "activo" : null}
         />{" "}
         <span className="erp-muted text-sm">
           de {minutosEstandar} min estándar
         </span>
       </p>
       <div className="erp-acciones-desplegables">
-        {activoDesde ? (
+        {efectivo.activo ? (
           <button
             className="btn"
             name="accion"
@@ -84,7 +177,7 @@ export function Cronometro({
             value="iniciar"
             disabled={pending}
           >
-            {segundos > 0 ? "Continuar" : "Iniciar"}
+            {efectivo.segundos > 0 ? "Continuar" : "Iniciar"}
           </button>
         )}
         <button

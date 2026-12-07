@@ -1,5 +1,6 @@
 import type { requireAccess } from "@/lib/sistema/auth";
 import { Cronometro } from "./cronometro";
+import { SincronizarCola } from "./cola-sin-conexion";
 
 type Acceso = Awaited<ReturnType<typeof requireAccess>>;
 
@@ -15,12 +16,19 @@ type MiTarea = {
 };
 
 /** Tareas abiertas del mecánico con su cronómetro (PT-22.2), pensado para el celular. */
-export async function MisTareas({ client }: { client: Acceso["client"] }) {
+export async function MisTareas({
+  client,
+  usuario,
+}: {
+  client: Acceso["client"];
+  usuario: string;
+}) {
   const { data, error } = await client.rpc("mis_tareas_erp");
   const tareas = (Array.isArray(data) ? data : []) as MiTarea[];
   return (
     <section className="erp-panel erp-card" id="mis-tareas">
       <h2>Mis tareas</h2>
+      <SincronizarCola usuario={usuario} />
       {error && (
         <p className="erp-notice" role="alert">
           No se pudieron consultar tus tareas.
@@ -38,7 +46,10 @@ export async function MisTareas({ client }: { client: Acceso["client"] }) {
               · {t.codigo} · {t.placa}
             </span>
             <Cronometro
+              key={`${t.id}-${t.segundos_reales}-${t.activo_desde}`}
               tarea={t.id}
+              descripcion={t.descripcion}
+              usuario={usuario}
               visita={t.visita_id}
               segundos={Number(t.segundos_reales)}
               activoDesde={t.activo_desde}

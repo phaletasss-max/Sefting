@@ -6,6 +6,11 @@ import type { PuntoAdicional } from "@/lib/sistema/actas";
 import type { Transicion } from "@/lib/sistema/orden-trabajo";
 import { FormularioActa, type InicialActa } from "../formulario-acta";
 import {
+  encolar,
+  nuevaOperacion,
+  sinSenal,
+} from "@/lib/sistema/cola-sin-conexion";
+import {
   actualizarDiasGracia,
   actualizarIngresoOrden,
   agregarNotaOrden,
@@ -471,11 +476,57 @@ export function DiasGracia({ dias }: { dias: number }) {
 export function AgregarNotaOrden({
   visita,
   orden,
+  usuario,
+  placa,
 }: {
   visita: string;
   orden: string;
+  /** Vista del mecánico (PT-30.2): sin señal, la nota se guarda en el celular. */
+  usuario?: string;
+  placa?: string;
 }) {
-  const [estado, action, pending] = useActionState(agregarNotaOrden, inicial);
+  const [estado, action, pending] = useActionState(
+    async (previo: EstadoOrden, form: FormData) => {
+      const nota = String(form.get("nota") ?? "").trim();
+      const guardarLocal = async (): Promise<EstadoOrden> => {
+        const siguiente = { ...previo, intento: previo.intento + 1 };
+        try {
+          await encolar(
+            nuevaOperacion({
+              usuario: usuario!,
+              tipo: "nota",
+              tarea: null,
+              orden,
+              texto: nota,
+              descripcion: `Nota en ${placa ?? "la orden"}`,
+            }),
+          );
+          return {
+            ...siguiente,
+            error: "",
+            ok: "Nota guardada en el celular; se enviará al volver la señal.",
+            valores: null,
+          };
+        } catch {
+          return {
+            ...siguiente,
+            ok: "",
+            error: "No hay señal y no se pudo guardar la nota en el celular.",
+            valores: { nota },
+          };
+        }
+      };
+      const offline = !!usuario && nota.length >= 2 && nota.length <= 500;
+      if (offline && sinSenal()) return guardarLocal();
+      try {
+        return await agregarNotaOrden(previo, form);
+      } catch (e) {
+        if (offline) return guardarLocal();
+        throw e;
+      }
+    },
+    inicial,
+  );
   return (
     <form
       key={estado.intento}

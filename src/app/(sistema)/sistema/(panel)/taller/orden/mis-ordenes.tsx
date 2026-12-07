@@ -39,7 +39,7 @@ export async function MisOrdenes({
           No se pudo completar la operación.
         </p>
       )}
-      <MisTareas client={client} />
+      <MisTareas client={client} usuario={profile.id} />
       {!ordenes.length && <p>No tienes órdenes asignadas.</p>}
       {ordenes.map((order) => (
         <article className="erp-panel erp-card" key={order.id}>
@@ -75,7 +75,12 @@ export async function MisOrdenes({
             })}
           />
           {!cerradas.includes(order.estado) && (
-            <AgregarNotaOrden visita={order.visita_id} orden={order.id} />
+            <AgregarNotaOrden
+              visita={order.visita_id}
+              orden={order.id}
+              usuario={profile.id}
+              placa={order.placa}
+            />
           )}
           <PiezasRetiradas
             client={client}

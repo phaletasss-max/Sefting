@@ -30,11 +30,12 @@ Estados actuales de la visita: ingresado → cotizado → aprobado → en_proces
 - **Hecho cuando:** se instala en Android y abre sus OT.
 - **Avance 2026-12-07:** `public/sistema/manifest.webmanifest` (alcance `/sistema/`, inicio en `/sistema/taller`, modo standalone) con íconos 192, 512 y maskable generados por `scripts/iconos-pwa.mjs` desde el logo de `sefting-og.webp`; `public/sistema/sw.js` guarda los estáticos versionados de Next y la última copia de «Mis órdenes» (`/sistema/taller` sin filtros) para verla sin señal, con `public/sistema/sin-conexion.html` como respaldo. Nunca guarda otras páginas, acciones (POST) ni PDF. El panel enlaza el manifiesto y registra el service worker solo con sesión de mecánico (`app-mecanico.tsx`), muestra un aviso cuando no hay señal y, con otro rol, lo desinstala; la página de inicio de sesión borra las páginas guardadas (cerrar sesión o sesión vencida). Archivos verificados con `next start` (tipo `application/manifest+json`, CSP del panel); en el sitio público no existen. Test `app-mecanico`. Sin SQL. Pendiente instalarla en un Android real con una cuenta de mecánico.
 
-### PT-30.2 ⬜ Sin conexión
+### PT-30.2 🟨 Sin conexión
 
 - **Interfaz:** cola local (IndexedDB) para avances, tiempos y fotos; se sincroniza al volver la señal y avisa de conflictos.
 - **Depende de:** PT-30.1, PT-16.1
 - **Hecho cuando:** un avance registrado sin señal aparece al reconectarse.
+- **Avance 2026-12-07 (cronómetro y notas):** migración `20261207103600_operaciones_sin_conexion`: `sincronizar_operacion_erp` (solo mecánico) aplica iniciar, pausar, terminar y notas con la hora en que ocurrieron (hasta 48 horas atrás, nunca adelantada), una sola vez por id generado en el celular («repetida» si vuelve a llegar), con las reglas del cronómetro en línea; si la tarea se terminó o anuló, la orden cambió, el tiempo se cruza con otro o ya no está asignado, no aplica nada y responde «conflicto» con el motivo. Cada operación recibida queda en `privado.operaciones_sin_conexion`; la tarea terminada y la nota quedan en la línea de tiempo con «sin señal» y la hora. En el celular, `src/lib/sistema/cola-sin-conexion.ts` guarda la cola en IndexedDB por usuario; el cronómetro y la nota de «Mis órdenes» se guardan ahí sin señal (o si la red se cae al enviar) y la pantalla sigue contando; `SincronizarCola` muestra cuántos cambios esperan, los envía solos al volver la señal y lista los conflictos. Test `operaciones-sin-conexion`. Paquete `aplicar-produccion-operaciones-sin-conexion.sql`. **Falta:** fotos sin señal (la subida pasa por el servidor, que valida y reduce la imagen) y la prueba en un Android real en modo avión.
 
 ## Al terminar este PT
 
