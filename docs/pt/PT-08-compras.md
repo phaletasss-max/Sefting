@@ -44,7 +44,7 @@ Hoy el stock es el saldo importado (`existencias.fisico`) más `stock_operativo_
 - **Base:** devolución desde una compra recibida: sale del stock (06) al costo de entrada y reduce la CxP o genera saldo a favor.
 - **Depende de:** PT-01.3
 - **Hecho cuando:** la devolución baja el stock y la deuda con el proveedor.
-- **Candidato backend:** devolución idempotente por línea de orden completamente recibida, máximo recibido menos devoluciones, stock libre de reservas, código 06, crédito al costo original acumulado y saldo a favor sin modificar pagos. El kardex mantiene promedio ponderado y expone la diferencia frente al crédito (criterio provisional que requiere aprobación contable; no cumple aún el costo de salida original de la PT). Pendiente CI, interfaz, dashboard/CxP y registro fiscal, tratamiento de devoluciones de recepciones parciales y aplicación de créditos a otras compras.
+- **Candidato backend:** devolución idempotente por línea de orden completamente recibida, máximo recibido menos devoluciones, stock libre de reservas, código 06, crédito al costo original acumulado y saldo a favor sin modificar pagos. El kardex mantiene promedio ponderado y expone la diferencia frente al crédito (criterio provisional que requiere aprobación contable; no cumple aún el costo de salida original de la PT). Interfaz candidata de administración integrada con cantidades máximas, historial y crédito/saldo a favor. Pendiente CI, recorrido autenticado, dashboard/CxP y registro fiscal, tratamiento de devoluciones de recepciones parciales y aplicación de créditos a otras compras.
 
 ### PT-08.4 ✅ CxP manual e historial de precios
 

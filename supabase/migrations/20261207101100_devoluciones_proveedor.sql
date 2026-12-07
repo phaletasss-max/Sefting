@@ -383,3 +383,26 @@ begin
 end $$;
 revoke all on function public.detalle_devoluciones_compra_erp(uuid) from public,anon,authenticated,service_role;
 grant execute on function public.detalle_devoluciones_compra_erp(uuid) to authenticated;
+
+-- Cantidades disponibles para devolver (límite de la compra y stock libre actual).
+create function public.lineas_devolucion_compra_erp(p_compra uuid)
+returns jsonb language plpgsql stable security definer set search_path='' as $$
+begin
+  if auth.uid() is null or privado.rol_sistema() is distinct from 'admin' then
+    raise exception 'Acceso denegado' using errcode='42501';
+  end if;
+  if not exists(select 1 from public.compras_erp c where c.id=p_compra and c.recibida_en is not null and c.anulada is null) then
+    raise exception 'La orden debe estar recibida y vigente' using errcode='22023';
+  end if;
+  return coalesce((
+    select jsonb_agg(jsonb_build_object('id',l.id,'nombre',l.producto_nombre,'almacen',l.almacen,
+      'recibida',l.cantidad,'devuelta',x.devuelta,'maximo',
+      greatest(least(l.cantidad-x.devuelta,floor((coalesce(s.cantidad,0)-privado.reservado_stock_erp(l.producto,l.almacen))*1000)/1000),0)) order by l.orden)
+    from public.lineas_compra_erp l
+    left join public.saldos_stock_erp s on s.producto_id=l.producto and s.almacen=l.almacen
+    cross join lateral(select coalesce(sum(d.cantidad),0) as devuelta from public.devoluciones_proveedor_lineas_erp d where d.linea_id=l.id) x
+    where l.compra_id=p_compra
+  ),'[]'::jsonb);
+end $$;
+revoke all on function public.lineas_devolucion_compra_erp(uuid) from public,anon,authenticated,service_role;
+grant execute on function public.lineas_devolucion_compra_erp(uuid) to authenticated;

@@ -31,6 +31,9 @@ test("PT-08.3: devolución idempotente, kardex 06 y crédito al proveedor sin al
     assert.equal(detalle[0].credito,20);
     assert.equal(detalle[0].valor_kardex,30);
     assert.equal(detalle[0].diferencia,-10);
+    const opciones=(await db.query<{r:{maximo:number;devuelta:number}[]}>("select public.lineas_devolucion_compra_erp($1) r",[compra])).rows[0].r;
+    assert.equal(opciones[0].maximo,3);
+    assert.equal(opciones[0].devuelta,2);
     await db.exec("reset role");
     const mov=(await db.query<{tipo_sunat:string;variacion:number}>("select tipo_sunat,variacion from public.movimientos_stock_erp where referencia=$1",[dev1])).rows;
     assert.equal(mov.length,1);

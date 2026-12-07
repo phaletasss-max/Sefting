@@ -9,6 +9,8 @@ import { mediosCobro } from "@/lib/sistema/ventas";
 import { AccionAprobacion, FormularioDevolverBorrador } from "../aprobacion";
 import { pendientesRecepcion } from "@/lib/sistema/recepcion-parcial";
 import { FormularioRecepcionParcial } from "../recepcion-parcial";
+import { lineasDevolucion, historialDevoluciones } from "@/lib/sistema/devolucion-proveedor";
+import { FormularioDevolucionProveedor } from "../devolucion-proveedor";
 import {
   FormularioAnulacionCompra,
   FormularioCompra,
@@ -26,6 +28,7 @@ export default async function Orden({
     recibida?: string;
     corregida?: string;
     parcial?: string;
+    devolucion?: string;
   }>;
 }) {
   const { client, profile } = await requireAccess();
@@ -48,7 +51,7 @@ export default async function Orden({
       .order("orden"),
     client
       .from("resumen_cxp_erp")
-      .select("pagado,saldo")
+      .select("pagado,saldo,credito_devoluciones,saldo_favor")
       .eq("id", id.data)
       .maybeSingle(),
     client
@@ -64,6 +67,13 @@ export default async function Orden({
   const consultaParcial = profile.rol === "admin" && orden.aprobacion === "aprobada" && !orden.anulada && !orden.recibida_en
     ? await client.rpc("pendientes_compra_parcial_erp", {p_compra:orden.id}) : null;
   const pendientes = pendientesRecepcion.safeParse(consultaParcial?.data);
+  const [devoluciones, opcionesDev] = profile.rol==="admin" && orden.recibida_en && !orden.anulada
+    ? await Promise.all([
+      client.rpc("detalle_devoluciones_compra_erp",{p_compra:orden.id}),
+      client.rpc("lineas_devolucion_compra_erp",{p_compra:orden.id}),
+    ]) : [null,null];
+  const historialDev=historialDevoluciones.safeParse(devoluciones?.data);
+  const lineasDev=lineasDevolucion.safeParse(opcionesDev?.data);
   const anulable =
     profile.rol === "admin" && !orden.recibida_en && !orden.anulada && !orden.recepcion_iniciada_en;
   const corregible =
@@ -238,6 +248,20 @@ export default async function Orden({
           </div>
         </section>
       )}
+      {profile.rol==="admin" && orden.recibida_en && !orden.anulada && (
+        <section className="erp-panel erp-card" id="devoluciones">
+          <h2>Devoluciones al proveedor</h2>
+          {filtros.devolucion==="1"&&<p role="status">Devolución registrada.</p>}
+          {devoluciones?.error||opcionesDev?.error||!historialDev.success||!lineasDev.success?
+            <p role="alert">No se pudo comprobar el historial y las cantidades disponibles.</p>:<>
+            {historialDev.data.length>0&&<div className="erp-table-wrap"><table className="erp-table"><thead><tr><th>Documento</th><th>Crédito</th><th>Valor de salida</th><th>Diferencia</th></tr></thead><tbody>
+              {historialDev.data.map(d=><tr key={d.id}><td>DP-{d.numero} · {d.referencia}<br/>{d.motivo}</td><td>{sol.format(d.credito)}</td><td>{sol.format(d.valor_kardex)}</td><td>{sol.format(d.diferencia)}</td></tr>)}
+            </tbody></table></div>}
+            <p className="erp-muted">La valoración de salida usa promedio ponderado; el crédito usa el costo original de compra. Criterio provisional pendiente de revisión contable.</p>
+            {lineasDev.data.some(l=>l.maximo>0)?<Desplegable etiqueta="Registrar devolución"><FormularioDevolucionProveedor compra={orden.id} solicitud={randomUUID()} lineas={lineasDev.data}/></Desplegable>:<p>Sin cantidades disponibles para devolver.</p>}
+            </>}
+        </section>
+      )}
       {orden.recibida_en && (
         <section className="erp-panel erp-card" id="pagos">
           <h2>Pagos al proveedor</h2>
@@ -248,6 +272,8 @@ export default async function Orden({
               <p>
                 Pagado {sol.format(deuda.data.pagado)} ·{" "}
                 <strong>Saldo {sol.format(deuda.data.saldo)}</strong>
+                {" · "}Créditos {sol.format(deuda.data.credito_devoluciones)}
+                {" · "}Saldo a favor {sol.format(deuda.data.saldo_favor)}
               </p>
               {pagos.data.some((pago) => pago.id === filtros.pago) && (
                 <p role="status">Pago registrado.</p>
