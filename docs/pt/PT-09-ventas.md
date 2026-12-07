@@ -64,3 +64,7 @@ Candidato: CxC histórico por corte Lima descuenta la devolución ejecutada, sum
 ### Reportes y resumen de ventas
 
 Candidato: vistas resumen y Demo/RUC preservan total original, muestran neto, saldo y ajuste; dashboard y gerencia atribuyen el neto vigente al periodo original, mientras indicadores de ventas registran ajustes por fecha de ejecución. Cobros brutos y reembolso parcial se separan. Vista de ajustes sin costos para admin/vendedor/caja. Pendientes costos/margen, cobros posteriores, exportaciones históricas/fiscales y UI de ejecución, CI. Núcleo sigue privado.
+
+### Cobros posteriores y utilidad
+
+Candidato: cobro directo PEN después de la primera devolución parcial, validación de saldo ajustado bajo bloqueo de venta, guardia de inserción común (no adelantos ni USD), idempotencia del cobro conservada. Margen usa base neta y resta solo costo de reposición física registrada en kardex, nunca costo de unidades no recibidas. Visibilidad de costos solo admin. Propuestas sucesivas bloqueadas explícitamente. Pendientes pruebas CI, exportaciones, habilitación operativa y tratamiento fiscal/otros medios/taller. El núcleo de ejecución sigue privado.

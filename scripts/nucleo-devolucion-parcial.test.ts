@@ -34,7 +34,7 @@ test("PT-09.2: núcleo privado, devolución al costo original, caja e idempotenc
     assert.equal(Number(retiro.importe),6.4);
     assert.equal(Number((await db.query<{importe_cent:number}>("select sum(importe_cent) importe_cent from privado.devoluciones_parciales_cobros_erp where devolucion_id=$1",[solicitud])).rows[0].importe_cent),640);
     await usar("admin");
-    await assert.rejects(db.query("select public.registrar_cobro_taller($1,$2,1,'efectivo',null)",[uuid(0x9417),venta]),/flujo de conciliación/);
+    await assert.rejects(db.query("select public.registrar_cobro_taller($1,$2,1,'efectivo',null)",[uuid(0x9417),venta]),/excede el saldo/);
     await superusuario();
     await assert.rejects(db.query("update public.ventas_taller set moneda='USD' where id=$1",[venta]),/flujo de conciliación/);
   }finally{await db.close();}

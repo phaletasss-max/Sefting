@@ -199,3 +199,7 @@ Paquete `aplicar-produccion-devolucion-parcial-cxc.sql`, después del núcleo pr
 ### PT-09.2 — Reportes de devolución parcial
 
 Paquete `aplicar-produccion-devolucion-parcial-reportes.sql`, después de CxC de devolución parcial. Vistas netas e indicadores gerenciales, sin activar ejecución. Pendiente CI.
+
+### PT-09.2 — Cobros posteriores y costos
+
+Paquete `aplicar-produccion-devolucion-parcial-cobros-costos.sql`, posterior a reportes de devolución parcial. Ajusta cobros y margen; no habilita ejecución ni modifica documentos originales. Pendiente CI.
