@@ -7,6 +7,7 @@ import { menu, modulosAlmacen, modulosHabilitados } from "@/lib/sistema/menu";
 import { requireAccess } from "@/lib/sistema/auth";
 import { logout } from "../actions";
 import { Search, LogOut } from "lucide-react";
+import { AppMecanico } from "../app-mecanico";
 
 export default async function Panel({
   children,
@@ -15,8 +16,16 @@ export default async function Panel({
 }) {
   const { profile } = await requireAccess();
   const groups = [...new Set(menu.map(([, , group]) => group))];
+  const mecanico = profile.rol === "mecanico";
   return (
     <div className="erp-shell">
+      {/* PT-30.1 · App instalable solo para el mecánico (React lleva el link al <head>). */}
+      {mecanico && (
+        <>
+          <link rel="manifest" href="/sistema/manifest.webmanifest" />
+          <meta name="theme-color" content="#a01839" />
+        </>
+      )}
       <aside className="erp-sidebar">
         <Link href="/sistema" className="erp-brand">
           <Image src="/media/logo-sefting.webp" alt="" width={32} height={32} />
@@ -104,7 +113,10 @@ export default async function Panel({
             </form>
           </div>
         </header>
-        <main className="erp-main">{children}</main>
+        <main className="erp-main">
+          <AppMecanico activa={mecanico} />
+          {children}
+        </main>
       </div>
     </div>
   );

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Estado | ⬜ pendiente |
+| Estado | 🟨 en curso |
 | Prioridad | Fase 5 · Administración y plataforma |
 | Zona | Zona 3 · Taller |
 | Partes | 2 |
@@ -23,11 +23,12 @@ Estados actuales de la visita: ingresado → cotizado → aprobado → en_proces
 
 ## Partes
 
-### PT-30.1 ⬜ Instalable (PWA)
+### PT-30.1 🟨 Instalable (PWA)
 
 - **Base:** `manifest.webmanifest`, íconos, service worker con caché de la vista del mecánico.
 - **Depende de:** PT-22.2
 - **Hecho cuando:** se instala en Android y abre sus OT.
+- **Avance 2026-12-07:** `public/sistema/manifest.webmanifest` (alcance `/sistema/`, inicio en `/sistema/taller`, modo standalone) con íconos 192, 512 y maskable generados por `scripts/iconos-pwa.mjs` desde el logo de `sefting-og.webp`; `public/sistema/sw.js` guarda los estáticos versionados de Next y la última copia de «Mis órdenes» (`/sistema/taller` sin filtros) para verla sin señal, con `public/sistema/sin-conexion.html` como respaldo. Nunca guarda otras páginas, acciones (POST) ni PDF. El panel enlaza el manifiesto y registra el service worker solo con sesión de mecánico (`app-mecanico.tsx`), muestra un aviso cuando no hay señal y, con otro rol, lo desinstala; la página de inicio de sesión borra las páginas guardadas (cerrar sesión o sesión vencida). Archivos verificados con `next start` (tipo `application/manifest+json`, CSP del panel); en el sitio público no existen. Test `app-mecanico`. Sin SQL. Pendiente instalarla en un Android real con una cuenta de mecánico.
 
 ### PT-30.2 ⬜ Sin conexión
 

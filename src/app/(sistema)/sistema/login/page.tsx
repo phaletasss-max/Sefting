@@ -3,6 +3,7 @@ import Image from "next/image";
 import { session } from "@/lib/sistema/auth";
 import { redirect } from "next/navigation";
 import { LoginForm } from "./login-form";
+import { LimpiarAppMecanico } from "../app-mecanico";
 
 export default async function Login({
   searchParams,
@@ -17,6 +18,7 @@ export default async function Login({
   );
   return (
     <main className="erp-auth">
+      <LimpiarAppMecanico />
       <div className="erp-auth-brand">
         <Image src="/media/logo-sefting.webp" alt="" width={64} height={64} />
         <span>SEFTING</span>

@@ -74,7 +74,7 @@ Dentro de cada fase, una parte solo se empieza si las de su línea «Depende de�
 | [PT-27 · Vehículo y cliente completos](PT-27-vehiculo-y-cliente.md)                               | 3     |      5 |   4 | 🟨     |
 | [PT-28 · Cobros, adelantos y cuentas por cobrar](PT-28-cobros-adelantos-cxc-listo.md)             | 1     |      3 |   3 | ✅     |
 | [PT-29 · Descuentos con autorización](PT-29-descuentos-con-autorizacion.md)                       | 5     |      2 |   0 | 🟨     |
-| [PT-30 · App del mecánico](PT-30-app-del-mecanico.md)                                             | 5     |      2 |   0 | ⬜     |
+| [PT-30 · App del mecánico](PT-30-app-del-mecanico.md)                                             | 5     |      2 |   0 | 🟨     |
 | [PT-31 · Rol de almacén](PT-31-rol-de-almacen-listo.md)                                           | 5     |      1 |   1 | ✅     |
 | [PT-32 · Régimen tributario en todo el ERP](PT-32-regimen-tributario-listo.md)                    | 1     |      5 |   5 | ✅     |
 
