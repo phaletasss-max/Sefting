@@ -156,6 +156,7 @@ select migracion, aplicada from (values
   ('20261207102600_alcance_consolidado_ot', to_regprocedure('public.alcance_consolidado_ot_erp(uuid)') is not null and to_regclass('privado.control_adicionales_ot') is not null),
   ('20261207102700_conversion_adicionales_servicios', to_regprocedure('public.convertir_adicionales_servicios_erp(uuid,uuid,jsonb)') is not null and to_regclass('privado.cierres_adicionales_ot') is not null),
   ('20261207102800_conversion_adicionales_repuestos', to_regprocedure('public.convertir_adicionales_ot_erp(uuid,uuid,jsonb)') is not null and to_regclass('privado.cierre_repuesto_realizado_unico') is not null),
-  ('20261207102900_enlaces_aprobacion_cliente', to_regclass('privado.enlaces_cliente') is not null and to_regprocedure('public.responder_cotizacion_publica(text,inet,text,boolean,integer[],text)') is not null)
+  ('20261207102900_enlaces_aprobacion_cliente', to_regclass('privado.enlaces_cliente') is not null and to_regprocedure('public.responder_cotizacion_publica(text,inet,text,boolean,integer[],text)') is not null),
+  ('20261207103000_plantillas_mensaje', to_regclass('public.plantillas_mensaje') is not null and to_regprocedure('public.guardar_plantilla_mensaje(text,text)') is not null)
 ) as m(migracion, aplicada)
 order by migracion;

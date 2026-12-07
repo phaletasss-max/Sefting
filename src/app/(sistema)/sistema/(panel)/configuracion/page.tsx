@@ -5,7 +5,8 @@ const secciones = [
   {
     href: "/sistema/configuracion/ubicaciones",
     titulo: "Sedes, almacenes y bahías",
-    detalle: "Administra ubicaciones del taller y almacenes sin modificar su historial.",
+    detalle:
+      "Administra ubicaciones del taller y almacenes sin modificar su historial.",
   },
   {
     href: "/sistema/configuracion/empresa",
@@ -24,6 +25,12 @@ const secciones = [
     titulo: "Catálogos",
     detalle:
       "Puntos de la revisión del acta y del control de calidad, precio y tiempo estándar de los servicios, y categorías de productos.",
+  },
+  {
+    href: "/sistema/configuracion/plantillas",
+    titulo: "Plantillas de mensaje",
+    detalle:
+      "Textos de WhatsApp y correo para el cliente: vehículo recibido, cotización lista, avance, listo para recoger y recordatorio.",
   },
 ];
 

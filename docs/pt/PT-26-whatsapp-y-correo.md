@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Estado | ⬜ pendiente |
+| Estado | 🟨 en curso |
 | Prioridad | Fase 4 · Cliente y comunicación |
 | Zona | Zona 5 · Cliente y comunicación |
 | Partes | 4 |
@@ -25,12 +25,13 @@ Código relacionado: `src/proxy.ts` (separación entre el sistema y el sitio pú
 
 ## Partes
 
-### PT-26.1 ⬜ Plantillas
+### PT-26.1 🟨 Plantillas
 
 - **Base:** `plantillas_mensaje` editables (vehículo recibido, cotización lista, avance, listo para recoger, recordatorio de mantenimiento) con variables `{cliente}`, `{placa}`, `{enlace}`, `{total}`.
 - **Interfaz:** edición en Configuración.
 - **Depende de:** PT-11.1
 - **Hecho cuando:** las 5 plantillas se editan desde la pantalla.
+- **Avance 2026-12-07:** migración `20261207103000_plantillas_mensaje` (`plantillas_mensaje` con las 5 claves fijas y textos iniciales; `guardar_plantilla_mensaje` solo admin, rechaza variables distintas de `{cliente}`, `{placa}`, `{enlace}`, `{total}`; auditoría). Pantalla Configuración → Plantillas de mensaje con vista previa. `src/lib/sistema/plantillas.ts` arma el mensaje (una variable sin dato se omite) y el enlace wa.me. Test `plantillas-mensaje`. Paquete `aplicar-produccion-plantillas-mensaje.sql`. Pendiente recorrido autenticado.
 
 ### PT-26.2 ⬜ Envío con enlace wa.me
 

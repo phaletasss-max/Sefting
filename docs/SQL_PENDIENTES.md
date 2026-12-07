@@ -255,3 +255,7 @@ Paquete `aplicar-produccion-enlaces-aprobacion-cliente.sql`, posterior a convers
 ### PT-24.2 — Corrección de enlaces de aprobación
 
 La migración `20261207102900_enlaces_aprobacion_cliente` no compilaba: en PL/pgSQL un `case … then …` sin paréntesis dentro de un `if … then` corta la condición (error «syntax error at end of input»). Se corrigió en la misma migración porque no estaba aplicada en ninguna base, y se regeneró su paquete. Si alguien la intentó aplicar, falló completa dentro de la transacción y no dejó cambios.
+
+### PT-26.1 — Plantillas de mensaje
+
+Paquete `aplicar-produccion-plantillas-mensaje.sql`, posterior a enlaces de aprobación. Cinco plantillas editables por admin. No aplicado.
