@@ -130,3 +130,8 @@ No se crea SQL ahora. El futuro esquema requiere relación explícita de cada ad
 PT-24.1: contrato TypeScript en alcance-venta.ts para revisión de líneas completas. Al integrar SQL, obtener bajo bloqueo todas las cotizaciones principales/adicionales vigentes de la OT (no aceptar subconjunto del cliente), verificar estado/versión/parentesco, decisiones y evidencia por línea, impedir pendientes o adicionales enviados sin resolver, recalcular con importes de BD, conservar IDs de origen, impedir reintentos duplicados y validar stock, caja, CPE y calidad. La vista actual no guarda decisiones; no conectar su cálculo al RPC de conversión antiguo. Cantidades parciales necesitan desglose autorizado y política de descuentos/IGV; no inferir importes.
 
 PT-06.3: el RPC registrar_conteo_erp acumula lecturas sin clave de solicitud. La interfaz no reintenta una respuesta incierta; para garantía exactamente-una-vez entre sesiones y redes, integrar idempotencia por UUID y auditoría de lectura en la fase SQL. Probar lector físico y errores de conexión en entorno de pruebas.
+
+### PT-06.3 — RPC idempotente (candidato, no aplicar)
+
+- Paquete `aplicar-produccion-lecturas-conteo.sql`, posterior a permisos y rol de almacén. El nuevo RPC conserva la respuesta por UUID de solicitud, operador y datos; el reintento idéntico no suma de nuevo. No cambia el stock por sí mismo ni expone el comprobante privado.
+- Pendiente CI, integración del UUID estable en el cliente, prueba física autenticada y revisión del entorno. El RPC anterior sigue disponible por compatibilidad; no garantiza idempotencia. No se incrementan las partes cerradas.
