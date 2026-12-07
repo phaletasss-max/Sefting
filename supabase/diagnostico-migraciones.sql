@@ -154,6 +154,7 @@ select migracion, aplicada from (values
   ('20261207102400_descuento_auditoria_venta', exists(select 1 from pg_trigger where tgrelid=to_regclass('privado.autorizaciones_descuento_cotizacion') and tgname='auditoria_autorizaciones_descuento')),
   ('20261207102500_aprobacion_adicionales_ot', to_regprocedure('public.responder_adicional_ot_erp(uuid,uuid,boolean,integer[],text,text)') is not null),
   ('20261207102600_alcance_consolidado_ot', to_regprocedure('public.alcance_consolidado_ot_erp(uuid)') is not null and to_regclass('privado.control_adicionales_ot') is not null),
-  ('20261207102700_conversion_adicionales_servicios', to_regprocedure('public.convertir_adicionales_servicios_erp(uuid,uuid,jsonb)') is not null and to_regclass('privado.cierres_adicionales_ot') is not null)
+  ('20261207102700_conversion_adicionales_servicios', to_regprocedure('public.convertir_adicionales_servicios_erp(uuid,uuid,jsonb)') is not null and to_regclass('privado.cierres_adicionales_ot') is not null),
+  ('20261207102800_conversion_adicionales_repuestos', to_regprocedure('public.convertir_adicionales_ot_erp(uuid,uuid,jsonb)') is not null and to_regclass('privado.cierre_repuesto_realizado_unico') is not null)
 ) as m(migracion, aplicada)
 order by migracion;

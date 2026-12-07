@@ -1,0 +1,50 @@
+import assert from "node:assert/strict";
+import {test} from "node:test";
+import {prepararTaller} from "./taller-fixture.ts";
+import {uuid} from "./kardex-fixture.ts";
+import {alcanceConsolidado} from "../src/lib/sistema/adicional-ot.ts";
+
+test("PT-24.1: repuesto adicional consumido una vez, venta y costo por línea",async()=>{
+ const {db,ids,como,uno,ingresar,orden,avanzar,aprobarCalidad}=await prepararTaller();
+ const q=uuid(0xb281),b=uuid(0xb282),cierre=uuid(0xb283),consumo=uuid(0xb284);
+ const servicio={producto_id:null,tipo:null,descripcion:"Servicio principal",unidad:"SERV",cantidad:"1",precio:"118.00",descuento:"0",afectacion:"gravado"};
+ const repuesto={producto_id:"OT-ADIC",tipo:"almacenable",descripcion:"Filtro adicional",unidad:"NIU",cantidad:"2",precio:"23.60",descuento:"0",afectacion:"gravado"};
+ try{
+  await db.exec("insert into public.productos (legacy_id,nombre,categoria,marca,descripcion,unidad,tipo,activo,costo,precio_minorista) values ('OT-ADIC','Filtro adicional ficticio','Filtros','Prueba','','NIU','almacenable',true,10,23.6); insert into public.existencias values ('OT-ADIC-E1','OT-ADIC','ALM01',5); update privado.control_adicionales_ot set habilitado=true");
+  const visita=await ingresar(),ot=await orden(visita);
+  await como("vendedor");
+  await db.query("select public.crear_cotizacion($1,$2,null,null,7,'','',$3::jsonb)",[q,visita,JSON.stringify([servicio])]);
+  await db.query("select public.enviar_cotizacion($1)",[q]);
+  await db.query("select public.aprobar_cotizacion($1,'Cliente ficticio','firma')",[q]);
+  await avanzar(visita,"en_proceso",{operador_id:ids.mecanico,instrucciones:"Diagnóstico",garantia_dias:30});
+  await db.query("select public.guardar_adicional_ot_erp($1,$2,7,'','',$3::jsonb)",[b,ot,JSON.stringify([repuesto])]);
+  await como("admin");
+  await db.query("select public.enviar_adicional_ot_erp($1,$2,'Revisión comercial')",[b,ot]);
+  await db.query("select public.responder_adicional_ot_erp($1,$2,true,array[1],'Cliente ficticio','Respuesta presencial')",[b,ot]);
+  await como("mecanico");
+  await db.query("select public.consumir_repuesto_ot($1,$2,null,'OT-ADIC','ALM01',3,null)",[consumo,ot]);
+  await como("admin");
+  await db.query("select public.devolver_consumo_ot($1,1,'Repuesto no utilizado')",[consumo]);
+  await db.query("select public.cambiar_estado_ot($1,'control_calidad',null)",[ot]);
+  await aprobarCalidad(visita);
+  await como("admin");
+  const alcance=alcanceConsolidado.parse(await uno("select public.alcance_consolidado_ot_erp($1) r",[ot]));
+  const decisiones=alcance.lineas.filter(l=>l.autorizada).map(l=>({clave:l.clave,estado:"realizada"}));
+  const convertir=(d:unknown)=>uno<string>("select public.convertir_adicionales_ot_erp($1,$2,$3) r",[cierre,ot,JSON.stringify(d)]);
+  await assert.rejects(convertir(decisiones.map(d=>d.clave.includes(":")?{...d,estado:"diferida",motivo:"No realizado"}:d)),/no concilian/);
+  const venta=await convertir(decisiones);
+  assert.equal(await convertir(decisiones),venta);
+  const r=await uno<{base:number;igv:number;total:number}>("select jsonb_build_object('base',subtotal,'igv',igv,'total',total) r from public.ventas_taller where id=$1",[venta]);
+  assert.deepEqual(r,{base:140,igv:25.2,total:165.2});
+  const costo=await uno<number>("select sum(costo_total) r from public.costos_venta_erp where venta_id=$1",[venta]);
+  assert.equal(Number(costo),20);
+  const item=await uno<number>("select k.costo_total r from public.costos_venta_erp k join public.ventas_taller_items i on i.id=k.id where k.venta_id=$1 and i.tipo='repuesto'",[venta]);
+  assert.equal(Number(item),20);
+  await assert.rejects(db.query("select public.devolver_consumo_ot($1,1,'Intento posterior al cierre')",[consumo]),/cierre consolidado/);
+  await db.exec("reset role");
+  assert.equal(Number(await uno("select cantidad r from public.saldos_stock_erp where producto_id='OT-ADIC' and almacen='ALM01'")),3);
+  assert.equal(await uno("select count(*)::int r from public.movimientos_stock_erp where referencia=$1 and tipo='venta'",[venta]),0);
+  await como("vendedor");
+  assert.equal(await uno("select count(*)::int r from public.costos_venta_erp where venta_id=$1",[venta]),0);
+ }finally{await db.close();}
+});

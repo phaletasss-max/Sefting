@@ -243,3 +243,7 @@ Paquete `aplicar-produccion-alcance-consolidado-ot.sql`, posterior a aprobación
 ### PT-24.1 — Conversión de servicios adicionales
 
 Paquete `aplicar-produccion-conversion-adicionales-servicios.sql`, posterior a alcance consolidado. Cierre de servicios controlado, sin activar el interruptor. Pendiente CI; no aplicado.
+
+### PT-24.1 — Conversión de repuestos adicionales
+
+Paquete `aplicar-produccion-conversion-adicionales-repuestos.sql`, posterior al cierre de servicios. Conciliación exacta, costos y guardias de consumo. No activa ejecución, pendiente CI; no aplicado.

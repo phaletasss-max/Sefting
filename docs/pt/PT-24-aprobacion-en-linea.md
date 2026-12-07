@@ -63,3 +63,7 @@ RPC y pantalla con líneas originales y adicionales aceptadas/rechazadas, total 
 ### Conversión consolidada: servicios
 
 Candidato transaccional en PEN, solo servicios con IGV y precio unitario representables exactamente en el esquema de venta vigente, sin consumos de repuestos. Admin confirma cada línea realizada/diferida después del control de calidad; excluye las rechazadas, conserva documento y línea origen, bloquea duplicados, registra venta y cambio de estado principal en una transacción. Prueba ampliada hasta cobro. Control privado apagado por defecto; no activar hasta cubrir repuestos, redondeos no representables, reversión, CPE y aceptación manual. No se cierra PT-24.1 todavía.
+
+### Conversión consolidada: repuestos
+
+Candidato: productos de líneas realizadas con consumo neto exacto, una línea por producto, respeto de vínculos a la principal, costo neto por producto incluyendo devoluciones y recálculo de kardex. No crea una segunda salida de stock. Bloquea cambios de consumo después de cierre y guarda snapshot histórico. Los casos ambiguos, cantidades parciales, importes no representables y moneda/fiscal/reversión quedan pendientes. Prueba integral de adicional con consumo y devolución, costo y venta. Control sigue apagado; CI y aceptación manual pendientes.
