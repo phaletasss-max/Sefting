@@ -33,3 +33,20 @@ export const cotizacionPublica=z.strictObject({
  Math.round(c.total*100)===c.lineas.reduce((s,l)=>s+Math.round(l.total*100),0)&&
  Math.round(c.total*100)===Math.round(c.subtotal*100)+Math.round(c.igv*100));
 export type CotizacionPublica=z.infer<typeof cotizacionPublica>;
+
+// PT-25.1 · Estado de la orden en el portal del cliente.
+export const estadosOrdenPublica = {
+ pendiente:"Recibido",en_diagnostico:"En diagnóstico",esperando_aprobacion:"Esperando su aprobación",
+ esperando_repuestos:"Esperando repuestos",en_reparacion:"En reparación",control_calidad:"Control de calidad",
+ terminado:"Listo para recoger",entregado:"Entregado",
+} as const;
+const estadoOrden=z.enum(Object.keys(estadosOrdenPublica) as [keyof typeof estadosOrdenPublica,...(keyof typeof estadosOrdenPublica)[]]);
+const instante=z.string().datetime({offset:true});
+export const ordenPublica=z.strictObject({
+ codigo:z.string(),placa:z.string(),vehiculo:z.string(),estado:estadoOrden,estado_desde:instante,
+ ingreso:instante,salida:instante.nullable(),fecha_prometida:instante.nullable(),
+ tareas_total:z.number().int().nonnegative(),tareas_terminadas:z.number().int().nonnegative(),
+ linea:z.array(z.strictObject({fecha:instante,tipo:z.enum(["apertura","estado","acta"]),
+  estado:estadoOrden.nullable(),acta:z.enum(["ingreso","salida"]).nullable()})).max(500),
+}).refine(o=>o.tareas_terminadas<=o.tareas_total);
+export type OrdenPublica=z.infer<typeof ordenPublica>;

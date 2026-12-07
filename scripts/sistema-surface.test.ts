@@ -22,6 +22,7 @@ test("la configuración predeterminada publica solo el sistema", () => {
     "/sitemap.xml",
     "/api/citas",
     "/c/token",
+    "/o/token",
     "/sistema-paralelo",
   ]) {
     assert.equal(surfaceRoute("admin", path), "not-found");
@@ -32,6 +33,7 @@ test("la landing requiere activación explícita y queda separada del panel", ()
   assert.equal(surfaceRoute("landing", "/"), "pass");
   assert.equal(surfaceRoute("landing", "/servicios/grua"), "pass");
   assert.equal(surfaceRoute("landing", "/c/token"), "pass");
+  assert.equal(surfaceRoute("landing", "/o/token"), "pass");
   assert.equal(surfaceRoute("landing", "/sistema"), "not-found");
   assert.equal(surfaceRoute("landing", "/sistema/login"), "not-found");
 });

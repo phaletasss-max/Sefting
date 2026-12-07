@@ -157,6 +157,9 @@ select migracion, aplicada from (values
   ('20261207102700_conversion_adicionales_servicios', to_regprocedure('public.convertir_adicionales_servicios_erp(uuid,uuid,jsonb)') is not null and to_regclass('privado.cierres_adicionales_ot') is not null),
   ('20261207102800_conversion_adicionales_repuestos', to_regprocedure('public.convertir_adicionales_ot_erp(uuid,uuid,jsonb)') is not null and to_regclass('privado.cierre_repuesto_realizado_unico') is not null),
   ('20261207102900_enlaces_aprobacion_cliente', to_regclass('privado.enlaces_cliente') is not null and to_regprocedure('public.responder_cotizacion_publica(text,inet,text,boolean,integer[],text)') is not null),
-  ('20261207103000_plantillas_mensaje', to_regclass('public.plantillas_mensaje') is not null and to_regprocedure('public.guardar_plantilla_mensaje(text,text)') is not null)
+  ('20261207103000_plantillas_mensaje', to_regclass('public.plantillas_mensaje') is not null and to_regprocedure('public.guardar_plantilla_mensaje(text,text)') is not null),
+  ('20261207103100_portal_orden_cliente', to_regclass('privado.enlaces_portal') is not null and to_regprocedure('public.ver_orden_publica(text,inet)') is not null),
+  ('20261207103200_portal_vencimiento_revocacion', to_regprocedure('public.revocar_enlace_portal_erp(uuid)') is not null and to_regprocedure('privado.vence_enlace_portal(privado.enlaces_portal,timestamptz)') is not null),
+  ('20261207103300_mensajes_cliente', to_regclass('public.mensajes_cliente') is not null and to_regprocedure('public.registrar_mensaje_orden_erp(uuid,text,text)') is not null)
 ) as m(migracion, aplicada)
 order by migracion;

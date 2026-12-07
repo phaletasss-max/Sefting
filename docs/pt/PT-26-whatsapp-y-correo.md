@@ -33,11 +33,12 @@ Código relacionado: `src/proxy.ts` (separación entre el sistema y el sitio pú
 - **Hecho cuando:** las 5 plantillas se editan desde la pantalla.
 - **Avance 2026-12-07:** migración `20261207103000_plantillas_mensaje` (`plantillas_mensaje` con las 5 claves fijas y textos iniciales; `guardar_plantilla_mensaje` solo admin, rechaza variables distintas de `{cliente}`, `{placa}`, `{enlace}`, `{total}`; auditoría). Pantalla Configuración → Plantillas de mensaje con vista previa. `src/lib/sistema/plantillas.ts` arma el mensaje (una variable sin dato se omite) y el enlace wa.me. Test `plantillas-mensaje`. Paquete `aplicar-produccion-plantillas-mensaje.sql`. Pendiente recorrido autenticado.
 
-### PT-26.2 ⬜ Envío con enlace wa.me
+### PT-26.2 🟨 Envío con enlace wa.me
 
 - **Interfaz:** en la visita, botón por plantilla que abre WhatsApp con el mensaje armado y el enlace al portal; se registra el envío en la línea de tiempo.
 - **Depende de:** PT-26.1, PT-25.1
 - **Hecho cuando:** desde la visita se envía cada mensaje con un clic.
+- **Avance 2026-12-07:** migración `20261207103300_mensajes_cliente` (`mensajes_cliente`: cliente, orden o mantenimiento, plantilla, canal, quién y cuándo; sin el texto, porque puede llevar el enlace del portal; sin update ni delete) y `registrar_mensaje_orden_erp` (admin y ventas; deja «Mensaje «…» enviado por WhatsApp» en la línea de tiempo). En la visita, la sección «Portal y mensajes al cliente» tiene un botón por plantilla que abre wa.me con el texto armado (cliente, placa, total de la cotización aprobada y el enlace del portal si se acaba de generar: el token solo se conoce al emitirlo) y registra el envío. Sin WhatsApp en la ficha, indica dónde agregarlo. Test `mensajes-cliente`. Paquete `aplicar-produccion-mensajes-recordatorios.sql`. Pendiente recorrido autenticado y prueba en un celular.
 
 ### PT-26.3 ⬜ Correo
 

@@ -259,3 +259,7 @@ La migración `20261207102900_enlaces_aprobacion_cliente` no compilaba: en PL/pg
 ### PT-26.1 — Plantillas de mensaje
 
 Paquete `aplicar-produccion-plantillas-mensaje.sql`, posterior a enlaces de aprobación. Cinco plantillas editables por admin. No aplicado.
+
+### PT-25.1 y PT-25.3 — Portal del cliente
+
+Paquete `aplicar-produccion-portal-cliente.sql` (2 migraciones), posterior a plantillas. Enlace opaco por orden, lectura solo por servidor con `service_role`, vencimiento a 30 días de la entrega y revocación. No aplicado; requiere las mismas variables que `/c/`.

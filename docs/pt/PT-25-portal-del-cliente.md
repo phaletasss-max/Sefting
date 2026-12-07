@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Estado | ⬜ pendiente |
+| Estado | 🟨 en curso |
 | Prioridad | Fase 4 · Cliente y comunicación |
 | Zona | Zona 5 · Cliente y comunicación |
 | Partes | 3 |
@@ -25,12 +25,13 @@ Código relacionado: `src/proxy.ts` (separación entre el sistema y el sitio pú
 
 ## Partes
 
-### PT-25.1 ⬜ Estado de la orden
+### PT-25.1 🟨 Estado de la orden
 
 - **Base:** `ver_orden_publica(token)`: placa, estado, fecha prometida, avance y línea de tiempo resumida (sin nombres del personal si no se autoriza).
 - **Interfaz:** página pública `/o/[token]`, sencilla y pensada para celular.
 - **Depende de:** PT-21.4
 - **Hecho cuando:** el enlace muestra el estado actual de la orden.
+- **Avance 2026-12-07:** migración `20261207103100_portal_orden_cliente`: `privado.enlaces_portal` (huella SHA-256, un enlace activo por orden), `emitir_enlace_portal_erp` (admin y ventas; regenerar revoca el anterior; queda en la línea de tiempo) y `ver_orden_publica(huella, ip)` solo para `service_role`, con el límite por IP de PT-24.2. Devuelve placa, vehículo, código, estado, fecha prometida, avance de tareas y estados/actas con fecha; sin IDs, importes, notas, detalle de cambios ni nombres del personal. Página `/o/[token]` (misma activación que `/c/`: `SEFTING_ENLACES_CLIENTE=1` y `SEFTING_CLIENTE_ORIGIN`; cabeceras no-store/no-referrer/noindex). Sección «Portal del cliente» en la visita. Test `portal-orden-cliente` (otra orden, vencido, revocado, roles y anon). Pendiente recorrido en celular contra un Supabase de pruebas.
 
 ### PT-25.2 ⬜ Fotos autorizadas y documentos
 
@@ -38,11 +39,12 @@ Código relacionado: `src/proxy.ts` (separación entre el sistema y el sitio pú
 - **Depende de:** PT-25.1, PT-16.1
 - **Hecho cuando:** el cliente ve las fotos autorizadas y descarga su acta.
 
-### PT-25.3 ⬜ Vencimiento y revocación
+### PT-25.3 🟨 Vencimiento y revocación
 
 - **Base y pantalla:** el enlace vence a los 30 días de la entrega; el personal lo revoca o regenera desde la visita.
 - **Depende de:** PT-25.1
 - **Hecho cuando:** un enlace revocado deja de funcionar al instante.
+- **Avance 2026-12-07:** migración `20261207103200_portal_vencimiento_revocacion`: el enlace vence 30 días después de la entrega o a los 90 días de emitido, lo que ocurra primero (`privado.vence_enlace_portal`, evaluada en cada lectura); `revocar_enlace_portal_erp` y `enlace_portal_erp` (estado sin huella) para admin y ventas. La visita muestra si hay enlace activo y hasta cuándo, con Regenerar y Revocar. Probado en `portal-orden-cliente`. Paquete `aplicar-produccion-portal-cliente.sql` (incluye PT-25.1). Pendiente recorrido autenticado.
 
 ## Al terminar este PT
 

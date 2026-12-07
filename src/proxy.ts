@@ -18,7 +18,7 @@ export async function proxy(req: NextRequest) {
       status: 307,
       headers,
     });
-  if (mode==="landing" && path.startsWith("/c/")) {
+  if (mode==="landing" && (path.startsWith("/c/") || path.startsWith("/o/"))) {
     const response=NextResponse.next();
     response.headers.set("Cache-Control","private, no-store");
     response.headers.set("Referrer-Policy","no-referrer");

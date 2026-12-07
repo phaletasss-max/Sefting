@@ -38,6 +38,8 @@ import {
   EditarCotizacion,
   RetirarSinTrabajo,
 } from "./correcciones";
+import { PortalCliente, type DatosMensajes } from "./portal";
+import { clavesPlantilla } from "@/lib/sistema/plantillas";
 
 const estadoEntrega = z.object({
   requiere_cobro: z.boolean(),
@@ -55,6 +57,10 @@ const estadoEntrega = z.object({
     })
     .nullable(),
 });
+
+const enlacePortalActual = z
+  .object({ emitido: z.string(), vence: z.string(), vigente: z.boolean() })
+  .nullable();
 
 const etiquetaEstado = Object.fromEntries(estadosRevision) as Record<
   string,
@@ -293,6 +299,56 @@ export default async function Visit({
     orders.error ||
     ventaVigente.error
   );
+  // PT-25.1 y PT-25.3: enlace del portal del cliente.
+  const ordenPortal =
+    orders.data?.id &&
+    orders.data.estado !== "cancelado" &&
+    ["admin", "vendedor"].includes(profile.rol)
+      ? orders.data.id
+      : null;
+  const [portalQuery, plantillasQuery, clienteQuery, vehiculoQuery] =
+    ordenPortal
+      ? await Promise.all([
+          client.rpc("enlace_portal_erp", { p_orden: ordenPortal }),
+          client
+            .from("plantillas_mensaje")
+            .select("clave,nombre,cuerpo")
+            .neq("clave", "recordatorio_mantenimiento")
+            .order("orden"),
+          client
+            .from("clientes")
+            .select("nombre,whatsapp")
+            .eq("id", visit.cliente_id)
+            .maybeSingle(),
+          client
+            .from("vehiculos")
+            .select("placa")
+            .eq("id", visit.vehiculo_id)
+            .maybeSingle(),
+        ])
+      : [null, null, null, null];
+  const enlacePortal =
+    enlacePortalActual.safeParse(portalQuery?.data).data ?? null;
+  // PT-26.2: mensajes por WhatsApp con las plantillas.
+  const plantillasOrden = z
+    .array(
+      z.object({
+        clave: z.enum(clavesPlantilla),
+        nombre: z.string(),
+        cuerpo: z.string(),
+      }),
+    )
+    .safeParse(plantillasQuery?.data);
+  const mensajes: DatosMensajes | null =
+    plantillasOrden.success && clienteQuery?.data && vehiculoQuery?.data
+      ? {
+          plantillas: plantillasOrden.data,
+          cliente: clienteQuery.data.nombre,
+          whatsapp: clienteQuery.data.whatsapp ?? null,
+          placa: vehiculoQuery.data.placa,
+          total: cotizacionOficial ? sol.format(cotizacion.total) : null,
+        }
+      : null;
   return (
     <>
       <Link
@@ -327,6 +383,14 @@ export default async function Visit({
           ))}
         </ol>
       </section>
+      {ordenPortal && (
+        <PortalCliente
+          orden={ordenPortal}
+          visita={visit.id}
+          actual={enlacePortal}
+          mensajes={mensajes}
+        />
+      )}
       {cotizacionOficial && orders.data?.id && visit.cotizacion_aprobada_id && (
         <ConciliacionOrden
           client={client}
@@ -336,7 +400,29 @@ export default async function Visit({
           aprobadaId={visit.cotizacion_aprobada_id}
         />
       )}
-      {alcance && <><section className="erp-panel erp-card"><h2>Cotizaciones adicionales</h2><Link className="btn btn-outline" href={"/sistema/taller/adicionales/"+alcance.orden_id}>Ver borradores adicionales</Link>{orders.data?.estado==="en_reparacion"||orders.data?.estado==="esperando_repuestos"?<Link className="btn" href={"/sistema/cotizaciones/nueva?orden="+alcance.orden_id}>Preparar adicional</Link>:null}</section><RevisionAlcance key={alcance.id} cotizacion={alcance} /></>}
+      {alcance && (
+        <>
+          <section className="erp-panel erp-card">
+            <h2>Cotizaciones adicionales</h2>
+            <Link
+              className="btn btn-outline"
+              href={"/sistema/taller/adicionales/" + alcance.orden_id}
+            >
+              Ver borradores adicionales
+            </Link>
+            {orders.data?.estado === "en_reparacion" ||
+            orders.data?.estado === "esperando_repuestos" ? (
+              <Link
+                className="btn"
+                href={"/sistema/cotizaciones/nueva?orden=" + alcance.orden_id}
+              >
+                Preparar adicional
+              </Link>
+            ) : null}
+          </section>
+          <RevisionAlcance key={alcance.id} cotizacion={alcance} />
+        </>
+      )}
       <LineaTiempoOrden
         client={client}
         profile={profile}

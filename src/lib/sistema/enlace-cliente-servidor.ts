@@ -1,7 +1,7 @@
 import "server-only";
 import {headers} from "next/headers";
 import {adminClient} from "@/lib/sistema/admin";
-import {huellaCliente,ipCliente,cotizacionPublica,tokenCliente,origenCliente} from "./enlace-cliente";
+import {huellaCliente,ipCliente,cotizacionPublica,ordenPublica,tokenCliente,origenCliente} from "./enlace-cliente";
 import {siteSurface} from "./surface";
 
 export async function contextoPublico(token:string){
@@ -18,5 +18,12 @@ export async function leerCotizacionCliente(token:string){
  if(!ctx)return null;
  const r=await ctx.client.rpc("ver_cotizacion_publica",{p_huella:ctx.huella,p_ip:ctx.ip}).abortSignal(AbortSignal.timeout(5000));
  const d=cotizacionPublica.safeParse(r.data);
+ return !r.error&&d.success?d.data:null;
+}
+export async function leerOrdenCliente(token:string){
+ const ctx=await contextoPublico(token);
+ if(!ctx)return null;
+ const r=await ctx.client.rpc("ver_orden_publica",{p_huella:ctx.huella,p_ip:ctx.ip}).abortSignal(AbortSignal.timeout(5000));
+ const d=ordenPublica.safeParse(r.data);
  return !r.error&&d.success?d.data:null;
 }
