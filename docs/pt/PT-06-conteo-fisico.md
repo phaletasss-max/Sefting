@@ -41,9 +41,11 @@ Hoy el stock es el saldo importado (`existencias.fisico`) más `stock_operativo_
 - **Depende de:** PT-06.1
 - **Hecho cuando:** el kardex muestra los ajustes con el número de conteo.
 
-### PT-06.3 ⬜ Pantalla con lector
+### PT-06.3 🟨 Pantalla con lector
 
-> Implementado: `inventario/conteos/` (abrir por almacén o categoría, lista de conteos) e `inventario/conteos/[id]` (captura con foco automático que suma cada lectura del lector, diferencias valorizadas solo para admin, cerrar, aprobar y anular). Test `conteo-resumen`. Queda ⬜ hasta contar un almacén de prueba con el lector físico (revisión manual en un Supabase de pruebas).
+> Implementado: `inventario/conteos/` (abrir por almacén o categoría, lista de conteos) e `inventario/conteos/[id]` (captura con foco automático que suma cada lectura del lector, diferencias valorizadas solo para admin, cerrar, aprobar y anular). Test `conteo-resumen`. Queda 🟨 hasta contar un almacén de prueba con el lector físico (revisión manual en un Supabase de pruebas).
+
+- **Refuerzo:** captura con validación compartida, ceros iniciales preservados, bloqueo de envíos simultáneos en la interfaz, conservación de datos al rechazo y bloqueo ante respuesta incierta. No reintenta automáticamente el RPC acumulativo. Prueba del adaptador contra PGlite y casos de error. Falta lector físico y recorrido autenticado.
 
 - **Interfaz:** `inventario/conteos/`: captura rápida por código de barras o SKU (el lector actúa como teclado), lista de diferencias valorizadas, aprobar o anular.
 - **Depende de:** PT-06.2

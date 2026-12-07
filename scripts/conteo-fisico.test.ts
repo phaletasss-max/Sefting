@@ -1,5 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import {
+  lecturaConteo,
+  parametrosLectura,
+  resultadoLectura,
+} from "../src/lib/sistema/lectura-conteo.ts";
 import { baseKardex, comprar, uuid } from "./kardex-fixture.ts";
 
 test("conteo físico: las diferencias se calculan contra el saldo congelado al abrir", async () => {
@@ -50,8 +55,26 @@ test("conteo físico: las diferencias se calculan contra el saldo congelado al a
 
     // Captura: el lector suma por código de barras, el SKU y el código interno también sirven.
     await usar("caja");
-    await contar("7750000000011", "1", true);
-    await contar("7750000000011", "1", true);
+    const entrada = parametrosLectura(
+      lecturaConteo.parse({
+        id: uuid(0x910),
+        codigo: "7750000000011",
+        cantidad: "1",
+        modo: "sumar",
+      }),
+    );
+    for (let i = 0; i < 2; i++) {
+      const r = await db.query<{ r: unknown }>(
+        "select public.registrar_conteo_erp($1,$2,$3,$4) r",
+        [
+          entrada.p_conteo,
+          entrada.p_codigo,
+          entrada.p_cantidad,
+          entrada.p_sumar,
+        ],
+      );
+      assert.equal(resultadoLectura(null, r.rows[0].r).tipo, "confirmada");
+    }
     assert.equal(
       Number((await contar("buj-01", "6", true)).rows[0].r.contado),
       8,

@@ -78,22 +78,57 @@ export function FormularioApertura({
  * Tras cada lectura el campo se limpia y recupera el foco para la siguiente.
  */
 export function CapturaConteo({ id }: { id: string }) {
+  const codigo = useRef<HTMLInputElement>(null);
+  const bloqueo = useRef(false);
+  const [valor, setValor] = useState("");
+  const [cantidad, setCantidad] = useState("1");
+  const [modo, setModo] = useState("sumar");
   const [estado, registrar, registrando] = useActionState(
-    registrarLectura,
+    async (anterior: EstadoConteo, form: FormData) => {
+      let siguiente: EstadoConteo;
+      try {
+        siguiente = await registrarLectura(anterior, form);
+      } catch {
+        siguiente = {
+          error:
+            "No se confirmó la lectura. Actualiza y verifica la cantidad antes de repetir.",
+          ok: "",
+          lecturas: anterior.lecturas,
+          incierta: true,
+        };
+      }
+      if (siguiente.ok && !siguiente.incierta) {
+        setValor("");
+        setCantidad("1");
+        setModo("sumar");
+      }
+      return siguiente;
+    },
     inicial,
   );
-  const codigo = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    if (codigo.current) {
-      codigo.current.value = "";
-      codigo.current.focus();
+    if (!registrando) {
+      bloqueo.current = false;
+      if (!estado.incierta) codigo.current?.focus();
     }
-  }, [estado]);
+  }, [registrando, estado]);
+  // El estado de React conserva el código ante una validación rechazada.
+  // Se libera únicamente tras la respuesta, nunca se encolan lecturas.
   return (
-    <form action={registrar} className="erp-form erp-fields">
+    <form
+      action={registrar}
+      onSubmit={(e) => {
+        if (bloqueo.current || registrando || estado.incierta) {
+          e.preventDefault();
+          return;
+        }
+        bloqueo.current = true;
+      }}
+      className="erp-form erp-fields"
+    >
       <input type="hidden" name="id" value={id} />
       <label>
-        Código de barras, SKU o código{" "}
+        Código de barras, SKU o código
         <input
           ref={codigo}
           name="codigo"
@@ -102,34 +137,61 @@ export function CapturaConteo({ id }: { id: string }) {
           autoComplete="off"
           autoFocus
           enterKeyHint="send"
+          value={valor}
+          readOnly={registrando || estado.incierta}
+          onChange={(e) => setValor(e.target.value)}
         />
       </label>
       <label>
-        Cantidad{" "}
+        Cantidad
         <input
           name="cantidad"
           type="number"
-          min="0"
+          min={modo === "sumar" ? "0.0001" : "0"}
           step="0.0001"
+          max="9999999999"
           required
-          defaultValue="1"
+          value={cantidad}
+          readOnly={registrando || estado.incierta}
+          onChange={(e) => setCantidad(e.target.value)}
         />
       </label>
       <label>
-        Modo{" "}
-        <select name="modo" defaultValue="sumar">
+        Modo
+        <select
+          name="modo"
+          value={modo}
+          onChange={(e) => {
+            if (!bloqueo.current && !estado.incierta) setModo(e.target.value);
+          }}
+          aria-disabled={registrando || estado.incierta}
+        >
           <option value="sumar">Sumar a lo contado (lector)</option>
           <option value="reemplazar">Reemplazar lo contado</option>
         </select>
       </label>
       <div>
-        <button className="btn" disabled={registrando}>
-          Registrar
+        <button className="btn" disabled={registrando || estado.incierta}>
+          {registrando ? "Registrando…" : "Registrar"}
         </button>
       </div>
+      <p className="erp-muted">
+        Espera la confirmación de cada lectura antes de escanear otra. En caso
+        de error, verifica la cantidad en la tabla.
+      </p>
       <div aria-live="polite">
         <Avisos estado={estado} />
+        <p>Lecturas confirmadas en esta sesión: {estado.lecturas}</p>
       </div>
+      {estado.incierta && (
+        <button
+          type="button"
+          className="btn btn-outline"
+          onClick={() => window.location.reload()}
+        >
+          Actualizar y verificar conteo
+        </button>
+      )}
     </form>
   );
 }

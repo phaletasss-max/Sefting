@@ -21,6 +21,8 @@ PT-24.1: conciliación de cotización autorizada contra consumo neto de repuesto
 
 PT-24.1: implementado núcleo de consolidación previa por líneas completas, con revisión de alcance basada en la cotización real y exclusión de trabajos diferidos. Pendientes persistencia de adicionales, decisiones y conversión transaccional, así como revisión manual. Se mantiene 75/108 (69,44 %) con código completo y 72 cerradas; PT-24.1 sigue en curso.
 
+PT-06.3: código de captura por lector existente auditado y reforzado, con validación de lectura, control de incertidumbre y permisos. Se contabiliza como parte implementada, pendiente de prueba física autenticada: 76/108 (70,37 %) con código, 72 cerradas; no se añade SQL.
+
 ## Decisiones tomadas
 
 | Tema                                                                                      | Decisión                                                                                                                                                                                                                                                                                                                                                                                                       |

@@ -86,10 +86,10 @@ export default async function Conteo({
       </p>
       {c.nota && <p>Nota: {c.nota}</p>}
       {c.motivo_anulacion && <p>Anulado: {c.motivo_anulacion}</p>}
-      {c.estado === "abierto" && (
+      {c.estado === "abierto" && permisos.has("conteo.registrar") && (
         <section className="erp-panel erp-card">
           <h2>Captura</h2>
-          <CapturaConteo id={c.id} />
+          <CapturaConteo key={c.id} id={c.id} />
         </section>
       )}
       <section className="erp-panel erp-card">
@@ -102,7 +102,7 @@ export default async function Conteo({
           )}
         </p>
         <div className="mt-3 flex flex-wrap gap-3">
-          {c.estado === "abierto" && (
+          {c.estado === "abierto" && permisos.has("conteo.registrar") && (
             <Desplegable etiqueta="Cerrar captura" panel>
               <CerrarConteo id={c.id} pendientes={resumen.pendientes} />
             </Desplegable>

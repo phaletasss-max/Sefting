@@ -4,9 +4,19 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { accesoAccion } from "@/lib/sistema/acceso-accion";
+import {
+  lecturaConteo,
+  parametrosLectura,
+  resultadoLectura,
+} from "@/lib/sistema/lectura-conteo";
 import { registrarDenegado } from "@/lib/sistema/permisos";
 
-export type EstadoConteo = { error: string; ok: string; lecturas: number };
+export type EstadoConteo = {
+  error: string;
+  ok: string;
+  lecturas: number;
+  incierta?: boolean;
+};
 
 const texto = z.string().trim();
 const mensaje = (error: { code?: string; message: string }, defecto: string) =>
@@ -55,45 +65,38 @@ export async function registrarLectura(
   form: FormData,
 ): Promise<EstadoConteo> {
   const { client } = await accesoAccion("conteo.registrar");
-  const datos = z
-    .object({
-      id: z.uuid(),
-      codigo: texto.min(1).max(250),
-      cantidad: texto.regex(/^\d{1,10}(\.\d{1,4})?$/),
-      modo: z.enum(["sumar", "reemplazar"]),
-    })
-    .safeParse(Object.fromEntries(form));
+  const datos = lecturaConteo.safeParse(Object.fromEntries(form));
   if (!datos.success)
     return {
       error:
-        "Escanea o escribe el código y una cantidad de cero o más (hasta 4 decimales).",
+        "Revisa código, cantidad (hasta cuatro decimales) y modo. Para sumar, usa una cantidad mayor que cero.",
       ok: "",
       lecturas: anterior.lecturas,
     };
-  const { data, error } = await client.rpc("registrar_conteo_erp", {
-    p_conteo: datos.data.id,
-    p_codigo: datos.data.codigo,
-    p_cantidad: datos.data.cantidad,
-    p_sumar: datos.data.modo === "sumar",
-  });
-  if (error) await registrarDenegado(client, error);
-  if (error)
+  if (anterior.incierta)
     return {
-      error: mensaje(error, "No se pudo registrar la lectura. Reintenta."),
+      error: "Actualiza y comprueba la cantidad antes de otra lectura.",
       ok: "",
       lecturas: anterior.lecturas,
+      incierta: true,
     };
-  const r = z
-    .object({ nombre: z.string(), contado: z.coerce.number() })
-    .safeParse(data);
+  const { data, error } = await client.rpc(
+    "registrar_conteo_erp",
+    parametrosLectura(datos.data),
+  );
+  if (error) await registrarDenegado(client, error);
+  const r = resultadoLectura(error, data);
+  if (r.tipo === "rechazada")
+    return { error: r.mensaje, ok: "", lecturas: anterior.lecturas };
   revalidatePath(ruta(datos.data.id));
-  return {
-    error: "",
-    ok: r.success
-      ? `${r.data.nombre}: ${new Intl.NumberFormat("es-PE", { maximumFractionDigits: 4 }).format(r.data.contado)} contados.`
-      : "Lectura registrada.",
-    lecturas: anterior.lecturas + 1,
-  };
+  if (r.tipo === "incierta")
+    return {
+      error: r.mensaje,
+      ok: "",
+      lecturas: anterior.lecturas,
+      incierta: true,
+    };
+  return { error: "", ok: r.mensaje, lecturas: anterior.lecturas + 1 };
 }
 
 async function accionConteo(
