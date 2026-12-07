@@ -18,10 +18,10 @@ export function FormularioSolicitud({contexto,solicitud}:{contexto:ContextoSolic
   return <form action={action} className="erp-form">
     <input name="id" type="hidden" value={solicitud}/>
     <input name="venta" type="hidden" value={contexto.id}/>
-    {contexto.lineas.map(l=><fieldset key={l.id} className="space-y-2">
-      <legend>{l.descripcion} · {l.almacen} · {l.cantidad/1000} unidades · {sol.format((l.base+l.igv)/100)}</legend>
+    {contexto.lineas.filter(l=>l.cantidad>l.devuelta).map(l=><fieldset key={l.id} className="space-y-2">
+      <legend>{l.descripcion} · {l.almacen} · {(l.cantidad-l.devuelta)/1000} unidades pendientes de devolución · {sol.format((l.base+l.igv)/100)}</legend>
       <input type="hidden" name="linea" value={l.id}/>
-      <label>Cantidad solicitada <input name="cantidad" type="number" min={0} max={l.cantidad/1000} step="0.001" required defaultValue="0"/></label>
+      <label>Cantidad solicitada <input name="cantidad" type="number" min={0} max={(l.cantidad-l.devuelta)/1000} step="0.001" required defaultValue="0"/></label>
       <label><input type="checkbox" name={"stock_"+l.id} value="si"/> Solicitar reposición física (pendiente de verificar)</label>
     </fieldset>)}
     <label>Motivo <textarea name="motivo" required minLength={3} maxLength={240}/></label>

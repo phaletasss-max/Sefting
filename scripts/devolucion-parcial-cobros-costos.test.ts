@@ -20,7 +20,8 @@ test("PT-09.2: cobro posterior en PEN y utilidad con o sin reposición física",
       await usar("admin");
       const c=(await db.query<{venta_neta:number;costo_total:number;utilidad_bruta:number;costo_recuperado:number}>("select venta_neta,costo_total,utilidad_bruta,costo_recuperado from public.costo_ventas_erp where venta_id=$1",[venta])).rows[0];
       assert.deepEqual([Number(c.venta_neta),Number(c.costo_total),Number(c.utilidad_bruta),Number(c.costo_recuperado)],[20,stock?12:18,stock?8:2,stock?6:0]);
-      await assert.rejects(db.query("select public.contexto_devolucion_parcial_erp($1)",[venta]),/devoluciones sucesivas/);
+      const ctx=(await db.query<{r:{lineas:{devuelta:number}[]}}>("select public.contexto_devolucion_parcial_erp($1) r",[venta])).rows[0].r;
+      assert.equal(ctx.lineas[0].devuelta,1000);
       await usar("caja");
       const cobrar=(id:string,importe:string)=>db.query("select public.registrar_cobro_taller($1,$2,$3,'transferencia',null)",[id,venta,importe]);
       await assert.rejects(cobrar(uuid(0x9741+n),"13.61"),/excede el saldo/);

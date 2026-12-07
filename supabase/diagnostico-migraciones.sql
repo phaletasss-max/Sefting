@@ -145,6 +145,7 @@ select migracion, aplicada from (values
   ('20261207101500_devolucion_parcial_cxc', coalesce((select strpos(p.prosrc,'ajuste_devolucion_parcial')>0 from pg_proc p where p.oid=to_regprocedure('privado.movimientos_cuenta_cliente(uuid)')),false)),
   ('20261207101600_devolucion_parcial_reportes', to_regclass('public.ajustes_devolucion_parcial_erp') is not null),
   ('20261207101700_devolucion_parcial_cobros_costos', to_regclass('public.costos_recuperados_devolucion_erp') is not null),
-  ('20261207101800_fase_comercial_devoluciones', to_regprocedure('public.confirmar_devolucion_parcial_erp(uuid,uuid,boolean)') is not null and to_regclass('privado.control_devoluciones_parciales_erp') is not null)
+  ('20261207101800_fase_comercial_devoluciones', to_regprocedure('public.confirmar_devolucion_parcial_erp(uuid,uuid,boolean)') is not null and to_regclass('privado.control_devoluciones_parciales_erp') is not null),
+  ('20261207101900_devoluciones_parciales_sucesivas', to_regclass('public.acumulado_devolucion_erp') is not null and to_regclass('privado.acumulado_linea_devolucion_erp') is not null)
 ) as m(migracion, aplicada)
 order by migracion;

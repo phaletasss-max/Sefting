@@ -207,3 +207,7 @@ Paquete `aplicar-produccion-devolucion-parcial-cobros-costos.sql`, posterior a r
 ### Fase A — Confirmación de devoluciones parciales
 
 Paquete `aplicar-produccion-fase-comercial-devoluciones.sql`, después de cobros/costos. Interruptor de ejecución deshabilitado por defecto. No activar sin pruebas y aprobación del responsable. No aplicado.
+
+### PT-09.2 — Devoluciones parciales sucesivas
+
+Paquete `aplicar-produccion-devoluciones-parciales-sucesivas.sql` después de confirmación de devoluciones. Acumulación por venta/línea/cobro, mantiene ejecución deshabilitada. Pendiente CI; no aplicado.

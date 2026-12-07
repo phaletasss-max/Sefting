@@ -72,3 +72,7 @@ Candidato: cobro directo PEN después de la primera devolución parcial, validac
 ### Bloque integrado comercial-financiero
 
 Candidato: confirmación admin con interruptor privado deshabilitado por defecto, historial de ejecución, protección de devolución total, exportación neta y pantalla administrativa de revisión. Preparación offline de payload de NC parcial (tipo 07, sin envío ni correlativo) como base de PT-09.3. Pendiente homologación y alcance taller/devoluciones sucesivas/otros medios; CI y aceptación manual. No habilitar en producción sin aprobación del montaje.
+
+### Devoluciones sucesivas
+
+Candidato: acumula cantidades, base, IGV y reembolsos por venta/línea/cobro. Una nueva propuesta toma el contexto vigente; las anteriores quedan obsoletas al cambiar la venta. Dashboard, costos, CxC y cobros concilian sin duplicar cabeceras. No permite dejar el documento con importe cero mediante este flujo; el cierre total después de parciales, taller y reembolsos no efectivo quedan pendientes. Interruptor sigue apagado. CI y recorrido manual pendientes.

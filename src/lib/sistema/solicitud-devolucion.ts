@@ -2,7 +2,7 @@ import { z } from "zod";
 const entero=z.number().int().nonnegative().max(999999999999);
 export const contextoSolicitud=z.object({
   id:z.uuid(), base:entero, igv:entero, cobrado:entero, requiere_revision_fiscal:z.boolean(),
-  lineas:z.array(z.object({id:z.uuid(),descripcion:z.string(),almacen:z.string(),cantidad:entero.positive(),base:entero,igv:entero})).min(1).max(100),
+  lineas:z.array(z.object({id:z.uuid(),descripcion:z.string(),almacen:z.string(),cantidad:entero.positive(),devuelta:entero.optional().default(0),base:entero,igv:entero})).min(1).max(100),
 });
 export type ContextoSolicitud=z.infer<typeof contextoSolicitud>;
 export const propuestaDevolucion=z.object({
