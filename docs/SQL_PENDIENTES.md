@@ -191,3 +191,7 @@ Paquete `aplicar-produccion-solicitudes-devolucion-parcial.sql`, después de con
 ### PT-09.2 — Núcleo privado de ejecución
 
 Paquete `aplicar-produccion-nucleo-devolucion-parcial.sql`, después de solicitudes preliminares. Sin GRANT a roles API, no ejecuta devoluciones durante la migración. Guardias temporales hasta integrar saldos, CxC, reportes y fiscal. No aplicado; pendiente CI.
+
+### PT-09.2 — Conciliación CxC y estado de cuenta
+
+Paquete `aplicar-produccion-devolucion-parcial-cxc.sql`, después del núcleo privado de devolución parcial. Ajusta consultas, no registra devoluciones durante la migración. Pendiente CI.

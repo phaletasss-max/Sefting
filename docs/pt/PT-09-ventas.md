@@ -56,3 +56,7 @@ Candidato: formulario y RPC admin/caja para ventas directas de mostrador en PEN,
 ### Núcleo privado de ejecución
 
 Candidato: `privado.ejecutar_devolucion_parcial_erp` sin permiso de ejecución para roles API. Revalida snapshot bajo bloqueo de venta, primera devolución parcial de mostrador PEN sin CPE, toma costo de movimiento original, registra retiro de efectivo y asignación FIFO a cobros, evita duplicados y bloquea temporalmente anulación, nuevos cobros y CPE posteriores. No habilitado desde UI. Pendientes devoluciones sucesivas, CxC/estado de cuenta/reportes/costo de venta, reembolsos externos/moneda/adelantos y taller. CI y revisión manual pendientes. No promover a producción.
+
+### Conciliación de cuentas por cobrar
+
+Candidato: CxC histórico por corte Lima descuenta la devolución ejecutada, suma el reembolso efectivamente efectuado y conserva el total original. Estado de cuenta registra abono de ajuste y cargo de reembolso separados, con conciliación de saldo actual. Se amplía el esquema TS del estado de cuenta. Núcleo aún privado. Pendientes dashboard, resumen de venta, cobros posteriores, reportes y fiscal; CI y recorrido manual.
