@@ -31,12 +31,13 @@ Código actual de la zona:
 
 - **Hecho:** migración `20261207040600_ventas_suspendidas` (cabecera y líneas versionadas con RLS propietario/admin, `suspender_venta_erp`, `retomar_venta_suspendida`, `anular_venta_suspendida`, `listar_ventas_suspendidas_erp` y disparador que la marca convertida al registrar la venta con su mismo id; sin stock ni caja hasta confirmar). El formulario de mostrador guarda en la base y retoma con precio y stock actuales; se quitó la simulación en sessionStorage. Test `scripts/ventas-suspendidas-erp.test.ts`. Sin caducidad automática: decisión del negocio pendiente.
 
-### PT-09.2 ⬜ Devolución parcial
+### PT-09.2 🟨 Devolución parcial
 
 - **Base:** devolver parte de las unidades de una venta (taller o mostrador), reponer stock al costo de salida y ajustar el saldo y los cobros.
 - **Test:** devolver 1 de 3 unidades.
 - **Depende de:** PT-01.3
 - **Hecho cuando:** el stock sube 1 y la venta queda con 2 unidades.
+- **Candidato de cálculo:** `src/lib/sistema/devolucion-parcial-venta.ts` opera en céntimos y milésimas, conserva cabeceras originales y reparte base/IGV mediante redondeo acumulado. Rechaza desglose no conciliado, exceso de devolución, duplicados y exceso de cobro anterior. Prioriza reducción de deuda y calcula reembolso solo por lo ya cobrado. Tests `scripts/devolucion-parcial-venta.test.ts`. Pendientes persistencia y RPC transaccional, enlace al movimiento/consumo original y costo de retorno, pago/reembolso por medio, CxC y reportes, bloqueo de anulación total y NC parcial. El cálculo no autoriza escritura ni modifica stock.
 
 ### PT-09.3 ⬜ Nota de crédito parcial
 
