@@ -75,3 +75,5 @@ Candidato: huella SHA-256, rotación y revocación, vencimiento hasta 72 h limit
 ### Interfaz de aprobación pública
 
 Candidato: `/c/[token]` solo en landing, emisión de 32 bytes aleatorios en server action, hash SHA-256, renovación/revocación, dominio HTTPS explícito, selección por líneas y confirmación, no-store/no-referrer/noindex. RPC con service_role exclusivamente en servidor. Se requiere SEFTING_ENLACES_CLIENTE=1 y SEFTING_CLIENTE_ORIGIN en ambos entornos, Vercel directo con cabecera confiable x-vercel-forwarded-for y control SQL de adicionales. No activar por defecto. Pendientes CI, verificación en preview aislada, limpieza periódica de intentos, retención de evidencia y aceptación de privacidad. No es firma digital certificada.
+
+**Corte técnico PT-24.1:** CI 47922791849 aprobada (225/225), incluida conversión de servicios y repuestos; se contabiliza el criterio principal técnicamente implementado, no cierre oficial. Los límites de alcance y el interruptor apagado siguen vigentes.

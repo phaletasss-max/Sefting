@@ -37,7 +37,10 @@ test("PT-24.2: enlaces aislados, revocables, expiración, respuesta única y lí
   const responder=(h:string,ls:number[])=>uno<boolean>("select public.responder_cotizacion_publica($1,'192.0.2.2'::inet,'Prueba',true,$2::int[],'Cliente ficticio') r",[h,ls]);
   assert.equal(await responder(h2,[999]),false);
   assert.equal(await responder(h2,[2]),true);assert.equal(await responder(h2,[2]),false);assert.equal(await leer(h2),null);
+  await como("admin");const h5=hash();await emitir(b,h5);await server();
   for(let i=0;i<20;i++)assert.equal(await leer(hash(),"192.0.2.3"),null);
+  assert.equal(await leer(h5,"192.0.2.3"),null);
+  assert.ok(await leer(h5,"192.0.2.4"));
   assert.equal(await responder(h3,[1]),false);
   await db.exec("reset role");
   const r=await uno<{estado:string;resuelta_por:string|null;aprobadas:number[]}>("select jsonb_build_object('estado',estado,'resuelta_por',resuelta_por,'aprobadas',aprobadas) r from privado.borradores_adicionales_ot where id=$1",[a.a]);
