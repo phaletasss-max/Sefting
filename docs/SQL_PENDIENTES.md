@@ -139,3 +139,7 @@ PT-06.3: el RPC registrar_conteo_erp acumula lecturas sin clave de solicitud. La
 ### PT-11.2 — Configuración de ubicaciones (candidato)
 
 Paquete `aplicar-produccion-configuracion-ubicaciones.sql`, después de lecturas de conteo. Agrega RPC de sedes y bahías, bloqueo de desactivación en uso y validación de asignaciones a sedes activas. No aplica cambios en producción. Pendientes CI y prueba autenticada.
+
+### PT-13.3 — Reportes de ventas gerenciales (candidato)
+
+Paquete `aplicar-produccion-reportes-ventas-gerencia.sql`, posterior a configuración de ubicaciones. RPC exclusivamente para administración, consulta mensual Demo/RUC y exportaciones de los mismos grupos. No se ha aplicado. Pendientes CI, recorrido autenticado y el resto de reportes del pedido.

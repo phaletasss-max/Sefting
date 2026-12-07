@@ -36,11 +36,12 @@ Código actual de la zona:
 - **Hecho cuando:** cada listado exporta lo que muestra.
 - **Hecho:** helper `src/lib/sistema/exportar.ts` (`respuestaXlsx`, `fechaLima`, `numero`, límite de 20 000 filas con aviso) y una ruta `exportar/route.ts` con los filtros activos en ventas (Demo/RUC y fechas), compras (fechas), CxP (estado), inventario, kardex, cotizaciones, clientes y caja; CxC ya tenía `cxc/excel`. Migración `20261207050400_exportaciones_erp` (`exportar_existencias_erp`, `exportar_kardex_erp`, admin/vendedor/caja). Test: `scripts/exportaciones-erp.test.ts`.
 
-### PT-13.3 ⬜ Reportes del pedido
+### PT-13.3 🟨 Reportes del pedido
 
 - **Interfaz:** ventas por servicio, por mecánico y por cliente; rotación de inventario; productos más vendidos; stock crítico; cuentas por cobrar y por pagar; todo con Excel y PDF.
 - **Depende de:** PT-07.2, PT-22.3, PT-28.2
 - **Hecho cuando:** la gerencia obtiene cada reporte del pedido sin pedir ayuda.
+- **Candidato:** ventas vigentes por cliente y descripción exacta de artículo/servicio, filtro mensual Lima Demo/RUC, Excel/PDF desde el mismo RPC, diferencias de cabecera y líneas visibles. No incluye todavía atribución a mecánicos, rotación, stock crítico, CxC y CxP en este centro. Pendiente CI y recorrido autenticado.
 
 ## Al terminar este PT
 
