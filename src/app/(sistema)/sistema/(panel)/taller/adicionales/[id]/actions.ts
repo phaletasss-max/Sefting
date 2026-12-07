@@ -2,6 +2,7 @@
 import {z} from "zod";
 import {requireAccess} from "@/lib/sistema/auth";
 import {notFound,redirect} from "next/navigation";
+import {generarTokenCliente,origenCliente} from "@/lib/sistema/enlace-cliente";
 
 export async function gestionarAdicional(_prev:{error:string},form:FormData){
  const {client,profile}=await requireAccess();
@@ -30,4 +31,21 @@ export async function convertirServicios(_prev:{error:string},form:FormData){
  const v=z.uuid().safeParse(r.data);
  if(r.error||!v.success)return {error:r.error?.code==="22023"||r.error?.code==="42501"?r.error.message:"No se confirmó el cierre; consulta el historial."};
  redirect("/sistema/ventas/"+v.data);
+}
+
+export async function gestionarEnlace(_prev:{error:string;enlace?:string},form:FormData){
+ const {client,profile}=await requireAccess();
+ if(!["admin","vendedor"].includes(profile.rol))notFound();
+ const d=z.object({id:z.uuid(),orden:z.uuid(),accion:z.enum(["emitir","revocar"])}).safeParse(Object.fromEntries(form));
+ if(!d.success)return {error:"Solicitud inválida."};
+ if(d.data.accion==="revocar"){
+  const r=await client.rpc("revocar_enlace_adicional_erp",{p_adicional:d.data.id,p_orden:d.data.orden});
+  return {error:r.error?"No se pudo revocar el enlace.":"",enlace:undefined};
+ }
+ const origin=origenCliente(process.env.SEFTING_CLIENTE_ORIGIN);
+ if(!origin||process.env.SEFTING_ENLACES_CLIENTE!=="1")return {error:"El dominio público de aprobaciones no está habilitado."};
+ const {token,huella}=generarTokenCliente();
+ const r=await client.rpc("emitir_enlace_adicional_erp",{p_adicional:d.data.id,p_orden:d.data.orden,p_huella:huella,p_horas:24});
+ if(r.error)return {error:"No se pudo emitir el enlace."};
+ return {error:"",enlace:origin+"/c/"+token};
 }

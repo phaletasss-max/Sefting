@@ -71,3 +71,7 @@ Candidato: productos de líneas realizadas con consumo neto exacto, una línea p
 ### PT-24.2 — Núcleo de enlaces de cliente
 
 Candidato: huella SHA-256, rotación y revocación, vencimiento hasta 72 h limitado por la propuesta, respuesta única por línea, actor externo diferenciado del empleado, IP y agente en evidencia privada. Lectura/respuesta solo service_role vía servidor público; ninguna función de consulta con token está habilitada a anon/authenticated. Límite de 20 intentos/minuto/IP compartido. Pendiente ruta pública, emisión aleatoria de 32 bytes en servidor, IP de confianza, política de retención y limpieza, CI y prueba desde móvil. Control de adicionales sigue deshabilitado. CI 47922791849 validó 225 pruebas del cierre comercial anterior.
+
+### Interfaz de aprobación pública
+
+Candidato: `/c/[token]` solo en landing, emisión de 32 bytes aleatorios en server action, hash SHA-256, renovación/revocación, dominio HTTPS explícito, selección por líneas y confirmación, no-store/no-referrer/noindex. RPC con service_role exclusivamente en servidor. Se requiere SEFTING_ENLACES_CLIENTE=1 y SEFTING_CLIENTE_ORIGIN en ambos entornos, Vercel directo con cabecera confiable x-vercel-forwarded-for y control SQL de adicionales. No activar por defecto. Pendientes CI, verificación en preview aislada, limpieza periódica de intentos, retención de evidencia y aceptación de privacidad. No es firma digital certificada.

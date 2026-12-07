@@ -8,6 +8,7 @@ import {dateTime,sol} from "@/lib/sistema/taller";
 import {GestionAdicional} from "./gestion";
 import {ResumenAlcance} from "./resumen-alcance";
 import {CierreServicios} from "./cierre-servicios";
+import {EnlaceCliente} from "./enlace-cliente";
 
 export default async function Adicionales({params}:{params:Promise<{id:string}>}){
  const {client,profile}=await requireAccess();
@@ -33,6 +34,7 @@ export default async function Adicionales({params}:{params:Promise<{id:string}>}
    {b.vence&&<p>Vence {b.vence}</p>}
    {b.resuelta&&<p>Respuesta de {b.firmante} · {b.motivo} · líneas aprobadas: {b.aprobadas.join(', ')||'ninguna'} · total autorizado {sol.format(b.lineas.filter(l=>b.aprobadas.includes(l.orden)).reduce((s,l)=>s+l.total,0))}</p>}
    {(b.estado!=="borrador"||(!a.error&&alcance.success&&alcance.data.habilitado))&&<GestionAdicional b={b} orden={id.data} rol={profile.rol}/>}
+   {b.estado==="enviada"&&<EnlaceCliente id={b.id} orden={id.data}/>}
   </section>)}
  </>;
 }
