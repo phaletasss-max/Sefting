@@ -223,3 +223,7 @@ Paquete `aplicar-produccion-bandeja-descuentos.sql`, después de autorización p
 ### PT-24.1 — Borradores adicionales de OT
 
 Paquete `aplicar-produccion-borradores-adicionales-ot.sql`, posterior a bandeja de descuentos. Persistencia privada y consulta comercial, sin alterar venta/OT/kardex. Pendiente CI, no aplicado.
+
+### PT-08.2 — Historial de recepciones parciales
+
+Paquete `aplicar-produccion-historial-recepciones-parciales.sql`, posterior a borradores adicionales OT. Consulta única de almacén e historial sin importes. Pendiente CI; no aplicado.

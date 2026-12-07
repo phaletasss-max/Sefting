@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { randomUUID } from "node:crypto";
-import { pendientesRecepcion } from "@/lib/sistema/recepcion-parcial";
+import { pendientesRecepcion,claveRecepcion } from "@/lib/sistema/recepcion-parcial";
 import { FormularioRecepcionParcial } from "./recepcion-parcial";
 import { Desplegable } from "@/components/sistema/desplegable";
 import { session } from "@/lib/sistema/auth";
@@ -15,10 +15,14 @@ const ordenes = z.array(
     creada: z.string(),
     lineas: z.array(
       z.object({
+        id:z.uuid(),
         producto: z.string(),
         nombre: z.string(),
         almacen: z.string(),
         cantidad: z.coerce.number(),
+        pedida:z.number().positive(),
+        recibida:z.number().nonnegative(),
+        pendiente:z.number().nonnegative(),
       }),
     ),
   }),
@@ -32,10 +36,7 @@ export async function ComprasPorRecibir({ recibida }: { recibida: boolean }) {
     ? await state.client.rpc("compras_por_recibir_erp")
     : null;
   const lista = ordenes.safeParse(consulta?.data);
-  const parciales = state && lista.success ? await Promise.all(lista.data.map(async o => {
-    const q=await state.client.rpc("pendientes_compra_parcial_erp",{p_compra:o.id});
-    return q.error?null:pendientesRecepcion.safeParse(q.data);
-  })) : [];
+  const parciales = lista.success ? lista.data.map(o=>pendientesRecepcion.safeParse(o.lineas)) : [];
   return (
     <>
       <p className="erp-label">ABASTECIMIENTO</p>
@@ -69,26 +70,26 @@ export async function ComprasPorRecibir({ recibida }: { recibida: boolean }) {
                   <tr>
                     <th scope="col">Repuesto</th>
                     <th scope="col">Almacén</th>
-                    <th scope="col">Cantidad</th>
+                    <th scope="col">Pedida</th><th scope="col">Recibida</th><th scope="col">Pendiente</th>
                   </tr>
                 </thead>
                 <tbody>
                   {orden.lineas.map((linea) => (
-                    <tr key={`${linea.producto}-${linea.almacen}`}>
+                    <tr key={linea.id}>
                       <td>
                         {linea.nombre}
                         <br />
                         <span className="erp-muted">{linea.producto}</span>
                       </td>
                       <td>{linea.almacen}</td>
-                      <td>{cantidad.format(linea.cantidad)}</td>
+                      <td>{cantidad.format(linea.pedida)}</td><td>{cantidad.format(linea.recibida)}</td><td>{cantidad.format(linea.pendiente)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
             <Desplegable etiqueta="Recibir" primario>
-              {parciales[i]?.success ? <FormularioRecepcionParcial compra={orden.id} solicitud={randomUUID()} lineas={parciales[i].data}/> : <p role="alert">No se pudo consultar lo pendiente.</p>}
+              {parciales[i]?.success ? <FormularioRecepcionParcial key={claveRecepcion(orden.id,parciales[i].data)} compra={orden.id} solicitud={randomUUID()} lineas={parciales[i].data}/> : <p role="alert">No se pudo consultar lo pendiente.</p>}
               {parciales[i]?.success && parciales[i].data.every(l=>l.recibida===0) && <Desplegable etiqueta="Recepción total (incluye fecha anterior)"><FormularioRecepcion compra={orden.id}/></Desplegable>}
             </Desplegable>
           </section>

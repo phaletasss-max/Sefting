@@ -7,7 +7,7 @@ import { requireAccess } from "@/lib/sistema/auth";
 import { dateTime, sol } from "@/lib/sistema/taller";
 import { mediosCobro } from "@/lib/sistema/ventas";
 import { AccionAprobacion, FormularioDevolverBorrador } from "../aprobacion";
-import { pendientesRecepcion } from "@/lib/sistema/recepcion-parcial";
+import { pendientesRecepcion,historialRecepciones,claveRecepcion } from "@/lib/sistema/recepcion-parcial";
 import { FormularioRecepcionParcial } from "../recepcion-parcial";
 import { lineasDevolucion, historialDevoluciones } from "@/lib/sistema/devolucion-proveedor";
 import { FormularioDevolucionProveedor } from "../devolucion-proveedor";
@@ -67,6 +67,8 @@ export default async function Orden({
   const consultaParcial = profile.rol === "admin" && orden.aprobacion === "aprobada" && !orden.anulada && !orden.recibida_en
     ? await client.rpc("pendientes_compra_parcial_erp", {p_compra:orden.id}) : null;
   const pendientes = pendientesRecepcion.safeParse(consultaParcial?.data);
+  const consultaHistorial=profile.rol==="admin"&&orden.recepcion_iniciada_en?await client.rpc("historial_recepciones_compra_erp",{p_compra:orden.id}):null;
+  const historial=historialRecepciones.safeParse(consultaHistorial?.data);
   const [devoluciones, opcionesDev] = profile.rol==="admin" && orden.recibida_en && !orden.anulada
     ? await Promise.all([
       client.rpc("detalle_devoluciones_compra_erp",{p_compra:orden.id}),
@@ -158,6 +160,7 @@ export default async function Orden({
           )}
         </section>
       )}
+      {consultaHistorial&&<section className="erp-panel erp-card"><h2>Historial de recepciones parciales</h2>{consultaHistorial.error||!historial.success?<p role="alert">No se pudo consultar el historial.</p>:<><p>{historial.data.cantidad} recepciones{historial.data.cantidad>100?" · mostrando las últimas 100":""}</p><ul className="space-y-3">{historial.data.recepciones.map(r=><li key={r.id}><strong>{dateTime.format(new Date(r.fecha))} · {r.operador}</strong><p>{r.referencia??"Sin referencia"} · {r.completa?"Completó la orden":"Recepción parcial"}</p><ul>{r.lineas.map(l=><li key={l.id}>{l.nombre} · {l.almacen} · {l.cantidad}</li>)}</ul></li>)}</ul></>}</section>}
       {orden.anulada && (
         <p className="erp-notice" role="status">
           Orden anulada el {dateTime.format(new Date(orden.anulada))} ·{" "}
@@ -208,7 +211,7 @@ export default async function Orden({
             {consultaParcial?.error || !pendientes.success ? (
               <p role="alert">No se pudo comprobar lo pendiente. No registres otra recepción hasta verificar.</p>
             ) : (
-              <FormularioRecepcionParcial key={randomUUID()} compra={orden.id} solicitud={randomUUID()} lineas={pendientes.data}/>
+              <FormularioRecepcionParcial key={claveRecepcion(orden.id,pendientes.data)} compra={orden.id} solicitud={randomUUID()} lineas={pendientes.data}/>
             )}
             {!orden.recepcion_iniciada_en && <Desplegable etiqueta="Recepción total (incluye fecha anterior)">
               <FormularioRecepcion compra={id.data} />

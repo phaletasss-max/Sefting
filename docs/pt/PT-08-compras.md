@@ -61,3 +61,7 @@ Cuando todas sus partes estén ✅ (validadas con `npm test`, `npm run typecheck
 ### Conciliación de CxP y dashboard
 
 Candidato: los reportes y el dashboard separan saldo de compras, manuales y saldo a favor sin compensación automática. Excel/PDF conservan importe original, pagos y créditos; el filtro pendiente incluye saldos a favor. No se reescribe el registro histórico de compras ni se presume emisión fiscal. Pendiente CI, validación contable y revisión autenticada.
+
+### Recepción parcial: aceptación técnica
+
+CI 47917278092 (02ff2d4) aprobó la prueba de dos recepciones, idempotencia, stock y CxP al cierre. PT-08.2 cuenta como implementación técnica validada; permanece abierta para recorrido autenticado y política de obligaciones por entrega. Refuerzo posterior: historial visible, consulta única de almacén con pendientes, preservación del formulario y nueva prueba de almacenero. Pendiente CI del refuerzo.
