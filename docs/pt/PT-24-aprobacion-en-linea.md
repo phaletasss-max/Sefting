@@ -51,3 +51,7 @@ Cuando todas sus partes estén ✅ (validadas con `npm test`, `npm run typecheck
 ### Tercer avance PT-24.1 — Borrador adicional persistente
 
 Editor comercial reutilizado para guardar adicionales por OT, con referencia y revisión de la principal, validación de catálogo e importes de BD, historial y reintento idempotente. Solo admin/ventas y OT en reparación/esperando repuestos, con principal aprobada y sin venta. Los borradores son privados y no se incorporan a cotizaciones_erp ni alteran trabajo, reservas, aprobación ni venta. Pendiente transición a envío/aprobación, autorización de descuentos sobre adicionales, espera de aprobación, conversión consolidada por líneas y recorrido autenticado. CI pendiente.
+
+### Envío y respuesta documentada
+
+Candidato: admin revisa y envía cualquier adicional; pausa la OT en Esperando aprobación; ventas/admin registran respuesta presencial por líneas con nombre y evidencia. Una propuesta enviada a la vez, control de vigencia y revisión principal, rechazo, restauración del estado previo y auditoría. El RPC antiguo de venta no puede omitir adicionales enviados/aprobados. No es firma electrónica ni autoriza stock/consumo; falta conversión consolidada y acceso público seguro. Pendiente CI.

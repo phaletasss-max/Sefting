@@ -151,6 +151,7 @@ select migracion, aplicada from (values
   ('20261207102100_bandeja_descuentos', to_regprocedure('public.bandeja_descuentos_erp(text,integer,integer)') is not null),
   ('20261207102200_borradores_adicionales_ot', to_regclass('privado.borradores_adicionales_ot') is not null and to_regprocedure('public.guardar_adicional_ot_erp(uuid,uuid,integer,text,text,jsonb)') is not null),
   ('20261207102300_historial_recepciones_parciales', to_regprocedure('public.historial_recepciones_compra_erp(uuid)') is not null),
-  ('20261207102400_descuento_auditoria_venta', exists(select 1 from pg_trigger where tgrelid=to_regclass('privado.autorizaciones_descuento_cotizacion') and tgname='auditoria_autorizaciones_descuento'))
+  ('20261207102400_descuento_auditoria_venta', exists(select 1 from pg_trigger where tgrelid=to_regclass('privado.autorizaciones_descuento_cotizacion') and tgname='auditoria_autorizaciones_descuento')),
+  ('20261207102500_aprobacion_adicionales_ot', to_regprocedure('public.responder_adicional_ot_erp(uuid,uuid,boolean,integer[],text,text)') is not null)
 ) as m(migracion, aplicada)
 order by migracion;

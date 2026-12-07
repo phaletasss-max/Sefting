@@ -231,3 +231,7 @@ Paquete `aplicar-produccion-historial-recepciones-parciales.sql`, posterior a bo
 ### PT-29 — Auditoría y protección de envío
 
 Paquete `aplicar-produccion-descuento-auditoria-venta.sql`, posterior a historial de recepciones. Auditoría central y bloqueo de referencias durante el envío. Pendiente CI; no aplicado.
+
+### PT-24.1 — Envío y respuesta de adicionales
+
+Paquete `aplicar-produccion-aprobacion-adicionales-ot.sql`, posterior a descuento/auditoría. Estados y guardias; adicional aprobado bloquea conversión antigua hasta integrar venta consolidada. Pendiente CI, no aplicado.

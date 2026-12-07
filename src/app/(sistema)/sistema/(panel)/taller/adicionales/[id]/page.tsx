@@ -4,6 +4,7 @@ import {z} from "zod";
 import {requireAccess} from "@/lib/sistema/auth";
 import {contextoAdicional,borradoresAdicionales} from "@/lib/sistema/adicional-ot";
 import {dateTime,sol} from "@/lib/sistema/taller";
+import {GestionAdicional} from "./gestion";
 
 export default async function Adicionales({params}:{params:Promise<{id:string}>}){
  const {client,profile}=await requireAccess();
@@ -13,15 +14,18 @@ export default async function Adicionales({params}:{params:Promise<{id:string}>}
  const ctx=contextoAdicional.safeParse(c.data),hist=borradoresAdicionales.safeParse(h.data);
  return <>
   <Link className="underline" href={ctx.success?"/sistema/taller/visita/"+ctx.data.visita:"/sistema/taller"}>Volver al taller</Link>
-  <h1>Borradores adicionales de la OT</h1>
-  <p className="erp-notice">No son autorizaciones de trabajo ni documentos cobrables. La cotización original sigue intacta.</p>
+  <h1>Cotizaciones adicionales de la OT</h1>
+  <p className="erp-notice">La revisión comercial y la respuesta del cliente se registran por separado. Los adicionales aprobados todavía requieren conversión consolidada y no autorizan consumo de stock.</p>
   {ctx.success&&!c.error&&<Link className="btn" href={"/sistema/cotizaciones/nueva?orden="+id.data}>Nuevo borrador adicional</Link>}
   {h.error||!hist.success?<p role="alert">No se pudo consultar el historial.</p>:hist.data.length===0?<p>Sin borradores adicionales.</p>:hist.data.map(b=><section className="erp-panel erp-card" key={b.id}>
-   <h2>Borrador · {dateTime.format(new Date(b.creado))}</h2>
+   <h2>{b.estado} · {dateTime.format(new Date(b.creado))}</h2>
    <p>Principal: <Link className="underline" href={"/sistema/cotizaciones/"+b.principal}>Ver cotización aprobada</Link> · revisión {b.revision}</p>
    <div className="erp-table-wrap"><table className="erp-table"><thead><tr><th>Descripción</th><th>Cantidad</th><th>Total</th></tr></thead><tbody>{b.lineas.map(l=><tr key={l.orden}><td>{l.descripcion}</td><td>{l.cantidad} {l.unidad}</td><td>{sol.format(l.total)}</td></tr>)}</tbody></table></div>
    <p>Base {sol.format(b.subtotal)} · IGV {sol.format(b.igv)} · Total {sol.format(b.total)}</p>
    <p>Vigencia propuesta {b.vigencia} días · {b.condiciones} · {b.garantia}</p>
+   {b.vence&&<p>Vence {b.vence}</p>}
+   {b.resuelta&&<p>Respuesta de {b.firmante} · {b.motivo} · líneas aprobadas: {b.aprobadas.join(', ')||'ninguna'} · total autorizado {sol.format(b.lineas.filter(l=>b.aprobadas.includes(l.orden)).reduce((s,l)=>s+l.total,0))}</p>}
+   <GestionAdicional b={b} orden={id.data} rol={profile.rol}/>
   </section>)}
  </>;
 }
