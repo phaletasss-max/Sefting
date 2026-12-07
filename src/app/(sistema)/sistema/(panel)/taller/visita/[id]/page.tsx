@@ -28,6 +28,7 @@ import {
   fechaVigenciaCotizacion,
   puedeGestionarCotizaciones,
 } from "@/lib/sistema/cotizaciones";
+import { ConciliacionOrden } from "../../orden/conciliacion";
 import { PanelOrden } from "../../orden/panel";
 import { LineaTiempoOrden } from "../../orden/linea-tiempo";
 import {
@@ -308,6 +309,15 @@ export default async function Visit({
           ))}
         </ol>
       </section>
+      {cotizacionOficial && orders.data?.id && visit.cotizacion_aprobada_id && (
+        <ConciliacionOrden
+          client={client}
+          profile={profile}
+          orden={orders.data.id}
+          cotizacion={cotizacion}
+          aprobadaId={visit.cotizacion_aprobada_id}
+        />
+      )}
       <LineaTiempoOrden
         client={client}
         profile={profile}

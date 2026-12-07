@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
+import { conciliarOrden } from "../src/lib/sistema/conciliacion-orden.ts";
 import { ids, prepararTaller } from "./taller-fixture.ts";
 
 /** Base con un repuesto ficticio de costo 10 y 5 unidades en ALM01. */
@@ -155,6 +156,25 @@ test("PT-04.2: el consumo en la orden sale como código 10 al costo promedio, co
       adicional,
     ]);
     assert.equal(await saldo(), "2");
+
+    // La conciliación de lectura usa la misma vista y RPC que la pantalla.
+    await como("vendedor");
+    const cotizacionReal = await uno<unknown>(
+      "select to_jsonb(q) as r from public.resumen_cotizaciones_erp q where q.id=$1",
+      [cot],
+    );
+    const consumosReales = await uno<unknown>(
+      "select public.repuestos_ot_erp($1) as r",
+      [ot],
+    );
+    const conciliacion = conciliarOrden(cotizacionReal, consumosReales, cot);
+    assert.ok(conciliacion);
+    assert.equal(conciliacion.filas.length, 1);
+    assert.equal(conciliacion.filas[0].autorizado, 2);
+    assert.equal(conciliacion.filas[0].consumido, 3);
+    assert.equal(conciliacion.filas[0].diferencia, 1);
+    assert.equal(conciliacion.filas[0].estado, "exceso");
+    assert.equal(conciliacion.sinVinculo.length, 1);
 
     // El kardex muestra el consumo (10) y su devolución (20) con el número de la orden.
     await como("admin");

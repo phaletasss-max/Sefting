@@ -122,3 +122,7 @@ PT-03.4 / PT-14 vincula la aprobación comercial con la visita y consulta el est
 - **Paquete 96-98:** al aplicarse, las cotizaciones ya aprobadas reservan su stock y el disponible baja de inmediato. Revisar el inventario después de aplicarlo.
 - **Paquete 99-102:** los permisos por defecto son los de hoy. Los usuarios con el rol nuevo de almacén se crean después, desde Seguridad.
 - **Decisiones del contador:** comprobante de anticipo, tipo de cambio y su fuente, diferencia de cambio, caja en dólares y códigos de consumo 10 y 20 del kardex.
+
+## PT-24.1 — adicionales y conciliación
+
+No se crea SQL ahora. El futuro esquema requiere relación explícita de cada adicional con OT, visita y cotización principal; preservar versiones y autorización por línea; enlazar ejecución y consumo por ID de línea, cantidad, unidad y motivo de diferimiento; no inferir autorización por coincidencia de descripción. RPC transaccionales para crear/enviar/responder adicional y pasar la OT a espera de aprobación, reservar únicamente líneas aprobadas, consolidar venta con las cantidades efectivamente ejecutadas y evitar doble descuento de stock; prohibir conversión si existen decisiones pendientes, verificar descuentos y redondeo parcial con el negocio. Anulación/reintento idempotente y auditoría, RLS, roles, no exposición de costos. La conciliación de lectura actual no modifica datos ni sustituye las validaciones de BD.

@@ -17,6 +17,8 @@ PT-03.6: PDF oficial por versión implementado con líneas registradas, concilia
 
 PT-27.2: historial de cliente paginado implementado, enlaza vehículos, visitas, cotizaciones, venta y estado de cuenta. PT-03.7: prueba adicional de paridad con registros reales en PGlite. Pendiente revisión autenticada; 75/108 partes con código (69,44 %), 72 cerradas oficialmente. No se modificó SQL.
 
+PT-24.1: conciliación de cotización autorizada contra consumo neto de repuestos en la orden, sin inferir ejecución ni cobrar diferencias. Código parcial; falta contrato transaccional de adicionales y ejecución por línea, reservado para la fase SQL. Se conserva 75/108 con código completo, 72 cerradas.
+
 ## Decisiones tomadas
 
 | Tema                                                                                      | Decisión                                                                                                                                                                                                                                                                                                                                                                                                       |

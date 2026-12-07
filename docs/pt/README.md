@@ -68,7 +68,7 @@ Dentro de cada fase, una parte solo se empieza si las de su línea «Depende de�
 | [PT-21 · Orden de trabajo completa](PT-21-orden-de-trabajo-listo.md)                              | 3     |      5 |   5 | ✅     |
 | [PT-22 · Tareas y productividad](PT-22-tareas-y-productividad-listo.md)                           | 3     |      3 |   3 | ✅     |
 | [PT-23 · Control de calidad y repuestos reemplazados](PT-23-control-de-calidad-listo.md)          | 3     |      2 |   2 | ✅     |
-| [PT-24 · Aprobación en línea y cotización adicional](PT-24-aprobacion-en-linea.md)                | 4     |      2 |   0 | ⬜     |
+| [PT-24 · Aprobación en línea y cotización adicional](PT-24-aprobacion-en-linea.md)                | 4     |      2 |   0 | 🟨     |
 | [PT-25 · Portal del cliente](PT-25-portal-del-cliente.md)                                         | 4     |      3 |   0 | ⬜     |
 | [PT-26 · WhatsApp y correo](PT-26-whatsapp-y-correo.md)                                           | 4     |      4 |   0 | ⬜     |
 | [PT-27 · Vehículo y cliente completos](PT-27-vehiculo-y-cliente.md)                               | 3     |      5 |   4 | 🟨     |

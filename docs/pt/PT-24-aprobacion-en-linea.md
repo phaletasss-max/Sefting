@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Estado | ⬜ pendiente |
+| Estado | 🟨 en curso |
 | Prioridad | Fase 4 · Cliente y comunicación |
 | Zona | Zona 5 · Cliente y comunicación |
 | Partes | 2 |
@@ -25,12 +25,14 @@ Código relacionado: `src/proxy.ts` (separación entre el sistema y el sitio pú
 
 ## Partes
 
-### PT-24.1 ⬜ Cotización adicional
+### PT-24.1 🟨 Cotización adicional
 
 - **Base:** durante el trabajo se crea una cotización adicional enlazada a la OT (la aprobada no se edita). Mientras espera respuesta, la OT pasa a «Esperando aprobación».
 - **Test:** la adicional aprobada suma sus líneas a la venta de la OT.
 - **Depende de:** PT-03.5, PT-21.2
 - **Hecho cuando:** una falla nueva se cotiza aparte y se agrega a la venta al aprobarse.
+
+**Avance:** conciliación comercial en la visita con la cotización aprobada y los consumos netos reales de la OT; agrupa por producto y unidad exactos, distingue consumos adicionales, devoluciones y líneas sin vínculo. No convierte diferencias automáticamente en ventas ni modifica la aprobación. Tests en scripts/conciliacion-orden.test.ts. Falta persistencia y autorización de adicionales y conversión atómica por línea.
 
 ### PT-24.2 ⬜ Enlace de aprobación
 
