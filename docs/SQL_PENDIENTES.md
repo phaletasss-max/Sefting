@@ -227,3 +227,7 @@ Paquete `aplicar-produccion-borradores-adicionales-ot.sql`, posterior a bandeja 
 ### PT-08.2 — Historial de recepciones parciales
 
 Paquete `aplicar-produccion-historial-recepciones-parciales.sql`, posterior a borradores adicionales OT. Consulta única de almacén e historial sin importes. Pendiente CI; no aplicado.
+
+### PT-29 — Auditoría y protección de envío
+
+Paquete `aplicar-produccion-descuento-auditoria-venta.sql`, posterior a historial de recepciones. Auditoría central y bloqueo de referencias durante el envío. Pendiente CI; no aplicado.

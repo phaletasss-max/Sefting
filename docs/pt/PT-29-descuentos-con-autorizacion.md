@@ -45,3 +45,7 @@ Se usa el parámetro general existente (default 10 para nueva fila; NULL conserv
 ### Bandeja administrativa
 
 Bandeja paginada, solo admin con permiso descuento.autorizar: pendientes, obsoletas e historial, solicitante, motivo, tope y decisión. Revisión en el detalle vigente. Venta directa conserva precio de catálogo; un descuento se tramita mediante cotización y posterior conversión, no por un precio libre en mostrador. Pendiente comprobar el flujo de conversión y precio de referencia de catálogo, así como revisión autenticada y CI.
+
+### Validación de extremo a extremo
+
+CI 47917278092 aprobó autorización por revisión y bandeja. Refuerzo: auditoría central de solicitudes/resoluciones y bloqueos de catálogo y perfil durante el envío. Prueba nueva `descuento-auditoria-venta`: rebaja de catálogo, intento de venta directa rechazado, autorización admin, aprobación cliente, conversión idempotente, stock y cobro, y auditoría. Pendiente CI del nuevo commit y recorrido autenticado. No cambia el significado de NULL en la configuración existente; el responsable debe confirmar el tope general y criterio de precios. No se marca cierre manual.
