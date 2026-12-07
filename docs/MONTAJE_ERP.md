@@ -19,7 +19,7 @@
 
 ## Criterios de aceptación todavía pendientes
 
-- CI no ha devuelto ejecuciones de los candidatos recientes; la última ejecución de la rama oficial tuvo startup_failure.
+- CI de la rama integrada se reanudó; verificar el resultado del último commit antes de promover.
 - Probar recepción parcial en administración y almacén, reintentos, stock y cierre.
 - Confirmar con el contador el tratamiento de facturas parciales, devolución de compra al costo original frente a promedio ponderado, registro fiscal, saldo a favor y compensación.
 - Probar reportes con reservas, devoluciones, tránsito y asignación múltiple de mecánicos; confirmar el criterio de responsable actual.
@@ -29,4 +29,6 @@
 
 Solo después de aprobar las verificaciones: aplicar SQL en el orden documentado al proyecto objetivo, comprobar diagnóstico, permisos RLS y datos, y desplegar el mismo commit probado. El responsable del proyecto realiza la promoción de Vercel y la aplicación de SQL.
 
-- PT-09.2: la preparación de devoluciones de mostrador es una propuesta preliminar, no devolución operativa. No habilitar la ejecución antes de integrar caja, CxC, kardex, reportes y nota de crédito.
+- PT-09.2: la preparación de devoluciones de mostrador es una propuesta preliminar, no devolución operativa. El interruptor privado de ejecución queda deshabilitado por defecto; la preparación fiscal de NC parcial es offline. No activarlo sin aceptación de las reglas y pruebas del alcance.
+
+- Metodología y criterios de las fases grandes: [FASES_MONTAJE.md](FASES_MONTAJE.md).

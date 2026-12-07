@@ -68,3 +68,7 @@ Candidato: vistas resumen y Demo/RUC preservan total original, muestran neto, sa
 ### Cobros posteriores y utilidad
 
 Candidato: cobro directo PEN después de la primera devolución parcial, validación de saldo ajustado bajo bloqueo de venta, guardia de inserción común (no adelantos ni USD), idempotencia del cobro conservada. Margen usa base neta y resta solo costo de reposición física registrada en kardex, nunca costo de unidades no recibidas. Visibilidad de costos solo admin. Propuestas sucesivas bloqueadas explícitamente. Pendientes pruebas CI, exportaciones, habilitación operativa y tratamiento fiscal/otros medios/taller. El núcleo de ejecución sigue privado.
+
+### Bloque integrado comercial-financiero
+
+Candidato: confirmación admin con interruptor privado deshabilitado por defecto, historial de ejecución, protección de devolución total, exportación neta y pantalla administrativa de revisión. Preparación offline de payload de NC parcial (tipo 07, sin envío ni correlativo) como base de PT-09.3. Pendiente homologación y alcance taller/devoluciones sucesivas/otros medios; CI y aceptación manual. No habilitar en producción sin aprobación del montaje.

@@ -7,7 +7,7 @@ Esta guía es para quien siga programando el sistema, sea una persona o un asist
 ERP interno del taller mecánico Sefting E.I.R.L. (Huancayo, Perú): taller (visitas, actas, órdenes de trabajo), cotizaciones, ventas, caja, compras, inventario, facturación electrónica SUNAT por PSE/OSE y dashboard. Interfaz y mensajes en español; moneda en soles.
 
 - Producción: https://sefting.vercel.app (el panel vive en `/sistema`).
-- Rama de trabajo: `feat/sistema-fase-2`. Es la que se publica en producción.
+- Rama candidata de trabajo: `feat/erp-montaje-integrado`. La rama de producción no se modifica desde el desarrollo.
 - **El repositorio es público.** Nada de claves, tokens, contraseñas ni datos de clientes en el código, en los commits ni en los documentos.
 
 ## Dónde está el trabajo pendiente
@@ -19,7 +19,7 @@ ERP interno del taller mecánico Sefting E.I.R.L. (Huancayo, Perú): taller (vis
 
 **Importante:** el ERP se construye según lo que necesita el taller (el estándar y los PT). **No** es una migración ni una copia del Apps Script anterior: ese sistema solo sirve de referencia de lo que usaba el negocio y como fuente de datos para importar. Si un PT y el sistema anterior difieren, manda el PT.
 
-Toma **una parte a la vez**, en el orden de `docs/pt/README.md`, y respeta su «Depende de». Antes de programar, lee el SQL existente: `supabase/migrations/` completo es la base de datos actual (la misma que producción).
+Trabaja por **fases funcionales grandes** (ver `docs/FASES_MONTAJE.md`), integrando las dependencias de varios PT antes del punto de validación. Mantén el seguimiento de las 108 partes sin declararlas cerradas prematuramente. Antes de programar, lee el SQL existente: `supabase/migrations/` completo es la base de datos actual (la misma que producción).
 
 ## Stack
 
@@ -40,7 +40,7 @@ npm run build       # next build
 npx prettier --write <archivos que cambiaste>   # solo tus archivos, no todo el repo
 ```
 
-Las cuatro verificaciones deben pasar antes de cada commit.
+Las cuatro verificaciones deben pasar antes de promover una fase a validada. Si se usa CI remota, los commits candidatos no se consideran validados hasta concluir la ejecución.
 
 ## Estructura
 
@@ -88,7 +88,7 @@ Las cuatro verificaciones deben pasar antes de cada commit.
 
 ## Git
 
-- Trabajar en `feat/sistema-fase-2` o en una rama que salga de ella; **un commit por parte de PT**, con mensaje en español que diga qué hace y por qué (ver `git log`).
+- Trabajar en `feat/erp-montaje-integrado` o en una rama candidata derivada; **commits cohesivos por fase o subbloque que preserve una unidad transaccional**, con mensaje en español que diga qué hace y por qué (ver `git log`).
 - Al terminar una parte: marcarla ✅ en su archivo `docs/pt/PT-NN-*.md`, actualizar la tabla de `docs/pt/README.md` y el porcentaje en `docs/PLAN_ERP.md`.
 - Cuando un PT tiene **todas** sus partes ✅, renombrarlo con `git mv` a `PT-NN-nombre-listo.md` y poner su estado en «✅ listo».
 - Nunca subir: `creds.txt`, `.env*`, `PROMPT_CODEX_*.md`, `candidate_*`, `audit_recipe.py`, `build_candidate.py`, archivos de `legacy-data/`, ni las ramas locales `respaldo/*` (contienen datos privados). Agregar archivos por nombre, no con `git add -A`.

@@ -1,6 +1,6 @@
 "use server";
 import { z } from "zod";
-import { notFound } from "next/navigation";
+import { notFound,redirect } from "next/navigation";
 import { requireAccess } from "@/lib/sistema/auth";
 import { cantidadesSolicitud, propuestaDevolucion, type PropuestaDevolucion } from "@/lib/sistema/solicitud-devolucion";
 export async function guardarSolicitud(_prev:{error:string;propuesta:PropuestaDevolucion|null},form:FormData){
@@ -15,4 +15,14 @@ export async function guardarSolicitud(_prev:{error:string;propuesta:PropuestaDe
     error:q.error?.code==="22023"?q.error.message:"No se pudo confirmar la propuesta. Consulta el historial.",propuesta:null,
   };
   return {error:"",propuesta:p.data};
+}
+
+export async function confirmarSolicitud(_prev:{error:string},form:FormData){
+  const {client,profile}=await requireAccess(true);
+  if(profile.rol!=="admin")notFound();
+  const d=z.object({id:z.uuid(),venta:z.uuid(),confirmacion:z.literal("si")}).safeParse(Object.fromEntries(form));
+  if(!d.success)return {error:"Confirma los importes, los productos y el reembolso."};
+  const q=await client.rpc("confirmar_devolucion_parcial_erp",{p_id:d.data.id,p_venta:d.data.venta,p_confirmacion:true});
+  if(q.error||q.data!==d.data.id)return {error:q.error?.code==="22023"||q.error?.code==="42501"?q.error.message:"No se confirmó la operación. Verifica el historial antes de reintentar."};
+  redirect("/sistema/ventas/"+d.data.venta+"/devolucion-parcial?ejecutada="+d.data.id);
 }

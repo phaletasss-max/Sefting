@@ -203,3 +203,7 @@ Paquete `aplicar-produccion-devolucion-parcial-reportes.sql`, después de CxC de
 ### PT-09.2 — Cobros posteriores y costos
 
 Paquete `aplicar-produccion-devolucion-parcial-cobros-costos.sql`, posterior a reportes de devolución parcial. Ajusta cobros y margen; no habilita ejecución ni modifica documentos originales. Pendiente CI.
+
+### Fase A — Confirmación de devoluciones parciales
+
+Paquete `aplicar-produccion-fase-comercial-devoluciones.sql`, después de cobros/costos. Interruptor de ejecución deshabilitado por defecto. No activar sin pruebas y aprobación del responsable. No aplicado.

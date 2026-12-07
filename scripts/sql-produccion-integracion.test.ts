@@ -36,6 +36,7 @@ test("los paquetes de inventario y taller se aplican en secuencia y actualizan e
     { nombre: "devolucion-parcial-cxc", hasta: "20261207101500" },
     { nombre: "devolucion-parcial-reportes", hasta: "20261207101600" },
     { nombre: "devolucion-parcial-cobros-costos", hasta: "20261207101700" },
+    { nombre: "fase-comercial-devoluciones", hasta: "20261207101800" },
   ];
   const base = "20261206000400";
   const diagnostico = readFileSync(

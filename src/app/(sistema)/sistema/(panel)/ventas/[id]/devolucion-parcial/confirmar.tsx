@@ -1,0 +1,18 @@
+"use client";
+import { useActionState } from "react";
+import { confirmarSolicitud } from "./actions";
+import type { PropuestaDevolucion } from "@/lib/sistema/solicitud-devolucion";
+import { sol } from "@/lib/sistema/taller";
+
+export function ConfirmarDevolucion({p}:{p:PropuestaDevolucion}){
+  const [estado,action,pending]=useActionState(confirmarSolicitud,{error:""});
+  return <form action={action} className="erp-form">
+    <input type="hidden" name="id" value={p.id}/>
+    <input type="hidden" name="venta" value={p.venta_id}/>
+    <p>Importe del ajuste: {sol.format(p.total/100)}. Reducción de deuda: {sol.format(p.reduccion_deuda/100)}. Reembolso previsto: {sol.format(p.reembolso/100)}.</p>
+    <p>Reposiciones físicas solicitadas: {p.partidas.filter(l=>l.devolver_stock).length}. El reembolso, si corresponde, se registra como retiro de efectivo de tu turno abierto.</p>
+    <label><input type="checkbox" name="confirmacion" value="si" required/> Confirmo que revisé las unidades, su retorno físico cuando corresponde y el reembolso en efectivo indicado.</label>
+    <button className="btn" disabled={pending}>{pending?"Confirmando…":"Ejecutar devolución parcial"}</button>
+    {estado.error&&<p role="alert">{estado.error}</p>}
+  </form>;
+}

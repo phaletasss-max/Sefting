@@ -109,6 +109,7 @@ export default async function Venta({
     !comprobante ||
     comprobante.estado === "rechazado" ||
     nota?.estado === "aceptado";
+  const tieneParcial=Number(venta.ajuste_parcial??0)>0;
   const cobradoBruto = Number(venta.cobrado_bruto ?? venta.cobrado);
   const cobroConfirmado = cobros.data?.some(
     (cobro) => cobro.id === filtros.cobro,
@@ -142,8 +143,8 @@ export default async function Venta({
           </Link>
         )}
       </div>
-      {!venta.anulada && rolesRegistrarCobro.includes(profile.rol) && !enDolares && Number(venta.ajuste_parcial ?? 0) === 0 && (
-        <Link className="btn btn-outline" href={"/sistema/ventas/"+id.data+"/devolucion-parcial"}>Preparar devolución parcial</Link>
+      {!venta.anulada && rolesRegistrarCobro.includes(profile.rol) && !enDolares && (
+        <Link className="btn btn-outline" href={"/sistema/ventas/"+id.data+"/devolucion-parcial"}>{tieneParcial?"Historial de devolución parcial":"Preparar devolución parcial"}</Link>
       )}
       <section className="erp-panel erp-card" aria-labelledby="documentos">
         <h2 id="documentos">Documentos de la venta</h2>
@@ -366,11 +367,13 @@ export default async function Venta({
       {profile.rol === "admin" &&
         !venta.anulada &&
         fiscalLibre &&
+        !tieneParcial &&
         cobradoBruto === 0 && <FormularioAnulacionMostrador venta={id.data} />}
       {(venta.devolucion_id ||
         (rolesRegistrarCobro.includes(profile.rol) &&
           !venta.anulada &&
           fiscalLibre &&
+          !tieneParcial &&
           cobradoBruto > 0)) && (
         <p>
           <Link
@@ -412,7 +415,7 @@ export default async function Venta({
         ) : (
           <p>Sin cobros registrados.</p>
         )}
-        {venta.saldo > 0 && !venta.anulada && (
+        {venta.saldo > 0 && !venta.anulada && !tieneParcial && (
           <AdelantosVenta
             client={client}
             venta={id.data}
@@ -432,7 +435,7 @@ export default async function Venta({
             />
           )}
       </section>
-      {!cobros.error && (
+      {!cobros.error && !tieneParcial && (
         <MonedaVenta
           client={client}
           venta={id.data}

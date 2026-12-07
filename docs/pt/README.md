@@ -4,7 +4,7 @@ Fecha: 2026-12-05 · Estándar que los origina: [ESTANDAR_ERP.md](../ESTANDAR_ER
 
 Hay **32 planes de trabajo** (PT-01 a PT-32), con **108 partes** en total. **15 PT están terminados en la rama de desarrollo** y 72 partes están hechas. Los paquetes pendientes de aplicación están en [SQL_PENDIENTES.md](../SQL_PENDIENTES.md).
 
-Cada PT es un archivo. Cada parte de un PT es el trabajo de una sesión: se programa, se prueba y se valida sola, con su propio commit.
+Cada PT conserva sus partes como criterios de aceptación. Desde 07/12/2026 el trabajo se agrupa por fases funcionales integradas: ver [FASES_MONTAJE.md](../FASES_MONTAJE.md). No se requiere un commit por parte; las dependencias y pruebas de cada parte siguen siendo obligatorias.
 
 ## Regla del nombre `-listo.md`
 
@@ -89,6 +89,6 @@ Estados: ⬜ pendiente · 🟨 en curso · ✅ listo · ⏸ en espera de una dec
 5. Haz la interfaz en `src/app/(sistema)/sistema/(panel)/...` siguiendo los patrones del módulo.
 6. Valida: `npm test`, `npm run typecheck`, `npm run lint`, `npm run build` y la revisión manual que pide la parte.
 7. Agrega la fila en `supabase/diagnostico-migraciones.sql` y genera el SQL de producción con `scripts/sql-produccion.mjs`; pruébalo sobre una base con las migraciones anteriores.
-8. Marca la parte ✅, actualiza la tabla de arriba y el porcentaje en `docs/PLAN_ERP.md`, y haz **un commit por parte** en español.
+8. Marca la parte ✅, actualiza la tabla de arriba y el porcentaje en `docs/PLAN_ERP.md`, y registra los cambios en **commits cohesivos de fase** en español.
 9. Si con esa parte el PT queda completo, renómbralo a `-listo.md`.
 10. El responsable del proyecto aplica el SQL en Supabase y publica en producción.
