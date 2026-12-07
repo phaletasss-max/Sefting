@@ -23,6 +23,8 @@ PT-24.1: implementado núcleo de consolidación previa por líneas completas, co
 
 PT-06.3: código de captura por lector existente auditado y reforzado, con validación de lectura, control de incertidumbre y permisos. Se contabiliza como parte implementada, pendiente de prueba física autenticada: 76/108 (70,37 %) con código, 72 cerradas; no se añade SQL.
 
+PT-06.3: RPC idempotente integrado y CI 47886527036 aprobada; falta lector físico. PT-11.2: sedes/bahías implementadas, CI 47887647696 aprobada; falta recorrido autenticado. PT-13.3: reportes por cliente y artículo integrados, CI 47888212935 aprobada; todavía parcial. **77/108 partes con código completo (71,30 %), 72 cerradas y 15 PT completos.** Reportes financieros adicionales en validación; no se modifica producción.
+
 ## Decisiones tomadas
 
 | Tema                                                                                      | Decisión                                                                                                                                                                                                                                                                                                                                                                                                       |

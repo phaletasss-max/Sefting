@@ -95,6 +95,7 @@ export default async function CuentasPorPagar({
         >
           Exportar a Excel
         </a>
+        <a className="btn btn-outline" href={"/sistema/cxp/exportar?estado=" + estado + "&formato=pdf"}>Exportar PDF</a>
       </header>
       <nav className="flex flex-wrap gap-3" aria-label="Estado de las cuentas">
         <Link

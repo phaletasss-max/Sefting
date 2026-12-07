@@ -46,3 +46,7 @@ Código actual de la zona:
 ## Al terminar este PT
 
 Cuando todas sus partes estén ✅ (validadas con `npm test`, `npm run typecheck`, `npm run lint`, `npm run build` y su revisión manual), renombra este archivo a `PT-13-demo-ruc-y-excel-listo.md` con `git mv`, cambia su estado a «✅ listo» y actualiza la tabla de [README.md](README.md).
+
+### Reportes financieros
+
+Candidato: CxP de compras y manuales en Excel/PDF, totales sin límite y detalle de hasta 1000 cuentas con aviso. CxC añade PDF resumen por cliente con filtros existentes. Centro de gerencia enlaza CxC, CxP y productividad. Faltan ventas por mecánico, rotación, stock crítico y recorrido autenticado.

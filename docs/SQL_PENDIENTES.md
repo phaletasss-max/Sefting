@@ -143,3 +143,7 @@ Paquete `aplicar-produccion-configuracion-ubicaciones.sql`, después de lecturas
 ### PT-13.3 — Reportes de ventas gerenciales (candidato)
 
 Paquete `aplicar-produccion-reportes-ventas-gerencia.sql`, posterior a configuración de ubicaciones. RPC exclusivamente para administración, consulta mensual Demo/RUC y exportaciones de los mismos grupos. No se ha aplicado. Pendientes CI, recorrido autenticado y el resto de reportes del pedido.
+
+### PT-13.3 — Reportes financieros
+
+Paquete `aplicar-produccion-reportes-cxp.sql`, posterior a reportes de ventas. Consolida CxP de compras y manuales en lectura, admin/caja; no aplicado. CxC PDF reutiliza el RPC vigente.

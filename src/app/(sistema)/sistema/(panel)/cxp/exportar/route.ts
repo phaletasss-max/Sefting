@@ -1,65 +1,21 @@
 import { requireAccess } from "@/lib/sistema/auth";
-import {
-  errorExportacion,
-  fechaLima,
-  limiteExportacion,
-  numero,
-  respuestaXlsx,
-} from "@/lib/sistema/exportar";
+import { respuestaXlsx } from "@/lib/sistema/exportar";
+import { hojasCxp, renderCxp, reporteCxp, reporteCxpCuadra } from "@/lib/sistema/reportes-finanzas";
 
-/** Cuentas por pagar con el filtro del listado (pendientes o todas). */
 export async function GET(req: Request) {
   const { client, profile } = await requireAccess();
-  if (!["admin", "caja"].includes(profile.rol))
-    return new Response(null, { status: 404 });
-  const estado =
-    new URL(req.url).searchParams.get("estado") === "todas"
-      ? "todas"
-      : "pendientes";
-  const consulta = client
-    .from("resumen_cxp_erp")
-    .select(
-      "numero,proveedor_nombre,referencia_proveedor,total,pagado,saldo,vence,recibida_en",
-    );
-  const { data, error } = await (
-    estado === "pendientes" ? consulta.gt("saldo", 0) : consulta
-  )
-    .order("vence", { nullsFirst: false })
-    .order("recibida_en", { ascending: false })
-    .order("numero", { ascending: false })
-    .limit(limiteExportacion + 1);
-  if (error) return errorExportacion();
-  const filas = (data ?? []).map((c) => [
-    c.numero,
-    c.proveedor_nombre,
-    c.referencia_proveedor ?? "",
-    fechaLima(c.recibida_en),
-    c.vence ?? "",
-    numero(c.total),
-    numero(c.pagado),
-    numero(c.saldo),
-  ]);
-  return respuestaXlsx(
-    `cuentas-por-pagar-${estado}`,
-    [
-      {
-        nombre: "Cuentas por pagar",
-        filas: [
-          [
-            "Compra",
-            "Proveedor",
-            "Documento del proveedor",
-            "Recibida",
-            "Vence",
-            "Total",
-            "Pagado",
-            "Saldo",
-          ],
-          ...filas,
-        ],
-        anchos: [8, 40, 22, 17, 12, 12, 12, 12],
-      },
-    ],
-    filas.length > limiteExportacion,
-  );
+  const headers = new Headers({ "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" });
+  if (!["admin","caja"].includes(profile.rol))
+    return new Response(null,{status:404,headers});
+  const p = new URL(req.url).searchParams;
+  const estado = p.get("estado") === "todas" ? "todas" : "pendientes";
+  const q = await client.rpc("reporte_cxp_erp",{p_estado:estado});
+  const r = reporteCxp.safeParse(q.data);
+  if (q.error || !r.success || !reporteCxpCuadra(r.data))
+    return new Response("No se pudo verificar el reporte.",{status:503,headers});
+  const nombre = "cuentas-por-pagar-" + estado;
+  if (p.get("formato") !== "pdf") return respuestaXlsx(nombre,hojasCxp(r.data));
+  headers.set("Content-Type","application/pdf");
+  headers.set("Content-Disposition",'attachment; filename="sefting-' + nombre + '.pdf"');
+  return new Response(Buffer.from(await renderCxp(r.data)),{headers});
 }

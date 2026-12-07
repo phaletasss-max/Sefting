@@ -83,6 +83,7 @@ export default async function Cxc({
           >
             Exportar a Excel
           </a>
+          <a className="btn btn-outline" href={"/sistema/cxc/excel?" + (excel ? excel + "&" : "") + "formato=pdf"}>Resumen PDF</a>
         </div>
       </form>
       {q.estado !== "ok" ? (

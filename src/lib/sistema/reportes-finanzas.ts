@@ -1,0 +1,71 @@
+import { z } from "zod";
+import type { Hoja } from "./xlsx.ts";
+import { documentPdf } from "./pdf.ts";
+import type { ReporteCxc } from "./cxc.ts";
+
+const monto = z.number().finite();
+export const reporteCxp = z.object({
+  estado: z.enum(["pendientes", "todas"]),
+  corte: z.string(),
+  cantidad: z.number().int().nonnegative(),
+  saldo_total: monto,
+  saldo_compras: monto,
+  saldo_manual: monto,
+  saldo_vencido: monto,
+  filas: z.array(z.object({
+    origen: z.enum(["compra", "manual"]),
+    id: z.uuid(),
+    referencia: z.string(),
+    acreedor: z.string(),
+    concepto: z.string(),
+    fecha: z.string(),
+    vence: z.string().nullable(),
+    total: monto,
+    pagado: monto,
+    saldo: monto,
+  })).max(1000),
+});
+export type ReporteCxp = z.infer<typeof reporteCxp>;
+const sol = (n: number) => "S/ " + n.toFixed(2);
+export function reporteCxpCuadra(r: ReporteCxp) {
+  const cent = (n: number) => Math.round(n * 100);
+  return cent(r.saldo_compras) + cent(r.saldo_manual) === cent(r.saldo_total)
+    && r.filas.length === Math.min(r.cantidad, 1000)
+    && (r.cantidad > 1000 || r.filas.reduce((s,f) => s + cent(f.saldo),0) === cent(r.saldo_total));
+}
+const nota = (r: ReporteCxp) => r.cantidad > r.filas.length
+  ? "Detalle limitado a 1000 cuentas; los totales incluyen todas."
+  : "Detalle completo de las cuentas seleccionadas.";
+export function hojasCxp(r: ReporteCxp): Hoja[] {
+  return [
+    { nombre: "Resumen", filas: [
+      ["Fecha de consulta",r.corte],["Estado",r.estado],["Cuentas",r.cantidad],
+      ["Saldo total PEN",r.saldo_total],["Saldo compras PEN",r.saldo_compras],
+      ["Saldo manual PEN",r.saldo_manual],["Saldo vencido PEN",r.saldo_vencido],[nota(r)],
+    ] },
+    { nombre: "Cuentas por pagar", filas: [
+      ["Origen","Referencia","Acreedor","Concepto","Fecha","Vence","Total PEN","Pagado PEN","Saldo PEN"],
+      ...r.filas.map(f => [f.origen,f.referencia,f.acreedor,f.concepto,f.fecha,f.vence,f.total,f.pagado,f.saldo]),
+    ] },
+  ];
+}
+export function renderCxp(r: ReporteCxp) {
+  return documentPdf("Cuentas por pagar",[
+    "Consulta: " + r.corte + " | Estado: " + r.estado + " | Moneda: PEN",
+    "Cuentas: " + r.cantidad + " | Saldo total: " + sol(r.saldo_total),
+    "Compras: " + sol(r.saldo_compras) + " | Manuales: " + sol(r.saldo_manual) + " | Vencido: " + sol(r.saldo_vencido),
+    nota(r),
+    ...r.filas.map(f => f.referencia + " | " + f.acreedor + " | Vence: " + (f.vence ?? "Sin fecha") + " | Saldo: " + sol(f.saldo)),
+    "Documento informativo interno; saldos actuales, no históricos.",
+  ]);
+}
+export function renderCxc(r: ReporteCxc) {
+  return documentPdf("Cuentas por cobrar",[
+    "Corte: " + r.corte + " | Vista: " + r.vista.toUpperCase() + " | Moneda: PEN",
+    "Saldo total: " + sol(r.total) + " | Saldo filtrado: " + sol(r.total_filtrado) + " | Ventas: " + r.cantidad,
+    "Antigüedad 0-30: " + sol(r.saldos[0]) + " | 31-60: " + sol(r.saldos[1]) + " | 61-90: " + sol(r.saldos[2]) + " | Más de 90: " + sol(r.saldos[3]),
+    "Resumen por cliente de las ventas pendientes según los filtros. Los saldos a favor son los disponibles al momento de consulta.",
+    ...r.clientes.map(c => c.cliente + " | " + c.ventas + " ventas | Saldo: " + sol(c.total) + " | A favor: " + sol(c.saldo_favor)),
+    "Documento informativo interno; el detalle de las ventas se encuentra en el Excel.",
+  ]);
+}
