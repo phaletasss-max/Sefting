@@ -3,6 +3,12 @@ import { randomUUID } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import { after, before, test } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
+import {
+  calcularSeguimiento,
+  filtrosSeguimiento,
+  filaSeguimiento,
+  hojaSeguimiento,
+} from "../src/lib/sistema/seguimiento-cotizaciones.ts";
 import { prepararCotizacionDocumento } from "../src/lib/sistema/cotizacion-documento.ts";
 import { createAuthFixture } from "./sistema-auth-fixture.ts";
 
@@ -347,6 +353,47 @@ test("el PDF oficial concilia los datos de la vista real por versión", async ()
     [id],
   );
   assert.equal(ocultas.rows.length, 0);
+});
+
+test("dashboard y Excel concilian cotizaciones de la base por vendedor", async () => {
+  await como("vendedor");
+  const id = await valor<string>(
+    "select public.crear_cotizacion($1, null, null, $2, 7, 'Al contado', '', $3) as dato",
+    [randomUUID(), "Cliente ficticio dashboard", lineas],
+  );
+  await valor("select public.enviar_cotizacion($1) as dato", [id]);
+  await valor("select public.aprobar_cotizacion($1,$2,$3) as dato", [
+    id,
+    "Cliente ficticio dashboard",
+    "firma",
+  ]);
+  const raw = await valor<unknown>(
+    "select to_jsonb(q) as dato from public.cotizaciones_erp q where q.id=$1",
+    [id],
+  );
+  const fila = filaSeguimiento.parse(raw);
+  const f = filtrosSeguimiento(
+    Number(fila.enviada_en.slice(0, 4)),
+    String(Number(fila.enviada_en.slice(5, 7))),
+    roles.vendedor,
+  );
+  const m = calcularSeguimiento([fila], f.hoy);
+  assert.equal(m.enviadas, 1);
+  assert.equal(m.aprobadas, 1);
+  assert.equal(m.tasa, 1);
+  const h = hojaSeguimiento(
+    f,
+    [fila],
+    new Map([[roles.vendedor, "Vendedor ficticio"]]),
+  );
+  assert.equal(h.filas[7][5], 100);
+  assert.equal(h.filas[7][1], 1);
+  await como("mecanico", "aal1");
+  const q = await db.query(
+    "select id from public.cotizaciones_erp where id=$1",
+    [id],
+  );
+  assert.equal(q.rows.length, 0);
 });
 
 test("el paquete SQL de producción rechaza una segunda aplicación", async () => {

@@ -84,7 +84,7 @@ Código actual de la zona:
 - **Depende de:** PT-03.2
 - **Hecho cuando:** el dashboard muestra la tasa de aprobación del mes.
 
-- PT-03.7: indicadores de versiones enviadas por mes en Lima y vendedor, aprobaciones/convertidas, horas promedio hasta respuesta, próximas a vencer dentro de la cohorte y exportación Excel integrada y separada. Lectura de columnas existentes, sin SQL nuevo; pendiente revisión autenticada. No se cuenta como aprobación la versión reemplazada ni como envío el presupuesto global histórico.
+- PT-03.7: indicadores de versiones enviadas por mes en Lima y vendedor, aprobaciones/convertidas, horas promedio hasta respuesta, próximas a vencer dentro de la cohorte y exportación Excel integrada y separada. Lectura de columnas existentes, sin SQL nuevo; pendiente revisión autenticada. No se cuenta como aprobación la versión reemplazada ni como envío el presupuesto global histórico. Prueba adicional contra una cotización enviada y aprobada en PGlite: dashboard y Excel coinciden; el mecánico no lee las filas. Pendiente recorrido autenticado.
 
 ## Al terminar este PT
 

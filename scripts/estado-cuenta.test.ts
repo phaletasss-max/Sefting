@@ -2,6 +2,10 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
 import { PDFDocument } from "pdf-lib";
+import {
+  movimientosHistorial,
+  filtrosHistorial,
+} from "../src/lib/sistema/historial-cliente.ts";
 import { construirCuenta } from "../src/lib/sistema/estado-cuenta.ts";
 import { renderEstadoCuenta } from "../src/lib/sistema/estado-cuenta-pdf.ts";
 import { prepararLogo } from "../src/lib/sistema/documentos-venta/logo.ts";
@@ -74,6 +78,36 @@ test("el saldo del cliente cuadra con sus ventas, cobros, anulaciones y adelanto
   const tipos = r.movimientos.map((m) => m.tipo);
   assert.ok(tipos.includes("aplicacion"));
   assert.equal(r.movimientos.find((m) => m.tipo === "aplicacion")?.abono, 0);
+
+  const ventas = movimientosHistorial(r, "ventas");
+  assert.equal(ventas.length, 2);
+  assert.ok(ventas.some((x) => x.venta_id === anulada && x.anulada));
+  assert.ok(ventas.every((x) => x.ventaPropia));
+  const cobros = movimientosHistorial(r, "cobros");
+  assert.ok(cobros.some((x) => x.tipo === "cobro" && x.abono === 5000));
+  assert.ok(cobros.some((x) => x.tipo === "adelanto"));
+  assert.equal(filtrosHistorial({ seccion: "ventas", pagina: "2" }).desde, 25);
+  assert.equal(
+    filtrosHistorial({ seccion: "invalida", pagina: "-1" }).pagina,
+    1,
+  );
+  const externa = {
+    ...r,
+    movimientos: [
+      ...r.movimientos,
+      {
+        ...r.movimientos[0],
+        tipo: "aplicacion_externa" as const,
+        venta_id: randomUUID(),
+      },
+    ],
+  };
+  assert.equal(
+    movimientosHistorial(externa, "cobros").find(
+      (x) => x.tipo === "aplicacion_externa",
+    )?.ventaPropia,
+    false,
+  );
 
   // Cuadra con el saldo de las ventas (resumen_ventas_taller).
   const pendiente = await base.valor<string>(

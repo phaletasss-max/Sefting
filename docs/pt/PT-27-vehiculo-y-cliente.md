@@ -2,7 +2,7 @@
 
 |           |                                      |
 | --------- | ------------------------------------ |
-| Estado    | ⬜ pendiente                         |
+| Estado    | 🟨 en curso                          |
 | Prioridad | Fase 3 · Taller                      |
 | Zona      | Zona 2 · Comercial y Zona 3 · Taller |
 | Partes    | 5                                    |
@@ -41,11 +41,13 @@ Estados actuales de la visita: ingresado → cotizado → aprobado → en_proces
 - **Hecho cuando:** el listado de clientes filtra por etiqueta.
 - **✅ 2026-12-05:** migración `20261207030300_clientes_contacto` (columnas de contacto y `etiquetas`, `actualizar_contacto_cliente` valida WhatsApp con prefijo 51, correo, dirección, notas y hasta 10 etiquetas normalizadas; `etiquetas_clientes` para el filtro). Sección «Contacto y etiquetas» en la ficha del cliente y filtro por etiqueta en el listado. Test en `clientes-contacto.test.ts` (separado de `correccion-registros` para no chocar con PT-15).
 
-### PT-27.2 ⬜ Historial completo del cliente
+### PT-27.2 🟨 Historial completo del cliente
 
 - **Interfaz:** en el cliente, pestañas de vehículos, cotizaciones, ventas, cobros y deuda pendiente.
 - **Depende de:** PT-27.1, PT-15.2
 - **Hecho cuando:** desde el cliente se llega a cualquier documento suyo.
+
+- Implementación: historial paginado por pestañas (vehículos actuales e históricos, visitas/actas, cotizaciones y versiones, ventas/comprobantes, cobros y deuda). Sustituye el listado limitado a 50 ventas y la consulta previa de 500 visitas. Reutiliza el RPC estado_cuenta_cliente, sin inferir deuda ni exponer un enlace a ventas ajenas por aplicación externa de adelantos. Prueba de integración PGlite; pendiente revisión manual autenticada. Sin nuevas migraciones.
 
 ### PT-27.3 ✅ Datos técnicos
 
