@@ -32,11 +32,12 @@ Hoy el stock es el saldo importado (`existencias.fisico`) más `stock_operativo_
 
 - **Hecho:** migración `20261207040700_aprobacion_compras.sql` (estado de aprobación en `compras_erp`, tope con historial en `tope_aprobacion_compras`, `enviar_compra_aprobacion`, `aprobar_compra_erp`, `devolver_compra_borrador`, `guardar_tope_aprobacion_compra`; la recepción y los cambios de líneas se bloquean con disparadores fuera de su estado). Interfaz en `compras/` (tope en el listado, sección «Aprobación» en la orden). Test: `scripts/compras-aprobacion.test.ts` (va aparte de `compras-erp`, que solo aplica las migraciones hasta caja). Se quitó la evaluación auxiliar del tope. Las compras siguen siendo solo de administración: el tope distingue la aprobación automática de la manual del admin, sin ampliar el rol vendedor.
 
-### PT-08.2 ⬜ Recepción parcial
+### PT-08.2 🟨 Recepción parcial
 
 - **Base:** recibir parte de las líneas; la orden queda «recibida parcialmente» con el pendiente.
 - **Depende de:** PT-08.1, PT-01.3
 - **Hecho cuando:** dos recepciones parciales completan la orden y el stock suma bien.
+- **Candidato backend:** recepciones y líneas privadas, RPC idempotente por solicitud, cantidades pendientes, movimientos de compra al costo aprobado y protección contra anulación, retorno a borrador, recepción completa antigua y fecha anterior. CxP y documento de compra siguen reconocidos al cierre completo; falta confirmar política de facturas/obligaciones parciales y conectar UI de administración y almacén. Pendiente CI.
 
 ### PT-08.3 ⬜ Devolución a proveedor
 

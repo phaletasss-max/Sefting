@@ -147,3 +147,7 @@ Paquete `aplicar-produccion-reportes-ventas-gerencia.sql`, posterior a configura
 ### PT-13.3 — Reportes financieros
 
 Paquete `aplicar-produccion-reportes-cxp.sql`, posterior a reportes de ventas. Consolida CxP de compras y manuales en lectura, admin/caja; no aplicado. CxC PDF reutiliza el RPC vigente.
+
+### PT-08.2 — Recepción parcial de compras (backend candidato)
+
+Paquete `aplicar-produccion-recepcion-parcial-compras.sql`, posterior a reportes CxP en esta rama independiente. Conciliar orden y diagnóstico con las ramas de reportes antes de integrar. No aplicar: falta UI, CI y confirmar tratamiento contable de recepciones parciales.
