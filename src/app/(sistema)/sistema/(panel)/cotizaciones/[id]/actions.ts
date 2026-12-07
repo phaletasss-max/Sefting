@@ -144,3 +144,17 @@ export async function liberarReserva(
     intento: previo.intento + 1,
   };
 }
+
+export async function gestionarDescuento(_prev:{error:string},form:FormData){
+  const {client,profile}=await requireAccess();
+  if(!puedeGestionarCotizaciones(profile.rol))notFound();
+  const d=z.object({id:z.uuid(),accion:z.enum(["solicitar","aprobar","rechazar"]),motivo:z.string().trim().min(3).max(240),autorizacion:z.uuid().optional()}).safeParse(Object.fromEntries(form));
+  if(!d.success)return {error:"Revisa el motivo y la solicitud."};
+  const x=d.data;
+  if(x.accion!=="solicitar"&&(profile.rol!=="admin"||!x.autorizacion))return {error:"Solo administración puede resolver la solicitud."};
+  const r=x.accion==="solicitar"
+    ? await client.rpc("solicitar_descuento_cotizacion",{p_id:x.id,p_motivo:x.motivo})
+    : await client.rpc("resolver_descuento_cotizacion",{p_id:x.id,p_autorizacion:x.autorizacion!,p_aprobar:x.accion==="aprobar",p_motivo:x.motivo});
+  if(r.error)return {error:r.error.code==="22023"||r.error.code==="42501"?r.error.message:"No se pudo confirmar la autorización. Consulta el detalle."};
+  redirect("/sistema/cotizaciones/"+x.id);
+}

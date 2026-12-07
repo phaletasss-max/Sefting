@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Estado | ⬜ pendiente |
+| Estado | 🟨 en curso |
 | Prioridad | Fase 5 · Administración y plataforma |
 | Zona | Zona 2 · Comercial |
 | Partes | 2 |
@@ -22,13 +22,13 @@ Código actual de la zona:
 
 ## Partes
 
-### PT-29.1 ⬜ Tope configurable
+### PT-29.1 🟨 Tope configurable
 
 - **Base:** parámetro `descuento_maximo_sin_autorizacion` (por defecto 10 %). Una cotización o venta con un descuento mayor queda `pendiente de autorización`.
 - **Depende de:** PT-03.2, PT-11.1
 - **Hecho cuando:** un descuento de 15 % no se puede enviar ni cobrar sin autorización.
 
-### PT-29.2 ⬜ Autorizar descuentos
+### PT-29.2 🟨 Autorizar descuentos
 
 - **Base y pantalla:** el admin ve los descuentos pendientes y los aprueba o rechaza con motivo; queda en auditoría.
 - **Depende de:** PT-29.1
@@ -37,3 +37,7 @@ Código actual de la zona:
 ## Al terminar este PT
 
 Cuando todas sus partes estén ✅ (validadas con `npm test`, `npm run typecheck`, `npm run lint`, `npm run build` y su revisión manual), renombra este archivo a `PT-29-descuentos-con-autorizacion-listo.md` con `git mv`, cambia su estado a «✅ listo» y actualiza la tabla de [README.md](README.md).
+
+### Candidato de cotizaciones
+
+Se usa el parámetro general existente (default 10 para nueva fila; NULL conserva ausencia de tope general) y tope individual del vendedor. Comparación por línea y agregado: precio minorista de catálogo o precio pactado si superior; líneas libres solo descuento explícito. Solicitud y decisión inmutables por revisión y huella exacta de importes/tope, permiso descuento.autorizar, guardia SQL al enviar y pantalla de detalle. Cambios invalidan la autorización; rechazo obliga nueva revisión. No altera documentos ya enviados. Pendiente validar fixtures de ventas/cotizaciones, revisar criterio de precio de catálogo con negocio, integrar ventas directas y bandeja global de pendientes. No cerrar PT.

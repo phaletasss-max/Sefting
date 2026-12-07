@@ -211,3 +211,7 @@ Paquete `aplicar-produccion-fase-comercial-devoluciones.sql`, después de cobros
 ### PT-09.2 — Devoluciones parciales sucesivas
 
 Paquete `aplicar-produccion-devoluciones-parciales-sucesivas.sql` después de confirmación de devoluciones. Acumulación por venta/línea/cobro, mantiene ejecución deshabilitada. Pendiente CI; no aplicado.
+
+### PT-29 — Descuentos de cotizaciones
+
+Paquete `aplicar-produccion-autorizacion-descuentos-cotizacion.sql`, después de devoluciones sucesivas. Autoriza por revisión y verifica en DB al enviar. Pendiente CI, ventas directas y aprobación de criterio de precio. No aplicado.

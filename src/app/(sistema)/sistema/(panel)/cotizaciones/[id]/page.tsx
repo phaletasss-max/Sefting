@@ -15,6 +15,8 @@ import { dateTime, sol } from "@/lib/sistema/taller";
 import { ReservasCotizacion } from "./reservas";
 import { ConvertirAVenta, TransicionesCotizacion } from "./transiciones";
 import { MonedaCotizacion } from "../../ventas/moneda/moneda-cotizacion";
+import { DescuentoCotizacion } from "./descuento";
+import { estadoDescuento } from "@/lib/sistema/descuento-cotizacion";
 
 const cantidad = new Intl.NumberFormat("es-PE", { maximumFractionDigits: 3 });
 type Linea = {
@@ -76,6 +78,9 @@ export default async function DetalleCotizacion({
     ? modoEdicionCotizacion(c)
     : null;
   const pdf = "/sistema/cotizaciones/" + id.data + "/pdf";
+  const qDescuento=c.estado==="borrador"&&!c.presupuesto_global?await client.rpc("estado_descuento_cotizacion",{p_id:id.data}):null;
+  const descuento=estadoDescuento.safeParse(qDescuento?.data);
+  const puedeEnviar=c.estado!=="borrador"||c.presupuesto_global||(!qDescuento?.error&&descuento.success&&(!descuento.data.requiere||descuento.data.estado==="aprobada"));
 
   return (
     <>
@@ -120,7 +125,8 @@ export default async function DetalleCotizacion({
         </a>
       </div>
 
-      {(modo === "borrador" || modo === "version") && (
+      {c.estado==="borrador"&&!c.presupuesto_global&&(descuento.success&&!qDescuento?.error?<DescuentoCotizacion id={id.data} estado={descuento.data} rol={profile.rol}/>:<p role="alert">No se pudo comprobar el límite de descuento.</p>)}
+      {(modo === "borrador" || modo === "version") && puedeEnviar && (
         <section className="erp-panel erp-card">
           <h2>Registro comercial</h2>
           <TransicionesCotizacion
