@@ -151,3 +151,7 @@ Paquete `aplicar-produccion-reportes-cxp.sql`, posterior a reportes de ventas. C
 ### PT-13.3 — Inventario gerencial
 
 Paquete `aplicar-produccion-reportes-inventario-gerencia.sql`, después de reportes CxP. Solo lectura, admin, rotación y disponible real. No aplicado.
+
+### PT-13.3 — Ventas por responsable
+
+Paquete `aplicar-produccion-reportes-ventas-mecanicos.sql`, posterior a inventario gerencial. Solo lectura, admin. No aplicado.

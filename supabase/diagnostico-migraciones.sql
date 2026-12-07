@@ -135,6 +135,7 @@ select migracion, aplicada from (values
     and to_regprocedure('public.guardar_bahia_erp(uuid,text,integer,boolean,boolean)') is not null),
   ('20261207100600_reportes_ventas_gerencia', to_regprocedure('public.reportes_ventas_gerencia(text,text)') is not null),
   ('20261207100700_reportes_cxp', to_regprocedure('public.reporte_cxp_erp(text)') is not null),
-  ('20261207100800_reportes_inventario_gerencia', to_regprocedure('public.reportes_inventario_gerencia(text)') is not null)
+  ('20261207100800_reportes_inventario_gerencia', to_regprocedure('public.reportes_inventario_gerencia(text)') is not null),
+  ('20261207100900_reportes_ventas_mecanicos', to_regprocedure('public.reportes_ventas_mecanicos(text,text)') is not null)
 ) as m(migracion, aplicada)
 order by migracion;

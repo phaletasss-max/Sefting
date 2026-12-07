@@ -27,6 +27,7 @@ test("los paquetes de inventario y taller se aplican en secuencia y actualizan e
     { nombre: "reportes-ventas-gerencia", hasta: "20261207100600" },
     { nombre: "reportes-cxp", hasta: "20261207100700" },
     { nombre: "reportes-inventario-gerencia", hasta: "20261207100800" },
+    { nombre: "reportes-ventas-mecanicos", hasta: "20261207100900" },
   ];
   const base = "20261206000400";
   const diagnostico = readFileSync(

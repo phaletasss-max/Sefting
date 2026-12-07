@@ -54,3 +54,7 @@ Candidato: CxP de compras y manuales en Excel/PDF, totales sin límite y detalle
 ### Reportes de inventario
 
 Candidato: rotación operativa por producto y periodo (salida neta de ventas/consumo dividida por promedio de apertura y cierre), stock crítico actual con reservas y sin tránsito, Excel/PDF, acceso admin y límites explícitos. No sustituye la rotación contable ni modifica la consulta del dashboard. Pendiente CI, revisión autenticada y ventas por mecánico.
+
+### Ventas por responsable del taller
+
+Candidato: ventas vigentes por responsable actual de la OT, con grupos separados de mostrador y sin responsable. Una venta se contabiliza una sola vez; los importes se concilian. No es reparto de comisiones ni atribución histórica de ejecución. Excel y PDF, filtro Demo/RUC y mes Lima. Pendiente CI y confirmación del criterio comercial en revisión manual.

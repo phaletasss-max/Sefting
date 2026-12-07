@@ -19,6 +19,7 @@ export default async function Gerencia({ searchParams }: {
       <Link href="/sistema/reportes" className="underline">Volver a reportes</Link>
       <h1>Reportes gerenciales de ventas</h1>
       <nav className="flex flex-wrap gap-3" aria-label="Otros reportes de gerencia">
+        <Link href={"/sistema/reportes/gerencia/mecanicos?vista="+f.vista+"&periodo="+f.periodo} className="btn btn-outline">Ventas por responsable</Link>
         <Link href={"/sistema/reportes/gerencia/inventario?periodo="+f.periodo} className="btn btn-outline">Rotación y stock crítico</Link>
         <Link href={"/sistema/cxc?vista=" + f.vista} className="btn btn-outline">Cuentas por cobrar</Link>
         <Link href="/sistema/cxp" className="btn btn-outline">Cuentas por pagar</Link>
