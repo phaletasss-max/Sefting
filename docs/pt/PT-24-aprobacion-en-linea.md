@@ -36,7 +36,7 @@ Código relacionado: `src/proxy.ts` (separación entre el sistema y el sitio pú
 
 **Segundo avance:** núcleo de consolidación de versiones aprobadas y adicionales relacionadas a la misma OT, con decisión explícita por línea completa, conciliación de importes en centavos, exclusión de diferidas y rechazo de duplicados, estados pendientes y relaciones cruzadas. Revisión previa en visita real para administración/ventas sin venta vigente; no guarda ni modifica registros. Cantidades parciales requieren nuevo desglose autorizado, no se prorratea descuento sin política acordada. Falta persistencia y conversión atómica; no cerrar PT.
 
-### PT-24.2 ⬜ Enlace de aprobación
+### PT-24.2 🟨 Enlace de aprobación
 
 - **Base:** `enlaces_cliente` (token en hash, cotización u OT, vence, revocado). Funciones públicas `ver_cotizacion_publica(token)` y `responder_cotizacion_publica(token, decisión, líneas aprobadas, nombre)`.
 - **Interfaz:** página pública `/c/[token]` con la cotización, botones Aprobar y Rechazar, y aprobación parcial por línea; registra nombre, fecha, IP y agente.
@@ -67,3 +67,7 @@ Candidato transaccional en PEN, solo servicios con IGV y precio unitario represe
 ### Conversión consolidada: repuestos
 
 Candidato: productos de líneas realizadas con consumo neto exacto, una línea por producto, respeto de vínculos a la principal, costo neto por producto incluyendo devoluciones y recálculo de kardex. No crea una segunda salida de stock. Bloquea cambios de consumo después de cierre y guarda snapshot histórico. Los casos ambiguos, cantidades parciales, importes no representables y moneda/fiscal/reversión quedan pendientes. Prueba integral de adicional con consumo y devolución, costo y venta. Control sigue apagado; CI y aceptación manual pendientes.
+
+### PT-24.2 — Núcleo de enlaces de cliente
+
+Candidato: huella SHA-256, rotación y revocación, vencimiento hasta 72 h limitado por la propuesta, respuesta única por línea, actor externo diferenciado del empleado, IP y agente en evidencia privada. Lectura/respuesta solo service_role vía servidor público; ninguna función de consulta con token está habilitada a anon/authenticated. Límite de 20 intentos/minuto/IP compartido. Pendiente ruta pública, emisión aleatoria de 32 bytes en servidor, IP de confianza, política de retención y limpieza, CI y prueba desde móvil. Control de adicionales sigue deshabilitado. CI 47922791849 validó 225 pruebas del cierre comercial anterior.

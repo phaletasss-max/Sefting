@@ -247,3 +247,7 @@ Paquete `aplicar-produccion-conversion-adicionales-servicios.sql`, posterior a a
 ### PT-24.1 — Conversión de repuestos adicionales
 
 Paquete `aplicar-produccion-conversion-adicionales-repuestos.sql`, posterior al cierre de servicios. Conciliación exacta, costos y guardias de consumo. No activa ejecución, pendiente CI; no aplicado.
+
+### PT-24.2 — Enlaces de aprobación
+
+Paquete `aplicar-produccion-enlaces-aprobacion-cliente.sql`, posterior a conversión de repuestos. Almacena hash y respuesta, acceso por servidor; aún sin ruta pública. Pendiente CI, no aplicado.
