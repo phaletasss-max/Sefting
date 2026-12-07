@@ -64,7 +64,7 @@ export default async function Compras({
       client
         .from("compras_erp")
         .select(
-          "id,numero,proveedor_nombre,total,creada_en,recibida_en,anulada,aprobacion",
+          "id,numero,proveedor_nombre,total,creada_en,recibida_en,recepcion_iniciada_en,anulada,aprobacion",
         ),
       f,
       "creada_en",
@@ -207,7 +207,7 @@ export default async function Compras({
                     ? "Anulada"
                     : orden.recibida_en
                       ? "Recibida"
-                      : estadosAprobacion[
+                      : orden.recepcion_iniciada_en ? "Recibida parcialmente" : estadosAprobacion[
                           orden.aprobacion as keyof typeof estadosAprobacion
                         ]}
                 </p>

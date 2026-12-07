@@ -1,4 +1,7 @@
 import { z } from "zod";
+import { randomUUID } from "node:crypto";
+import { pendientesRecepcion } from "@/lib/sistema/recepcion-parcial";
+import { FormularioRecepcionParcial } from "./recepcion-parcial";
 import { Desplegable } from "@/components/sistema/desplegable";
 import { session } from "@/lib/sistema/auth";
 import { dateTime } from "@/lib/sistema/taller";
@@ -29,6 +32,10 @@ export async function ComprasPorRecibir({ recibida }: { recibida: boolean }) {
     ? await state.client.rpc("compras_por_recibir_erp")
     : null;
   const lista = ordenes.safeParse(consulta?.data);
+  const parciales = state && lista.success ? await Promise.all(lista.data.map(async o => {
+    const q=await state.client.rpc("pendientes_compra_parcial_erp",{p_compra:o.id});
+    return q.error?null:pendientesRecepcion.safeParse(q.data);
+  })) : [];
   return (
     <>
       <p className="erp-label">ABASTECIMIENTO</p>
@@ -48,7 +55,7 @@ export async function ComprasPorRecibir({ recibida }: { recibida: boolean }) {
           <p>No hay órdenes pendientes de recepción.</p>
         </section>
       ) : (
-        lista.data.map((orden) => (
+        lista.data.map((orden,i) => (
           <section className="erp-panel erp-card" key={orden.id}>
             <h2>
               Orden {orden.numero} · {orden.proveedor}
@@ -81,7 +88,8 @@ export async function ComprasPorRecibir({ recibida }: { recibida: boolean }) {
               </table>
             </div>
             <Desplegable etiqueta="Recibir" primario>
-              <FormularioRecepcion compra={orden.id} />
+              {parciales[i]?.success ? <FormularioRecepcionParcial compra={orden.id} solicitud={randomUUID()} lineas={parciales[i].data}/> : <p role="alert">No se pudo consultar lo pendiente.</p>}
+              {parciales[i]?.success && parciales[i].data.every(l=>l.recibida===0) && <Desplegable etiqueta="Recepción total (incluye fecha anterior)"><FormularioRecepcion compra={orden.id}/></Desplegable>}
             </Desplegable>
           </section>
         ))

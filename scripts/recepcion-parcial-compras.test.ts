@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { baseKardex, aprobarCompra, uuid } from "./kardex-fixture.ts";
+import { lineasRecepcion } from "../src/lib/sistema/recepcion-parcial.ts";
 
 test("PT-08.2: dos recepciones suman stock una vez y cierran la orden",async()=>{
   const {db,usar,superusuario}=await baseKardex();
@@ -36,4 +37,13 @@ test("PT-08.2: dos recepciones suman stock una vez y cierran la orden",async()=>
     await superusuario();
     assert.equal((await db.query<{n:number}>("select count(*)::int n from privado.recepcion_lineas_erp")).rows[0].n,2);
   }finally{await db.close();}
+});
+
+test("formulario omite cero y rechaza líneas repetidas",()=>{
+  const f=new FormData();
+  f.append("linea",uuid(0x8205));f.append("cantidad","0");
+  f.append("linea",uuid(0x8206));f.append("cantidad","1.125");
+  assert.deepEqual(lineasRecepcion(f),[{linea:uuid(0x8206),cantidad:"1.125"}]);
+  f.append("linea",uuid(0x8206));f.append("cantidad","1");
+  assert.equal(lineasRecepcion(f),null);
 });

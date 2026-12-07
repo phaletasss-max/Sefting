@@ -37,7 +37,7 @@ Hoy el stock es el saldo importado (`existencias.fisico`) más `stock_operativo_
 - **Base:** recibir parte de las líneas; la orden queda «recibida parcialmente» con el pendiente.
 - **Depende de:** PT-08.1, PT-01.3
 - **Hecho cuando:** dos recepciones parciales completan la orden y el stock suma bien.
-- **Candidato backend:** recepciones y líneas privadas, RPC idempotente por solicitud, cantidades pendientes, movimientos de compra al costo aprobado y protección contra anulación, retorno a borrador, recepción completa antigua y fecha anterior. CxP y documento de compra siguen reconocidos al cierre completo; falta confirmar política de facturas/obligaciones parciales y conectar UI de administración y almacén. Pendiente CI.
+- **Candidato backend:** recepciones y líneas privadas, RPC idempotente por solicitud, cantidades pendientes, movimientos de compra al costo aprobado y protección contra anulación, retorno a borrador, recepción completa antigua y fecha anterior. CxP y documento de compra siguen reconocidos al cierre completo; falta confirmar política de facturas/obligaciones parciales y validar la UI de administración y almacén. Formularios de recepción parcial integrados, estados visibles en el listado y bloqueo de recepción antigua cuando ya hay entregas. Pendiente CI y recorrido autenticado.
 
 ### PT-08.3 ⬜ Devolución a proveedor
 

@@ -7,6 +7,8 @@ import { requireAccess } from "@/lib/sistema/auth";
 import { dateTime, sol } from "@/lib/sistema/taller";
 import { mediosCobro } from "@/lib/sistema/ventas";
 import { AccionAprobacion, FormularioDevolverBorrador } from "../aprobacion";
+import { pendientesRecepcion } from "@/lib/sistema/recepcion-parcial";
+import { FormularioRecepcionParcial } from "../recepcion-parcial";
 import {
   FormularioAnulacionCompra,
   FormularioCompra,
@@ -23,6 +25,7 @@ export default async function Orden({
     pago?: string;
     recibida?: string;
     corregida?: string;
+    parcial?: string;
   }>;
 }) {
   const { client, profile } = await requireAccess();
@@ -32,7 +35,7 @@ export default async function Orden({
     client
       .from("compras_erp")
       .select(
-        "id,numero,proveedor_id,proveedor_nombre,total,creada_en,recibida_en,vence,referencia_proveedor,anulada,motivo_anulacion,aprobacion,aprobada,aprobacion_automatica,tope_aplicado,motivo_devolucion",
+        "id,numero,proveedor_id,proveedor_nombre,total,creada_en,recibida_en,recepcion_iniciada_en,vence,referencia_proveedor,anulada,motivo_anulacion,aprobacion,aprobada,aprobacion_automatica,tope_aplicado,motivo_devolucion",
       )
       .eq("id", id.data)
       .maybeSingle(),
@@ -58,8 +61,11 @@ export default async function Orden({
   if (cabecera.error) return <p role="alert">No se pudo consultar la orden.</p>;
   if (!cabecera.data) notFound();
   const orden = cabecera.data;
+  const consultaParcial = profile.rol === "admin" && orden.aprobacion === "aprobada" && !orden.anulada && !orden.recibida_en
+    ? await client.rpc("pendientes_compra_parcial_erp", {p_compra:orden.id}) : null;
+  const pendientes = pendientesRecepcion.safeParse(consultaParcial?.data);
   const anulable =
-    profile.rol === "admin" && !orden.recibida_en && !orden.anulada;
+    profile.rol === "admin" && !orden.recibida_en && !orden.anulada && !orden.recepcion_iniciada_en;
   const corregible =
     anulable && orden.aprobacion === "borrador" && !lineas.error;
   const tope =
@@ -173,6 +179,8 @@ export default async function Orden({
       </section>
       <section className="erp-panel erp-card">
         <h2>Recepción</h2>
+        {filtros.parcial === "1" && <p role="status">Recepción registrada.</p>}
+        {orden.recepcion_iniciada_en && !orden.recibida_en && <p className="erp-notice">Recibida parcialmente. Sigue registrando las cantidades pendientes.</p>}
         {orden.anulada ? (
           <p>No se recibirá: la orden está anulada.</p>
         ) : orden.recibida_en ? (
@@ -187,10 +195,14 @@ export default async function Orden({
           !lineas.error &&
           lineas.data.length > 0 ? (
           <>
-            <p>
-              Confirma cuando hayan ingresado todos los productos de la orden.
-            </p>
-            <FormularioRecepcion compra={id.data} />
+            {consultaParcial?.error || !pendientes.success ? (
+              <p role="alert">No se pudo comprobar lo pendiente. No registres otra recepción hasta verificar.</p>
+            ) : (
+              <FormularioRecepcionParcial key={randomUUID()} compra={orden.id} solicitud={randomUUID()} lineas={pendientes.data}/>
+            )}
+            {!orden.recepcion_iniciada_en && <Desplegable etiqueta="Recepción total (incluye fecha anterior)">
+              <FormularioRecepcion compra={id.data} />
+            </Desplegable>}
           </>
         ) : (
           <p>Pendiente de recepción.</p>
