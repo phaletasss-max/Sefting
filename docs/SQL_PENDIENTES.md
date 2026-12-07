@@ -251,3 +251,7 @@ Paquete `aplicar-produccion-conversion-adicionales-repuestos.sql`, posterior al 
 ### PT-24.2 — Enlaces de aprobación
 
 Paquete `aplicar-produccion-enlaces-aprobacion-cliente.sql`, posterior a conversión de repuestos. Almacena hash y respuesta, acceso por servidor; aún sin ruta pública. Pendiente CI, no aplicado.
+
+### PT-24.2 — Corrección de enlaces de aprobación
+
+La migración `20261207102900_enlaces_aprobacion_cliente` no compilaba: en PL/pgSQL un `case … then …` sin paréntesis dentro de un `if … then` corta la condición (error «syntax error at end of input»). Se corrigió en la misma migración porque no estaba aplicada en ninguna base, y se regeneró su paquete. Si alguien la intentó aplicar, falló completa dentro de la transacción y no dejó cambios.

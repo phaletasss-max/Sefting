@@ -114,7 +114,7 @@ create function privado.permitir_intento_enlace(p_ip inet) returns boolean
 language plpgsql set search_path='' as $$
 declare n int; v timestamptz:=date_trunc('minute',clock_timestamp());
 begin
- if p_ip is null or masklen(p_ip)<>case family(p_ip) when 4 then 32 else 128 end then return false; end if;
+ if p_ip is null or masklen(p_ip)<>(case family(p_ip) when 4 then 32 else 128 end) then return false; end if;
  insert into privado.intentos_enlace_cliente(ip,ventana,intentos) values(p_ip,v,1)
  on conflict(ip,ventana) do update set intentos=least(privado.intentos_enlace_cliente.intentos+1,21)
  returning intentos into n;
