@@ -160,6 +160,7 @@ select migracion, aplicada from (values
   ('20261207103000_plantillas_mensaje', to_regclass('public.plantillas_mensaje') is not null and to_regprocedure('public.guardar_plantilla_mensaje(text,text)') is not null),
   ('20261207103100_portal_orden_cliente', to_regclass('privado.enlaces_portal') is not null and to_regprocedure('public.ver_orden_publica(text,inet)') is not null),
   ('20261207103200_portal_vencimiento_revocacion', to_regprocedure('public.revocar_enlace_portal_erp(uuid)') is not null and to_regprocedure('privado.vence_enlace_portal(privado.enlaces_portal,timestamptz)') is not null),
-  ('20261207103300_mensajes_cliente', to_regclass('public.mensajes_cliente') is not null and to_regprocedure('public.registrar_mensaje_orden_erp(uuid,text,text)') is not null)
+  ('20261207103300_mensajes_cliente', to_regclass('public.mensajes_cliente') is not null and to_regprocedure('public.registrar_mensaje_orden_erp(uuid,text,text)') is not null),
+  ('20261207103400_recordatorios_mantenimiento', to_regprocedure('public.mantenimientos_por_avisar_erp(integer)') is not null and to_regprocedure('public.registrar_aviso_mantenimiento_erp(uuid,text)') is not null)
 ) as m(migracion, aplicada)
 order by migracion;

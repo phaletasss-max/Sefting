@@ -195,6 +195,7 @@ export default async function Taller({
       <AlertasVehiculos
         alertas={(alertas.data ?? []) as AlertaVehiculo[]}
         error={!!alertas.error}
+        avisos={["admin", "vendedor"].includes(profile.rol)}
       />
     </>
   );

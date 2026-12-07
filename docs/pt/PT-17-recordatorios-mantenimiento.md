@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Estado | ⬜ pendiente |
+| Estado | 🟨 en curso |
 | Prioridad | Fase 3 · Taller |
 | Zona | Zona 3 · Taller |
 | Partes | 2 |
@@ -30,11 +30,12 @@ Estados actuales de la visita: ingresado → cotizado → aprobado → en_proces
 - **Hecho cuando:** la entrega deja programado el siguiente mantenimiento.
 - **✅ 2026-12-05:** migración `20261207030700_mantenimiento_al_entregar` (`intervalos_mantenimiento` con `guardar_intervalo_mantenimiento` solo admin; `propuesta_mantenimiento(visita)` compara palabras clave con la orden y la cotización aprobada; `entregar_visita_evidencia` programa el mantenimiento en la misma transacción). Solo se carga el intervalo del PT (aceite cada 5 000 km); el taller define los demás en Taller → Intervalos de mantenimiento. Test en `mantenimiento-entrega.test.ts`.
 
-### PT-17.2 ⬜ Aviso al cliente
+### PT-17.2 🟨 Aviso al cliente
 
 - **Base:** lista diaria de mantenimientos por avisar; el envío usa las plantillas de PT-26.
 - **Depende de:** PT-26.1
 - **Hecho cuando:** el cliente recibe el recordatorio y queda registrado.
+- **Avance 2026-12-07:** migración `20261207103400_recordatorios_mantenimiento`: `mantenimientos_por_avisar_erp(días)` (programados que vencen en el plazo o cuyo kilometraje ya se alcanzó, mismo criterio que `alertas_vehiculos`; propietario vigente, su WhatsApp y el último aviso) y `registrar_aviso_mantenimiento_erp` (solo programados; guarda en `mensajes_cliente` con la plantilla «recordatorio_mantenimiento»). Pantalla Taller → Recordatorios de mantenimiento (hoy, 7, 15 o 30 días) con botón wa.me por cliente; acceso desde «Vencimientos y mantenimientos» del tablero para admin y ventas. Test en `mensajes-cliente`. Pendiente recorrido autenticado; el envío automático depende de PT-26.4 (⏸).
 
 ## Al terminar este PT
 

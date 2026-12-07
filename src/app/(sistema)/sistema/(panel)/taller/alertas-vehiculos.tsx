@@ -16,9 +16,12 @@ const etiqueta: Record<AlertaVehiculo["tipo"], string> = {
 export function AlertasVehiculos({
   alertas,
   error,
+  avisos = false,
 }: {
   alertas: AlertaVehiculo[];
   error: boolean;
+  /** PT-17.2: muestra el acceso a los recordatorios (admin y ventas). */
+  avisos?: boolean;
 }) {
   return (
     <section id="alertas" className="erp-panel erp-card">
@@ -27,6 +30,13 @@ export function AlertasVehiculos({
         SOAT, revisión técnica y mantenimientos que vencen en los próximos{" "}
         {diasAlerta} días o ya vencieron.
       </p>
+      {avisos && (
+        <p>
+          <Link className="underline" href="/sistema/taller/recordatorios">
+            Avisar a los clientes por WhatsApp
+          </Link>
+        </p>
+      )}
       {error ? (
         <p role="alert" className="erp-notice">
           No se pudieron consultar los vencimientos.

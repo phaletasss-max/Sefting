@@ -50,6 +50,7 @@ test("los paquetes de inventario y taller se aplican en secuencia y actualizan e
     { nombre: "enlaces-aprobacion-cliente", hasta: "20261207102900" },
     { nombre: "plantillas-mensaje", hasta: "20261207103000" },
     { nombre: "portal-cliente", hasta: "20261207103200" },
+    { nombre: "mensajes-recordatorios", hasta: "20261207103400" },
   ];
   const base = "20261206000400";
   const diagnostico = readFileSync(

@@ -263,3 +263,7 @@ Paquete `aplicar-produccion-plantillas-mensaje.sql`, posterior a enlaces de apro
 ### PT-25.1 y PT-25.3 — Portal del cliente
 
 Paquete `aplicar-produccion-portal-cliente.sql` (2 migraciones), posterior a plantillas. Enlace opaco por orden, lectura solo por servidor con `service_role`, vencimiento a 30 días de la entrega y revocación. No aplicado; requiere las mismas variables que `/c/`.
+
+### PT-26.2 y PT-17.2 — Mensajes y recordatorios
+
+Paquete `aplicar-produccion-mensajes-recordatorios.sql` (2 migraciones), posterior al portal del cliente. Registro de mensajes enviados por WhatsApp desde la orden y lista diaria de mantenimientos por avisar. No aplicado.
