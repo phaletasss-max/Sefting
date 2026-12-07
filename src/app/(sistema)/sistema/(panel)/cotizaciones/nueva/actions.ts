@@ -75,6 +75,7 @@ export async function guardarCotizacion(
   }
   const solicitud = texto("id");
   const edicion = texto("edicion");
+  const adicional=texto("adicional_orden");
   const clienteId = texto("cliente");
   const lineas = leerLineasCotizacion(form.get("lineas"));
   const valores = {
@@ -126,7 +127,10 @@ export async function guardarCotizacion(
     p_garantia: d.garantia,
     p_lineas: d.lineas,
   };
+  const adicionalId=z.uuid().safeParse(adicional);
+  if(adicional&&(!adicionalId.success||edicion))return fallo("Orden adicional inválida.");
   const { data, error } =
+    adicionalId.success ? await client.rpc("guardar_adicional_ot_erp",{p_id:d.id,p_orden:adicionalId.data,...cambios}) :
     "solicitud" in d
       ? await client.rpc("guardar_borrador", {
           p_id: d.id,
@@ -151,6 +155,7 @@ export async function guardarCotizacion(
   const visita = z.uuid().safeParse(texto("visita")).data;
   if (visita) revalidatePath(`/sistema/taller/visita/${visita}`);
   if ("solicitud" in d) revalidatePath(`/sistema/cotizaciones/${d.id}`);
+  if(adicionalId.success)redirect(`/sistema/taller/adicionales/${adicionalId.data}`);
   redirect(`/sistema/cotizaciones/${guardada.data}`);
 }
 

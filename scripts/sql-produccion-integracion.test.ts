@@ -40,6 +40,7 @@ test("los paquetes de inventario y taller se aplican en secuencia y actualizan e
     { nombre: "devoluciones-parciales-sucesivas", hasta: "20261207101900" },
     { nombre: "autorizacion-descuentos-cotizacion", hasta: "20261207102000" },
     { nombre: "bandeja-descuentos", hasta: "20261207102100" },
+    { nombre: "borradores-adicionales-ot", hasta: "20261207102200" },
   ];
   const base = "20261206000400";
   const diagnostico = readFileSync(

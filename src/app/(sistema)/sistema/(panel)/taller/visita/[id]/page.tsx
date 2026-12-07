@@ -336,7 +336,7 @@ export default async function Visit({
           aprobadaId={visit.cotizacion_aprobada_id}
         />
       )}
-      {alcance && <RevisionAlcance key={alcance.id} cotizacion={alcance} />}
+      {alcance && <><section className="erp-panel erp-card"><h2>Cotizaciones adicionales</h2><Link className="btn btn-outline" href={"/sistema/taller/adicionales/"+alcance.orden_id}>Ver borradores adicionales</Link>{orders.data?.estado==="en_reparacion"||orders.data?.estado==="esperando_repuestos"?<Link className="btn" href={"/sistema/cotizaciones/nueva?orden="+alcance.orden_id}>Preparar adicional</Link>:null}</section><RevisionAlcance key={alcance.id} cotizacion={alcance} /></>}
       <LineaTiempoOrden
         client={client}
         profile={profile}

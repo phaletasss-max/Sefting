@@ -47,3 +47,7 @@ Código relacionado: `src/proxy.ts` (separación entre el sistema y el sitio pú
 ## Al terminar este PT
 
 Cuando todas sus partes estén ✅ (validadas con `npm test`, `npm run typecheck`, `npm run lint`, `npm run build` y su revisión manual), renombra este archivo a `PT-24-aprobacion-en-linea-listo.md` con `git mv`, cambia su estado a «✅ listo» y actualiza la tabla de [README.md](README.md).
+
+### Tercer avance PT-24.1 — Borrador adicional persistente
+
+Editor comercial reutilizado para guardar adicionales por OT, con referencia y revisión de la principal, validación de catálogo e importes de BD, historial y reintento idempotente. Solo admin/ventas y OT en reparación/esperando repuestos, con principal aprobada y sin venta. Los borradores son privados y no se incorporan a cotizaciones_erp ni alteran trabajo, reservas, aprobación ni venta. Pendiente transición a envío/aprobación, autorización de descuentos sobre adicionales, espera de aprobación, conversión consolidada por líneas y recorrido autenticado. CI pendiente.

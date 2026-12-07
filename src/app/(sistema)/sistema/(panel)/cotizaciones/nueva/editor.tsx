@@ -218,12 +218,16 @@ export function EditorCotizacion({
   edicion,
   solicitud,
   vigenciaPorDefecto = 7,
+  adicionalOrden,
+  clienteInicial=null,
 }: {
   contexto?: ContextoCotizacion | null;
   edicion?: CotizacionParaEditar;
   solicitud: string;
   /** Días de Configuración → Parámetros (PT-11.3). */
   vigenciaPorDefecto?: number;
+  adicionalOrden?:string;
+  clienteInicial?:ClienteCotizacion|null;
 }) {
   const [estado, guardar, guardando] = useActionState(
     guardarCotizacion,
@@ -231,7 +235,7 @@ export function EditorCotizacion({
   );
   const [id] = useState(estado.valores?.solicitud ?? solicitud);
   const [revision] = useState(edicion?.revision);
-  const [cliente, setCliente] = useState(estado.valores?.cliente ?? null);
+  const [cliente, setCliente] = useState(estado.valores?.cliente ?? clienteInicial);
   const [clienteLibre, setClienteLibre] = useState(
     estado.valores?.clienteLibre ?? "",
   );
@@ -565,6 +569,7 @@ export function EditorCotizacion({
 
       <form id={formulario} action={guardar} className="erp-form mt-4">
         <input type="hidden" name="id" value={id} />
+        <input type="hidden" name="adicional_orden" value={adicionalOrden??""}/>
         <input type="hidden" name="edicion" value={edicion?.id ?? ""} />
         <input type="hidden" name="revision" value={revision ?? ""} />
         <input

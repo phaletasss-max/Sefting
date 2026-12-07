@@ -219,3 +219,7 @@ Paquete `aplicar-produccion-autorizacion-descuentos-cotizacion.sql`, después de
 ### PT-29.2 — Bandeja de descuentos
 
 Paquete `aplicar-produccion-bandeja-descuentos.sql`, después de autorización por revisión. Consulta administrativa y paginación. Pendiente CI; no aplicado.
+
+### PT-24.1 — Borradores adicionales de OT
+
+Paquete `aplicar-produccion-borradores-adicionales-ot.sql`, posterior a bandeja de descuentos. Persistencia privada y consulta comercial, sin alterar venta/OT/kardex. Pendiente CI, no aplicado.

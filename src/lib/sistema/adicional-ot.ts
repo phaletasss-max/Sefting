@@ -1,0 +1,9 @@
+import {z} from "zod";
+export const contextoAdicional=z.object({orden:z.uuid(),visita:z.uuid(),principal:z.uuid(),revision:z.number().int().positive(),
+ cliente:z.string(),vehiculo:z.string(),codigo:z.string(),version:z.number().int().positive(),estado_ot:z.string()});
+const monto=z.number().nonnegative().finite();
+export const borradoresAdicionales=z.array(z.object({
+ id:z.uuid(),principal:z.uuid(),revision:z.number().int().positive(),creado:z.string(),subtotal:monto,igv:monto,total:monto,
+ vigencia:z.number().int(),condiciones:z.string(),garantia:z.string(),estado:z.literal("borrador"),
+ lineas:z.array(z.object({orden:z.number().int(),descripcion:z.string(),unidad:z.string(),cantidad:z.number().positive(),subtotal:monto,igv:monto,total:monto})).min(1).max(100),
+}).refine(b=>Math.round((b.subtotal+b.igv)*100)===Math.round(b.total*100)&&b.lineas.reduce((s,l)=>s+Math.round(l.total*100),0)===Math.round(b.total*100))).max(100);
