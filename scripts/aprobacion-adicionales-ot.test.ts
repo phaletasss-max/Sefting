@@ -5,7 +5,7 @@ import {uuid} from "./kardex-fixture.ts";
 import {borradoresAdicionales,alcanceConsolidado} from "../src/lib/sistema/adicional-ot.ts";
 
 test("PT-24.1: envío, espera, rechazo y aprobación parcial de adicionales",async()=>{
- const {db,ids,como,uno,ingresar,orden,avanzar}=await prepararTaller();
+ const {db,ids,como,uno,ingresar,orden,avanzar,aprobarCalidad}=await prepararTaller();
  const q=uuid(0xb251),a=uuid(0xb252),b=uuid(0xb253);
  const l={producto_id:null,tipo:null,descripcion:"Diagnóstico adicional",unidad:"SERV",cantidad:"1",precio:"118.00",descuento:"0.00",afectacion:"gravado"};
  try{
@@ -45,5 +45,29 @@ test("PT-24.1: envío, espera, rechazo y aprobación parcial de adicionales",asy
   await assert.rejects(db.query("select public.convertir_cotizacion($1)",[q]),/conversión consolidada/);
   await como("mecanico");
   await assert.rejects(db.query("select public.alcance_consolidado_ot_erp($1)",[ot]),/Acceso denegado/);
+  const cierre=uuid(0xb254);
+  const decisiones=alcance.lineas.filter(l=>l.autorizada).map(l=>({clave:l.clave,estado:"realizada"}));
+  const convertir=(d:unknown)=>db.query<{r:string}>("select public.convertir_adicionales_servicios_erp($1,$2,$3) r",[cierre,ot,JSON.stringify(d)]);
+  await assert.rejects(convertir(decisiones),/Acceso denegado/);
+  await como("admin");
+  await assert.rejects(convertir(decisiones),/control de calidad/);
+  await db.query("select public.cambiar_estado_ot($1,'control_calidad',null)",[ot]);
+  await aprobarCalidad(visita);
+  await como("admin");
+  await assert.rejects(convertir(decisiones.slice(0,1)),/Confirma cada línea/);
+  await assert.rejects(convertir([...decisiones,decisiones[0]]),/duplicadas/);
+  const venta=(await convertir(decisiones)).rows[0].r;
+  assert.equal((await convertir([...decisiones].reverse())).rows[0].r,venta);
+  const total=await uno<number>("select total r from public.ventas_taller where id=$1",[venta]);
+  assert.equal(Number(total),177);
+  assert.equal(await uno("select count(*)::int r from public.ventas_taller_items where venta_id=$1",[venta]),2);
+  assert.equal(Number(await uno("select sum(subtotal) r from public.ventas_taller_items where venta_id=$1",[venta])),150);
+  assert.equal(await uno("select estado r from public.cotizaciones_erp where id=$1",[q]),"convertida");
+  await como("caja");
+  await db.query("select public.registrar_cobro_taller($1,$2,177,'transferencia',null)",[uuid(0xb255),venta]);
+  assert.equal(Number(await uno("select saldo r from public.resumen_ventas_taller where id=$1",[venta])),0);
+  await db.exec("reset role");
+  assert.equal(await uno("select count(*)::int r from privado.cierres_adicionales_lineas_ot where cierre_id=$1",[cierre]),2);
+  assert.equal(await uno("select count(*)::int r from public.ventas_taller where visita_id=$1",[visita]),1);
  }finally{await db.close();}
 });

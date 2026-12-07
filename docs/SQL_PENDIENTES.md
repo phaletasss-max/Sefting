@@ -239,3 +239,7 @@ Paquete `aplicar-produccion-aprobacion-adicionales-ot.sql`, posterior a descuent
 ### PT-24.1 — Conciliación consolidada
 
 Paquete `aplicar-produccion-alcance-consolidado-ot.sql`, posterior a aprobación presencial. Vista de alcance por RPC sin costos; envío deshabilitado por defecto hasta completar conversión. No aplicado.
+
+### PT-24.1 — Conversión de servicios adicionales
+
+Paquete `aplicar-produccion-conversion-adicionales-servicios.sql`, posterior a alcance consolidado. Cierre de servicios controlado, sin activar el interruptor. Pendiente CI; no aplicado.

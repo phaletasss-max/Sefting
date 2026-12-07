@@ -59,3 +59,7 @@ Candidato: admin revisa y envía cualquier adicional; pausa la OT en Esperando a
 ### Conciliación consolidada de alcance
 
 RPC y pantalla con líneas originales y adicionales aceptadas/rechazadas, total exacto e identificación documento/línea, consumos netos por producto y unidad sin costos. No certifica ejecución ni genera venta; no asigna consumos ambiguos automáticamente. Envío de adicionales deshabilitado por defecto mediante control privado hasta que exista conversión consolidada; permite preparar borradores. Fixture amplía prueba con aprobación parcial y total autorizado, permisos y control apagado. Pendiente CI y conversión transaccional.
+
+### Conversión consolidada: servicios
+
+Candidato transaccional en PEN, solo servicios con IGV y precio unitario representables exactamente en el esquema de venta vigente, sin consumos de repuestos. Admin confirma cada línea realizada/diferida después del control de calidad; excluye las rechazadas, conserva documento y línea origen, bloquea duplicados, registra venta y cambio de estado principal en una transacción. Prueba ampliada hasta cobro. Control privado apagado por defecto; no activar hasta cubrir repuestos, redondeos no representables, reversión, CPE y aceptación manual. No se cierra PT-24.1 todavía.
