@@ -86,6 +86,7 @@ export default async function Quotes({
     <>
       <p className="erp-label">COMERCIAL</p>
       <h1>Cotizaciones</h1>
+      {profile.rol==="admin"&&<Link className="btn btn-outline" href="/sistema/cotizaciones/descuentos">Autorizaciones de descuentos</Link>}
       <div className="flex flex-wrap gap-3">
         {puedeGestionarCotizaciones(profile.rol) && (
           <>

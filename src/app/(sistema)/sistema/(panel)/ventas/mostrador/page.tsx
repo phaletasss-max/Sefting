@@ -111,6 +111,8 @@ export default async function Mostrador({
         Volver a ventas
       </Link>
       <h1>Venta de mostrador</h1>
+      <p className="erp-muted">La venta directa conserva el precio del catálogo. Para aplicar un descuento, crea una cotización y utiliza su flujo de autorización.</p>
+      <Link className="btn btn-outline" href={"/sistema/cotizaciones/nueva"+(cliente?.id?"?cliente="+encodeURIComponent(cliente.id):"")}>Cotizar con descuento</Link>
       <p>
         {cliente?.nombre ?? "Cliente de mostrador"} ·{" "}
         <Link className="underline" href="/sistema/clientes">

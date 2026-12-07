@@ -215,3 +215,7 @@ Paquete `aplicar-produccion-devoluciones-parciales-sucesivas.sql` después de co
 ### PT-29 — Descuentos de cotizaciones
 
 Paquete `aplicar-produccion-autorizacion-descuentos-cotizacion.sql`, después de devoluciones sucesivas. Autoriza por revisión y verifica en DB al enviar. Pendiente CI, ventas directas y aprobación de criterio de precio. No aplicado.
+
+### PT-29.2 — Bandeja de descuentos
+
+Paquete `aplicar-produccion-bandeja-descuentos.sql`, después de autorización por revisión. Consulta administrativa y paginación. Pendiente CI; no aplicado.

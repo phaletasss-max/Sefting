@@ -147,6 +147,7 @@ select migracion, aplicada from (values
   ('20261207101700_devolucion_parcial_cobros_costos', to_regclass('public.costos_recuperados_devolucion_erp') is not null),
   ('20261207101800_fase_comercial_devoluciones', to_regprocedure('public.confirmar_devolucion_parcial_erp(uuid,uuid,boolean)') is not null and to_regclass('privado.control_devoluciones_parciales_erp') is not null),
   ('20261207101900_devoluciones_parciales_sucesivas', to_regclass('public.acumulado_devolucion_erp') is not null and to_regclass('privado.acumulado_linea_devolucion_erp') is not null),
-  ('20261207102000_autorizacion_descuentos_cotizacion', to_regclass('privado.autorizaciones_descuento_cotizacion') is not null and to_regprocedure('public.resolver_descuento_cotizacion(uuid,uuid,boolean,text)') is not null)
+  ('20261207102000_autorizacion_descuentos_cotizacion', to_regclass('privado.autorizaciones_descuento_cotizacion') is not null and to_regprocedure('public.resolver_descuento_cotizacion(uuid,uuid,boolean,text)') is not null),
+  ('20261207102100_bandeja_descuentos', to_regprocedure('public.bandeja_descuentos_erp(text,integer,integer)') is not null)
 ) as m(migracion, aplicada)
 order by migracion;

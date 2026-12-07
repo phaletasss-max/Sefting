@@ -41,3 +41,7 @@ Cuando todas sus partes estén ✅ (validadas con `npm test`, `npm run typecheck
 ### Candidato de cotizaciones
 
 Se usa el parámetro general existente (default 10 para nueva fila; NULL conserva ausencia de tope general) y tope individual del vendedor. Comparación por línea y agregado: precio minorista de catálogo o precio pactado si superior; líneas libres solo descuento explícito. Solicitud y decisión inmutables por revisión y huella exacta de importes/tope, permiso descuento.autorizar, guardia SQL al enviar y pantalla de detalle. Cambios invalidan la autorización; rechazo obliga nueva revisión. No altera documentos ya enviados. Pendiente validar fixtures de ventas/cotizaciones, revisar criterio de precio de catálogo con negocio, integrar ventas directas y bandeja global de pendientes. No cerrar PT.
+
+### Bandeja administrativa
+
+Bandeja paginada, solo admin con permiso descuento.autorizar: pendientes, obsoletas e historial, solicitante, motivo, tope y decisión. Revisión en el detalle vigente. Venta directa conserva precio de catálogo; un descuento se tramita mediante cotización y posterior conversión, no por un precio libre en mostrador. Pendiente comprobar el flujo de conversión y precio de referencia de catálogo, así como revisión autenticada y CI.
