@@ -147,3 +147,7 @@ Paquete `aplicar-produccion-reportes-ventas-gerencia.sql`, posterior a configura
 ### PT-13.3 — Reportes financieros
 
 Paquete `aplicar-produccion-reportes-cxp.sql`, posterior a reportes de ventas. Consolida CxP de compras y manuales en lectura, admin/caja; no aplicado. CxC PDF reutiliza el RPC vigente.
+
+### PT-13.3 — Inventario gerencial
+
+Paquete `aplicar-produccion-reportes-inventario-gerencia.sql`, después de reportes CxP. Solo lectura, admin, rotación y disponible real. No aplicado.

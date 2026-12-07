@@ -50,3 +50,7 @@ Cuando todas sus partes estén ✅ (validadas con `npm test`, `npm run typecheck
 ### Reportes financieros
 
 Candidato: CxP de compras y manuales en Excel/PDF, totales sin límite y detalle de hasta 1000 cuentas con aviso. CxC añade PDF resumen por cliente con filtros existentes. Centro de gerencia enlaza CxC, CxP y productividad. Faltan ventas por mecánico, rotación, stock crítico y recorrido autenticado.
+
+### Reportes de inventario
+
+Candidato: rotación operativa por producto y periodo (salida neta de ventas/consumo dividida por promedio de apertura y cierre), stock crítico actual con reservas y sin tránsito, Excel/PDF, acceso admin y límites explícitos. No sustituye la rotación contable ni modifica la consulta del dashboard. Pendiente CI, revisión autenticada y ventas por mecánico.
