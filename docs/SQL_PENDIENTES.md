@@ -235,3 +235,7 @@ Paquete `aplicar-produccion-descuento-auditoria-venta.sql`, posterior a historia
 ### PT-24.1 — Envío y respuesta de adicionales
 
 Paquete `aplicar-produccion-aprobacion-adicionales-ot.sql`, posterior a descuento/auditoría. Estados y guardias; adicional aprobado bloquea conversión antigua hasta integrar venta consolidada. Pendiente CI, no aplicado.
+
+### PT-24.1 — Conciliación consolidada
+
+Paquete `aplicar-produccion-alcance-consolidado-ot.sql`, posterior a aprobación presencial. Vista de alcance por RPC sin costos; envío deshabilitado por defecto hasta completar conversión. No aplicado.

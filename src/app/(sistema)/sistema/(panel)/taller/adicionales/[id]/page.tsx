@@ -2,20 +2,23 @@ import Link from "next/link";
 import {notFound} from "next/navigation";
 import {z} from "zod";
 import {requireAccess} from "@/lib/sistema/auth";
-import {contextoAdicional,borradoresAdicionales} from "@/lib/sistema/adicional-ot";
+import {contextoAdicional,borradoresAdicionales,alcanceConsolidado} from "@/lib/sistema/adicional-ot";
 import {dateTime,sol} from "@/lib/sistema/taller";
 import {GestionAdicional} from "./gestion";
+import {ResumenAlcance} from "./resumen-alcance";
 
 export default async function Adicionales({params}:{params:Promise<{id:string}>}){
  const {client,profile}=await requireAccess();
  const id=z.uuid().safeParse((await params).id);
  if(!id.success||!["admin","vendedor"].includes(profile.rol))notFound();
- const [c,h]=await Promise.all([client.rpc("contexto_adicional_ot_erp",{p_orden:id.data}),client.rpc("borradores_adicionales_ot_erp",{p_orden:id.data})]);
+ const [c,h,a]=await Promise.all([client.rpc("contexto_adicional_ot_erp",{p_orden:id.data}),client.rpc("borradores_adicionales_ot_erp",{p_orden:id.data}),client.rpc("alcance_consolidado_ot_erp",{p_orden:id.data})]);
+ const alcance=alcanceConsolidado.safeParse(a.data);
  const ctx=contextoAdicional.safeParse(c.data),hist=borradoresAdicionales.safeParse(h.data);
  return <>
   <Link className="underline" href={ctx.success?"/sistema/taller/visita/"+ctx.data.visita:"/sistema/taller"}>Volver al taller</Link>
   <h1>Cotizaciones adicionales de la OT</h1>
   <p className="erp-notice">La revisión comercial y la respuesta del cliente se registran por separado. Los adicionales aprobados todavía requieren conversión consolidada y no autorizan consumo de stock.</p>
+  {!a.error&&alcance.success?<ResumenAlcance datos={alcance.data}/>:<p className="erp-muted">No hay alcance comercial conciliable.</p>}
   {ctx.success&&!c.error&&<Link className="btn" href={"/sistema/cotizaciones/nueva?orden="+id.data}>Nuevo borrador adicional</Link>}
   {h.error||!hist.success?<p role="alert">No se pudo consultar el historial.</p>:hist.data.length===0?<p>Sin borradores adicionales.</p>:hist.data.map(b=><section className="erp-panel erp-card" key={b.id}>
    <h2>{b.estado} · {dateTime.format(new Date(b.creado))}</h2>
@@ -25,7 +28,7 @@ export default async function Adicionales({params}:{params:Promise<{id:string}>}
    <p>Vigencia propuesta {b.vigencia} días · {b.condiciones} · {b.garantia}</p>
    {b.vence&&<p>Vence {b.vence}</p>}
    {b.resuelta&&<p>Respuesta de {b.firmante} · {b.motivo} · líneas aprobadas: {b.aprobadas.join(', ')||'ninguna'} · total autorizado {sol.format(b.lineas.filter(l=>b.aprobadas.includes(l.orden)).reduce((s,l)=>s+l.total,0))}</p>}
-   <GestionAdicional b={b} orden={id.data} rol={profile.rol}/>
+   {(b.estado!=="borrador"||(!a.error&&alcance.success&&alcance.data.habilitado))&&<GestionAdicional b={b} orden={id.data} rol={profile.rol}/>}
   </section>)}
  </>;
 }

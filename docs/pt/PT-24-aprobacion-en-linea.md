@@ -55,3 +55,7 @@ Editor comercial reutilizado para guardar adicionales por OT, con referencia y r
 ### Envío y respuesta documentada
 
 Candidato: admin revisa y envía cualquier adicional; pausa la OT en Esperando aprobación; ventas/admin registran respuesta presencial por líneas con nombre y evidencia. Una propuesta enviada a la vez, control de vigencia y revisión principal, rechazo, restauración del estado previo y auditoría. El RPC antiguo de venta no puede omitir adicionales enviados/aprobados. No es firma electrónica ni autoriza stock/consumo; falta conversión consolidada y acceso público seguro. Pendiente CI.
+
+### Conciliación consolidada de alcance
+
+RPC y pantalla con líneas originales y adicionales aceptadas/rechazadas, total exacto e identificación documento/línea, consumos netos por producto y unidad sin costos. No certifica ejecución ni genera venta; no asigna consumos ambiguos automáticamente. Envío de adicionales deshabilitado por defecto mediante control privado hasta que exista conversión consolidada; permite preparar borradores. Fixture amplía prueba con aprobación parcial y total autorizado, permisos y control apagado. Pendiente CI y conversión transaccional.
