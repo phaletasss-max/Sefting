@@ -37,7 +37,8 @@ export default async function DetalleCotizacion({
 }) {
   const { client, profile } = await requireAccess();
   const id = z.uuid().safeParse((await params).id);
-  if (!id.success || profile.rol === "mecanico") notFound();
+  if (!id.success || !["admin", "vendedor", "caja"].includes(profile.rol))
+    notFound();
 
   const { error: errorVigencia } = await client.rpc("vencer_cotizaciones", {
     p_id: id.data,
@@ -74,10 +75,7 @@ export default async function DetalleCotizacion({
   const modo = puedeGestionarCotizaciones(profile.rol)
     ? modoEdicionCotizacion(c)
     : null;
-  const pdf =
-    c.presupuesto_global && c.visita_id
-      ? "/sistema/documento/cotizacion/" + c.visita_id
-      : null;
+  const pdf = "/sistema/cotizaciones/" + id.data + "/pdf";
 
   return (
     <>
@@ -117,6 +115,9 @@ export default async function DetalleCotizacion({
             Ver / imprimir PDF
           </a>
         )}
+        <a className="btn btn-outline" href={pdf + "?descargar=1"}>
+          Descargar PDF
+        </a>
       </div>
 
       {(modo === "borrador" || modo === "version") && (

@@ -310,13 +310,11 @@ export default async function Quotes({
                               Ver visita
                             </Link>
                           )}
-                          {x.presupuesto_global && x.visita_id && (
+                          {
                             <div className="flex flex-wrap gap-2">
                               <a
                                 className="underline"
-                                href={
-                                  "/sistema/documento/cotizacion/" + x.visita_id
-                                }
+                                href={"/sistema/cotizaciones/" + x.id + "/pdf"}
                                 target="_blank"
                                 rel="noopener"
                               >
@@ -325,15 +323,16 @@ export default async function Quotes({
                               <a
                                 className="underline"
                                 href={
-                                  "/sistema/documento/cotizacion/" +
-                                  x.visita_id +
+                                  "/sistema/cotizaciones/" +
+                                  x.id +
+                                  "/pdf" +
                                   "?descargar=1"
                                 }
                               >
                                 Descargar PDF
                               </a>
                             </div>
-                          )}
+                          }
                         </td>
                       </tr>
                     ))}

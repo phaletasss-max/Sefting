@@ -378,6 +378,28 @@ export default async function Visit({
                 Ver cotización {cotizacion.codigo}
               </Link>
             )}
+            {cotizacion && (
+              <>
+                <a
+                  className="btn btn-outline"
+                  href={"/sistema/cotizaciones/" + cotizacion.id + "/pdf"}
+                  target="_blank"
+                  rel="noopener"
+                >
+                  Ver PDF cotización
+                </a>
+                <a
+                  className="btn btn-outline"
+                  href={
+                    "/sistema/cotizaciones/" +
+                    cotizacion.id +
+                    "/pdf?descargar=1"
+                  }
+                >
+                  Descargar PDF
+                </a>
+              </>
+            )}
             {puedeCotizar && (
               <Link
                 className="btn"

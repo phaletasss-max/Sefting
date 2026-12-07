@@ -18,6 +18,10 @@ export type DocumentoCotizacion = {
   condiciones?: string;
   garantia?: string;
   estado?: string;
+  cuentas?: string;
+  aceptacion?: string;
+  firmaAceptacion?: boolean;
+  precioConIgv?: boolean;
   lineas: {
     descripcion: string;
     cantidad: string;
@@ -97,9 +101,9 @@ export async function renderCotizacion(
     texto(s, x - f.widthOfTextAtSize(limpio(s, f), t), yy, t, f);
   function parrafo(s: string, t = 9, f = normal) {
     for (const l of partir(s, f, t, util)) {
-      reservar(t + 5);
+      reservar(t + 3);
       texto(l, m, y - t, t, f);
-      y -= t + 5;
+      y -= t + 3;
     }
   }
   function cabecera() {
@@ -131,7 +135,7 @@ export async function renderCotizacion(
       texto(l, x, yy, 8, normal, gris);
       yy -= 10;
     }
-    y = Math.min(y - 62, yy - 10);
+    y = Math.min(y - 54, yy - 8);
     texto("COTIZACIÓN DE SERVICIO", m, y - 14, 15, bold, vino);
     y -= 24;
     texto("Referencia: " + d.referencia, m, y - 9, 8, normal, gris);
@@ -148,7 +152,13 @@ export async function renderCotizacion(
     p.drawRectangle({ x: m, y: y - 23, width: util, height: 23, color: fondo });
     texto("Descripción / afectación", m + 5, y - 15, 8, bold);
     derecha("Cant.", m + 267, y - 15, 8, bold);
-    derecha("P. unit.", m + 347, y - 15, 8, bold);
+    derecha(
+      d.precioConIgv ? "P. unit.*" : "P. unit.",
+      m + 347,
+      y - 15,
+      8,
+      bold,
+    );
     derecha("Desc.", m + 427, y - 15, 8, bold);
     derecha("Importe", w - m - 5, y - 15, 8, bold);
     y -= 25;
@@ -161,6 +171,8 @@ export async function renderCotizacion(
   if (d.vehiculo) parrafo("Vehículo: " + d.vehiculo);
   if (d.vigencia) parrafo("Vigencia: " + d.vigencia);
   if (d.estado) parrafo(d.estado, 9, bold);
+  if (d.precioConIgv)
+    parrafo("* Precios e importes de línea con IGV cuando corresponde.", 8);
   y -= 7;
   tabla();
   for (const l of d.lineas) {
@@ -172,21 +184,23 @@ export async function renderCotizacion(
     );
     let primero = true;
     for (const fila of filas) {
-      if (y - 24 < m + 18) {
-        reservar(24);
+      if (y - 30 < m + 18) {
+        reservar(30);
         tabla();
       }
+      const alto = primero ? 25 : 14;
       texto(fila, m + 5, y - 12);
       if (primero) {
-        derecha(l.cantidad + " " + l.unidad, m + 267, y - 12, 8);
+        derecha(l.cantidad, m + 267, y - 12, 8);
+        derecha(l.unidad, m + 267, y - 23, 7);
         derecha(moneda(l.precio), m + 347, y - 12, 8);
         derecha(moneda(l.descuento), m + 427, y - 12, 8);
         derecha(moneda(l.total), w - m - 5, y - 12, 8, bold);
         primero = false;
       }
-      y -= 14;
+      y -= alto;
     }
-    y -= 6;
+    y -= 3;
     p.drawLine({
       start: { x: m, y },
       end: { x: w - m, y },
@@ -214,15 +228,22 @@ export async function renderCotizacion(
     parrafo("Garantía", 10, bold);
     parrafo(d.garantia);
   }
-  reservar(85);
-  y -= 36;
-  p.drawLine({
-    start: { x: m, y },
-    end: { x: m + 200, y },
-    thickness: 0.8,
-    color: gris,
-  });
-  texto("Firma de aceptación del cliente", m, y - 15, 9);
+  if (d.cuentas?.trim()) {
+    parrafo("Datos bancarios para el pago", 10, bold);
+    parrafo(d.cuentas);
+  }
+  if (d.aceptacion) parrafo(d.aceptacion, 9, bold);
+  if (d.firmaAceptacion !== false) {
+    reservar(60);
+    y -= 28;
+    p.drawLine({
+      start: { x: m, y },
+      end: { x: m + 200, y },
+      thickness: 0.8,
+      color: gris,
+    });
+    texto("Firma de aceptación del cliente", m, y - 15, 9);
+  }
   const paginas = doc.getPages();
   paginas.forEach((pagina, i) =>
     pagina.drawText(

@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import { after, before, test } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
+import { prepararCotizacionDocumento } from "../src/lib/sistema/cotizacion-documento.ts";
 import { createAuthFixture } from "./sistema-auth-fixture.ts";
 
 const roles = {
@@ -312,6 +313,40 @@ test("rechaza estados inválidos, importe cero y roles sin permiso", async () =>
     db.query("select public.convertir_cotizacion($1)", [borrador]),
     denegada,
   );
+});
+
+test("el PDF oficial concilia los datos de la vista real por versión", async () => {
+  await como("vendedor");
+  const id = await valor<string>(
+    "select public.crear_cotizacion($1, null, null, $2, 7, 'Al contado', '', $3) as dato",
+    [randomUUID(), "Cliente ficticio PDF", lineas],
+  );
+  const q = await valor<unknown>(
+    "select to_jsonb(q) as dato from public.resumen_cotizaciones_erp q where q.id=$1",
+    [id],
+  );
+  const d = prepararCotizacionDocumento(
+    q,
+    {
+      nombre: "Empresa ficticia",
+      ruc: "20123456789",
+      direccion: "",
+      telefono: "",
+    },
+    { hoy: "2026-12-07" },
+  );
+  assert.ok(d);
+  assert.equal(d.lineas.length, 2);
+  assert.equal(d.total, 148);
+  assert.equal(d.subtotal, 130);
+  assert.equal(d.igv, 18);
+  assert.equal(d.descuento, 1);
+  await como("mecanico", "aal1");
+  const ocultas = await db.query(
+    "select id from public.resumen_cotizaciones_erp where id=$1",
+    [id],
+  );
+  assert.equal(ocultas.rows.length, 0);
 });
 
 test("el paquete SQL de producción rechaza una segunda aplicación", async () => {

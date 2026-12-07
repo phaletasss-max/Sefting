@@ -13,6 +13,8 @@ La rama `feat/pt-16-2-actas-danos` reúne **72 de 108 partes validadas en códig
 
 PT-03.7: implementada la lectura de seguimiento comercial y su exportación; queda validar la interfaz autenticada y el límite de consulta con los datos del negocio antes de subir el dashboard a 100 %.
 
+PT-03.6: PDF oficial por versión implementado con líneas registradas, conciliación de importes, datos empresariales y acceso desde cotización/taller. Pruebas de conciliación y render A4 con ocho líneas realizadas. Falta recorrido autenticado de PT-03.6 y PT-03.7; se mantienen 72 partes cerradas de 108, con 2 adicionales implementadas pendientes de dicha validación (74/108 = 68,52 % con código). Los porcentajes históricos de la tabla se mantienen hasta cierre oficial. Dashboard: 100 % de funcionalidades previstas en código, 95 % de avance auditado.
+
 ## Decisiones tomadas
 
 | Tema                                                                                      | Decisión                                                                                                                                                                                                                                                                                                                                                                                                       |

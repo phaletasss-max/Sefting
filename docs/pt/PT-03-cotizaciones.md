@@ -75,7 +75,7 @@ Código actual de la zona:
 - **Depende de:** PT-03.2
 - **Hecho cuando:** el PDF se imprime en una hoja A4 y cuadra con la pantalla.
 
-- **Avance:** PDF A4 del presupuesto global con logo, razón social y RUC desde configuración. Pendiente el PDF de la cotización con líneas, número, versión, vigencia, condiciones y datos bancarios.
+- **Avance:** PDF A4 oficial por UUID de versión en cotizaciones/[id]/pdf: lee líneas e importes de la vista existente, concilia centavos, muestra estado, versión, vigencia, condiciones, garantía, datos de cliente/vehículo y cuentas bancarias configuradas. No recalcula totales ni ofrece firma de aceptación de una versión vencida, reemplazada o cerrada. Accesos desde detalle, listado y taller. Se conserva la ruta histórica por visita; sin SQL nuevo. Pruebas del adaptador contra la vista real en PGlite, rechazo de datos inconsistentes, ocho líneas en A4 y paginación de 100 líneas. Revisión visual de A4 con datos ficticios completada; pendiente recorrido autenticado.
 
 ### PT-03.7 🟨 Seguimiento en el dashboard
 
