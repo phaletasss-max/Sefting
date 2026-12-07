@@ -47,6 +47,8 @@ Hoy el stock es el saldo importado (`existencias.fisico`) más `stock_operativo_
 
 - **Refuerzo:** captura con validación compartida, ceros iniciales preservados, bloqueo de envíos simultáneos en la interfaz, conservación de datos al rechazo y bloqueo ante respuesta incierta. No reintenta automáticamente el RPC acumulativo. Prueba del adaptador contra PGlite y casos de error. Falta lector físico y recorrido autenticado.
 
+- **Integración candidata:** el RPC idempotente guarda la respuesta por solicitud, operador y datos. La interfaz conserva UUID y entrada en sessionStorage de la pestaña antes del envío, permite recuperar y repetir la misma solicitud y exige verificación explícita antes de descartarla. Pendiente CI y prueba autenticada con lector físico. No se marca como cerrado.
+
 - **Interfaz:** `inventario/conteos/`: captura rápida por código de barras o SKU (el lector actúa como teclado), lista de diferencias valorizadas, aprobar o anular.
 - **Depende de:** PT-06.2
 - **Hecho cuando:** se cuenta un almacén de prueba con el lector.

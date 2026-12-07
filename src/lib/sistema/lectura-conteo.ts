@@ -27,6 +27,27 @@ export function parametrosLectura(d: z.infer<typeof lecturaConteo>) {
     p_sumar: d.modo === "sumar",
   };
 }
+export const lecturaIdempotente = lecturaConteo.safeExtend({
+  solicitud: z.uuid(),
+});
+export type LecturaPendiente = z.infer<typeof lecturaIdempotente>;
+
+export function parametrosLecturaIdempotente(d: LecturaPendiente) {
+  return { ...parametrosLectura(d), p_solicitud: d.solicitud };
+}
+
+export function mismaLectura(
+  a: z.infer<typeof lecturaConteo>,
+  b: z.infer<typeof lecturaConteo>,
+) {
+  return (
+    a.id === b.id &&
+    a.codigo === b.codigo &&
+    a.cantidad === b.cantidad &&
+    a.modo === b.modo
+  );
+}
+
 export const respuestaLectura = z.object({
   producto_id: z.string().min(1),
   nombre: z.string().min(1),
@@ -35,7 +56,7 @@ export const respuestaLectura = z.object({
     .transform(Number)
     .pipe(z.number().finite().nonnegative()),
 });
-/** No reintentar automáticamente: el RPC acumulativo no tiene clave idempotente. */
+/** Una respuesta incierta nunca autoriza generar otra solicitud. */
 export function resultadoLectura(
   error: { code?: string; message: string } | null,
   data: unknown,
@@ -46,7 +67,7 @@ export function resultadoLectura(
     return {
       tipo: "incierta" as const,
       mensaje:
-        "No se confirmó la lectura. Actualiza el conteo y verifica la cantidad antes de volver a escanear; repetir podría sumar dos veces.",
+        "No se confirmó la lectura. Reintenta con la misma solicitud o verifica el conteo antes de registrar otra.",
     };
   }
   const r = respuestaLectura.safeParse(data);
@@ -54,7 +75,7 @@ export function resultadoLectura(
     return {
       tipo: "incierta" as const,
       mensaje:
-        "La respuesta no permite confirmar la cantidad. Actualiza el conteo antes de repetir la lectura.",
+        "La respuesta no permite confirmar la cantidad. Recupera la misma solicitud antes de registrar otra.",
     };
   return {
     tipo: "confirmada" as const,

@@ -9,6 +9,11 @@ import {
   registrarLectura,
   type EstadoConteo,
 } from "./actions";
+import {
+  lecturaConteo,
+  lecturaIdempotente,
+  mismaLectura,
+} from "@/lib/sistema/lectura-conteo";
 
 const inicial: EstadoConteo = { error: "", ok: "", lecturas: 0 };
 
@@ -83,15 +88,42 @@ export function CapturaConteo({ id }: { id: string }) {
   const [valor, setValor] = useState("");
   const [cantidad, setCantidad] = useState("1");
   const [modo, setModo] = useState("sumar");
+  const [aviso, setAviso] = useState("");
+  const clave = `sefting:conteo:pendiente:${id}`;
   const [estado, registrar, registrando] = useActionState(
     async (anterior: EstadoConteo, form: FormData) => {
+      const entrada = lecturaConteo.safeParse(Object.fromEntries(form));
+      if (!entrada.success)
+        return { ...anterior, error: "Revisa los datos de la lectura.", ok: "" };
       let siguiente: EstadoConteo;
+      let repetida = false;
       try {
+        const guardada = sessionStorage.getItem(clave);
+        const pendiente = guardada
+          ? lecturaIdempotente.parse(JSON.parse(guardada))
+          : null;
+        repetida = pendiente !== null;
+        if (pendiente && !mismaLectura(pendiente, entrada.data))
+          return {
+            error: "Recupera la lectura pendiente antes de registrar otra.",
+            ok: "",
+            lecturas: anterior.lecturas,
+          };
+        const solicitud = pendiente?.solicitud ?? crypto.randomUUID();
+        sessionStorage.setItem(
+          clave,
+          JSON.stringify({ ...entrada.data, solicitud }),
+        );
+        form.set("solicitud", solicitud);
         siguiente = await registrarLectura(anterior, form);
+        if (siguiente.ok || (!siguiente.incierta && !repetida))
+          sessionStorage.removeItem(clave);
+        else if (!siguiente.incierta)
+          siguiente = { ...siguiente, incierta: true };
       } catch {
         siguiente = {
           error:
-            "No se confirmó la lectura. Actualiza y verifica la cantidad antes de repetir.",
+            "No se confirmó la lectura. Recupera la solicitud pendiente y verifica antes de registrar otra.",
           ok: "",
           lecturas: anterior.lecturas,
           incierta: true,
@@ -118,7 +150,7 @@ export function CapturaConteo({ id }: { id: string }) {
     <form
       action={registrar}
       onSubmit={(e) => {
-        if (bloqueo.current || registrando || estado.incierta) {
+        if (bloqueo.current || registrando) {
           e.preventDefault();
           return;
         }
@@ -171,8 +203,12 @@ export function CapturaConteo({ id }: { id: string }) {
         </select>
       </label>
       <div>
-        <button className="btn" disabled={registrando || estado.incierta}>
-          {registrando ? "Registrando…" : "Registrar"}
+        <button className="btn" disabled={registrando}>
+          {registrando
+            ? "Registrando…"
+            : estado.incierta
+              ? "Reintentar misma lectura"
+              : "Registrar"}
         </button>
       </div>
       <p className="erp-muted">
@@ -183,15 +219,47 @@ export function CapturaConteo({ id }: { id: string }) {
         <Avisos estado={estado} />
         <p>Lecturas confirmadas en esta sesión: {estado.lecturas}</p>
       </div>
-      {estado.incierta && (
-        <button
-          type="button"
-          className="btn btn-outline"
-          onClick={() => window.location.reload()}
-        >
-          Actualizar y verificar conteo
-        </button>
-      )}
+      <button
+        type="button"
+        className="btn btn-outline"
+        disabled={registrando}
+        onClick={() => {
+          try {
+            const guardada = sessionStorage.getItem(clave);
+            if (!guardada) {
+              setAviso("No hay una lectura pendiente en esta pestaña.");
+              return;
+            }
+            const p = lecturaIdempotente.parse(JSON.parse(guardada));
+            if (p.id !== id) throw new Error("Conteo distinto");
+            setValor(p.codigo);
+            setCantidad(p.cantidad);
+            setModo(p.modo);
+            setAviso("Lectura recuperada. Pulsa Registrar para confirmar la misma solicitud.");
+          } catch {
+            setAviso("No se pudo recuperar la lectura. Verifica el conteo antes de continuar.");
+          }
+        }}
+      >
+        Recuperar lectura pendiente
+      </button>
+      <button
+        type="button"
+        className="btn btn-outline"
+        disabled={registrando}
+        onClick={() => {
+          if (!window.confirm("¿Verificaste el conteo y resolviste la lectura pendiente? No se volverá a enviar esa solicitud.")) return;
+          try {
+            sessionStorage.removeItem(clave);
+            window.location.reload();
+          } catch {
+            setAviso("No se pudo borrar la solicitud local.");
+          }
+        }}
+      >
+        Descartar pendiente tras verificar
+      </button>
+      {aviso && <p role="status">{aviso}</p>}
     </form>
   );
 }

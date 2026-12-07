@@ -5,8 +5,8 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { accesoAccion } from "@/lib/sistema/acceso-accion";
 import {
-  lecturaConteo,
-  parametrosLectura,
+  lecturaIdempotente,
+  parametrosLecturaIdempotente,
   resultadoLectura,
 } from "@/lib/sistema/lectura-conteo";
 import { registrarDenegado } from "@/lib/sistema/permisos";
@@ -65,7 +65,7 @@ export async function registrarLectura(
   form: FormData,
 ): Promise<EstadoConteo> {
   const { client } = await accesoAccion("conteo.registrar");
-  const datos = lecturaConteo.safeParse(Object.fromEntries(form));
+  const datos = lecturaIdempotente.safeParse(Object.fromEntries(form));
   if (!datos.success)
     return {
       error:
@@ -73,16 +73,9 @@ export async function registrarLectura(
       ok: "",
       lecturas: anterior.lecturas,
     };
-  if (anterior.incierta)
-    return {
-      error: "Actualiza y comprueba la cantidad antes de otra lectura.",
-      ok: "",
-      lecturas: anterior.lecturas,
-      incierta: true,
-    };
   const { data, error } = await client.rpc(
-    "registrar_conteo_erp",
-    parametrosLectura(datos.data),
+    "registrar_lectura_conteo_erp",
+    parametrosLecturaIdempotente(datos.data),
   );
   if (error) await registrarDenegado(client, error);
   const r = resultadoLectura(error, data);
@@ -149,7 +142,7 @@ export async function aprobarConteo(_anterior: EstadoConteo, form: FormData) {
   return accionConteo(
     "aprobar_conteo_erp",
     form,
-    "Conteo aprobado: el stock quedó igual a lo contado.",
+    "Conteo aprobado: se aplicaron las diferencias al stock vigente.",
   );
 }
 export async function anularConteo(_anterior: EstadoConteo, form: FormData) {

@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   lecturaConteo,
+  lecturaIdempotente,
+  mismaLectura,
+  parametrosLecturaIdempotente,
   parametrosLectura,
   resultadoLectura,
 } from "../src/lib/sistema/lectura-conteo.ts";
@@ -70,4 +73,19 @@ test("distingue lectura confirmada, rechazo de validación e incertidumbre sin r
     resultadoLectura(null, { nombre: "Filtro", contado: null }).tipo,
     "incierta",
   );
+});
+
+test("el reintento conserva UUID y datos exactos de la lectura", () => {
+  const solicitud = "00000000-0000-4000-8000-000000000002";
+  const pendiente = lecturaIdempotente.parse({ ...base, solicitud });
+  const recuperada = lecturaIdempotente.parse(
+    JSON.parse(JSON.stringify(pendiente)),
+  );
+  assert.deepEqual(
+    parametrosLecturaIdempotente(recuperada),
+    { ...parametrosLectura(pendiente), p_solicitud: solicitud },
+  );
+  assert.equal(mismaLectura(pendiente, recuperada), true);
+  assert.equal(mismaLectura(pendiente, { ...recuperada, cantidad: "2" }), false);
+  assert.equal(lecturaIdempotente.safeParse(base).success, false);
 });
