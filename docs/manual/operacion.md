@@ -12,7 +12,7 @@ Volver al [índice del manual](README.md). Para el responsable del proyecto (req
 
 ### 2. Respaldo propio con `pg_dump` (opcional o si el plan no lo incluye)
 
-En una computadora de confianza con PostgreSQL 15 o superior instalado:
+En una computadora de confianza con PostgreSQL **17** o superior instalado (el servidor de producción es 17.x y un `pg_dump` más antiguo se niega a respaldarlo):
 
 ```bash
 # La cadena de conexión está en Supabase → Connect → Session pooler. No la guardes en archivos del repo.
@@ -22,6 +22,8 @@ pg_dump "$SUPABASE_DB_URL" --format=custom --no-owner --no-privileges \
 # Cifrar antes de guardarlo fuera de la computadora:
 gpg --symmetric --cipher-algo AES256 "sefting-$(date +%Y%m%d).dump"
 ```
+
+Antes de cifrar, comprueba que el archivo abre: `pg_restore --list "sefting-$(date +%Y%m%d).dump" | head` debe listar tablas de `public`, `privado`, `storage` y `supabase_migrations`.
 
 Guarda el `.gpg` en un lugar distinto de Supabase (disco externo o nube privada) y la frase de cifrado en el gestor de contraseñas. Borra el `.dump` sin cifrar.
 
