@@ -2,6 +2,14 @@
 
 Los paquetes originales documentan validación local; los candidatos posteriores requieren CI y revisión antes de aplicación. No se han aplicado a producción. El responsable de Supabase aplicará el SQL en producción y confirmará el diagnóstico antes de promover la rama.
 
+> **Estado al 2026-12-08.**
+>
+> - Producción tiene las migraciones hasta `20261203002300`. También tiene 13 migraciones de una línea abandonada (`20261202050000` a `20261202090005`), que hay que reconciliar antes del primer paquete.
+> - Ninguno de los 50 paquetes de esta lista está aplicado: son los 5 de la tabla de arriba y los 45 de la cadena de `scripts/sql-produccion-integracion.test.ts`.
+> - La rama `feat/erp-montaje-integrado` ya llama funciones de 34 de las 36 migraciones candidatas (`20261207100400` a `20261207103900`). Las otras dos (`101400` y `102400`) son dependencias privadas de las demás. Por eso, para publicar la rama hay que aplicar los 50 paquetes en orden.
+> - Las notas «candidato», «no aplicar» o «no aplicado» de las secciones de abajo se escribieron antes de que el código usara esos paquetes. Hoy significan solo «pendiente de aplicación».
+> - Los paquetes que traen un interruptor se aplican igual. Son la confirmación de devoluciones parciales y el envío y la conversión consolidada de adicionales. Su interruptor queda apagado por defecto y aplicar el paquete no los activa.
+
 ## Inventario de paquetes pendientes
 
 | Orden  | Migración                                        | SQL para producción                                                                                      | Función                                                                                                                                                                   | Estado                  |
