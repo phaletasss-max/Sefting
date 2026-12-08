@@ -31,6 +31,10 @@ public/media/hero/*
 
 # Archivos locales que nunca deben subirse (el repositorio es público)
 creds.txt
+# Certificados y claves (p. ej. el CA de Supabase para conexiones locales)
+*.crt
+*.pem
+*.key
 .claude/settings.local.json
 .claude/worktrees/
 # PDF de la simulación de la ruta (scripts/ruta-taller.test.ts con RUTA_PDF=ruta-pdf)
