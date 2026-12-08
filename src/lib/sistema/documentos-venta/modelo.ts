@@ -327,7 +327,8 @@ export function requiereDocumentoBoleta(
 }
 
 export function formaPagoImpresion(tipo: TipoVenta, pago: Venta["pago"]) {
-  if (tipo !== "nota") return pago.forma === "credito" ? "Crédito" : "Contado";
+  if (tipo !== "nota" || pago.forma === "credito")
+    return pago.forma === "credito" ? "Crédito" : "Contado";
   if (!pago.saldo) return "Contado";
   return pago.forma === "contado" && (pago.adelanto ?? 0) > 0
     ? "Contado con adelanto"

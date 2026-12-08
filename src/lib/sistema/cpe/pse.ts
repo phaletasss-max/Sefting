@@ -38,10 +38,32 @@ const dos = (c: number) => (c / 100).toFixed(2);
 const unitario = (c: number, cantidad: number) =>
   Number((c / 100 / cantidad).toFixed(10));
 
+/** AAAA-MM-DD → DD-MM-AAAA, el formato de fechas de la API. */
+const fechaApi = (fecha: string) => fecha.split("-").reverse().join("-");
+
+/**
+ * Forma de pago de la factura (obligatoria en SUNAT desde 2021): sin datos es contado; al
+ * crédito se envían las cuotas con su fecha de pago y el vencimiento de la última.
+ */
+function formaPago(cpe: Comprobante, venta: Venta): Json {
+  if (cpe.tipo !== "factura" || venta.pago.forma !== "credito") return {};
+  const cuotas = venta.pago.cuotas;
+  return {
+    condiciones_de_pago: "CRÉDITO",
+    fecha_de_vencimiento: fechaApi(cuotas[cuotas.length - 1]?.fecha ?? ""),
+    venta_al_credito: cuotas.map((q, i) => ({
+      cuota: i + 1,
+      fecha_de_pago: fechaApi(q.fecha),
+      importe: dos(q.importe),
+    })),
+  };
+}
+
 export function payloadEmision(cpe: Comprobante, venta: Venta): Json {
   const [anio, mes, dia] = cpe.fecha_emision.split("-");
   const documento = venta.cliente.documento ?? "";
   return {
+    ...formaPago(cpe, venta),
     operacion: "generar_comprobante",
     tipo_de_comprobante: codigoTipo[cpe.tipo],
     serie: cpe.serie,

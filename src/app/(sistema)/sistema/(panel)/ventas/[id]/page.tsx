@@ -24,6 +24,18 @@ import { FormularioAnulacionMostrador } from "../mostrador/formulario";
 import { AdelantosVenta } from "../adelantos/adelantos-venta";
 import { MonedaVenta } from "../moneda/moneda-venta";
 import { usd } from "@/lib/sistema/moneda";
+import { CondicionPago } from "./condicion-pago";
+
+/** AAAA-MM-DD de hoy en Lima, desplazado en días. */
+function diaLima(dias: number) {
+  const hoy = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Lima",
+  }).format(new Date());
+  const fecha = new Date(hoy + "T12:00:00Z");
+  fecha.setUTCDate(fecha.getUTCDate() + dias);
+  return fecha.toISOString().slice(0, 10);
+}
+const fechaCorta = (dia: string) => dia.split("-").reverse().join("/");
 
 const estadosCpe: Record<string, string> = {
   preparado: "Preparado",
@@ -78,12 +90,15 @@ export default async function Venta({
       searchParams,
       client
         .from("ventas_taller")
-        .select("moneda")
+        .select("moneda,forma_pago,credito_vence")
         .eq("id", id.data)
         .maybeSingle(),
     ]);
   // Una venta en dólares se cobra con el formulario de moneda (PT-28.3).
   const enDolares = moneda.data?.moneda === "USD";
+  // PT-09.4: contado por defecto; el crédito lo fija administración antes del comprobante.
+  const credito = moneda.data?.forma_pago === "credito";
+  const creditoVence: string | null = moneda.data?.credito_vence ?? null;
   const comprobante = cpe.data;
   const nota = notaCredito.data;
   if (cabecera.error)
@@ -109,7 +124,7 @@ export default async function Venta({
     !comprobante ||
     comprobante.estado === "rechazado" ||
     nota?.estado === "aceptado";
-  const tieneParcial=Number(venta.ajuste_parcial??0)>0;
+  const tieneParcial = Number(venta.ajuste_parcial ?? 0) > 0;
   const cobradoBruto = Number(venta.cobrado_bruto ?? venta.cobrado);
   const cobroConfirmado = cobros.data?.some(
     (cobro) => cobro.id === filtros.cobro,
@@ -143,9 +158,18 @@ export default async function Venta({
           </Link>
         )}
       </div>
-      {!venta.anulada && rolesRegistrarCobro.includes(profile.rol) && !enDolares && (
-        <Link className="btn btn-outline" href={"/sistema/ventas/"+id.data+"/devolucion-parcial"}>{tieneParcial?"Historial de devolución parcial":"Preparar devolución parcial"}</Link>
-      )}
+      {!venta.anulada &&
+        rolesRegistrarCobro.includes(profile.rol) &&
+        !enDolares && (
+          <Link
+            className="btn btn-outline"
+            href={"/sistema/ventas/" + id.data + "/devolucion-parcial"}
+          >
+            {tieneParcial
+              ? "Historial de devolución parcial"
+              : "Preparar devolución parcial"}
+          </Link>
+        )}
       <section className="erp-panel erp-card" aria-labelledby="documentos">
         <h2 id="documentos">Documentos de la venta</h2>
         <ul className="space-y-3">
@@ -228,6 +252,32 @@ export default async function Venta({
           borrador.
         </p>
       </section>
+      <section className="erp-panel erp-card" aria-labelledby="condicion">
+        <h2 id="condicion">Condición de pago</h2>
+        <p>
+          <strong>{credito ? "Crédito" : "Contado"}</strong>
+          {credito &&
+            creditoVence &&
+            ` · el cliente paga el saldo hasta el ${fechaCorta(creditoVence)}`}
+        </p>
+        {profile.rol === "admin" && !venta.anulada && !comprobante && (
+          <>
+            <p className="erp-muted">
+              El taller vende al contado. Usa crédito solo si administración lo
+              autoriza: se emite con factura, el saldo queda en cuentas por
+              cobrar y entregar el vehículo con saldo necesita la autorización
+              de saldo.
+            </p>
+            <CondicionPago
+              venta={id.data}
+              forma={credito ? "credito" : "contado"}
+              vence={creditoVence}
+              minimo={diaLima(1)}
+              maximo={diaLima(365)}
+            />
+          </>
+        )}
+      </section>
       {profile.rol === "admin" && (
         <section className="erp-panel erp-card" aria-labelledby="cpe">
           <h2 id="cpe">Comprobante electrónico (SUNAT)</h2>
@@ -242,9 +292,11 @@ export default async function Venta({
           ) : !comprobante ? (
             venta.anulada ? (
               <p className="erp-muted">Una venta anulada no se factura.</p>
-            ) : Number(venta.saldo) > 0 ? (
+            ) : Number(venta.saldo) > 0 && !credito ? (
               <p className="erp-muted">
-                Registra el cobro completo antes de emitir la boleta o factura.
+                Registra el cobro completo antes de emitir la boleta o factura,
+                o, si administración autoriza crédito, cambia la condición de
+                pago.
               </p>
             ) : (
               <>
@@ -259,6 +311,7 @@ export default async function Venta({
                   cliente={venta.cliente}
                   documento={venta.documento}
                   permitidos={permitidos}
+                  credito={credito}
                 />
               </>
             )
@@ -355,7 +408,14 @@ export default async function Venta({
         <p>
           Subtotal {sol.format(venta.subtotal)} · IGV {sol.format(venta.igv)} ·{" "}
           <strong>Total original {sol.format(venta.total)}</strong>
-          {Number(venta.ajuste_parcial ?? 0)>0 && <span> · Ajuste {sol.format(venta.ajuste_parcial ?? 0)} · Neto {sol.format(venta.total_neto ?? venta.total)} · Reembolso {sol.format(venta.reembolso_parcial ?? 0)}</span>}
+          {Number(venta.ajuste_parcial ?? 0) > 0 && (
+            <span>
+              {" "}
+              · Ajuste {sol.format(venta.ajuste_parcial ?? 0)} · Neto{" "}
+              {sol.format(venta.total_neto ?? venta.total)} · Reembolso{" "}
+              {sol.format(venta.reembolso_parcial ?? 0)}
+            </span>
+          )}
         </p>
       </section>
       {!venta.anulada && !fiscalLibre && profile.rol === "admin" && (

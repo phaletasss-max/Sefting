@@ -22,6 +22,13 @@ export const datosDocumentoVenta = z.object({
     anulada: z.string().nullable(),
     telefono: z.string().nullable(),
     atendido_por: z.string().nullable(),
+    // PT-09.4: condición de pago de la venta; sin ella, la venta es al contado.
+    forma_pago: z.enum(["contado", "credito"]).optional(),
+    credito_vence: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .nullable()
+      .optional(),
   }),
   items: z.array(
     z.object({
@@ -140,11 +147,15 @@ export function ventaParaDocumento(
       };
     }),
     pago: {
-      forma: "contado",
+      forma: venta.forma_pago ?? "contado",
       medio: medio && esMedioPago(medio) ? medio : undefined,
       saldo,
       adelanto: cobrado > 0 && saldo > 0 ? cobrado : null,
-      cuotas: [],
+      // Al crédito, el saldo pendiente se paga en una cuota en la fecha indicada.
+      cuotas:
+        venta.forma_pago === "credito" && venta.credito_vence && saldo > 0
+          ? [{ fecha: venta.credito_vence, importe: saldo }]
+          : [],
     },
     totales: {
       subtotal: cent(venta.subtotal),

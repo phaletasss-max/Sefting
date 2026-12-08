@@ -170,17 +170,17 @@ Paquete `aplicar-produccion-conciliacion-cxp-dashboard.sql`, posterior a devoluc
 
 ## Orden de montaje consolidado (candidatos posteriores al paquete de permisos)
 
-| Versión | Paquete | Validación |
-| --- | --- | --- |
-| 20261207100400 | [lecturas-conteo](../supabase/aplicar-produccion-lecturas-conteo.sql) | CI previa aprobada |
-| 20261207100500 | [configuracion-ubicaciones](../supabase/aplicar-produccion-configuracion-ubicaciones.sql) | CI previa aprobada |
-| 20261207100600 | [reportes-ventas-gerencia](../supabase/aplicar-produccion-reportes-ventas-gerencia.sql) | CI previa aprobada |
-| 20261207100700 | [reportes-cxp](../supabase/aplicar-produccion-reportes-cxp.sql) | CI previa aprobada |
-| 20261207100800 | [reportes-inventario-gerencia](../supabase/aplicar-produccion-reportes-inventario-gerencia.sql) | Pendiente |
-| 20261207100900 | [reportes-ventas-mecanicos](../supabase/aplicar-produccion-reportes-ventas-mecanicos.sql) | Pendiente |
-| 20261207101000 | [recepcion-parcial-compras](../supabase/aplicar-produccion-recepcion-parcial-compras.sql) | Pendiente |
-| 20261207101100 | [devoluciones-proveedor](../supabase/aplicar-produccion-devoluciones-proveedor.sql) | Pendiente |
-| 20261207101200 | [conciliacion-cxp-dashboard](../supabase/aplicar-produccion-conciliacion-cxp-dashboard.sql) | Pendiente |
+| Versión        | Paquete                                                                                         | Validación         |
+| -------------- | ----------------------------------------------------------------------------------------------- | ------------------ |
+| 20261207100400 | [lecturas-conteo](../supabase/aplicar-produccion-lecturas-conteo.sql)                           | CI previa aprobada |
+| 20261207100500 | [configuracion-ubicaciones](../supabase/aplicar-produccion-configuracion-ubicaciones.sql)       | CI previa aprobada |
+| 20261207100600 | [reportes-ventas-gerencia](../supabase/aplicar-produccion-reportes-ventas-gerencia.sql)         | CI previa aprobada |
+| 20261207100700 | [reportes-cxp](../supabase/aplicar-produccion-reportes-cxp.sql)                                 | CI previa aprobada |
+| 20261207100800 | [reportes-inventario-gerencia](../supabase/aplicar-produccion-reportes-inventario-gerencia.sql) | Pendiente          |
+| 20261207100900 | [reportes-ventas-mecanicos](../supabase/aplicar-produccion-reportes-ventas-mecanicos.sql)       | Pendiente          |
+| 20261207101000 | [recepcion-parcial-compras](../supabase/aplicar-produccion-recepcion-parcial-compras.sql)       | Pendiente          |
+| 20261207101100 | [devoluciones-proveedor](../supabase/aplicar-produccion-devoluciones-proveedor.sql)             | Pendiente          |
+| 20261207101200 | [conciliacion-cxp-dashboard](../supabase/aplicar-produccion-conciliacion-cxp-dashboard.sql)     | Pendiente          |
 
 La validación previa corresponde a los commits originales, no certifica el conjunto consolidado. No aplicar paquetes candidatos sin superar las pruebas sobre una copia y validar los criterios contables.
 
@@ -279,3 +279,7 @@ Paquete `aplicar-produccion-operaciones-sin-conexion.sql` (1 migración), poster
 ### PT-30.2 — Fotos de avance del mecánico
 
 Paquete `aplicar-produccion-fotos-avance-mecanico.sql` (1 migración), posterior a operaciones sin conexión. Agrega una política de subida al bucket `evidencias` para el mecánico (solo fotos de vehículos de sus órdenes en curso; sin lectura ni borrado) y el registro idempotente de fotos de avance. No aplicado.
+
+### PT-09.4 — Condición de pago de la venta
+
+Paquete `aplicar-produccion-condicion-pago.sql` (1 migración), posterior a las fotos de avance. Agrega a `ventas_taller` la condición de pago (contado por defecto, o crédito con fecha de pago) con su auditoría, la función `definir_condicion_pago_venta` (solo admin, antes de reservar el comprobante) y reemplaza `preparar_cpe_venta` (al crédito, solo factura y con saldo pendiente; al contado, igual que antes) y `documento_venta_erp` (devuelve la condición). No aplicado.

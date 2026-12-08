@@ -609,7 +609,7 @@ async function imprimir(
     total("Adelanto informado", venta.pago.adelanto ?? "Sin dato");
     total("Saldo pendiente", venta.pago.saldo);
   }
-  if (tipo === "factura" && venta.pago.cuotas.length) {
+  if (tipo !== "boleta" && venta.pago.cuotas.length) {
     const widths = [wTotals * 0.18, wTotals * 0.42, wTotals * 0.4];
     const x = W - margin - wTotals;
     addText("Cuotas de crédito", { bold: true, align: "right" }, 3);

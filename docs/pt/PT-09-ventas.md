@@ -1,11 +1,11 @@
 # PT-09 · Ventas completas
 
-| | |
-|---|---|
-| Estado | 🟨 adelanto web |
+|           |                                                                      |
+| --------- | -------------------------------------------------------------------- |
+| Estado    | 🟨 adelanto web                                                      |
 | Prioridad | Fase 1 · Núcleo: cotización, caja, bancos, ventas, compras y régimen |
-| Zona | Zona 2 · Comercial |
-| Partes | 3 |
+| Zona      | Zona 2 · Comercial                                                   |
+| Partes    | 4                                                                    |
 
 Índice de todos los PT y orden de trabajo: [README.md](README.md) · Estándar: [ESTANDAR_ERP.md](../ESTANDAR_ERP.md) · Reglas del repositorio: [AGENTS.md](../../AGENTS.md)
 
@@ -44,6 +44,14 @@ Código actual de la zona:
 - **Base:** la devolución parcial de una venta con comprobante aceptado emite una NC parcial (tipo 07 o 06 según el proveedor) por el importe devuelto.
 - **Depende de:** PT-09.2, PT-14.1
 - **Hecho cuando:** el proveedor acepta la NC parcial en el ambiente de pruebas.
+
+### PT-09.4 🟨 Condición de pago: contado o crédito
+
+- **Base:** el negocio vende al contado, pero pidió poder elegir crédito por si acaso (2026-12-08). Solo administración fija la condición, antes de reservar el comprobante. Al crédito: solo factura, con saldo pendiente en una cuota con fecha de pago; la factura lleva la forma de pago y la cuota para SUNAT. Entregar con saldo sigue exigiendo la autorización de saldo (PT-20). Límites de crédito, varias cuotas y cobranza siguen en PT-19 ⏸.
+- **Interfaz:** sección «Condición de pago» en la venta.
+- **Depende de:** —
+- **Hecho cuando:** una factura al crédito se reserva con saldo y su envío lleva la cuota; la boleta no se ofrece al crédito.
+- **Hecho:** migración `20261207103800_condicion_pago_venta` (columnas `forma_pago` y `credito_vence` con auditoría, `definir_condicion_pago_venta`, y reemplazo de `preparar_cpe_venta` y `documento_venta_erp`). `desde-venta.ts` arma la cuota con el saldo; `pse.ts` envía `condiciones_de_pago`, `fecha_de_vencimiento` y `venta_al_credito` solo en facturas al crédito; el PDF muestra «Crédito» y la cuota también en la nota interna. Test `scripts/condicion-pago-venta.test.ts`; paquete `aplicar-produccion-condicion-pago.sql`. Falta la revisión manual y homologar los campos de crédito con el proveedor (PT-14.1).
 
 ## Al terminar este PT
 

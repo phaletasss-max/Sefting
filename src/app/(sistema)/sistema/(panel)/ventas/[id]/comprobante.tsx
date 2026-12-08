@@ -38,21 +38,31 @@ export function PrepararComprobante({
   cliente,
   documento,
   permitidos = sinRestriccion,
+  credito = false,
 }: {
   venta: string;
   cliente: string;
   documento: string | null;
   permitidos?: ComprobantesPermitidos;
+  /** PT-09.4: la venta al crédito solo se emite con factura. */
+  credito?: boolean;
 }) {
   const factura = permitidos.permitidos.includes("factura");
   const [tipo, setTipo] = useState<"boleta" | "factura">(
-    factura && documento?.length === 11 ? "factura" : "boleta",
+    factura && (credito || documento?.length === 11) ? "factura" : "boleta",
   );
   const [estado, action, pending] = useActionState(
     prepararComprobante,
     inicial,
   );
   const aviso = avisoClienteConRuc(documento, permitidos.permitidos);
+  if (credito && !factura)
+    return (
+      <p className="erp-notice" role="status">
+        La venta al crédito se emite con factura y el régimen actual no la
+        permite. Cámbiala a contado para emitir boleta.
+      </p>
+    );
   return (
     <form action={action} className="erp-form erp-fields">
       <input type="hidden" name="venta" value={venta} />
@@ -68,7 +78,7 @@ export function PrepararComprobante({
           value={tipo}
           onChange={(e) => setTipo(e.target.value as typeof tipo)}
         >
-          <option value="boleta">Boleta (DNI)</option>
+          {!credito && <option value="boleta">Boleta (DNI)</option>}
           {factura && <option value="factura">Factura (RUC)</option>}
         </select>
       </label>
