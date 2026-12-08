@@ -2,7 +2,7 @@
 
 Fecha: 2026-12-05 · Estándar que los origina: [ESTANDAR_ERP.md](../ESTANDAR_ERP.md) · Avance por módulo: [PLAN_ERP.md](../PLAN_ERP.md) · Reglas del repositorio: [AGENTS.md](../../AGENTS.md)
 
-Hay **32 planes de trabajo** (PT-01 a PT-32), con **110 partes** en total. **15 PT están terminados en la rama de desarrollo** y 72 partes están hechas. Los paquetes pendientes de aplicación están en [SQL_PENDIENTES.md](../SQL_PENDIENTES.md).
+Hay **32 planes de trabajo** (PT-01 a PT-32), con **111 partes** en total. **15 PT están terminados en la rama de desarrollo** y 72 partes están hechas. Los paquetes pendientes de aplicación están en [SQL_PENDIENTES.md](../SQL_PENDIENTES.md).
 
 Cada PT es un archivo. Cada parte de un PT es el trabajo de una sesión: se programa, se prueba y se valida sola, con su propio commit.
 
@@ -55,7 +55,7 @@ Dentro de cada fase, una parte solo se empieza si las de su línea «Depende de�
 | [PT-08 · Compras completas](PT-08-compras.md)                                                     | 1     |      4 |   2 | 🟨     |
 | [PT-09 · Ventas completas](PT-09-ventas.md)                                                       | 1     |      4 |   1 | 🟨     |
 | [PT-10 · Caja y bancos](PT-10-caja-y-bancos-listo.md)                                             | 1     |      4 |   4 | ✅     |
-| [PT-11 · Configuración](PT-11-configuracion.md)                                                   | 5     |      5 |   3 | 🟨     |
+| [PT-11 · Configuración](PT-11-configuracion.md)                                                   | 5     |      6 |   3 | 🟨     |
 | [PT-12 · Permisos por acción](PT-12-permisos-por-accion-listo.md)                                 | 5     |      3 |   3 | ✅     |
 | [PT-13 · Demo/RUC y Excel en todo el sistema](PT-13-demo-ruc-y-excel.md)                          | 5     |      3 |   2 | 🟨     |
 | [PT-14 · SUNAT en producción](PT-14-sunat-en-produccion.md)                                       | 5     |      4 |   0 | 🟨     |

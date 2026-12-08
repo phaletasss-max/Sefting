@@ -2,10 +2,10 @@
 
 |           |                                      |
 | --------- | ------------------------------------ |
-| Estado    | ⬜ pendiente                         |
+| Estado    | 🟨 en curso                          |
 | Prioridad | Fase 5 · Administración y plataforma |
 | Zona      | Zona 6 · Administración y plataforma |
-| Partes    | 5                                    |
+| Partes    | 6                                    |
 
 Índice de todos los PT y orden de trabajo: [README.md](README.md) · Estándar: [ESTANDAR_ERP.md](../ESTANDAR_ERP.md) · Reglas del repositorio: [AGENTS.md](../../AGENTS.md)
 
@@ -59,6 +59,14 @@ Código actual de la zona:
 - **Depende de:** —
 - **Hecho cuando:** un usuario creado sin correo entra con su contraseña temporal, elige la suya y activa su verificación; olvidar la contraseña o perder el celular se resuelve sin correo.
 - **Hecho:** migración `20261207103900_cuentas_y_verificacion` (`registrar_accion_cuenta_erp`: solo admin y nunca sobre su propia cuenta; exige cambiar la contraseña temporal y deja la acción en la auditoría; `privado.rol_sistema()` exige el código a quien activó la verificación, como al administrador). Acciones `seguridad/cuentas-actions.ts` con la clave de servicio (`createUser`, `updateUserById`, `mfa.deleteFactor`); la contraseña temporal (`src/lib/sistema/cuentas.ts`, 19 caracteres sin letras ambiguas) se muestra una vez y no se guarda. `requireAccess` pide el código según `src/lib/sistema/verificacion.ts`. Test `scripts/cuentas-verificacion.test.ts`; paquete `aplicar-produccion-cuentas-verificacion.sql`. Falta la revisión manual en un proyecto de pruebas de Supabase (crear cuenta, primer ingreso, activar y quitar la verificación).
+
+### PT-11.6 🟨 Facturación electrónica y puesta en marcha en Configuración
+
+- **Base:** pedido del negocio (2026-12-08): que la configuración de la facturación tenga la conexión con SUNAT e instrucciones para generar y cargar los tokens. El token sigue en las variables del servidor (Vercel), nunca en la base ni en el código.
+- **Interfaz:** Configuración muestra la «Puesta en marcha, en este orden» (empresa, series, catálogos, usuarios, facturación electrónica y verificación en dos pasos) y las tarjetas de Facturación electrónica, Usuarios y permisos y Mi cuenta. «Configuración → Facturación electrónica (SUNAT)» reúne el estado, «Probar conexión» y los pasos (contador, ruta y token del proveedor, variables en Vercel, prueba, producción y aviso de detracción). «Facturación → Conexión SUNAT» queda para los comprobantes por consultar.
+- **Depende de:** —
+- **Hecho cuando:** un administrador configura el proveedor siguiendo la pantalla y «Probar conexión» confirma la ruta y el token.
+- **Hecho:** página `configuracion/facturacion` con `probarConexionSunat` (consulta de solo lectura del comprobante 1 de la serie de boletas; no emite) y `src/lib/sistema/cpe/prueba-conexion.ts`, que dice si revisar la URL, el token, la cuenta o el proveedor sin mostrar el token; una URL que responde sin el formato del proveedor (`errors` o `codigo`) no cuenta como conexión correcta. Estado compartido en `src/components/sistema/estado-conexion-sunat.tsx`, con las series de Parámetros. Test `scripts/conexion-sunat.test.ts` con transporte simulado. Sin migración. Falta probarlo con el ambiente demo de un proveedor real (PT-14.1).
 
 ## Al terminar este PT
 

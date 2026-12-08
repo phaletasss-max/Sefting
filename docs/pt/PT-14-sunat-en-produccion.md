@@ -1,11 +1,11 @@
 # PT-14 · SUNAT en producción
 
-| | |
-|---|---|
-| Estado | 🟨 en curso; homologación pendiente |
+|           |                                      |
+| --------- | ------------------------------------ |
+| Estado    | 🟨 en curso; homologación pendiente  |
 | Prioridad | Fase 5 · Administración y plataforma |
-| Zona | Zona 4 · Caja y facturación |
-| Partes | 4 |
+| Zona      | Zona 4 · Caja y facturación          |
+| Partes    | 4                                    |
 
 Índice de todos los PT y orden de trabajo: [README.md](README.md) · Estándar: [ESTANDAR_ERP.md](../ESTANDAR_ERP.md) · Reglas del repositorio: [AGENTS.md](../../AGENTS.md)
 
@@ -24,6 +24,8 @@ Código actual de la zona:
 ## Adelanto de integración
 
 La visita y facturación muestran el estado del CPE de la venta vigente, con enlace al flujo de emisión existente. Se distingue ambiente de pruebas, rechazo, resultado incierto y producción. Se evita crear borradores internos duplicados cuando hay venta vigente o consulta fallida. No habilita emisión real ni acredita homologación; PT-14.1 a .4 permanecen pendientes.
+
+**Avance 2026-12-08:** la guía de conexión, el estado y «Probar conexión» están en Configuración → Facturación electrónica (PT-11.6). La factura al crédito envía `condiciones_de_pago`, `fecha_de_vencimiento` y `venta_al_credito` (PT-09.4). Al homologar el proveedor (PT-14.1) hay que confirmar esos campos y la detracción de servicios de reparación de más de S/ 700, que el sistema aún no emite.
 
 ## Partes
 

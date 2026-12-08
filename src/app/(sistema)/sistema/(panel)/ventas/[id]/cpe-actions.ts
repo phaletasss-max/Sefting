@@ -59,7 +59,7 @@ export async function prepararComprobante(
   if (!estado.listo)
     return {
       error:
-        "La emisión electrónica no está configurada. Revisa Facturación → Conexión SUNAT.",
+        "La emisión electrónica no está configurada. Revisa Configuración → Facturación electrónica (SUNAT).",
       ok: "",
     };
   const datos = preparacion.safeParse(Object.fromEntries(form));

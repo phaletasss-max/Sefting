@@ -284,7 +284,10 @@ export default async function Venta({
           {!conexion.listo ? (
             <p className="erp-muted">
               La emisión electrónica aún no está configurada.{" "}
-              <Link className="underline" href="/sistema/facturacion/sunat">
+              <Link
+                className="underline"
+                href="/sistema/configuracion/facturacion"
+              >
                 Ver guía de conexión
               </Link>
               .

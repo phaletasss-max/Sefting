@@ -1,6 +1,6 @@
 # Activación de SUNAT para Sefting
 
-Usa esta lista con la administradora y la contabilidad de Sefting. Confirma requisitos, plazos, catálogos y formatos vigentes en la modalidad elegida antes de activar el envío. El módulo debe poder operar en modo interno mientras se resuelven estos puntos.
+En el sistema, Configuración → Facturación electrónica (SUNAT) muestra el estado de la conexión, la prueba de conexión y los pasos para cargar la ruta y el token del proveedor. Usa esta lista con la administradora y la contabilidad de Sefting. Confirma requisitos, plazos, catálogos y formatos vigentes en la modalidad elegida antes de activar el envío. El módulo debe poder operar en modo interno mientras se resuelven estos puntos.
 
 ## Confirmar antes de integrar
 
