@@ -100,7 +100,9 @@ export default async function Panel({
             </form>
           )}
           <div className="erp-account">
-            <span>{profile.nombre}</span>
+            <Link href="/sistema/cuenta" title="Mi cuenta">
+              {profile.nombre}
+            </Link>
             <FormEventTheme />
             <form action={logout}>
               <button

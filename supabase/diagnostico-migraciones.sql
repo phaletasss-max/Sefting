@@ -165,6 +165,7 @@ select migracion, aplicada from (values
   ('20261207103500_portal_documentos_cliente', to_regprocedure('public.documentos_orden_publica(text,inet)') is not null and to_regprocedure('public.acta_orden_publica(text,inet,text)') is not null),
   ('20261207103600_operaciones_sin_conexion', to_regprocedure('public.sincronizar_operacion_erp(uuid,text,uuid,uuid,text,timestamptz)') is not null),
   ('20261207103700_fotos_avance_mecanico', to_regprocedure('public.registrar_fotos_avance_erp(uuid,uuid,jsonb,timestamptz)') is not null),
-  ('20261207103800_condicion_pago_venta', to_regprocedure('public.definir_condicion_pago_venta(uuid,text,date)') is not null)
+  ('20261207103800_condicion_pago_venta', to_regprocedure('public.definir_condicion_pago_venta(uuid,text,date)') is not null),
+  ('20261207103900_cuentas_y_verificacion', to_regprocedure('public.registrar_accion_cuenta_erp(uuid,text)') is not null)
 ) as m(migracion, aplicada)
 order by migracion;

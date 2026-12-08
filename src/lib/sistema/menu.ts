@@ -29,9 +29,12 @@ export const modulosAlmacen = new Set<string>([
 export function rutaPermitidaAlmacen(ruta: string) {
   const dentro = (base: string) => ruta === base || ruta.startsWith(base + "/");
   return (
-    ["/sistema/inventario", "/sistema/productos", "/sistema/compras"].some(
-      dentro,
-    ) || dentro("/sistema/documento/transferencia")
+    [
+      "/sistema/inventario",
+      "/sistema/productos",
+      "/sistema/compras",
+      "/sistema/cuenta",
+    ].some(dentro) || dentro("/sistema/documento/transferencia")
   );
 }
 

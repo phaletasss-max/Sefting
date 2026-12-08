@@ -1,11 +1,11 @@
 # PT-11 · Configuración
 
-| | |
-|---|---|
-| Estado | ⬜ pendiente |
+|           |                                      |
+| --------- | ------------------------------------ |
+| Estado    | ⬜ pendiente                         |
 | Prioridad | Fase 5 · Administración y plataforma |
-| Zona | Zona 6 · Administración y plataforma |
-| Partes | 4 |
+| Zona      | Zona 6 · Administración y plataforma |
+| Partes    | 5                                    |
 
 Índice de todos los PT y orden de trabajo: [README.md](README.md) · Estándar: [ESTANDAR_ERP.md](../ESTANDAR_ERP.md) · Reglas del repositorio: [AGENTS.md](../../AGENTS.md)
 
@@ -51,6 +51,14 @@ Código actual de la zona:
 - **Depende de:** PT-11.1
 - **Hecho cuando:** agregar un punto a la revisión del acta no requiere programar.
 - **Hecho:** migración `20261207050200_catalogos_editables` (tabla `checklist_puntos` con los 13 puntos base del acta y la plantilla de control de calidad para PT-23; `guardar_punto_checklist_erp`; `privado.revision_acta` exige los puntos activos y guarda en el acta el nombre de los agregados; `productos.tiempo_estandar_min` con `guardar_servicio_catalogo_erp` y `servicios_catalogo_erp`; tabla `categorias_producto` con `guardar_categoria_producto_erp` —renombrar corrige los artículos— y `categorias_producto_erp`). Pantalla `configuracion/catalogos`; el formulario y los PDF de las actas muestran los puntos agregados. Pendiente: el formulario de productos aún escribe la categoría como texto libre (el maestro de inventario, PT-02, puede ofrecer la lista de `categorias_producto`). Test: `scripts/catalogos-editables.test.ts`.
+
+### PT-11.5 🟨 Usuarios, contraseñas y verificación en dos pasos sin correo
+
+- **Base:** pedido del negocio (2026-12-08): crear usuarios, cambiar contraseñas y configurar Google Authenticator desde el sistema, sin enviar correos. El correo de Supabase sin servidor SMTP propio solo llega a los miembros del equipo del proyecto, así que la invitación no sirve para cualquier trabajador.
+- **Interfaz:** en Seguridad, «Crear usuario» con contraseña temporal (la invitación por correo queda como opción secundaria), y por cada usuario «Contraseña temporal» y «Quitar verificación en dos pasos». «Mi cuenta» (desde el nombre, arriba a la derecha): datos, cambiar contraseña y activar la verificación con los pasos para Google Authenticator.
+- **Depende de:** —
+- **Hecho cuando:** un usuario creado sin correo entra con su contraseña temporal, elige la suya y activa su verificación; olvidar la contraseña o perder el celular se resuelve sin correo.
+- **Hecho:** migración `20261207103900_cuentas_y_verificacion` (`registrar_accion_cuenta_erp`: solo admin y nunca sobre su propia cuenta; exige cambiar la contraseña temporal y deja la acción en la auditoría; `privado.rol_sistema()` exige el código a quien activó la verificación, como al administrador). Acciones `seguridad/cuentas-actions.ts` con la clave de servicio (`createUser`, `updateUserById`, `mfa.deleteFactor`); la contraseña temporal (`src/lib/sistema/cuentas.ts`, 19 caracteres sin letras ambiguas) se muestra una vez y no se guarda. `requireAccess` pide el código según `src/lib/sistema/verificacion.ts`. Test `scripts/cuentas-verificacion.test.ts`; paquete `aplicar-produccion-cuentas-verificacion.sql`. Falta la revisión manual en un proyecto de pruebas de Supabase (crear cuenta, primer ingreso, activar y quitar la verificación).
 
 ## Al terminar este PT
 

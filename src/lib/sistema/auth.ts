@@ -4,6 +4,7 @@ import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { rutaPermitidaAlmacen } from "./menu";
+import { faltaCodigo } from "./verificacion";
 import type { roles } from "./schema";
 
 export async function authClient() {
@@ -60,13 +61,15 @@ export const session = cache(async () => {
     user,
     profile: data as Profile,
     aal: assurance?.currentLevel,
+    // «aal2» si la cuenta tiene verificación en dos pasos activa (PT-11.5).
+    aalSiguiente: assurance?.nextLevel,
   };
 });
 export async function requireAccess(admin = false) {
   const state = await session();
   if (!state) redirect("/sistema/login");
   if (state.profile.debe_cambiar_password) redirect("/sistema/contrasena");
-  if (state.profile.rol === "admin" && state.aal !== "aal2")
+  if (faltaCodigo(state.profile.rol, state.aal, state.aalSiguiente))
     redirect("/sistema/mfa");
   if (admin && state.profile.rol !== "admin") redirect("/sistema");
   if (state.profile.rol === "almacen") {

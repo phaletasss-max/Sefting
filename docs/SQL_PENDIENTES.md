@@ -283,3 +283,7 @@ Paquete `aplicar-produccion-fotos-avance-mecanico.sql` (1 migración), posterior
 ### PT-09.4 — Condición de pago de la venta
 
 Paquete `aplicar-produccion-condicion-pago.sql` (1 migración), posterior a las fotos de avance. Agrega a `ventas_taller` la condición de pago (contado por defecto, o crédito con fecha de pago) con su auditoría, la función `definir_condicion_pago_venta` (solo admin, antes de reservar el comprobante) y reemplaza `preparar_cpe_venta` (al crédito, solo factura y con saldo pendiente; al contado, igual que antes) y `documento_venta_erp` (devuelve la condición). No aplicado.
+
+### PT-11.5 — Cuentas sin correo y verificación en dos pasos
+
+Paquete `aplicar-produccion-cuentas-verificacion.sql` (1 migración), posterior a la condición de pago. Agrega `registrar_accion_cuenta_erp` (solo admin y nunca sobre su propia cuenta: exige cambiar la contraseña temporal al entrar y deja la acción en la auditoría) y reemplaza `privado.rol_sistema()`: quien activó la verificación en dos pasos necesita el código (aal2) también en la base, como el administrador. Sin factores verificados, el resultado es el mismo de antes. Requiere la variable `SUPABASE_SERVICE_ROLE_KEY` en el servidor para crear cuentas y restablecer contraseñas. No aplicado.

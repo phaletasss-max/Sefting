@@ -3,6 +3,7 @@ import { FilaEditable } from "@/components/sistema/desplegable";
 import { requireAccess, type Profile } from "@/lib/sistema/auth";
 import { roles } from "@/lib/sistema/schema";
 import { editProfile, inviteProfile } from "../../actions";
+import { AccionesCuenta, CrearUsuario } from "./cuentas";
 
 type Site = { id: string; nombre: string };
 function Fields({ profile, sites }: { profile?: Profile; sites: Site[] }) {
@@ -93,15 +94,34 @@ export default async function Users({
         </p>
       )}
       <section className="erp-panel erp-card">
-        <h2>Invitar usuario</h2>
-        <form action={inviteProfile} className="erp-form erp-fields">
-          <label>
-            Correo electrónico
-            <input type="email" name="email" required />
-          </label>
+        <h2>Crear usuario</h2>
+        <p className="erp-muted">
+          La cuenta se crea con una contraseña temporal que entregas en persona.
+          Al entrar, la persona elige su propia contraseña; los administradores
+          además activan la verificación en dos pasos. El correo solo sirve para
+          entrar: no se envía nada.
+        </p>
+        <CrearUsuario>
           <Fields sites={sites.data ?? []} />
-          <button className="btn">Enviar invitación</button>
-        </form>
+        </CrearUsuario>
+        <details className="mt-4">
+          <summary>
+            Invitar por correo (solo con servidor de correo propio)
+          </summary>
+          <p className="erp-muted">
+            Sin un servidor de correo propio en Supabase (Authentication →
+            Emails → SMTP Settings), la invitación solo llega a los miembros del
+            equipo del proyecto en Supabase.
+          </p>
+          <form action={inviteProfile} className="erp-form erp-fields">
+            <label>
+              Correo electrónico
+              <input type="email" name="email" required />
+            </label>
+            <Fields sites={sites.data ?? []} />
+            <button className="btn">Enviar invitación</button>
+          </form>
+        </details>
       </section>
       <section className="erp-panel erp-card">
         <h2>Usuarios</h2>
@@ -120,13 +140,23 @@ export default async function Users({
                 }
               >
                 {profile.id === user.id ? (
-                  <p>Tu cuenta actual se mantiene activa.</p>
+                  <p>
+                    Tu cuenta actual se mantiene activa. Tu contraseña y tu
+                    verificación en dos pasos están en{" "}
+                    <Link className="underline" href="/sistema/cuenta">
+                      Mi cuenta
+                    </Link>
+                    .
+                  </p>
                 ) : (
-                  <form className="erp-form erp-fields" action={editProfile}>
-                    <input type="hidden" name="id" value={profile.id} />
-                    <Fields profile={profile} sites={sites.data ?? []} />
-                    <button className="btn">Guardar cambios</button>
-                  </form>
+                  <>
+                    <form className="erp-form erp-fields" action={editProfile}>
+                      <input type="hidden" name="id" value={profile.id} />
+                      <Fields profile={profile} sites={sites.data ?? []} />
+                      <button className="btn">Guardar cambios</button>
+                    </form>
+                    <AccionesCuenta id={profile.id} nombre={profile.nombre} />
+                  </>
                 )}
               </FilaEditable>
             </li>
@@ -142,7 +172,9 @@ export default async function Users({
                 {date.format(new Date(entry.fecha))} ·{" "}
                 {entry.operacion === "DENEGADO"
                   ? `Acceso denegado: ${entry.despues?.descripcion ?? entry.despues?.accion} (${entry.despues?.rol})`
-                  : `${entry.tabla} · ${entry.operacion}`}
+                  : entry.operacion === "CUENTA"
+                    ? `Cuenta: ${entry.despues?.descripcion}`
+                    : `${entry.tabla} · ${entry.operacion}`}
               </li>
             ))}
           </ul>
