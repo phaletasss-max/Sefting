@@ -4,6 +4,10 @@ import { test } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
 import { createAuthFixture } from "./sistema-auth-fixture.ts";
 import {
+  hojaExistencias,
+  type FilaExistencia,
+} from "../src/lib/sistema/existencias-exportacion.ts";
+import {
   fechaLima,
   limiteExportacion,
   numero,
@@ -79,25 +83,108 @@ test("exportar existencias y kardex respeta filtros y permisos", async () => {
         ('EXP-003','Servicio de prueba','Servicios','','','SERV','servicio',true);
       insert into public.existencias(legacy_id,producto_legacy_id,almacen_legacy_id,fisico) values
         ('EXP-E1','EXP-001','PRINCIPAL',5),('EXP-E2','EXP-002','PRINCIPAL',2);
-      insert into public.stock_operativo_saldos(producto_id,almacen,ajuste_neto) values ('EXP-001','PRINCIPAL',-1);
       insert into public.movimientos_stock_erp(producto_id,almacen,variacion,tipo,referencia,registrado,registrado_por,tipo_sunat,costo_unitario,costo_total,saldo_cantidad,costo_promedio,saldo_valor) values
         ('EXP-001','PRINCIPAL',-1,'venta','${referencia}',now() - interval '1 day','${ids.admin}','01',0,0,4,0,0),
         ('EXP-002','SECUNDARIO',3,'compra',gen_random_uuid(),now(),'${ids.admin}','02',0,0,3,0,0);
+      -- El saldo del kardex acompaña a la venta de arriba (SECUNDARIO no es un almacén operativo).
+      update public.saldos_stock_erp set cantidad = cantidad - 1 where producto_id = 'EXP-001' and almacen = 'PRINCIPAL';
     `);
+    // Una cotización aprobada reserva 1 unidad de EXP-002.
+    await como("vendedor");
+    const cotizacion = "00000000-0000-4000-8000-000000005412";
+    await db.query(
+      "select public.crear_cotizacion($1,null,null,'Cliente ficticio',7,'','',$2)",
+      [
+        cotizacion,
+        JSON.stringify([
+          {
+            producto_id: "EXP-002",
+            tipo: "almacenable",
+            descripcion: "x",
+            unidad: "JGO",
+            cantidad: "1",
+            precio: "50",
+            descuento: "0",
+            afectacion: "gravado",
+          },
+        ]),
+      ],
+    );
+    await db.query("select public.enviar_cotizacion($1)", [cotizacion]);
+    await db.query(
+      "select public.aprobar_cotizacion($1,'Cliente ficticio','llamada')",
+      [cotizacion],
+    );
 
+    // El Excel trae físico, reservado y disponible, igual que la pantalla de Existencias.
     for (const rol of ["admin", "vendedor", "caja"] as const) {
       await como(rol);
-      const todo = await db.query<{ codigo: string; existencia: string }>(
-        "select codigo, existencia::text from public.exportar_existencias_erp('')",
+      const todo = await db.query<FilaExistencia>(
+        "select * from public.exportar_existencias_erp('')",
       );
+      const cantidades = todo.rows.map((f) => [
+        f.codigo,
+        Number(f.fisico),
+        Number(f.reservado),
+        Number(f.disponible),
+      ]);
       assert.deepEqual(
-        todo.rows.map((f) => [f.codigo, Number(f.existencia)]),
+        cantidades,
         [
-          ["EXP-001", 4],
-          ["EXP-002", 2],
+          ["EXP-001", 4, 0, 4],
+          ["EXP-002", 2, 1, 1],
         ],
         `existencias para ${rol}`,
       );
+      const pantalla = await db.query<{
+        producto_id: string;
+        fisico: string;
+        reservado: string;
+        disponible: string;
+      }>("select * from public.existencias_disponibles_erp('',1)");
+      assert.deepEqual(
+        pantalla.rows.map((f) => [
+          f.producto_id,
+          Number(f.fisico),
+          Number(f.reservado),
+          Number(f.disponible),
+        ]),
+        cantidades,
+        `pantalla y Excel para ${rol}`,
+      );
+      // La hoja que arma la ruta lleva las tres columnas.
+      assert.deepEqual(hojaExistencias(todo.rows).filas, [
+        [
+          "Código",
+          "Producto",
+          "Categoría",
+          "Marca",
+          "Unidad",
+          "Físico",
+          "Reservado",
+          "Disponible",
+        ],
+        [
+          "EXP-001",
+          "Filtro de aceite prueba",
+          "Filtros",
+          "Marca Uno",
+          "UND",
+          4,
+          0,
+          4,
+        ],
+        [
+          "EXP-002",
+          "Pastilla de freno prueba",
+          "Frenos",
+          "Marca Dos",
+          "JGO",
+          2,
+          1,
+          1,
+        ],
+      ]);
     }
 
     await como("vendedor");
@@ -107,6 +194,14 @@ test("exportar existencias y kardex respeta filtros y permisos", async () => {
     assert.deepEqual(
       marca.rows.map((f) => f.codigo),
       ["EXP-002"],
+    );
+    // Como en la pantalla, también busca por código.
+    const codigo = await db.query<{ codigo: string }>(
+      "select codigo from public.exportar_existencias_erp('exp-001')",
+    );
+    assert.deepEqual(
+      codigo.rows.map((f) => f.codigo),
+      ["EXP-001"],
     );
     const kardex = await db.query<{
       producto: string;
