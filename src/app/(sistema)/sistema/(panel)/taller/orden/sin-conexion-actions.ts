@@ -36,14 +36,23 @@ export async function sincronizarOperaciones(
   };
   for (const op of ops.data) {
     if (op.usuario !== profile.id) continue;
-    const { data, error } = await client.rpc("sincronizar_operacion_erp", {
-      p_operacion: op.id,
-      p_tipo: op.tipo,
-      p_tarea: op.tarea,
-      p_orden: op.orden,
-      p_texto: op.texto,
-      p_momento: op.momento,
-    });
+    if (op.tipo === "foto" && !op.fotos) continue;
+    const { data, error } =
+      op.tipo === "foto"
+        ? await client.rpc("registrar_fotos_avance_erp", {
+            p_operacion: op.id,
+            p_orden: op.orden,
+            p_fotos: op.fotos,
+            p_momento: op.momento,
+          })
+        : await client.rpc("sincronizar_operacion_erp", {
+            p_operacion: op.id,
+            p_tipo: op.tipo,
+            p_tarea: op.tarea,
+            p_orden: op.orden,
+            p_texto: op.texto,
+            p_momento: op.momento,
+          });
     const res = resultadoOperacion.safeParse(data);
     if (error || !res.success) {
       r.error = "No se pudieron enviar todos los cambios; se reintentará.";

@@ -8,17 +8,40 @@ export const operacionCola = z
   .strictObject({
     id: z.uuid(),
     usuario: z.uuid(),
-    tipo: z.enum(["iniciar", "pausar", "terminar", "nota"]),
+    tipo: z.enum(["iniciar", "pausar", "terminar", "nota", "foto"]),
     tarea: z.uuid().nullable(),
     orden: z.uuid().nullable(),
+    // Foto de avance: el vehículo para la ruta en Storage y, ya subida, su ruta.
+    vehiculo: z.uuid().nullable().default(null),
+    fotos: z
+      .array(
+        z.strictObject({
+          tipo: z.literal("dano"),
+          ruta: z
+            .string()
+            .regex(/^vehiculo\/[0-9a-f-]{36}\/foto-[0-9a-f-]{36}\.jpg$/),
+        }),
+      )
+      .min(1)
+      .max(5)
+      .nullable()
+      .default(null),
     texto: z.string().trim().min(2).max(500).nullable(),
     momento: z.iso.datetime({ offset: true }),
     descripcion: z.string().max(200),
   })
   .refine((o) =>
     o.tipo === "nota"
-      ? !!o.orden && !!o.texto && !o.tarea
-      : !!o.tarea && !o.texto,
+      ? !!o.orden && !!o.texto && !o.tarea && !o.vehiculo && !o.fotos
+      : o.tipo === "foto"
+        ? !!o.orden &&
+          !!o.vehiculo &&
+          !o.tarea &&
+          !o.texto &&
+          (o.fotos ?? []).every((f) =>
+            f.ruta.startsWith(`vehiculo/${o.vehiculo}/`),
+          )
+        : !!o.tarea && !o.texto && !o.vehiculo && !o.fotos,
   );
 export type OperacionCola = z.infer<typeof operacionCola>;
 
@@ -31,7 +54,8 @@ export const resultadoOperacion = z.strictObject({
 export const loteCola = 50;
 
 export function nuevaOperacion(
-  datos: Omit<OperacionCola, "id" | "momento">,
+  datos: Omit<OperacionCola, "id" | "momento" | "vehiculo" | "fotos"> &
+    Partial<Pick<OperacionCola, "vehiculo" | "fotos">>,
   ahora = new Date(),
   id: string = crypto.randomUUID(),
 ): OperacionCola {
@@ -78,9 +102,31 @@ async function transaccion<T>(
   }
 }
 
-export async function encolar(op: OperacionCola) {
-  await transaccion("readwrite", (s) => s.put(operacionCola.parse(op)));
+/** Guarda la operación; la foto (ya reducida) va aparte en el mismo registro. */
+export async function encolar(op: OperacionCola, archivo?: Blob) {
+  await transaccion("readwrite", (s) =>
+    s.put({ ...operacionCola.parse(op), archivo: archivo ?? null }),
+  );
   window.dispatchEvent(new Event(eventoCola));
+}
+
+/** Foto guardada de una operación pendiente. */
+export async function archivoDe(id: string) {
+  const r = await transaccion<{ archivo?: Blob | null } | undefined>(
+    "readonly",
+    (s) => s.get(id),
+  );
+  return r?.archivo ?? null;
+}
+
+/** La foto ya se subió: se guarda su ruta y se libera el archivo del celular. */
+export async function marcarSubida(op: OperacionCola, ruta: string) {
+  const lista = operacionCola.parse({
+    ...op,
+    fotos: [{ tipo: "dano", ruta }],
+  });
+  await transaccion("readwrite", (s) => s.put({ ...lista, archivo: null }));
+  return lista;
 }
 
 /** Operaciones pendientes del usuario, en orden de envío (las inválidas se descartan). */
@@ -89,7 +135,14 @@ export async function pendientes(usuario: string) {
     (await transaccion<unknown[]>("readonly", (s) => s.getAll())) ?? [];
   return ordenCola(
     todas
-      .map((x) => operacionCola.safeParse(x))
+      .map((x) => {
+        const { archivo: _archivo, ...op } = (x ?? {}) as Record<
+          string,
+          unknown
+        >;
+        void _archivo;
+        return operacionCola.safeParse(op);
+      })
       .flatMap((r) =>
         r.success && r.data.usuario === usuario ? [r.data] : [],
       ),

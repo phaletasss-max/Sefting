@@ -6,6 +6,7 @@ import {
 } from "@/lib/sistema/orden-trabajo";
 import { AgregarNotaOrden, CambiarEstadoOrden } from "./formularios";
 import { MisTareas } from "./mis-tareas";
+import { FotoAvance } from "./foto-avance";
 import { PiezasRetiradas } from "./piezas";
 
 type Acceso = Awaited<ReturnType<typeof requireAccess>>;
@@ -24,7 +25,9 @@ export async function MisOrdenes({
 }) {
   const { data, error } = await client
     .from("ordenes_trabajo")
-    .select("id,codigo,visita_id,placa,estado,descripcion,motivo_ingreso")
+    .select(
+      "id,codigo,visita_id,vehiculo_id,placa,estado,descripcion,motivo_ingreso",
+    )
     .order("creada", { ascending: false })
     .limit(60);
   const ordenes = [...(data ?? [])].sort(
@@ -74,6 +77,14 @@ export async function MisOrdenes({
               enProceso: !!order.descripcion,
             })}
           />
+          {!cerradas.includes(order.estado) && (
+            <FotoAvance
+              orden={order.id}
+              vehiculo={order.vehiculo_id}
+              usuario={profile.id}
+              placa={order.placa}
+            />
+          )}
           {!cerradas.includes(order.estado) && (
             <AgregarNotaOrden
               visita={order.visita_id}

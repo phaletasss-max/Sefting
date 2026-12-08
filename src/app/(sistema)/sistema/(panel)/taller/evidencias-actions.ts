@@ -27,7 +27,8 @@ function mensajeBase(error: { code?: string; message: string }, otro: string) {
  */
 export async function subirFotoEvidencia(form: FormData): Promise<Subida> {
   const { client, profile } = await requireAccess();
-  if (profile.rol !== "admin" && profile.rol !== "vendedor")
+  // El mecánico sube fotos de avance (PT-30.2); Storage solo lo deja con vehículos de sus órdenes.
+  if (!["admin", "vendedor", "mecanico"].includes(profile.rol))
     return { error: "No tienes permiso para registrar fotos." };
   const vehiculo = z.uuid().safeParse(form.get("vehiculo"));
   const archivo = form.get("foto");

@@ -275,3 +275,7 @@ Paquete `aplicar-produccion-portal-documentos.sql` (1 migración), posterior a m
 ### PT-30.2 — Trabajo del mecánico sin señal
 
 Paquete `aplicar-produccion-operaciones-sin-conexion.sql` (1 migración), posterior a fotos y documentos del portal. Aplica una sola vez, con su hora real, el cronómetro y las notas registrados sin señal; lo que cambió mientras tanto queda en conflicto con su motivo. No aplicado.
+
+### PT-30.2 — Fotos de avance del mecánico
+
+Paquete `aplicar-produccion-fotos-avance-mecanico.sql` (1 migración), posterior a operaciones sin conexión. Agrega una política de subida al bucket `evidencias` para el mecánico (solo fotos de vehículos de sus órdenes en curso; sin lectura ni borrado) y el registro idempotente de fotos de avance. No aplicado.

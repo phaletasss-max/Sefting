@@ -3,14 +3,28 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  archivoDe,
   eventoCola,
   loteCola,
+  marcarSubida,
   pendientes,
   quitar,
+  type OperacionCola,
 } from "@/lib/sistema/cola-sin-conexion";
+import { subirFotoEvidencia } from "../evidencias-actions";
 import { sincronizarOperaciones } from "./sin-conexion-actions";
 
 type Conflicto = { descripcion: string; mensaje: string };
+
+function formularioFoto(op: OperacionCola, archivo: Blob) {
+  const datos = new FormData();
+  datos.set("vehiculo", op.vehiculo ?? "");
+  datos.set(
+    "foto",
+    new File([archivo], "foto.jpg", { type: archivo.type || "image/jpeg" }),
+  );
+  return datos;
+}
 
 /**
  * PT-30.2 · Muestra cuántos cambios esperan señal y los envía solos al reconectarse (o al abrir la
@@ -32,7 +46,33 @@ export function SincronizarCola({ usuario }: { usuario: string }) {
     let cambios = false;
     try {
       while (ops.length && navigator.onLine) {
-        const r = await sincronizarOperaciones(ops.slice(0, loteCola));
+        // Las fotos de avance se suben primero; la operación lleva luego solo su ruta.
+        const lote: OperacionCola[] = [];
+        for (const op of ops.slice(0, loteCola)) {
+          if (op.tipo !== "foto" || op.fotos) {
+            lote.push(op);
+            continue;
+          }
+          const archivo = await archivoDe(op.id);
+          const subida = archivo
+            ? await subirFotoEvidencia(formularioFoto(op, archivo))
+            : { error: "La foto ya no estaba guardada en el celular." };
+          if ("error" in subida && subida.error) {
+            await quitar([op.id]);
+            setConflictos((c) => [
+              ...c,
+              { descripcion: op.descripcion, mensaje: subida.error },
+            ]);
+            continue;
+          }
+          if ("ruta" in subida && subida.ruta)
+            lote.push(await marcarSubida(op, subida.ruta));
+        }
+        if (!lote.length) {
+          ops = await pendientes(usuario);
+          continue;
+        }
+        const r = await sincronizarOperaciones(lote);
         await quitar(r.procesadas);
         if (r.conflictos.length) setConflictos((c) => [...c, ...r.conflictos]);
         cambios ||= r.procesadas.length > 0;

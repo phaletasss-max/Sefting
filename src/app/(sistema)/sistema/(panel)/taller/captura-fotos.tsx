@@ -18,7 +18,7 @@ import { subirFotoEvidencia } from "./evidencias-actions";
  * Reduce la foto en el navegador antes de enviarla, para no superar el límite de subida.
  * Si el navegador no puede, se envía el original; el servidor siempre vuelve a validarla.
  */
-async function reducir(archivo: File): Promise<File> {
+export async function reducirFoto(archivo: File): Promise<File> {
   try {
     const imagen = await createImageBitmap(archivo, {
       imageOrientation: "from-image",
@@ -101,7 +101,7 @@ export function CapturaFotos({
     setSubiendo(tipo);
     const datos = new FormData();
     datos.set("vehiculo", vehiculo);
-    datos.set("foto", await reducir(archivo));
+    datos.set("foto", await reducirFoto(archivo));
     const r = await subirFotoEvidencia(datos).catch(() => ({
       error: "No se pudo subir la foto. Revisa la conexión.",
     }));
