@@ -17,6 +17,7 @@ export function FormularioAjuste({
   });
   const [id] = useState(intento);
   const [variacion, setVariacion] = useState("");
+  const [motivo, setMotivo] = useState("");
 
   return (
     <form action={accion} className="erp-form">
@@ -32,6 +33,19 @@ export function FormularioAjuste({
           value={variacion}
           onChange={(evento) => setVariacion(evento.target.value)}
           required
+        />
+      </label>
+      <label>
+        Motivo del ajuste
+        <textarea
+          name="motivo"
+          rows={2}
+          required
+          minLength={5}
+          maxLength={240}
+          value={motivo}
+          onChange={(evento) => setMotivo(evento.target.value)}
+          placeholder="Por ejemplo: unidad dañada al recibir"
         />
       </label>
       <button className="btn btn-outline" disabled={guardando}>

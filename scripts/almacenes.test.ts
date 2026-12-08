@@ -48,9 +48,10 @@ test("almacenes administrables: alta, edición y desactivación; el nuevo aparec
     await comprar(db, uuid(0x603), [
       { producto: "AL-1", almacen: "SEDE2", cantidad: "4", costo: "12" },
     ]);
-    await db.query("select public.ajustar_stock_erp($1,'AL-1','SEDE2',-1)", [
-      uuid(0x604),
-    ]);
+    await db.query(
+      "select public.ajustar_stock_erp($1,'AL-1','SEDE2',-1,'Ajuste de prueba')",
+      [uuid(0x604)],
+    );
     await usar("vendedor");
     assert.deepEqual(
       (
@@ -93,15 +94,17 @@ test("almacenes administrables: alta, edición y desactivación; el nuevo aparec
     const desactivar = () =>
       db.query("select public.cambiar_estado_almacen_erp($1,false)", [nuevo]);
     await assert.rejects(desactivar(), /tiene stock/);
-    await db.query("select public.ajustar_stock_erp($1,'AL-1','SEDE2',-3)", [
-      uuid(0x606),
-    ]);
+    await db.query(
+      "select public.ajustar_stock_erp($1,'AL-1','SEDE2',-3,'Ajuste de prueba')",
+      [uuid(0x606)],
+    );
     await desactivar();
     assert.deepEqual(await almacenes(), ["principal"]);
     await assert.rejects(
-      db.query("select public.ajustar_stock_erp($1,'AL-1','SEDE2',1)", [
-        uuid(0x607),
-      ]),
+      db.query(
+        "select public.ajustar_stock_erp($1,'AL-1','SEDE2',1,'Ajuste de prueba')",
+        [uuid(0x607)],
+      ),
       /Almacén no disponible/,
     );
     const principal = (

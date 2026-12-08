@@ -90,6 +90,32 @@ export function periodoKardex(
   return { ...periodo, valido: dias >= 0 && dias <= 3660 };
 }
 
+/** Ajuste manual de stock: la variación y el motivo, que es obligatorio (ajustar_stock_erp). */
+export const datosAjusteStock = z.object({
+  id: z.uuid(),
+  producto: z.string().trim().min(1).max(120),
+  almacen: z.string().min(1).max(120),
+  variacion: z
+    .string()
+    .trim()
+    .transform((valor) => valor.replace(",", "."))
+    .pipe(z.string().regex(/^-?\d{1,10}(\.\d{1,4})?$/))
+    .refine((valor) => Number(valor) !== 0),
+  motivo: z
+    .string("Escribe el motivo del ajuste.")
+    .trim()
+    .min(5, "Escribe el motivo del ajuste (al menos 5 caracteres).")
+    .max(240, "El motivo del ajuste admite hasta 240 caracteres."),
+});
+
+/** Mensaje para el formulario: el del motivo si es lo que falla; si no, el general. */
+export function errorAjusteStock(error: z.ZodError): string {
+  return (
+    error.issues.find((problema) => problema.path[0] === "motivo")?.message ??
+    "Revisa el repuesto, el almacén y la variación."
+  );
+}
+
 /** Hoja de Excel del kardex valorizado de un repuesto en un almacén. */
 export function hojaKardex(
   filas: FilaKardex[],

@@ -178,7 +178,7 @@ test("PT-31.1: el rol de almacén recibe una compra, mueve y cuenta stock, y no 
         proveedor +
         "','[]'::jsonb)",
       "select public.anular_compra_erp('" + compra + "','motivo')",
-      "select public.ajustar_stock_erp(gen_random_uuid(),'P-01','central',1)",
+      "select public.ajustar_stock_erp(gen_random_uuid(),'P-01','central',1,'Ajuste de prueba')",
       "select public.guardar_categoria_producto_erp(null,'Nueva',true)",
       "select public.permisos_erp()",
       "select public.historial_costos_erp(array['P-01'])",
