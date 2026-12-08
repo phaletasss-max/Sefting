@@ -31,9 +31,10 @@ test("sin stock negativo: la venta sin saldo se rechaza con el detalle, salvo la
     await vender(0x703, "SN-2", "3", "2");
     await usar("admin");
     await assert.rejects(
-      db.query("select public.ajustar_stock_erp($1,'SN-1','ALM01',-1)", [
-        uuid(0x704),
-      ]),
+      db.query(
+        "select public.ajustar_stock_erp($1,'SN-1','ALM01',-1,'Ajuste de prueba')",
+        [uuid(0x704)],
+      ),
       /Stock insuficiente de Refrigerante en ALM01: hay 0/,
     );
     await superusuario();

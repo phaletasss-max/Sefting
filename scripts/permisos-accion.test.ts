@@ -33,7 +33,7 @@ const porDefecto: Record<string, string[]> = {
 const z = "00000000-0000-4000-8000-0000000000ff";
 const llamadas: Record<string, string> = {
   "inventario.ver": `select public.exportar_existencias_erp('')`,
-  "stock.ajustar": `select public.ajustar_stock_erp('${z}','x','x',1)`,
+  "stock.ajustar": `select public.ajustar_stock_erp('${z}','x','x',1,'Ajuste de prueba')`,
   "almacen.gestionar": `select public.editar_almacen_erp('${z}','Almacén',null,null)`,
   "transferencia.enviar": `select public.enviar_transferencia_erp('${z}','a','b','[]'::jsonb,null)`,
   "transferencia.recibir": `select public.recibir_transferencia_erp('${z}',null,null)`,

@@ -91,9 +91,10 @@ test("transferencias: lo enviado queda en tránsito hasta que el destino lo conf
     // En tránsito no se puede vender ni ajustar.
     await usar("admin");
     await assert.rejects(
-      db.query("select public.ajustar_stock_erp($1,'TR-1','TRANSITO',-1)", [
-        uuid(0x812),
-      ]),
+      db.query(
+        "select public.ajustar_stock_erp($1,'TR-1','TRANSITO',-1,'Ajuste de prueba')",
+        [uuid(0x812)],
+      ),
       /Almacén no disponible/,
     );
 
