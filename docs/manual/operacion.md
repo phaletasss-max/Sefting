@@ -18,6 +18,7 @@ En una computadora de confianza con PostgreSQL **17** o superior instalado (el s
 # La cadena de conexión está en Supabase → Connect → Session pooler. No la guardes en archivos del repo.
 pg_dump "$SUPABASE_DB_URL" --format=custom --no-owner --no-privileges \
   --schema=public --schema=privado --schema=auth \
+  --schema=storage --schema=supabase_migrations \
   --file "sefting-$(date +%Y%m%d).dump"
 # Cifrar antes de guardarlo fuera de la computadora:
 gpg --symmetric --cipher-algo AES256 "sefting-$(date +%Y%m%d).dump"
