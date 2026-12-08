@@ -43,6 +43,10 @@ export function coincideDetalle(
 }
 export type ReferenciasActa = {
   acta?: string;
+  /**
+   * Cotización aprobada de la visita («COT-… / versión N», como en su PDF) o, en visitas
+   * antiguas, el id de la cotización anterior al módulo de cotizaciones.
+   */
   cotizacion?: string;
   orden?: string;
   venta?: string;

@@ -18,6 +18,7 @@ import {
 } from "@/lib/sistema/documentos-venta/desde-venta";
 import { prepararLogo } from "@/lib/sistema/documentos-venta/logo";
 import { renderCotizacion } from "@/lib/sistema/cotizacion-pdf";
+import { referenciaCotizacion } from "@/lib/sistema/cotizacion-documento";
 
 const path = z.object({
   id: z.uuid(),
@@ -92,17 +93,23 @@ export async function GET(
     if (detalle || !logo)
       pdf = await renderActa(datos.data, tipo, logo, false, evidencia);
     else {
-      const [acta, cotizacion, venta] = await Promise.all([
+      const [acta, cotizacion, aprobada, venta] = await Promise.all([
         client
           .from("actas")
           .select("id")
           .eq("visita_id", id)
           .eq("tipo", tipo)
           .maybeSingle(),
+        // Tabla anterior al módulo de cotizaciones: solo la tienen las visitas antiguas.
         client
           .from("cotizaciones")
           .select("id")
           .eq("visita_id", id)
+          .maybeSingle(),
+        client
+          .from("visitas")
+          .select("cotizacion_aprobada_id")
+          .eq("id", id)
           .maybeSingle(),
         tipo === "salida"
           ? client
@@ -113,14 +120,31 @@ export async function GET(
               .maybeSingle()
           : Promise.resolve({ data: null, error: null }),
       ]);
-      if (acta.error || cotizacion.error || venta.error || !acta.data)
+      const cotizacionErp = aprobada.data?.cotizacion_aprobada_id
+        ? await client
+            .from("cotizaciones_erp")
+            .select("codigo,version")
+            .eq("id", aprobada.data.cotizacion_aprobada_id)
+            .maybeSingle()
+        : { data: null, error: null };
+      if (
+        acta.error ||
+        cotizacion.error ||
+        aprobada.error ||
+        cotizacionErp.error ||
+        venta.error ||
+        !acta.data
+      )
         return new Response("No se pudo verificar las referencias del acta", {
           status: 409,
         });
       const refs: ReferenciasActa = {
         acta: acta.data.id,
         orden: ot.data?.codigo,
-        cotizacion: cotizacion.data?.id,
+        // La cotización aprobada, con la referencia que imprime su PDF.
+        cotizacion: cotizacionErp.data
+          ? referenciaCotizacion(cotizacionErp.data)
+          : cotizacion.data?.id,
       };
       if (venta.data) {
         const q = await client.rpc("documento_venta_erp", {

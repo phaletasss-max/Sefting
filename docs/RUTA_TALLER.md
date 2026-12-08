@@ -38,7 +38,16 @@ Esta es la ruta que sigue un vehículo en Sefting, en el orden que pidió el neg
 - La cotización usa un servicio y un repuesto del catálogo; aprobarla reserva el repuesto y el mecánico lo consume en su orden.
 - La venta convertida tiene el total de la cotización (S/ 230.00 con IGV incluido) y se cobra en caja.
 - La nota de venta interna se numera `NV01-…`; la factura pasa la revisión previa al envío y su contenido para el proveedor lleva tipo, serie, RUC del cliente y total.
-- La entrega deja las dos actas, la salida conforme y el kilometraje nuevo en el vehículo.
+- La entrega deja las dos actas, la salida conforme con las mismas 2 llaves del ingreso y el kilometraje nuevo en el vehículo.
 - La línea de tiempo registra apertura, actas, asignación, notas, cotización, cobro y estados. El enlace del cliente muestra los estados (diagnóstico, esperando aprobación, reparación, control de calidad, terminado y entregado) y las dos actas.
+- Se generan los cinco documentos que recibe el cliente, con los mismos datos y formatos que sus pantallas: la cotización aprobada, el acta de ingreso, la nota de venta interna, la factura y el acta de salida. Las dos actas citan la cotización aprobada con la referencia de su PDF (`COT-… / versión N`). El acta de ingreso trae el motivo y las fallas que se anotaron al ingresar. El acta de salida lista lo vendido, la venta y el comprobante.
+
+Para revisar esos documentos a mano, se guardan en una carpeta (datos ficticios; no se sube al repositorio):
+
+```bash
+RUTA_PDF=ruta-pdf node --experimental-strip-types --test scripts/ruta-taller.test.ts
+```
+
+La factura sale como borrador («sin validez tributaria», hash y QR pendientes), porque la prueba no llama a un proveedor real.
 
 La prueba no envía nada a SUNAT. Simula la respuesta del proveedor en el ambiente de pruebas. La conexión real se configura en Configuración → Facturación electrónica (SUNAT) y se valida con [SUNAT-ACTIVACION.md](SUNAT-ACTIVACION.md).

@@ -321,8 +321,16 @@ export async function renderActaCompacta(
     ]);
     estadoVehiculo("Estado del vehículo - inspección visual", 3);
     seccion("Manifestación del cliente / solicitud breve");
+    // El motivo y las fallas que se registraron al ingresar la orden, como en el acta detallada.
+    const motivo = d.orden?.motivo_ingreso?.trim();
+    const fallas = d.orden?.problemas_reportados?.trim();
     if (plantilla) renglones(2);
-    else parrafo(dato(a?.observaciones));
+    else {
+      if (motivo) parrafo(motivo);
+      if (fallas) parrafo("Reporta el cliente: " + fallas, 9);
+      if (a?.observaciones?.trim() || (!motivo && !fallas))
+        parrafo(dato(a?.observaciones));
+    }
     seccion("Cotización vinculada");
     parrafo(
       plantilla
@@ -335,7 +343,12 @@ export async function renderActaCompacta(
                 )
               ? "Cotización aprobada (estado actual, no acredita aprobación previa al ingreso)."
               : "Cotización registrada (estado actual)."
-          : "Sin cotización registrada.",
+          : ref.cotizacion
+            ? // Sin cotización anterior, la referencia es la cotización aprobada de la visita.
+              "Cotización aprobada " +
+              ref.cotizacion +
+              " (estado actual, no acredita aprobación previa al ingreso)."
+            : "Sin cotización registrada.",
       9,
     );
     if (plantilla) {

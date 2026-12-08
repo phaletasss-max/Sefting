@@ -52,6 +52,9 @@ export const cotizacionDocumento = z.object({
   aprobada_nombre: z.string().nullable(),
   aprobada_en: fecha.nullable(),
 });
+/** Referencia impresa de una cotización: la misma en su PDF y en las actas. */
+export const referenciaCotizacion = (c: { codigo: string; version: number }) =>
+  c.codigo + " / versión " + c.version;
 const cent = (n: number) => Math.round(n * 100);
 const fechaLima = new Intl.DateTimeFormat("es-PE", {
   dateStyle: "medium",
@@ -83,7 +86,7 @@ export function prepararCotizacionDocumento(
   const estado = estadosCotizacion[vencida ? "vencida" : c.estado];
   return {
     empresa,
-    referencia: c.codigo + " / versión " + c.version,
+    referencia: referenciaCotizacion(c),
     fecha: fechaLima.format(new Date(c.creada)),
     cliente: c.cliente,
     documento: extras.documento,

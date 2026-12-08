@@ -1,16 +1,36 @@
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
+import { mkdir, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { test } from "node:test";
+import { PDFDocument } from "pdf-lib";
 import { aprobarCalidadSql, prepararTaller } from "./taller-fixture.ts";
 import {
   actaDesdeFormulario,
+  datosActaVisita,
   puntosRevision,
 } from "../src/lib/sistema/actas.ts";
+import {
+  coincideDetalle,
+  lineasConformidad,
+} from "../src/lib/sistema/acta-comercial.ts";
+import { renderActaCompacta } from "../src/lib/sistema/acta-compacta-pdf.ts";
+import {
+  prepararCotizacionDocumento,
+  referenciaCotizacion,
+} from "../src/lib/sistema/cotizacion-documento.ts";
+import { renderCotizacion } from "../src/lib/sistema/cotizacion-pdf.ts";
 import {
   datosDocumentoVenta,
   ventaParaDocumento,
 } from "../src/lib/sistema/documentos-venta/desde-venta.ts";
+import { prepararLogo } from "../src/lib/sistema/documentos-venta/logo.ts";
 import { revisarVenta } from "../src/lib/sistema/documentos-venta/modelo.ts";
+import {
+  renderFactura,
+  renderNota,
+} from "../src/lib/sistema/documentos-venta/pdf.ts";
+import { datosEmpresaErp } from "../src/lib/sistema/empresa-datos.ts";
 import { payloadEmision } from "../src/lib/sistema/cpe/pse.ts";
 
 /**
@@ -20,7 +40,22 @@ import { payloadEmision } from "../src/lib/sistema/cpe/pse.ts";
  * repuesto → aprobación del cliente → acta de ingreso completada con lo anterior → orden de
  * trabajo del mecánico → control de calidad → venta y cobro → comprobante → acta de salida
  * conforme → historial y seguimiento.
+ *
+ * Cada documento que recibe el cliente (cotización, actas, nota de venta y factura) se genera
+ * con los datos de la simulación, igual que en sus rutas de PDF. Para revisarlos a mano:
+ *   RUTA_PDF=<carpeta> node --experimental-strip-types --test scripts/ruta-taller.test.ts
+ * Son datos ficticios; la carpeta no se sube al repositorio.
  */
+const carpetaPdf = process.env.RUTA_PDF?.trim();
+
+/** Verifica que el PDF abre y, si se pidió con RUTA_PDF, lo guarda. */
+async function documento(nombre: string, bytes: Uint8Array) {
+  const pdf = await PDFDocument.load(bytes);
+  assert.ok(pdf.getPageCount() >= 1, nombre);
+  if (!carpetaPdf) return;
+  await mkdir(carpetaPdf, { recursive: true });
+  await writeFile(join(carpetaPdf, nombre), bytes);
+}
 
 /** Campos del acta con todos los puntos «bien» salvo los indicados. */
 function acta(tipo: "ingreso" | "salida", cambios: Record<string, string>) {
@@ -67,6 +102,13 @@ test("ruta del taller: del ingreso para revisión a la entrega conforme, con su 
         cuentas_bancarias: "",
       },
     ]);
+    const empresa = datosEmpresaErp.parse(
+      await uno("select public.empresa_erp() as r"),
+    );
+    assert.ok(empresa);
+    // Sin logo cargado en la base, los PDF usan el logo de respaldo del sitio.
+    const logo = await prepararLogo({}, false);
+    assert.ok(logo);
 
     // 1. El cliente llega: se registra el cliente (con RUC, para factura) y su vehículo.
     await como("vendedor");
@@ -106,6 +148,43 @@ test("ruta del taller: del ingreso para revisión a la entrega conforme, con su 
     assert.ok(visita);
     const ot = await orden(visita);
     assert.ok(ot);
+
+    /**
+     * Datos y referencias del acta como en /sistema/documento/[tipo]/[id]: el número de la
+     * orden y la cotización aprobada de la visita.
+     */
+    const datosActa = async (tipo: "ingreso" | "salida") => {
+      const datos = datosActaVisita.parse(
+        await uno("select public.acta_visita_erp($1) as r", [visita]),
+      );
+      const o = await uno<{
+        codigo: string;
+        motivo_ingreso: string | null;
+        problemas_reportados: string | null;
+      }>(
+        "select jsonb_build_object('codigo',codigo,'motivo_ingreso',motivo_ingreso,'problemas_reportados',problemas_reportados) as r from public.ordenes_trabajo where id=$1",
+        [ot],
+      );
+      assert.ok(o);
+      if (datos.orden) Object.assign(datos.orden, o);
+      const id = await uno<string>(
+        "select id::text as r from public.actas where visita_id=$1 and tipo=$2",
+        [visita, tipo],
+      );
+      assert.ok(id);
+      const aprobada = await uno<{ codigo: string; version: number }>(
+        "select jsonb_build_object('codigo',q.codigo,'version',q.version) as r from public.visitas v join public.cotizaciones_erp q on q.id=v.cotizacion_aprobada_id where v.id=$1",
+        [visita],
+      );
+      return {
+        datos,
+        refs: {
+          acta: id,
+          orden: o.codigo,
+          cotizacion: aprobada ? referenciaCotizacion(aprobada) : undefined,
+        },
+      };
+    };
     assert.deepEqual(
       await filas(
         "select tipo, kilometraje, combustible, revision from public.actas where visita_id=$1",
@@ -203,6 +282,30 @@ test("ruta del taller: del ingreso para revisión a la entrega conforme, con su 
     );
     assert.ok(reserva);
 
+    // La cotización aprobada se imprime con sus líneas, la vigencia y quién aprobó.
+    const cotizacionPdf = prepararCotizacionDocumento(
+      await uno(
+        "select to_jsonb(r) as r from public.resumen_cotizaciones_erp r where id=$1",
+        [cotizacion],
+      ),
+      empresa,
+      {
+        hoy: new Intl.DateTimeFormat("en-CA", {
+          timeZone: "America/Lima",
+        }).format(new Date()),
+        documento: "20123456786",
+        telefono: "999888777",
+        vehiculo: "RUT123 · Marca ficticia · Modelo ficticio · 2019",
+        cuentas: empresa.cuentas_bancarias,
+      },
+    );
+    assert.ok(cotizacionPdf, "los importes de la cotización cuadran");
+    assert.match(cotizacionPdf.estado ?? "", /^APROBADA/);
+    await documento(
+      "1-cotizacion.pdf",
+      await renderCotizacion(cotizacionPdf, logo),
+    );
+
     // 6. Acta de ingreso: con los datos ya registrados se completa la revisión
     //    (llaves, objetos, estado de cada punto) y quién firma por el cliente.
     await db.query("select public.completar_acta($1,'ingreso',$2)", [
@@ -227,6 +330,18 @@ test("ruta del taller: del ingreso para revisión a la entrega conforme, con su 
     assert.equal(
       (ingreso?.revision as { llaves?: number } | undefined)?.llaves,
       2,
+    );
+    // El acta cita la cotización aprobada con la misma referencia que su PDF.
+    const actaIngreso = await datosActa("ingreso");
+    assert.equal(actaIngreso.refs.cotizacion, cotizacionPdf.referencia);
+    await documento(
+      "2-acta-de-ingreso.pdf",
+      await renderActaCompacta(
+        actaIngreso.datos,
+        "ingreso",
+        logo,
+        actaIngreso.refs,
+      ),
     );
 
     // 7. Orden de trabajo para el mecánico: instrucciones, tarea y cronómetro.
@@ -334,6 +449,25 @@ test("ruta del taller: del ingreso para revisión a la entrega conforme, con su 
       ),
       "aceptado",
     );
+    // La nota de venta interna y la factura aceptada, como en /sistema/ventas/[id]/pdf.
+    await como("admin");
+    const aceptada = datosDocumentoVenta.parse(
+      await uno("select public.documento_venta_erp($1) as r", [venta]),
+    );
+    assert.equal(aceptada.cpe?.estado, "aceptado");
+    const impresion = { nombreComercial: aceptada.emisor?.nombre_comercial };
+    await documento(
+      "3-nota-de-venta.pdf",
+      await renderNota(ventaParaDocumento(aceptada, "nota"), "a4", impresion),
+    );
+    await documento(
+      "4-factura.pdf",
+      await renderFactura(
+        ventaParaDocumento(aceptada, "factura", { establecimiento: "0000" }),
+        "a4",
+        impresion,
+      ),
+    );
 
     // 11. Entrega con el acta de salida: el cliente recibe conforme.
     await como("vendedor");
@@ -342,6 +476,7 @@ test("ruta del taller: del ingreso para revisión a la entrega conforme, con su 
       ...acta("salida", {
         revision_pintura: "danado",
         detalle: "Mismo rayón leve del ingreso; frenos probados",
+        llaves: "2",
         firmante_nombre: "Representante ficticio",
         firmante_documento: "45678912",
         firmante_calidad: "representante",
@@ -350,13 +485,41 @@ test("ruta del taller: del ingreso para revisión a la entrega conforme, con su 
     });
     assert.deepEqual(
       await filas(
-        "select tipo, kilometraje, conforme from public.actas where visita_id=$1 order by tipo",
+        "select tipo, kilometraje, (revision->>'llaves')::int as llaves, conforme from public.actas where visita_id=$1 order by tipo",
         [visita],
       ),
       [
-        { tipo: "ingreso", kilometraje: 45210, conforme: null },
-        { tipo: "salida", kilometraje: 45215, conforme: true },
+        { tipo: "ingreso", kilometraje: 45210, llaves: 2, conforme: null },
+        { tipo: "salida", kilometraje: 45215, llaves: 2, conforme: true },
       ],
+    );
+    // El acta de salida lista lo vendido y cita la venta y el comprobante (los datos del
+    // comprobante solo los ven administración y caja: se imprime como administrador).
+    await como("admin");
+    const actaSalida = await datosActa("salida");
+    const entregada = datosDocumentoVenta.parse(
+      await uno("select public.documento_venta_erp($1) as r", [venta]),
+    );
+    assert.ok(coincideDetalle(actaSalida.datos, entregada));
+    const lineas = lineasConformidad(entregada);
+    assert.deepEqual(
+      lineas?.map((l) => [l.cantidad, l.unidad]),
+      [
+        [1, "SERV"],
+        [1, "UND"],
+      ],
+    );
+    const c = entregada.cpe;
+    assert.ok(c && lineas);
+    assert.equal(actaSalida.refs.cotizacion, cotizacionPdf.referencia);
+    await documento(
+      "5-acta-de-salida.pdf",
+      await renderActaCompacta(actaSalida.datos, "salida", logo, {
+        ...actaSalida.refs,
+        venta: ventaParaDocumento(entregada, "nota").numeracion ?? undefined,
+        lineas,
+        comprobante: `${c.serie}-${c.numero} (${c.estado}, ${c.ambiente})`,
+      }),
     );
 
     // 12. Historial y seguimiento: la visita queda en el historial del vehículo, la línea

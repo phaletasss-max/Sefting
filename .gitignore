@@ -33,3 +33,5 @@ public/media/hero/*
 creds.txt
 .claude/settings.local.json
 .claude/worktrees/
+# PDF de la simulación de la ruta (scripts/ruta-taller.test.ts con RUTA_PDF=ruta-pdf)
+/ruta-pdf/
