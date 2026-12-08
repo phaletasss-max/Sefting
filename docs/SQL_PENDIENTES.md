@@ -295,3 +295,21 @@ Paquete `aplicar-produccion-condicion-pago.sql` (1 migración), posterior a las 
 ### PT-11.5 — Cuentas sin correo y verificación en dos pasos
 
 Paquete `aplicar-produccion-cuentas-verificacion.sql` (1 migración), posterior a la condición de pago. Agrega `registrar_accion_cuenta_erp` (solo admin y nunca sobre su propia cuenta: exige cambiar la contraseña temporal al entrar y deja la acción en la auditoría) y reemplaza `privado.rol_sistema()`: quien activó la verificación en dos pasos necesita el código (aal2) también en la base, como el administrador. Sin factores verificados, el resultado es el mismo de antes. Requiere la variable `SUPABASE_SERVICE_ROLE_KEY` en el servidor para crear cuentas y restablecer contraseñas. No aplicado.
+
+### Correcciones de inventario (diagnóstico 2026-12-08)
+
+Paquete `aplicar-produccion-correcciones-inventario.sql` (4 migraciones, `20261208210000` a `20261208210300`). Va después, por versión, de `cuentas-verificacion` y de los paquetes `20261208HH` de la ola 2. El orden vigente es el de `scripts/sql-produccion-integracion.test.ts`. No aplicado.
+
+- `existencias_disponibles_erp` deja entrar también a quien tiene `inventario.ver` (rol de almacén).
+- Costo promedio con saldo previo negativo:
+  - la entrada se valoriza a su propio costo;
+  - la diferencia queda en la columna nueva `movimientos_stock_erp.ajuste_valor`;
+  - se recrea `privado.valorizar_stock_erp`;
+  - se redefinen `privado.registrar_movimiento_stock_erp`, `privado.recalcular_kardex_erp` y `diagnostico_inventario_erp`.
+- `ajustar_stock_erp` exige un motivo: se borra la firma `(uuid, text, text, numeric)` y queda `(uuid, text, text, numeric, text)`.
+- `exportar_existencias_erp` entrega físico, reservado y disponible, igual que la pantalla.
+
+Notas:
+
+- No recalcula datos viejos. Un producto que ya tenía entradas con saldo previo negativo conserva su promedio hasta correr `privado.recalcular_kardex_erp`, y ese recálculo también cambia el costo de las ventas posteriores. En producción no hay existencias registradas al 2026-12-08, así que hoy no aplica.
+- `ajuste_valor` se guarda, pero todavía no entra en el costo de ventas. Queda pendiente.

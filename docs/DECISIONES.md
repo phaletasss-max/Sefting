@@ -34,3 +34,10 @@ El menú interno conserva los flujos de taller, órdenes y cotizaciones de servi
 - Prioridad: el núcleo del ERP del taller (cotización, caja, bancos, ventas, compras, régimen tributario y actas de ingreso y salida).
 - Se descartan las metas de «paridad» con el sistema anterior: lo que no sirve a un taller no se hace, y lo que se puede hacer mejor se hace mejor.
 
+
+## Decisiones del responsable (2026-12-08)
+
+- **Costo del kardex sin IGV.** Las entradas se valorizan sin IGV, porque el IGV de las compras es crédito fiscal y va a su propia cuenta. Lo usan el costo de ventas, la utilidad y los formatos 12.1 y 13.1 (PT-07.3). Cierra las consultas 03-3, 05-4 y 09-1.
+- **Descuento de un vendedor sin autorización: 0 %.** Todo descuento de un vendedor lo autoriza el administrador. El administrador no tiene tope. Se mantienen `perfiles.max_descuento = 0` para vendedores y el tope general sin límite propio.
+- **Facturación electrónica por la vía gratuita.** No se contrata un proveedor (OSE/PSE) de pago. La opción prevista es el SEE desde los sistemas del contribuyente, es decir, el ERP envía directo a SUNAT, firmado con el certificado digital tributario (CDT) que SUNAT entrega sin costo a quien cumple sus requisitos. «Verificar con SUNAT»: los requisitos vigentes del CDT, incluido un tope de ingresos que mencionan fuentes no oficiales, y el procedimiento de alta del SEE del contribuyente. Hasta entonces la emisión sigue en modo simulado.
+- **Producción en Vercel desde `main`.** Al publicar, `main` se crea desde la rama integrada y queda como rama de producción de Vercel, protegida con revisión (PT-18.1). Desde ese momento, `feat/sistema-fase-2` deja de publicar.

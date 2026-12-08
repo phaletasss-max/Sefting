@@ -166,6 +166,10 @@ select migracion, aplicada from (values
   ('20261207103600_operaciones_sin_conexion', to_regprocedure('public.sincronizar_operacion_erp(uuid,text,uuid,uuid,text,timestamptz)') is not null),
   ('20261207103700_fotos_avance_mecanico', to_regprocedure('public.registrar_fotos_avance_erp(uuid,uuid,jsonb,timestamptz)') is not null),
   ('20261207103800_condicion_pago_venta', to_regprocedure('public.definir_condicion_pago_venta(uuid,text,date)') is not null),
-  ('20261207103900_cuentas_y_verificacion', to_regprocedure('public.registrar_accion_cuenta_erp(uuid,text)') is not null)
+  ('20261207103900_cuentas_y_verificacion', to_regprocedure('public.registrar_accion_cuenta_erp(uuid,text)') is not null),
+  ('20261208210000_existencias_rol_almacen', exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'existencias_disponibles_erp' and strpos(p.prosrc, 'inventario.ver') > 0)),
+  ('20261208210100_costo_promedio_saldo_negativo', exists (select 1 from col where tabla = 'public.movimientos_stock_erp' and columna = 'ajuste_valor')),
+  ('20261208210200_motivo_ajuste_stock', to_regprocedure('public.ajustar_stock_erp(uuid,text,text,numeric,text)') is not null),
+  ('20261208210300_exportar_existencias_disponible', exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'exportar_existencias_erp' and 'disponible' = any(p.proargnames)))
 ) as m(migracion, aplicada)
 order by migracion;
