@@ -131,3 +131,52 @@ test("los paquetes de inventario y taller se aplican en secuencia y actualizan e
     await db.close();
   }
 });
+
+test("el primer paquete pendiente se niega mientras quede la línea abandonada sin reconciliar", async () => {
+  const supabase = new URL("../supabase/", import.meta.url);
+  const migraciones = new URL("migrations/", supabase);
+  const base = readdirSync(migraciones)
+    .filter((nombre) => nombre.endsWith(".sql") && nombre.slice(0, 14) <= "20261203002300")
+    .sort();
+  const paquete = readFileSync(
+    new URL("aplicar-produccion-actas-danos.sql", supabase),
+    "utf8",
+  );
+  const preparar = async () => {
+    const db = new PGlite();
+    await db.exec(`
+      create role anon;
+      create role authenticated;
+      create role service_role bypassrls;
+      create schema supabase_migrations;
+      create table supabase_migrations.schema_migrations (version text primary key, name text);
+    `);
+    await createAuthFixture(db);
+    for (const nombre of base) {
+      await db.exec(readFileSync(new URL(nombre, migraciones), "utf8"));
+    }
+    return db;
+  };
+  // Con un objeto que solo deja la línea abandonada (la reconciliación lo borra), no se aplica.
+  const conAbandonada = await preparar();
+  try {
+    await conAbandonada.exec("create view public.materiales_orden as select 1 as x");
+    await assert.rejects(
+      conAbandonada.exec(paquete),
+      /reconciliación de la línea abandonada/,
+    );
+  } finally {
+    await conAbandonada.close();
+  }
+  // Sin la línea abandonada, se aplica.
+  const limpia = await preparar();
+  try {
+    await limpia.exec(paquete);
+    const r = await limpia.query<{ ok: boolean }>(
+      "select to_regprocedure('privado.validar_danos_acta(jsonb)') is not null as ok",
+    );
+    assert.equal(r.rows[0].ok, true);
+  } finally {
+    await limpia.close();
+  }
+});

@@ -11,8 +11,8 @@ begin;
 
 do $$
 begin
-  if not (to_regclass('public.autorizaciones_entrega') is not null) then
-    raise exception 'Falta una migración anterior (20261203002300_entrega_con_saldo). Aplica primero las migraciones previas.';
+  if not (to_regclass('public.autorizaciones_entrega') is not null and to_regclass('public.materiales_orden') is null) then
+    raise exception 'Falta una migración anterior (20261203002300_entrega_con_saldo y la reconciliación de la línea abandonada 20261202050000-20261202090005). Aplica primero las migraciones previas.';
   end if;
   if to_regprocedure('privado.validar_danos_acta(jsonb)') is not null then
     raise exception 'Estas migraciones ya se aplicaron (al menos en parte). Revisa la pantalla Diagnóstico antes de continuar.';
