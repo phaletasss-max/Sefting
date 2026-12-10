@@ -321,3 +321,7 @@ Después de `aplicar-produccion-correcciones-inventario.sql`, aplicar `aplicar-p
 ## Estado de propuestas de devolución (candidato 2026-12-10)
 
 Después de `aplicar-produccion-trazabilidad-mensajes.sql`, aplicar `aplicar-produccion-estado-propuestas-devolucion.sql` (`20261210164500_estado_propuestas_devolucion`) tras CI y aprobación del montaje. Solo cambia la lectura del historial; no activa devoluciones. No aplicado.
+
+## Registros de inventario de revisión (candidato 2026-12-10)
+
+Después de `aplicar-produccion-estado-propuestas-devolucion.sql`, `aplicar-produccion-registros-inventario-revision.sql` (`20261210170000_registros_inventario_revision`). Consulta admin de kardex por mes cerrado. Pendiente CI y montaje aprobado; no aplicada.

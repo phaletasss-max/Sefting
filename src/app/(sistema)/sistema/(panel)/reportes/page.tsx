@@ -65,6 +65,16 @@ export default async function Reports() {
           Reportes gerenciales de ventas
         </Link>
       )}
+      {profile.rol === "admin" && (
+        <section className="erp-panel erp-card mt-5">
+          <h2>Inventario mensual · revisión 12.1 y 13.1</h2>
+          <p>Excel de revisión para contabilidad, no apto para envío al PLE. Selecciona un mes cerrado.</p>
+          <form action="/sistema/reportes/inventario-revision/exportar" method="get" className="erp-form">
+            <label>Periodo <input type="month" name="mes" required /></label>
+            <button className="btn">Descargar Excel de revisión</button>
+          </form>
+        </section>
+      )}
       {["admin", "caja"].includes(profile.rol) && (
         <Link
           href="/sistema/reportes/registros"

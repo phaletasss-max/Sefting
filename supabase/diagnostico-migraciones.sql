@@ -172,6 +172,7 @@ select migracion, aplicada from (values
   ('20261208210200_motivo_ajuste_stock', to_regprocedure('public.ajustar_stock_erp(uuid,text,text,numeric,text)') is not null),
   ('20261208210300_exportar_existencias_disponible', exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'exportar_existencias_erp' and 'disponible' = any(p.proargnames))),
   ('20261210102500_trazabilidad_mensajes', exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'mensajes_cliente' and column_name = 'estado_envio')),
-  ('20261210164500_estado_propuestas_devolucion', exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='solicitudes_devolucion_parcial_erp' and strpos(p.prosrc,'motivo_bloqueo')>0))
+  ('20261210164500_estado_propuestas_devolucion', exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='solicitudes_devolucion_parcial_erp' and strpos(p.prosrc,'motivo_bloqueo')>0)),
+  ('20261210170000_registros_inventario_revision', to_regprocedure('public.registros_inventario_revision_erp(date)') is not null)
 ) as m(migracion, aplicada)
 order by migracion;

@@ -41,7 +41,7 @@ Hoy el stock es el saldo importado (`existencias.fisico`) más `stock_operativo_
 - **Depende de:** PT-07.1
 - **Hecho cuando:** el dashboard muestra la utilidad bruta del mes.
 
-### PT-07.3 ⬜ Formatos 12.1 y 13.1 en Excel
+### PT-07.3 🟨 Formatos 12.1 y 13.1 en Excel
 
 > Pendiente de decisión: falta que el contador confirme qué formato debe llevar la empresa y apruebe un mes exportado. El kardex valorizado de PT-01.4 ya tiene los datos (tipo de operación de la Tabla 12 y documento de la Tabla 10).
 
@@ -61,3 +61,7 @@ Hoy el stock es el saldo importado (`existencias.fisico`) más `stock_operativo_
 ## Al terminar este PT
 
 Cuando todas sus partes estén ✅ (validadas con `npm test`, `npm run typecheck`, `npm run lint`, `npm run build` y su revisión manual), renombra este archivo a `PT-07-costo-de-ventas-y-utilidad-listo.md` con `git mv`, cambia su estado a «✅ listo» y actualiza la tabla de [README.md](README.md).
+
+### Avance 2026-12-10
+
+Exportación mensual candidata en Reportes → Inventario mensual: hojas 12.1 y 13.1 de revisión con estructura de referencia SUNAT y control de origen, saldos y ajustes del kardex. Admin únicamente, mes cerrado Lima, límite explícito de 20000 filas sin truncamiento silencioso. No inventa CUO, fecha de documento ni clasificaciones fiscales ausentes; no genera PLE. Pendiente CI, validación por contador y completar metadatos contables. Referencia: https://www.sunat.gob.pe/legislacion/superin/2020/anexos-108-2020.pdf .
