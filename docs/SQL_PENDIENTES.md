@@ -337,3 +337,7 @@ Después de `aplicar-produccion-archivo-fiscal-privado.sql`, aplicar `aplicar-pr
 ## Devolución con crédito durante recepción parcial (candidato)
 
 Después de `aplicar-produccion-consulta-pendientes-fiscales.sql`, `aplicar-produccion-devolucion-recepcion-parcial.sql` (`20261210180000_devolucion_recepcion_parcial`). Pendiente CI y aceptación contable; no aplicada. UI deshabilitada por defecto.
+
+## Conciliación de créditos por proveedor (candidato)
+
+Después de `aplicar-produccion-devolucion-recepcion-parcial.sql`, `aplicar-produccion-conciliacion-creditos-proveedor.sql` (`20261210182000_conciliacion_creditos_proveedor`). RPC de lectura admin. Pendiente CI; no aplicada.

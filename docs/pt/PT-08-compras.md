@@ -69,3 +69,7 @@ CI 47917278092 (02ff2d4) aprobó la prueba de dos recepciones, idempotencia, sto
 ### Devolución durante recepción parcial (candidata 2026-12-10)
 
 Admin puede registrar devolución limitada a unidades brutas recibidas menos las ya devueltas y stock libre. RPC explícito con confirmación de crédito sin reposición; RPC anterior sigue exigiendo recepción completa. Crédito al costo original acumulado, salida a promedio ponderado, CxP solo al cierre con descuento del crédito. No reabre unidades pendientes ni permite reposición, factura parcial o compensación entre órdenes. UI desactivada por defecto (`SEFTING_DEVOLUCION_RECEPCION_PARCIAL=1` tras aceptación); RPC conserva control admin y confirmación. Pendiente CI, aceptación contable de valorización y política de crédito al cierre, y recorrido autenticado. No cierre oficial.
+
+### Conciliación por proveedor (candidata 2026-12-10)
+
+Consulta admin agrupada por UUID real de proveedor, no por nombre. Identifica compras recibidas con saldos a favor y deudas del mismo proveedor; límite teórico `min(deuda,credito)` por proveedor, sin aplicar compensaciones. Totales completos y detalle limitado explícitamente a 100 proveedores/50 órdenes por grupo. No incluye CxP manual ni recepciones sin cerrar. Panel CxP con enlaces a órdenes y validación de consistencia; pruebas de aislamiento por proveedor y roles. Pendiente CI; la aplicación efectiva de créditos exige política contable, autorización y trazabilidad. No aumenta recuento de partes.

@@ -169,3 +169,5 @@ Candidato 2026-12-10: PT-18.2 añade ensayo nativo PostgreSQL 17 de respaldo/res
 Candidato 2026-12-10: PT-18.5 añade guía de trabajo por los cinco roles dentro del sistema, sincroniza manuales y define aceptación autenticada. Pendiente CI y prueba humana. PT-14.4 corrige acceso del cron en superficie admin (ruta exacta; secreto obligatorio; landing bloqueada).
 
 Candidato 2026-12-10: PT-08.3 extiende devoluciones a recepciones parciales con crédito confirmado sin reposición, sin anticipar CxP, idempotencia y prueba de saldo/stock al cierre. UI opt-in; pendiente CI y aceptación contable. No se cierra la PT.
+
+Candidato 2026-12-10: PT-08.3 añade consulta administrativa de créditos por proveedor y máximo teórico compensable sin movimientos de caja, stock o deuda. Pendiente CI; no cierre adicional.

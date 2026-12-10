@@ -63,6 +63,7 @@ test("los paquetes de inventario y taller se aplican en secuencia y actualizan e
     { nombre: "archivo-fiscal-privado", hasta: "20261210172000" },
     { nombre: "consulta-pendientes-fiscales", hasta: "20261210174000" },
     { nombre: "devolucion-recepcion-parcial", hasta: "20261210180000" },
+    { nombre: "conciliacion-creditos-proveedor", hasta: "20261210182000" },
   ];
   const base = "20261206000400";
   const diagnostico = readFileSync(

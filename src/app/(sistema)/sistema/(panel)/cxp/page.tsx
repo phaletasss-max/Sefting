@@ -6,6 +6,7 @@ import { z } from "zod";
 import { Desplegable, FilaEditable } from "@/components/sistema/desplegable";
 import { requireAccess } from "@/lib/sistema/auth";
 import { dateTime, sol } from "@/lib/sistema/taller";
+import { ConciliacionProveedor } from "./conciliacion-proveedor";
 import { reporteCxp, reporteCxpCuadra } from "@/lib/sistema/reportes-finanzas";
 import {
   FormularioAnularCxp,
@@ -181,6 +182,7 @@ export default async function CuentasPorPagar({
           </nav>
         )}
       </section>
+      {admin && <ConciliacionProveedor client={client} />}
       <section className="erp-panel erp-card" id="manuales">
         <h2>Cuentas sin compra</h2>
         <p className="erp-muted text-sm">
