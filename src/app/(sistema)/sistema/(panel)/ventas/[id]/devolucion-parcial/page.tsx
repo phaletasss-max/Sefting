@@ -31,8 +31,8 @@ export default async function Solicitud({params}:{params:Promise<{id:string}>}){
     <section className="erp-panel erp-card">
       <h2>Últimas 100 propuestas</h2>
       {h.error||!hist.success?<p role="alert">No se pudo consultar el historial.</p>:hist.data.length===0?<p>Sin propuestas.</p>:<ul className="space-y-2">{hist.data.map(x=><li key={x.propuesta.id}>
-        {x.motivo} · {sol.format(x.propuesta.total/100)} · {x.propuesta.id} · {x.ejecutada?"Ejecutada":x.otra_ejecutada?"No ejecutable: otra propuesta aplicada":"Pendiente"}
-        {habilitada&&profile.rol==="admin"&&ctx.success&&!c.error&&!x.ejecutada&&!x.otra_ejecutada&&!x.propuesta.requiere_revision_fiscal&&<ConfirmarDevolucion p={x.propuesta}/>}
+        {x.motivo} · {sol.format(x.propuesta.total/100)} · {x.propuesta.id} · {x.ejecutada?"Ejecutada":x.motivo_bloqueo?`No ejecutable: ${x.motivo_bloqueo}`:x.otra_ejecutada?"No ejecutable: otra propuesta aplicada":"Pendiente"}
+        {habilitada&&profile.rol==="admin"&&ctx.success&&!c.error&&!x.ejecutada&&!x.motivo_bloqueo&&!x.otra_ejecutada&&!x.propuesta.requiere_revision_fiscal&&<ConfirmarDevolucion p={x.propuesta}/>}
       </li>)}</ul>}
     </section>
   </>;

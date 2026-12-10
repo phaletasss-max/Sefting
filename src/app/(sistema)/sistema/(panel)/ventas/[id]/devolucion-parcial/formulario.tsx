@@ -19,7 +19,7 @@ export function FormularioSolicitud({contexto,solicitud}:{contexto:ContextoSolic
     <input name="id" type="hidden" value={solicitud}/>
     <input name="venta" type="hidden" value={contexto.id}/>
     {contexto.lineas.filter(l=>l.cantidad>l.devuelta).map(l=><fieldset key={l.id} className="space-y-2">
-      <legend>{l.descripcion} · {l.almacen} · {(l.cantidad-l.devuelta)/1000} unidades pendientes de devolución · {sol.format((l.base+l.igv)/100)}</legend>
+      <legend>{l.descripcion} · {l.almacen} · {(l.cantidad-l.devuelta)/1000} unidades pendientes de devolución · importe original de la línea: {sol.format((l.base+l.igv)/100)}</legend>
       <input type="hidden" name="linea" value={l.id}/>
       <label>Cantidad solicitada <input name="cantidad" type="number" min={0} max={(l.cantidad-l.devuelta)/1000} step="0.001" required defaultValue="0"/></label>
       <label><input type="checkbox" name={"stock_"+l.id} value="si"/> Solicitar reposición física (pendiente de verificar)</label>

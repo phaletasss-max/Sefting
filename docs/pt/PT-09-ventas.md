@@ -88,3 +88,7 @@ Candidato: acumula cantidades, base, IGV y reembolsos por venta/línea/cobro. Un
 ### Refuerzo del borrador fiscal (2026-12-10)
 
 PT-09.3: la preparación offline exige acumulados explícitos por línea de notas anteriores, concilia cabeceras y referencia original, valida series, correlativos y fechas y usa el mismo redondeo entero acumulado de devoluciones sucesivas. No reserva ni emite una NC, no admite el cierre total ni líneas no gravadas; la futura integración debe obtener los acumulados de la base bajo bloqueo y homologar el proveedor. Pruebas de regresión añadidas; pendiente CI. No se cierra PT-09.3 ni se habilita PT-09.2.
+
+### Estado verificable de propuestas (2026-12-10)
+
+La migración `20261210164500_estado_propuestas_devolucion` contrasta el snapshot de cada propuesta con la venta vigente, informa bloqueos por cambios de cobro, devolución anterior, CPE o reembolso no efectivo, y mantiene visible el historial cuando la venta ya no es elegible. La interfaz no ofrece confirmación si existe bloqueo; la ejecución conserva sus controles transaccionales. Sin habilitar reembolsos externos ni fiscalización. CI y aceptación pendientes.

@@ -317,3 +317,7 @@ Notas:
 ## Corrección de trazabilidad de mensajes (candidata 2026-12-10)
 
 Después de `aplicar-produccion-correcciones-inventario.sql`, aplicar `aplicar-produccion-trazabilidad-mensajes.sql` (migración `20261210102500_trazabilidad_mensajes`) únicamente tras CI y aprobación del montaje. Añade estado de envío no confirmado y corrige los RPC manuales; preserva el historial, no activa proveedores ni envía mensajes. No aplicada.
+
+## Estado de propuestas de devolución (candidato 2026-12-10)
+
+Después de `aplicar-produccion-trazabilidad-mensajes.sql`, aplicar `aplicar-produccion-estado-propuestas-devolucion.sql` (`20261210164500_estado_propuestas_devolucion`) tras CI y aprobación del montaje. Solo cambia la lectura del historial; no activa devoluciones. No aplicado.

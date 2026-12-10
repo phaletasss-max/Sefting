@@ -151,3 +151,5 @@ Avance del 2026-12-08, segunda parte (commits `e8d6bc3` a `1fb0b40`), centrado e
 Candidato 2026-12-10: PT-26.2 y PT-17.2 distinguen intento manual de WhatsApp de envío confirmado. Nueva migración, paquete de montaje, diagnóstico, pruebas de permisos y estados, y etiquetas de interfaz. No aumenta el número de partes cerradas ni el avance estimado; pendiente CI y aceptación autenticada.
 
 Candidato 2026-12-10: PT-09.3 refuerza el borrador fiscal offline con redondeo acumulado exacto, validación de referencia del comprobante y conciliación de historial. Sin migraciones ni cambios productivos; no aumenta el porcentaje de partes cerradas. Pendiente CI y homologación.
+
+Candidato 2026-12-10: PT-09.2 muestra bloqueos verificables de propuestas por cambios en el snapshot de venta, revisión fiscal y reembolsos no efectivos. Conserva historial de ventas no elegibles; nueva prueba de cambios por cobro posterior. No se contabiliza cierre adicional.

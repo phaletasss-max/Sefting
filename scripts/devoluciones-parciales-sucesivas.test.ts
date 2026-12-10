@@ -17,6 +17,10 @@ test("PT-09.2: dos devoluciones, límite acumulado y un único saldo por venta",
   await usar("admin");
   const confirmar=(id:string)=>db.query("select public.confirmar_devolucion_parcial_erp($1,$2,true)",[id,venta]);
   await confirmar(a);await confirmar(a);
+  const historial=(await db.query<{r:{propuesta:{id:string};ejecutada:string|null;motivo_bloqueo:string|null}[]}>("select public.solicitudes_devolucion_parcial_erp($1) r",[venta])).rows[0].r;
+  assert.ok(historial.find(x=>x.propuesta.id===a)?.ejecutada);
+  assert.equal(historial.find(x=>x.propuesta.id===a)?.motivo_bloqueo,null);
+  assert.match(historial.find(x=>x.propuesta.id===stale)?.motivo_bloqueo??"",/La venta cambió/);
   await assert.rejects(confirmar(stale),/venta cambió/);
   await guardar(b,1000);await confirmar(b);
   await assert.rejects(guardar(uuid(0x9916),2000),/fuera de la venta/);

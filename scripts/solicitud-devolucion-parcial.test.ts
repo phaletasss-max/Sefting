@@ -25,11 +25,16 @@ test("PT-09.2: propuesta persistente sin efectos, costo original trazado y permi
     assert.deepEqual((await guardar(id)).rows[0].r,r);
     await assert.rejects(guardar(id,[{...lineas[0],cantidad:2000}]),/otra propuesta/);
     await assert.rejects(guardar(uuid(0x9205),[{...lineas[0],cantidad:4000}]),/fuera de la venta/);
+    const historial=()=>db.query<{r:{motivo_bloqueo:string|null}[]}>("select public.solicitudes_devolucion_parcial_erp($1) r",[venta]);
+    assert.match((await historial()).rows[0].r[0].motivo_bloqueo ?? "",/Reembolso no efectivo/);
+    await db.query("select public.registrar_cobro_taller($1,$2,1,'transferencia',null)",[uuid(0x9207),venta]);
+    assert.match((await historial()).rows[0].r[0].motivo_bloqueo ?? "",/La venta cambió/);
     await usar("vendedor");
+    await assert.rejects(historial(),/Acceso denegado/);
     await assert.rejects(guardar(uuid(0x9206)),/Acceso denegado/);
     await superusuario();
     assert.equal(Number((await db.query<{cantidad:number}>("select cantidad from public.saldos_stock_erp where producto_id='DV-P' and almacen='principal'")).rows[0].cantidad),2);
     assert.equal((await db.query<{n:number}>("select count(*)::int n from privado.solicitudes_devolucion_parcial_erp")).rows[0].n,1);
-    assert.equal(Number((await db.query<{saldo:number}>("select saldo from public.resumen_ventas_taller where id=$1",[venta])).rows[0].saldo),5.4);
+    assert.equal(Number((await db.query<{saldo:number}>("select saldo from public.resumen_ventas_taller where id=$1",[venta])).rows[0].saldo),4.4);
   }finally{await db.close();}
 });
