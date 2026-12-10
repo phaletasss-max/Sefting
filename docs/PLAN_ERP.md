@@ -155,3 +155,5 @@ Candidato 2026-12-10: PT-09.3 refuerza el borrador fiscal offline con redondeo a
 Candidato 2026-12-10: PT-09.2 muestra bloqueos verificables de propuestas por cambios en el snapshot de venta, revisión fiscal y reembolsos no efectivos. Conserva historial de ventas no elegibles; nueva prueba de cambios por cobro posterior. No se contabiliza cierre adicional.
 
 Candidato 2026-12-10: PT-07.3 pasa de pendiente sin exportación a implementación candidata de Excel mensual 12.1/13.1 de revisión contable (no PLE). No se cierra hasta aprobación del contador; pendiente CI. Se propone distinguir implementación completa de implementación parcial en los recuentos.
+
+Candidato 2026-12-10: PT-14.3 incorpora archivo privado de XML, CDR y PDF del proveedor con recuperación manual y descarga desde ventas, límite y origen configurado. Pendiente CI, Storage real y homologación; no cierre oficial.

@@ -41,7 +41,7 @@ La visita y facturación muestran el estado del CPE de la venta vigente, con enl
 - **Depende de:** PT-14.1
 - **Hecho cuando:** una baja queda aceptada en el ambiente de pruebas.
 
-### PT-14.3 ⬜ XML y CDR guardados
+### PT-14.3 🟨 XML y CDR guardados
 
 - **Base:** guardar XML, CDR y PDF del proveedor en un bucket privado de Storage, con descarga desde la venta.
 - **Depende de:** PT-14.1
@@ -56,3 +56,7 @@ La visita y facturación muestran el estado del CPE de la venta vigente, con enl
 ## Al terminar este PT
 
 Cuando todas sus partes estén ✅ (validadas con `npm test`, `npm run typecheck`, `npm run lint`, `npm run build` y su revisión manual), renombra este archivo a `PT-14-sunat-en-produccion-listo.md` con `git mv`, cambia su estado a «✅ listo» y actualiza la tabla de [README.md](README.md).
+
+### Archivo fiscal candidato (2026-12-10)
+
+Bucket privado `archivo-fiscal`, lectura admin/caja, escritura solo servicio, no sobrescritura. Administración recupera individualmente PDF/XML/CDR del enlace de un CPE o NC aceptados del proveedor PSE, con origen HTTPS exacto configurado en `CPE_ARCHIVOS_ORIGENES`, sin token ni redirecciones, límite 8 MiB, descarga privada desde venta. Comprobación básica de formato, no verifica firma digital ni contenido del ZIP. Pendiente CI, homologar orígenes/formatos con proveedor, probar Storage real y descargar un CDR real. No se archiva en modo simulado ni se emite nada.

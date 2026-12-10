@@ -325,3 +325,7 @@ Después de `aplicar-produccion-trazabilidad-mensajes.sql`, aplicar `aplicar-pro
 ## Registros de inventario de revisión (candidato 2026-12-10)
 
 Después de `aplicar-produccion-estado-propuestas-devolucion.sql`, `aplicar-produccion-registros-inventario-revision.sql` (`20261210170000_registros_inventario_revision`). Consulta admin de kardex por mes cerrado. Pendiente CI y montaje aprobado; no aplicada.
+
+## Archivo fiscal privado (candidato 2026-12-10)
+
+Después de `aplicar-produccion-registros-inventario-revision.sql`, aplicar `aplicar-produccion-archivo-fiscal-privado.sql` (`20261210172000_archivo_fiscal_privado`) tras CI y montaje aprobado. Crea bucket privado de solo lectura admin/caja; no aplica emisión. No aplicado.

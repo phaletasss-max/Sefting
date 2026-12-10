@@ -25,6 +25,7 @@ import { AdelantosVenta } from "../adelantos/adelantos-venta";
 import { MonedaVenta } from "../moneda/moneda-venta";
 import { usd } from "@/lib/sistema/moneda";
 import { CondicionPago } from "./condicion-pago";
+import { ArchivosFiscales } from "./archivos-fiscales";
 
 /** AAAA-MM-DD de hoy en Lima, desplazado en días. */
 function diaLima(dias: number) {
@@ -79,12 +80,12 @@ export default async function Venta({
         .limit(50),
       client
         .from("cpe_ventas_erp")
-        .select("tipo,serie,numero,estado,pdf,ambiente,mensaje")
+        .select("tipo,serie,numero,estado,pdf,ambiente,mensaje,proveedor")
         .eq("venta_id", id.data)
         .maybeSingle(),
       client
         .from("notas_credito_erp")
-        .select("serie,numero,estado,pdf,ambiente,mensaje,tipo_nota,motivo")
+        .select("serie,numero,estado,pdf,ambiente,mensaje,tipo_nota,motivo,proveedor")
         .eq("venta_id", id.data)
         .maybeSingle(),
       searchParams,
@@ -197,6 +198,7 @@ export default async function Venta({
                 {comprobante.serie}-{comprobante.numero} ·{" "}
                 {estadosCpe[comprobante.estado] ?? comprobante.estado}
               </span>
+              {comprobante.estado === "aceptado" && comprobante.proveedor === "pse" && ["admin","caja"].includes(profile.rol) && <ArchivosFiscales venta={id.data} tipo="cpe" admin={profile.rol==="admin"}/>}
               {comprobante.pdf?.startsWith("https://") ? (
                 <a
                   className="btn"
@@ -232,6 +234,7 @@ export default async function Venta({
                 Nota de crédito {nota.serie}-{nota.numero} ·{" "}
                 {estadosCpe[nota.estado] ?? nota.estado}
               </span>
+              {nota.estado === "aceptado" && nota.proveedor === "pse" && ["admin","caja"].includes(profile.rol) && <ArchivosFiscales venta={id.data} tipo="nota" admin={profile.rol==="admin"}/>}
               {nota.pdf?.startsWith("https://") && (
                 <a
                   className="btn"

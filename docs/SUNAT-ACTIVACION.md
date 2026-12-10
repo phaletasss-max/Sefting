@@ -37,3 +37,7 @@ Primero aprueba la conciliación y el entorno. Retira credenciales de prueba de 
 - [Sistema de Emisión mediante OSE](https://cpe.sunat.gob.pe/informacion_general/operador_servicios_electronicos)
 - [Factura y notas vinculadas](https://cpe.sunat.gob.pe/tipos_de_comprobantes/factura)
 - [Boleta de venta electrónica](https://cpe.sunat.gob.pe/tipos_de_comprobantes/boleta)
+
+## Archivo de comprobantes (PT-14.3)
+
+Configura `CPE_ARCHIVOS_ORIGENES` en servidor con los orígenes HTTPS exactos de archivos del proveedor homologado, separados por comas (sin rutas, sin comodines). Solo dominios públicos confiables administrados por el proveedor; no apuntar a hosts privados ni DNS controlado por terceros. No se reenvía el token PSE. El botón Archivar recupera una copia de hasta 8 MiB, no sobrescribe, no emite. Valida con XML, CDR y PDF de prueba, y revisa firma/identidad fiscal por el proveedor antes de habilitarlo en producción.
