@@ -163,3 +163,5 @@ Candidato 2026-12-10: PT-14.4 incorpora endpoint opt-in de consulta fiscal sin r
 PT-14.4: alertas administrativas de incidencias fiscales y conteos desde tablas existentes. Pendiente CI; no aumenta recuento de partes.
 
 Candidato 2026-12-10: PT-18.4 mejora privacidad de registros y aviso webhook opt-in, con pruebas de omisión de datos, configuración y frecuencia. Pendientes CI y recepción externa real en preview. No cierre oficial.
+
+Candidato 2026-12-10: PT-18.2 añade ensayo nativo PostgreSQL 17 de respaldo/restauración sintética en CI, con comparación de huellas de datos, diagnóstico y ACL. Pendiente resultado CI y restauración real autorizada; no cierre oficial.

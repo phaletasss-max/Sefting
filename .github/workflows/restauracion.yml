@@ -1,0 +1,27 @@
+name: Ensayo de restauración PostgreSQL
+on:
+  push:
+    paths:
+      - 'supabase/migrations/**'
+      - 'supabase/datos-ejemplo.sql'
+      - 'supabase/diagnostico-migraciones.sql'
+      - 'scripts/restauracion-*'
+      - '.github/workflows/restauracion.yml'
+  pull_request:
+    paths:
+      - 'supabase/migrations/**'
+      - 'supabase/datos-ejemplo.sql'
+      - 'supabase/diagnostico-migraciones.sql'
+      - 'scripts/restauracion-*'
+      - '.github/workflows/restauracion.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ensayo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restaurar base sintética en PostgreSQL 17
+        run: bash scripts/restauracion-ensayo.sh

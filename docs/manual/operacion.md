@@ -68,3 +68,7 @@ En preview, configura `SEFTING_ALERTAS_ERRORES=1` y `SEFTING_ALERTAS_URL` con el
 ## CI (PT-18.3)
 
 `.github/workflows/ci.yml` corre `npm test`, `npm run typecheck`, `npm run lint` y `npm run build` en cada push y pull request, sin secretos. Para exigirlo antes de unir cambios: GitHub → **Settings** → **Branches** → regla de la rama de producción → *Require status checks* → «Test, tipos, lint y build».
+
+## Ensayo automatizado sintético (PT-18.2)
+
+Ejecuta `bash scripts/restauracion-ensayo.sh` desde el repositorio con Docker, o el workflow «Ensayo de restauración PostgreSQL». No utiliza cadenas de conexión reales. El contenedor PostgreSQL 17 sin red se elimina al finalizar y el dump temporal nunca se publica. Compara diagnóstico y huellas de datos ficticios; verifica ACL de cola fiscal y RLS y privacidad del bucket. No sustituye restaurar un respaldo real en un proyecto Supabase separado. Los bytes de objetos Storage no forman parte de pg_dump: se requiere respaldo independiente y prueba de recuperación de archivos. En la restauración real revisar también roles, grants y políticas; si se usa `--no-privileges`, reponer permisos explícitamente antes de abrir el sistema.

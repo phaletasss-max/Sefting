@@ -63,3 +63,7 @@ Cuando todas sus partes estén ✅ (validadas con `npm test`, `npm run typecheck
 ### Monitoreo candidato (2026-12-10)
 
 Se elimina del registro el mensaje, digest y path de solicitud; se conserva plantilla estática de ruta, tipo, método y clase de error permitida. Webhook genérico opt-in, HTTPS, sin redirecciones ni datos de cliente, 2.5 s de límite y una tentativa por minuto por instancia. Se mantiene deshabilitado por defecto. Pendiente CI y recepción real verificada en preview; no se cierra el PT.
+
+### Ensayo de restauración candidato (2026-12-10)
+
+Workflow `restauracion.yml` ejecuta PostgreSQL 17 efímero sin red, aplica migraciones y datos ficticios, crea un pg_dump custom y restaura en otra BD del mismo contenedor. Compara diagnóstico, huellas de cuatro tablas y ACL/RLS del archivo fiscal y cola de servicio. No exporta datos de producción ni conserva artefactos. Pendiente ejecución CI y restauración real separada de un respaldo autorizado; Storage real y Auth gestionado no se simulan más allá del esquema de fixture. No cierre oficial.
