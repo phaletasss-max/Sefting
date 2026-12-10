@@ -42,7 +42,7 @@ Código actual de la zona:
 - **Hecho cuando:** un pull request muestra los cuatro chequeos en verde.
 - **Hecho:** `.github/workflows/ci.yml` (Node 22, `npm ci`, `npm test`, `next typegen`, `npm run typecheck`, `npm run lint`, `npm run build`) en cada push y pull request, sin secretos; el build se verificó sin variables de entorno. El verde en GitHub se ve en el primer push; exigirlo en la rama está en `docs/manual/operacion.md`.
 
-### PT-18.4 ⏸ Monitoreo de errores
+### PT-18.4 🟨 Monitoreo de errores
 
 - **Tarea:** registro de errores del servidor (Vercel Observability o un servicio externo) con alerta al responsable.
 - **Depende de:** —
@@ -59,3 +59,7 @@ Código actual de la zona:
 ## Al terminar este PT
 
 Cuando todas sus partes estén ✅ (validadas con `npm test`, `npm run typecheck`, `npm run lint`, `npm run build` y su revisión manual), renombra este archivo a `PT-18-operacion-listo.md` con `git mv`, cambia su estado a «✅ listo» y actualiza la tabla de [README.md](README.md).
+
+### Monitoreo candidato (2026-12-10)
+
+Se elimina del registro el mensaje, digest y path de solicitud; se conserva plantilla estática de ruta, tipo, método y clase de error permitida. Webhook genérico opt-in, HTTPS, sin redirecciones ni datos de cliente, 2.5 s de límite y una tentativa por minuto por instancia. Se mantiene deshabilitado por defecto. Pendiente CI y recepción real verificada en preview; no se cierra el PT.

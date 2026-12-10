@@ -51,7 +51,7 @@ Guarda el `.gpg` en un lugar distinto de Supabase (disco externo o nube privada)
 
 ## Monitoreo de errores (PT-18.4)
 
-`src/instrumentation.ts` registra cada error no controlado del servidor (páginas, rutas y server actions) como una línea `[sefting-error] {...}` en la salida de errores, sin cuerpos, cookies ni la consulta de la URL. Vercel guarda esas líneas en sus registros. Falta activar la alerta (requiere la cuenta del responsable):
+`src/instrumentation.ts` registra cada error no controlado del servidor (páginas, rutas y server actions) como una línea `[sefting-error] {...}` en la salida de errores, sin mensaje de excepción, digest, cuerpos, cookies ni path real de la solicitud. Vercel guarda esas líneas en sus registros. Falta activar la alerta (requiere la cuenta del responsable):
 
 1. Vercel → proyecto → **Observability** (o **Logs**): confirma que se ven los registros de las funciones.
 2. Filtra por el texto `[sefting-error]` y configura una alerta por correo para esas líneas (Vercel → **Settings** → **Notifications** / *Alerts*, según el plan). Si el plan no lo incluye, conecta un servicio externo (por ejemplo Sentry) con su variable de entorno solo en Vercel, nunca en el repositorio.
@@ -60,6 +60,10 @@ Guarda el `.gpg` en un lugar distinto de Supabase (disco externo o nube privada)
 | Fecha | Entorno | Alerta recibida | Responsable |
 |---|---|---|---|
 | — | — | — | — |
+
+### Alternativa de aviso mediante webhook (candidato)
+
+En preview, configura `SEFTING_ALERTAS_ERRORES=1` y `SEFTING_ALERTAS_URL` con el endpoint HTTPS de un receptor de alertas confiable que acepte JSON (no una URL de dominio privado, no redirecciones). El receptor debe estar bajo control del responsable, con DNS confiable; no registrar su URL secreta. El cuerpo solo tiene `evento`, `entorno`, `nivel`. Un 2xx confirma recepción HTTP, no entrega de correo. Provoca un error controlado en preview y confirma recepción y notificación final. La frecuencia se limita por instancia, no globalmente. Si falla, se registra un aviso genérico; deshabilita tras prueba si no se autoriza producción.
 
 ## CI (PT-18.3)
 

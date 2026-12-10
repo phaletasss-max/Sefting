@@ -161,3 +161,5 @@ Candidato 2026-12-10: PT-14.3 incorpora archivo privado de XML, CDR y PDF del pr
 Candidato 2026-12-10: PT-14.4 incorpora endpoint opt-in de consulta fiscal sin reemisión, cola de servicio, autenticación y pruebas. Pendientes CI, cron, alerta y homologación. No cierre oficial.
 
 PT-14.4: alertas administrativas de incidencias fiscales y conteos desde tablas existentes. Pendiente CI; no aumenta recuento de partes.
+
+Candidato 2026-12-10: PT-18.4 mejora privacidad de registros y aviso webhook opt-in, con pruebas de omisión de datos, configuración y frecuencia. Pendientes CI y recepción externa real en preview. No cierre oficial.
