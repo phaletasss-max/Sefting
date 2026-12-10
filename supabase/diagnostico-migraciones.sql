@@ -175,6 +175,7 @@ select migracion, aplicada from (values
   ('20261210164500_estado_propuestas_devolucion', exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='solicitudes_devolucion_parcial_erp' and strpos(p.prosrc,'motivo_bloqueo')>0)),
   ('20261210170000_registros_inventario_revision', to_regprocedure('public.registros_inventario_revision_erp(date)') is not null),
   ('20261210172000_archivo_fiscal_privado', exists (select 1 from storage.buckets where id='archivo-fiscal' and public=false)),
-  ('20261210174000_consulta_pendientes_fiscales', to_regprocedure('public.pendientes_fiscales_servicio(text)') is not null)
+  ('20261210174000_consulta_pendientes_fiscales', to_regprocedure('public.pendientes_fiscales_servicio(text)') is not null),
+  ('20261210180000_devolucion_recepcion_parcial', to_regprocedure('public.devolver_compra_recepcion_parcial_erp(uuid,uuid,jsonb,text,text,boolean)') is not null)
 ) as m(migracion, aplicada)
 order by migracion;

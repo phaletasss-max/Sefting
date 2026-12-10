@@ -3,7 +3,7 @@ import { useActionState,useState } from "react";
 import { devolverProveedor } from "./devolucion-proveedor-actions";
 import type { LineaDevolucion } from "@/lib/sistema/devolucion-proveedor";
 
-export function FormularioDevolucionProveedor({compra,solicitud,lineas}:{compra:string;solicitud:string;lineas:LineaDevolucion[]}) {
+export function FormularioDevolucionProveedor({compra,solicitud,lineas,parcial=false}:{compra:string;solicitud:string;lineas:LineaDevolucion[];parcial?:boolean}) {
   const [id]=useState(solicitud);
   const [cantidades,setCantidades]=useState<Record<string,string>>({});
   const [referencia,setReferencia]=useState("");
@@ -13,6 +13,7 @@ export function FormularioDevolucionProveedor({compra,solicitud,lineas}:{compra:
   return <form action={action} className="erp-form">
     <input type="hidden" name="solicitud" value={id}/>
     <input type="hidden" name="compra" value={compra}/>
+    {parcial && <><input type="hidden" name="parcial" value="1"/><label><input type="checkbox" name="credito_sin_reposicion" value="1" required/> Confirmo que el proveedor reconoce el crédito sin reponer estas unidades y que el crédito se aplica al cierre de la orden.</label></>}
     <p className="erp-muted">Registra únicamente devoluciones confirmadas por el proveedor. No genera automáticamente una nota fiscal ni devuelve efectivo.</p>
     {disponibles.map(l=><label key={l.id}>
       {l.nombre} · {l.almacen} · Recibido {l.recibida} · Devuelto {l.devuelta} · Disponible {l.maximo}

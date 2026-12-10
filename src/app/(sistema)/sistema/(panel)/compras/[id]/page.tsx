@@ -69,7 +69,9 @@ export default async function Orden({
   const pendientes = pendientesRecepcion.safeParse(consultaParcial?.data);
   const consultaHistorial=profile.rol==="admin"&&orden.recepcion_iniciada_en?await client.rpc("historial_recepciones_compra_erp",{p_compra:orden.id}):null;
   const historial=historialRecepciones.safeParse(consultaHistorial?.data);
-  const [devoluciones, opcionesDev] = profile.rol==="admin" && orden.recibida_en && !orden.anulada
+  const permiteParcial = process.env.SEFTING_DEVOLUCION_RECEPCION_PARCIAL === "1";
+  const admiteDevolucion = profile.rol==="admin" && !orden.anulada && (orden.recibida_en || (permiteParcial && orden.recepcion_iniciada_en));
+  const [devoluciones, opcionesDev] = admiteDevolucion
     ? await Promise.all([
       client.rpc("detalle_devoluciones_compra_erp",{p_compra:orden.id}),
       client.rpc("lineas_devolucion_compra_erp",{p_compra:orden.id}),
@@ -251,9 +253,10 @@ export default async function Orden({
           </div>
         </section>
       )}
-      {profile.rol==="admin" && orden.recibida_en && !orden.anulada && (
+      {admiteDevolucion && (
         <section className="erp-panel erp-card" id="devoluciones">
           <h2>Devoluciones al proveedor</h2>
+          {!orden.recibida_en && <p className="erp-notice">Recepción parcial: solo créditos confirmados sin reposición. La cuenta por pagar se reconoce al completar la orden.</p>}
           {filtros.devolucion==="1"&&<p role="status">Devolución registrada.</p>}
           {devoluciones?.error||opcionesDev?.error||!historialDev.success||!lineasDev.success?
             <p role="alert">No se pudo comprobar el historial y las cantidades disponibles.</p>:<>
@@ -261,7 +264,7 @@ export default async function Orden({
               {historialDev.data.map(d=><tr key={d.id}><td>DP-{d.numero} · {d.referencia}<br/>{d.motivo}</td><td>{sol.format(d.credito)}</td><td>{sol.format(d.valor_kardex)}</td><td>{sol.format(d.diferencia)}</td></tr>)}
             </tbody></table></div>}
             <p className="erp-muted">La valoración de salida usa promedio ponderado; el crédito usa el costo original de compra. Criterio provisional pendiente de revisión contable.</p>
-            {lineasDev.data.some(l=>l.maximo>0)?<Desplegable etiqueta="Registrar devolución"><FormularioDevolucionProveedor compra={orden.id} solicitud={randomUUID()} lineas={lineasDev.data}/></Desplegable>:<p>Sin cantidades disponibles para devolver.</p>}
+            {lineasDev.data.some(l=>l.maximo>0)?<Desplegable etiqueta="Registrar devolución"><FormularioDevolucionProveedor compra={orden.id} solicitud={randomUUID()} lineas={lineasDev.data} parcial={!orden.recibida_en}/></Desplegable>:<p>Sin cantidades disponibles para devolver.</p>}
             </>}
         </section>
       )}

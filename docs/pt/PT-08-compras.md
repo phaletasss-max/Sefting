@@ -65,3 +65,7 @@ Candidato: los reportes y el dashboard separan saldo de compras, manuales y sald
 ### Recepción parcial: aceptación técnica
 
 CI 47917278092 (02ff2d4) aprobó la prueba de dos recepciones, idempotencia, stock y CxP al cierre. PT-08.2 cuenta como implementación técnica validada; permanece abierta para recorrido autenticado y política de obligaciones por entrega. Refuerzo posterior: historial visible, consulta única de almacén con pendientes, preservación del formulario y nueva prueba de almacenero. Pendiente CI del refuerzo.
+
+### Devolución durante recepción parcial (candidata 2026-12-10)
+
+Admin puede registrar devolución limitada a unidades brutas recibidas menos las ya devueltas y stock libre. RPC explícito con confirmación de crédito sin reposición; RPC anterior sigue exigiendo recepción completa. Crédito al costo original acumulado, salida a promedio ponderado, CxP solo al cierre con descuento del crédito. No reabre unidades pendientes ni permite reposición, factura parcial o compensación entre órdenes. UI desactivada por defecto (`SEFTING_DEVOLUCION_RECEPCION_PARCIAL=1` tras aceptación); RPC conserva control admin y confirmación. Pendiente CI, aceptación contable de valorización y política de crédito al cierre, y recorrido autenticado. No cierre oficial.

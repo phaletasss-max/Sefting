@@ -333,3 +333,7 @@ Después de `aplicar-produccion-registros-inventario-revision.sql`, aplicar `apl
 ## Consulta de pendientes fiscales (candidato)
 
 Después de `aplicar-produccion-archivo-fiscal-privado.sql`, aplicar `aplicar-produccion-consulta-pendientes-fiscales.sql` (`20261210174000_consulta_pendientes_fiscales`) tras CI y montaje autorizado. Cola exclusiva de servicio. No aplicada.
+
+## Devolución con crédito durante recepción parcial (candidato)
+
+Después de `aplicar-produccion-consulta-pendientes-fiscales.sql`, `aplicar-produccion-devolucion-recepcion-parcial.sql` (`20261210180000_devolucion_recepcion_parcial`). Pendiente CI y aceptación contable; no aplicada. UI deshabilitada por defecto.
