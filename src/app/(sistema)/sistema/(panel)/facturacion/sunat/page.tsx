@@ -8,6 +8,7 @@ import {
   leerParametros,
 } from "@/lib/sistema/parametros";
 import { dateTime } from "@/lib/sistema/taller";
+import { AlertasFiscales } from "../../alertas-fiscales";
 
 const pendiente = z.object({
   id: z.string(),
@@ -61,6 +62,7 @@ export default async function ConexionSunat() {
         </p>
       </section>
 
+      <AlertasFiscales client={client} detalle />
       <section className="erp-panel erp-card">
         <h2>Comprobantes por consultar</h2>
         <p className="erp-muted">La recuperación automática, si se configura y homologa, consulta el estado existente sin reenviar la emisión. Los documentos sin proveedor identificado requieren revisión manual.</p>

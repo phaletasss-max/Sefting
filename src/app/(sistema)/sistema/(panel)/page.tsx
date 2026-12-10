@@ -20,6 +20,7 @@ import { SeguimientoCotizaciones } from "./seguimiento-cotizaciones";
 import { StockCritico } from "./stock-critico";
 import { UtilidadBruta } from "./utilidad-bruta";
 import { VentasIndicadores } from "./ventas-indicadores";
+import { AlertasFiscales } from "./alertas-fiscales";
 
 export default async function Dashboard({
   searchParams,
@@ -135,6 +136,7 @@ export default async function Dashboard({
           vendedorCotizacion={filtros.vendedorCotizacion}
         />
       )}
+      {profile.rol === "admin" && <AlertasFiscales client={client} />}
       {profile.rol === "vendedor" && <VentasIndicadores client={client} />}
       {profile.rol === "admin" && (
         <UtilidadBruta client={client} vista={vista} anio={anio} />

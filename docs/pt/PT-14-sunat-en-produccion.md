@@ -64,3 +64,7 @@ Bucket privado `archivo-fiscal`, lectura admin/caja, escritura solo servicio, no
 ### Recuperación candidata (2026-12-10)
 
 Endpoint `/api/cron/consulta-fiscal` con secreto de al menos 32 caracteres y `CPE_CONSULTA_AUTOMATICA=1` (apagado por defecto). Solo consulta PSE conocido del ambiente configurado, hasta 3 documentos de antigüedad superior a 5 minutos; no emite ni reserva. Fallos HTTP no se interpretan como rechazo definitivo. Documentos sin proveedor conocido se revisan manualmente. No hay programación cron activa; faltan homologación, prueba de ejecución real, identificación inequívoca de cuenta del proveedor y alerta de rechazados en dashboard. No se cierra el PT.
+
+### Alertas administrativas (2026-12-10)
+
+Dashboard de administración y Conexión SUNAT incluyen incidencias de CPE y notas rechazadas, inciertas, enviando o pendientes, distinguiendo pruebas y producción. Conteos exactos y límite explícito de filas; si una consulta falla no se muestra cero. Usa RLS existente, sin migraciones ni emisiones. Pendiente CI; el cron y homologación siguen pendientes.

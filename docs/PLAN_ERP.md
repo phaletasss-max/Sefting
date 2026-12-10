@@ -159,3 +159,5 @@ Candidato 2026-12-10: PT-07.3 pasa de pendiente sin exportación a implementaci�
 Candidato 2026-12-10: PT-14.3 incorpora archivo privado de XML, CDR y PDF del proveedor con recuperación manual y descarga desde ventas, límite y origen configurado. Pendiente CI, Storage real y homologación; no cierre oficial.
 
 Candidato 2026-12-10: PT-14.4 incorpora endpoint opt-in de consulta fiscal sin reemisión, cola de servicio, autenticación y pruebas. Pendientes CI, cron, alerta y homologación. No cierre oficial.
+
+PT-14.4: alertas administrativas de incidencias fiscales y conteos desde tablas existentes. Pendiente CI; no aumenta recuento de partes.
