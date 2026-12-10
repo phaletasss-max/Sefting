@@ -52,7 +52,8 @@ export default async function Recordatorios({
       <p className="erp-muted">
         Mantenimientos programados que vencen en el plazo o cuyo kilometraje ya
         se alcanzó. El mensaje usa la plantilla «Recordatorio de mantenimiento»
-        de Configuración y cada aviso queda registrado.
+        de Configuración. Se registra el intento de apertura; no se confirma
+        el envío ni la entrega.
       </p>
       <nav className="flex flex-wrap gap-2" aria-label="Plazo">
         {plazos.map((p) => (
@@ -80,7 +81,7 @@ export default async function Recordatorios({
                 <th scope="col">Vehículo</th>
                 <th scope="col">Cliente</th>
                 <th scope="col">Mantenimiento</th>
-                <th scope="col">Último aviso</th>
+                <th scope="col">Último intento</th>
                 <th scope="col">Avisar</th>
               </tr>
             </thead>
@@ -123,7 +124,7 @@ export default async function Recordatorios({
                     <td>
                       {f.ultimo_aviso
                         ? dateTime.format(new Date(f.ultimo_aviso))
-                        : "Sin aviso"}
+                        : "Sin intento"}
                     </td>
                     <td>
                       {href ? (

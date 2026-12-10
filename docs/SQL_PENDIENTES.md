@@ -313,3 +313,7 @@ Notas:
 
 - No recalcula datos viejos. Un producto que ya tenía entradas con saldo previo negativo conserva su promedio hasta correr `privado.recalcular_kardex_erp`, y ese recálculo también cambia el costo de las ventas posteriores. En producción no hay existencias registradas al 2026-12-08, así que hoy no aplica.
 - `ajuste_valor` se guarda, pero todavía no entra en el costo de ventas. Queda pendiente.
+
+## Corrección de trazabilidad de mensajes (candidata 2026-12-10)
+
+Después de `aplicar-produccion-correcciones-inventario.sql`, aplicar `aplicar-produccion-trazabilidad-mensajes.sql` (migración `20261210102500_trazabilidad_mensajes`) únicamente tras CI y aprobación del montaje. Añade estado de envío no confirmado y corrige los RPC manuales; preserva el historial, no activa proveedores ni envía mensajes. No aplicada.

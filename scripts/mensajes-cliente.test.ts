@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { prepararTaller } from "./taller-fixture.ts";
 
-test("PT-26.2: el envío por WhatsApp queda registrado en la orden sin guardar el texto", async () => {
+test("PT-26.2: el intento de apertura de WhatsApp queda registrado sin confirmar envío en la orden sin guardar el texto", async () => {
   const { db, como, uno, filas, ingresar, orden } = await prepararTaller();
   try {
     const visita = await ingresar();
@@ -21,6 +21,7 @@ test("PT-26.2: el envío por WhatsApp queda registrado en la orden sin guardar e
     await como("vendedor");
     await assert.rejects(registrar("otra"), /Plantilla no encontrada/);
     await assert.rejects(registrar("avance", "sms"), /Canal inválido/);
+    await assert.rejects(registrar("avance", "correo"), /Canal inválido/);
     await assert.rejects(
       db.query(
         "select public.registrar_mensaje_orden_erp($1,'avance','whatsapp')",
@@ -48,13 +49,24 @@ test("PT-26.2: el envío por WhatsApp queda registrado en la orden sin guardar e
       "vehiculo_recibido",
     ]);
     assert.ok(lista.every((m) => m.cliente));
+    assert.equal(
+      await uno(
+        "select count(*)::int r from public.mensajes_cliente where orden_id=$1 and estado_envio='no_confirmado'",
+        [ot],
+      ),
+      2,
+    );
+    await assert.rejects(
+      db.query("update public.mensajes_cliente set estado_envio='entregado'"),
+      /permission denied/,
+    );
     const eventos = await filas<{ detalle: string }>(
       "select detalle from public.ot_eventos where orden_id=$1 and detalle like 'Mensaje %' order by registrado",
       [ot],
     );
     assert.deepEqual(eventos.map((e) => e.detalle).sort(), [
-      "Mensaje «Avance del trabajo» enviado por WhatsApp",
-      "Mensaje «Vehículo recibido» enviado por WhatsApp",
+      "Mensaje «Avance del trabajo» — intento de apertura de WhatsApp (envío no confirmado)",
+      "Mensaje «Vehículo recibido» — intento de apertura de WhatsApp (envío no confirmado)",
     ]);
     await como("mecanico");
     assert.equal(
@@ -129,6 +141,20 @@ test("PT-17.2: lista diaria de mantenimientos por avisar y registro del recordat
     await db.query(
       "select public.registrar_aviso_mantenimiento_erp($1,'whatsapp')",
       [pronto.m],
+    );
+    await assert.rejects(
+      db.query(
+        "select public.registrar_aviso_mantenimiento_erp($1,'correo')",
+        [pronto.m],
+      ),
+      /Canal inválido/,
+    );
+    assert.equal(
+      await uno(
+        "select estado_envio r from public.mensajes_cliente where mantenimiento_id=$1",
+        [pronto.m],
+      ),
+      "no_confirmado",
     );
     const despues = await lista();
     assert.notEqual(

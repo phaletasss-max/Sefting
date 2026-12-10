@@ -55,3 +55,7 @@ Código relacionado: `src/proxy.ts` (separación entre el sistema y el sitio pú
 ## Al terminar este PT
 
 Cuando todas sus partes estén ✅ (validadas con `npm test`, `npm run typecheck`, `npm run lint`, `npm run build` y su revisión manual), renombra este archivo a `PT-26-whatsapp-y-correo-listo.md` con `git mv`, cambia su estado a «✅ listo» y actualiza la tabla de [README.md](README.md).
+
+## Corrección de trazabilidad (2026-12-10)
+
+El enlace `wa.me` solo permite registrar un intento de apertura, no un envío confirmado. La migración `20261210102500_trazabilidad_mensajes` añade `estado_envio = no_confirmado` a los registros manuales e históricos, corrige el texto de los nuevos eventos y reserva el correo para una integración real. No modifica los eventos antiguos: sus textos de «enviado» no son evidencia de entrega. Pendiente CI y aceptación autenticada; PT-26.2 permanece abierto.

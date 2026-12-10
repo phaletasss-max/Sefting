@@ -21,14 +21,18 @@ export function BotonAviso({
         target="_blank"
         rel="noopener noreferrer"
         aria-disabled={pending}
-        onClick={() =>
+        onClick={(e) => {
+          if (pending) {
+            e.preventDefault();
+            return;
+          }
           startTransition(async () => {
             const r = await registrarAviso(mantenimiento);
-            setMensaje(r.error || "Aviso registrado.");
-          })
-        }
+            setMensaje(r.error || "Intento registrado; envío no confirmado.");
+          });
+        }}
       >
-        Avisar por WhatsApp
+        Abrir WhatsApp
       </a>
       {mensaje && <span role="status"> {mensaje}</span>}
     </>

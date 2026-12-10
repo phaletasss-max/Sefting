@@ -74,7 +74,7 @@ export function PortalCliente({
     startTransition(async () => {
       const res = await registrarMensaje(orden, clave);
       setRegistro(
-        res.error || `«${nombre}» quedó registrado en la línea de tiempo.`,
+        res.error || `Intento de «${nombre}» registrado; envío no confirmado.`,
       );
     });
   return (
@@ -136,7 +136,11 @@ export function PortalCliente({
       )}
       {mensajes && (
         <>
-          <h3>Enviar por WhatsApp</h3>
+          <h3>Abrir mensaje en WhatsApp</h3>
+          <p className="erp-muted">
+            El registro acredita el intento de apertura, no el envío ni la
+            entrega. Confirma el envío en WhatsApp.
+          </p>
           {!mensajes.whatsapp ? (
             <p className="erp-muted">
               El cliente no tiene WhatsApp registrado. Agrégalo en su ficha
@@ -168,7 +172,13 @@ export function PortalCliente({
                       target="_blank"
                       rel="noopener noreferrer"
                       aria-disabled={registrando}
-                      onClick={() => abrir(p.clave, p.nombre)}
+                      onClick={(e) => {
+                        if (registrando) {
+                          e.preventDefault();
+                          return;
+                        }
+                        abrir(p.clave, p.nombre);
+                      }}
                     >
                       {p.nombre}
                     </a>

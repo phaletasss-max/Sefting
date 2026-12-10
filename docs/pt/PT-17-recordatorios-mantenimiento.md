@@ -40,3 +40,5 @@ Estados actuales de la visita: ingresado → cotizado → aprobado → en_proces
 ## Al terminar este PT
 
 Cuando todas sus partes estén ✅ (validadas con `npm test`, `npm run typecheck`, `npm run lint`, `npm run build` y su revisión manual), renombra este archivo a `PT-17-recordatorios-mantenimiento-listo.md` con `git mv`, cambia su estado a «✅ listo» y actualiza la tabla de [README.md](README.md).
+
+Corrección 2026-12-10: la columna «Último intento» refleja la apertura registrada, no la entrega del recordatorio. El estado de envío manual es `no_confirmado`; sigue pendiente comprobar la recepción real y PT-26.4.
