@@ -33,7 +33,7 @@ export function claseArchivoFiscal(bytes: Uint8Array, formato: FormatoFiscal) {
       bytes[2] === 3 && bytes[3] === 4)
     return { extension: "zip", mime: "application/zip" };
   // No se interpreta el XML ni se descomprime ZIP en el servidor.
-  if (formato !== "pdf" && /^\s*(?:<\?xml[^>]*\?>\s*)?<(?:[\w.-]+:)?(?:Invoice|CreditNote|ApplicationResponse)(?:\s|>)/.test(prefijo)) {
+  if (/\s*(?:<\?xml[^>]*\?>\s*)?<(?:[\w.-]+:)?(?:Invoice|CreditNote|ApplicationResponse)(?:\s|>)/.test(prefijo)) {
     const esCdr = /<(?:[\w.-]+:)?ApplicationResponse(?:\s|>)/.test(prefijo);
     if (esCdr === (formato === "cdr")) return { extension: "xml", mime: "application/xml" };
   }
