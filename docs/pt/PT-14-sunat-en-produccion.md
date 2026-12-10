@@ -68,3 +68,5 @@ Endpoint `/api/cron/consulta-fiscal` con secreto de al menos 32 caracteres y `CP
 ### Alertas administrativas (2026-12-10)
 
 Dashboard de administración y Conexión SUNAT incluyen incidencias de CPE y notas rechazadas, inciertas, enviando o pendientes, distinguiendo pruebas y producción. Conteos exactos y límite explícito de filas; si una consulta falla no se muestra cero. Usa RLS existente, sin migraciones ni emisiones. Pendiente CI; el cron y homologación siguen pendientes.
+
+Corrección de integración: la superficie admin admite exclusivamente `/api/cron/consulta-fiscal` como excepción al bloqueo de API externas; la landing la rechaza. El endpoint sigue exigiendo `CRON_SECRET` y habilitación explícita. Prueba de regresión de rutas.

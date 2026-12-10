@@ -37,3 +37,9 @@ test("la landing requiere activación explícita y queda separada del panel", ()
   assert.equal(surfaceRoute("landing", "/sistema"), "not-found");
   assert.equal(surfaceRoute("landing", "/sistema/login"), "not-found");
 });
+
+test("cron fiscal: excepción exacta solo en superficie admin; el endpoint exige su propio secreto",()=>{
+ assert.equal(surfaceRoute("admin","/api/cron/consulta-fiscal"),"pass");
+ assert.equal(surfaceRoute("landing","/api/cron/consulta-fiscal"),"not-found");
+ for(const p of ["/api/cron","/api/cron/consulta-fiscal/otro","/api/cron/otro"])assert.equal(surfaceRoute("admin",p),"not-found");
+});

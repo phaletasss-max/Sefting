@@ -8,9 +8,9 @@ Tu menú: Dashboard, Cotizaciones de servicio, Ventas, Clientes, Taller y vehíc
 
 1. Entra a **Taller y vehículos** y busca la placa en **Vehículos**.
 2. Si no aparece, abre **Registrar vehículo**: placa (sin guion), marca, modelo, año, kilometraje y el propietario. Si el cliente ya existe, el sistema lo reconoce por su DNI o RUC; si no, se crea con esos datos.
-3. Abre el vehículo y, en **Registrar ingreso**, completa el kilometraje, el combustible, la revisión de los puntos (luces, llantas, documentos, etc.), los daños visibles y las fotos.
-4. Pulsa **Generar acta de ingreso**. Se abre la visita y puedes descargar el acta en PDF para que el cliente la firme.
-5. Si quedó algo por revisar, en la visita usa **Completar revisión del acta** y luego **Guardar revisión**.
+3. Abre el vehículo y, en **Registrar ingreso**, completa el kilometraje, combustible, motivo y problemas reportados. La revisión inicial puede quedar pendiente.
+4. Registra el ingreso: se abre la visita y la orden de trabajo. El acta inicial conserva kilometraje y combustible.
+5. Asigna el diagnóstico al mecánico. Después de cotizar y aprobar, completa revisión, daños, llaves y firmas del acta de ingreso.
 
 ## 2. Cotizar
 
@@ -21,13 +21,13 @@ Tu menú: Dashboard, Cotizaciones de servicio, Ventas, Clientes, Taller y vehíc
 
 ## 3. Pasar el trabajo al taller
 
-1. Con la cotización aprobada, la visita ofrece **Asignar y generar orden**: elige el mecánico.
+1. Con la cotización aprobada, verifica la orden existente, asignación y alcance del trabajo.
 2. Descarga la **orden de trabajo** en PDF si el mecánico la usa en papel.
 3. Sigue el avance en **Seguimiento del servicio** o en el **Tablero del taller**.
 
 ## 4. Registrar la venta
 
-1. Cuando el mecánico marca el trabajo como listo, la visita muestra **Pendiente de cobro**.
+1. Cuando se aprueba el control de calidad, convierte la cotización aprobada en venta.
 2. Pulsa **Registrar venta**: el sistema trae las líneas de la cotización aprobada. Revisa y guarda.
 3. El cobro lo registra **Caja** (o tú, si gerencia te lo permite) desde la venta con **Registrar cobro**.
 4. Para ventas sin vehículo (un repuesto suelto) usa **Ventas** → **Venta de mostrador**.

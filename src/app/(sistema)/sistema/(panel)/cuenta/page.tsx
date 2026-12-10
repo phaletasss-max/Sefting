@@ -19,6 +19,7 @@ export default async function MiCuenta() {
     <>
       <p className="erp-label">SISTEMA</p>
       <h1>Mi cuenta</h1>
+      <Link className="btn btn-outline" href="/sistema/cuenta/guia">Guía de trabajo de mi rol</Link>
       <section className="erp-panel erp-card">
         <h2>Datos</h2>
         <dl className="erp-kpis mt-3">

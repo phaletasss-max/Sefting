@@ -49,7 +49,7 @@ Código actual de la zona:
 - **Hecho cuando:** un error forzado en un preview llega como alerta.
 - **Avance:** `src/instrumentation.ts` registra cada error no controlado del servidor como línea `[sefting-error] {...}` sin datos de la solicitud (helper `src/lib/sistema/registro-errores.ts`, test `scripts/registro-errores.test.ts`); procedimiento de alerta en `docs/manual/operacion.md`. Falta configurar la alerta en Vercel (cuenta del responsable) y probarla en un preview.
 
-### PT-18.5 ⬜ Manual de usuario y datos de ejemplo
+### PT-18.5 🟨 Manual de usuario y datos de ejemplo
 
 - **Tarea:** manual corto por rol (recepción, mecánico, caja, almacén, gerencia) en `docs/manual/` con capturas; script de datos de ejemplo para un Supabase de pruebas (nunca producción).
 - **Depende de:** —
@@ -67,3 +67,7 @@ Se elimina del registro el mensaje, digest y path de solicitud; se conserva plan
 ### Ensayo de restauración candidato (2026-12-10)
 
 Workflow `restauracion.yml` ejecuta PostgreSQL 17 efímero sin red, aplica migraciones y datos ficticios, crea un pg_dump custom y restaura en otra BD del mismo contenedor. Compara diagnóstico, huellas de cuatro tablas y ACL/RLS del archivo fiscal y cola de servicio. No exporta datos de producción ni conserva artefactos. Pendiente ejecución CI y restauración real separada de un respaldo autorizado; Storage real y Auth gestionado no se simulan más allá del esquema de fixture. No cierre oficial.
+
+### Capacitación candidata (2026-12-10)
+
+Guía interactiva por rol accesible desde menú y Mi cuenta, con pasos, comprobaciones y enlaces. Actualización de manuales para diagnóstico, calidad, almacén y emisión por admin. Guion de aceptación en `docs/manual/aceptacion.md`; test de cobertura por rol. Pendiente CI, capturas y recorrido de una persona nueva autenticada en preview. No cierre oficial.

@@ -14,7 +14,7 @@ Tu menú: Dashboard, Ventas, Clientes, Taller y vehículos (solo consulta), Exis
 1. Busca la venta en **Ventas** (por cliente, número o placa) o entra desde la visita del vehículo.
 2. En **Saldo de la venta** pulsa **Registrar cobro**: importe y medio de pago (efectivo, tarjeta, transferencia, Yape/Plin u otros que gerencia tenga activos).
 3. Puedes cobrar en partes (adelanto y saldo). La venta queda pagada cuando el saldo llega a cero.
-4. Si el cliente pide comprobante, en la venta usa **Comprobante electrónico (SUNAT)**: boleta con DNI o factura con RUC. Revisa que diga **aceptado**.
+4. Si el cliente pide comprobante electrónico, solicita a administración su emisión. Descarga documentos disponibles y distingue pruebas de producción; un borrador no tiene validez tributaria.
 5. Un cobro mal registrado no se borra: se anula con motivo y se registra de nuevo.
 
 ## 3. Entradas y salidas de efectivo

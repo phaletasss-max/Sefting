@@ -165,3 +165,5 @@ PT-14.4: alertas administrativas de incidencias fiscales y conteos desde tablas 
 Candidato 2026-12-10: PT-18.4 mejora privacidad de registros y aviso webhook opt-in, con pruebas de omisión de datos, configuración y frecuencia. Pendientes CI y recepción externa real en preview. No cierre oficial.
 
 Candidato 2026-12-10: PT-18.2 añade ensayo nativo PostgreSQL 17 de respaldo/restauración sintética en CI, con comparación de huellas de datos, diagnóstico y ACL. Pendiente resultado CI y restauración real autorizada; no cierre oficial.
+
+Candidato 2026-12-10: PT-18.5 añade guía de trabajo por los cinco roles dentro del sistema, sincroniza manuales y define aceptación autenticada. Pendiente CI y prueba humana. PT-14.4 corrige acceso del cron en superficie admin (ruta exacta; secreto obligatorio; landing bloqueada).

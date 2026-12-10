@@ -70,6 +70,7 @@ export default async function Panel({
                 )
               );
             })}
+            <section><h2>Ayuda</h2><Link href="/sistema/cuenta/guia">Guía de trabajo</Link></section>
             {profile.rol !== "almacen" && (
               <section>
                 <h2>Nuevos módulos</h2>

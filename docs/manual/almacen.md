@@ -2,7 +2,7 @@
 
 Volver al [índice del manual](README.md).
 
-Quien lleva el almacén consulta con el rol `vendedor`. Las compras y los ajustes de stock los hace gerencia (rol `admin`) o quien tenga ese rol.
+El rol `almacen` consulta existencias y registra recepciones autorizadas, sin acceso a dinero ni costos. Gerencia (`admin`) crea y aprueba compras, administra costos y ajustes.
 
 ## 1. Consultar el stock
 
@@ -12,19 +12,19 @@ Quien lleva el almacén consulta con el rol `vendedor`. Las compras y los ajuste
 
 ## 2. Registrar un repuesto nuevo
 
-En **Repuestos e insumos** agrega el producto con su nombre, categoría, marca, unidad, costo y precio de venta. Las categorías las mantiene gerencia en **Configuración** → **Catálogos**.
+Consulta **Repuestos e insumos**; solicita a administración el alta o corrección de nombre, categoría, marca, unidad, costo y precio. Las categorías las mantiene gerencia en **Configuración** → **Catálogos**.
 
 ## 3. Comprar (rol `admin`)
 
 1. **Compras y proveedores** → **Registrar proveedor** si es nuevo (RUC de 11 dígitos).
 2. **Nueva orden de compra**: proveedor, productos, cantidades y costos.
-3. Cuando llega la mercadería, en la orden usa **Recepción**: indica lo recibido. El stock sube en ese momento y queda en el kardex.
+3. Cuando llega la mercadería, almacén o administración usa la **Recepción** autorizada: indica lo realmente recibido. El stock sube en ese momento y queda en el kardex.
 4. Los pagos al proveedor se registran en **Pagos al proveedor**; lo pendiente aparece en **Cuentas por pagar**.
 5. Para corregir: **Corregir productos, cantidades o costos** (antes de recibir) o **Anular orden** con motivo.
 
 ## 4. Ajustar el stock (rol `admin`)
 
-Si el conteo físico no coincide, en el kardex usa **Ajustar saldo** con la cantidad real y el motivo. El ajuste queda como un movimiento más; no se borra nada.
+Si el conteo físico no coincide, administración verifica la diferencia y registra la variación correspondiente con motivo. El ajuste queda como un movimiento más; no se borra nada.
 
 ## 5. Ventas y devoluciones
 
