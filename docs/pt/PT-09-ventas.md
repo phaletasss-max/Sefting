@@ -84,3 +84,7 @@ Candidato: confirmación admin con interruptor privado deshabilitado por defecto
 ### Devoluciones sucesivas
 
 Candidato: acumula cantidades, base, IGV y reembolsos por venta/línea/cobro. Una nueva propuesta toma el contexto vigente; las anteriores quedan obsoletas al cambiar la venta. Dashboard, costos, CxC y cobros concilian sin duplicar cabeceras. No permite dejar el documento con importe cero mediante este flujo; el cierre total después de parciales, taller y reembolsos no efectivo quedan pendientes. Interruptor sigue apagado. CI y recorrido manual pendientes.
+
+### Refuerzo del borrador fiscal (2026-12-10)
+
+PT-09.3: la preparación offline exige acumulados explícitos por línea de notas anteriores, concilia cabeceras y referencia original, valida series, correlativos y fechas y usa el mismo redondeo entero acumulado de devoluciones sucesivas. No reserva ni emite una NC, no admite el cierre total ni líneas no gravadas; la futura integración debe obtener los acumulados de la base bajo bloqueo y homologar el proveedor. Pruebas de regresión añadidas; pendiente CI. No se cierra PT-09.3 ni se habilita PT-09.2.
