@@ -329,3 +329,7 @@ Después de `aplicar-produccion-estado-propuestas-devolucion.sql`, `aplicar-prod
 ## Archivo fiscal privado (candidato 2026-12-10)
 
 Después de `aplicar-produccion-registros-inventario-revision.sql`, aplicar `aplicar-produccion-archivo-fiscal-privado.sql` (`20261210172000_archivo_fiscal_privado`) tras CI y montaje aprobado. Crea bucket privado de solo lectura admin/caja; no aplica emisión. No aplicado.
+
+## Consulta de pendientes fiscales (candidato)
+
+Después de `aplicar-produccion-archivo-fiscal-privado.sql`, aplicar `aplicar-produccion-consulta-pendientes-fiscales.sql` (`20261210174000_consulta_pendientes_fiscales`) tras CI y montaje autorizado. Cola exclusiva de servicio. No aplicada.

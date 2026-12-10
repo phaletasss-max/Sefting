@@ -134,7 +134,7 @@ async function registrar(
         "Falta la clave de servicio para guardar la respuesta. Consulta el estado cuando esté configurada.",
       ok: "",
     };
-  const { error } = await servicio.rpc(funcion, {
+  const { data: guardada, error } = await servicio.rpc(funcion, {
     p_id: ctx.cpe.id,
     p_estado: respuesta.estado,
     p_codigo: respuesta.codigo,
@@ -146,14 +146,14 @@ async function registrar(
     p_proveedor: proveedor,
   });
   revalidatePath(ruta(ctx.venta));
-  if (error)
+  if (error || guardada !== true)
     return {
       error:
         "El proveedor respondió, pero no se pudo guardar. Usa «Consultar estado» para sincronizar.",
       ok: "",
     };
   const titulo = {
-    aceptado: "Aceptado por SUNAT.",
+    aceptado: proveedor === "simulado" ? "Aceptado en simulación; sin validez fiscal." : "Aceptado por SUNAT.",
     rechazado: "Rechazado.",
     pendiente: "Pendiente de SUNAT.",
     incierto: "Resultado por confirmar.",

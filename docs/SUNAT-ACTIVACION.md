@@ -41,3 +41,7 @@ Primero aprueba la conciliación y el entorno. Retira credenciales de prueba de 
 ## Archivo de comprobantes (PT-14.3)
 
 Configura `CPE_ARCHIVOS_ORIGENES` en servidor con los orígenes HTTPS exactos de archivos del proveedor homologado, separados por comas (sin rutas, sin comodines). Solo dominios públicos confiables administrados por el proveedor; no apuntar a hosts privados ni DNS controlado por terceros. No se reenvía el token PSE. El botón Archivar recupera una copia de hasta 8 MiB, no sobrescribe, no emite. Valida con XML, CDR y PDF de prueba, y revisa firma/identidad fiscal por el proveedor antes de habilitarlo en producción.
+
+## Consulta automática (candidata PT-14.4)
+
+Mantener `CPE_CONSULTA_AUTOMATICA` sin configurar hasta homologación y prueba de la cuenta PSE. `CRON_SECRET` debe tener al menos 32 caracteres. El endpoint GET `/api/cron/consulta-fiscal` requiere Authorization Bearer con ese secreto, procesa máximo 3 pendientes PSE del ambiente, no genera comprobantes. No se incluye un cron activo en Vercel; el responsable debe configurarlo al montar, verificar la cuenta del proveedor y revisar documentos sin proveedor conocido manualmente. No cambiar de cuenta PSE con pendientes sin conciliar.

@@ -157,3 +157,5 @@ Candidato 2026-12-10: PT-09.2 muestra bloqueos verificables de propuestas por ca
 Candidato 2026-12-10: PT-07.3 pasa de pendiente sin exportación a implementación candidata de Excel mensual 12.1/13.1 de revisión contable (no PLE). No se cierra hasta aprobación del contador; pendiente CI. Se propone distinguir implementación completa de implementación parcial en los recuentos.
 
 Candidato 2026-12-10: PT-14.3 incorpora archivo privado de XML, CDR y PDF del proveedor con recuperación manual y descarga desde ventas, límite y origen configurado. Pendiente CI, Storage real y homologación; no cierre oficial.
+
+Candidato 2026-12-10: PT-14.4 incorpora endpoint opt-in de consulta fiscal sin reemisión, cola de servicio, autenticación y pruebas. Pendientes CI, cron, alerta y homologación. No cierre oficial.

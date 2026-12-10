@@ -47,7 +47,7 @@ La visita y facturación muestran el estado del CPE de la venta vigente, con enl
 - **Depende de:** PT-14.1
 - **Hecho cuando:** el CDR de una factura se descarga desde el sistema.
 
-### PT-14.4 ⬜ Reenvío y pendientes
+### PT-14.4 🟨 Reenvío y pendientes
 
 - **Base:** reintento automático de comprobantes pendientes y alerta de rechazados en el dashboard.
 - **Depende de:** PT-14.1
@@ -60,3 +60,7 @@ Cuando todas sus partes estén ✅ (validadas con `npm test`, `npm run typecheck
 ### Archivo fiscal candidato (2026-12-10)
 
 Bucket privado `archivo-fiscal`, lectura admin/caja, escritura solo servicio, no sobrescritura. Administración recupera individualmente PDF/XML/CDR del enlace de un CPE o NC aceptados del proveedor PSE, con origen HTTPS exacto configurado en `CPE_ARCHIVOS_ORIGENES`, sin token ni redirecciones, límite 8 MiB, descarga privada desde venta. Comprobación básica de formato, no verifica firma digital ni contenido del ZIP. Pendiente CI, homologar orígenes/formatos con proveedor, probar Storage real y descargar un CDR real. No se archiva en modo simulado ni se emite nada.
+
+### Recuperación candidata (2026-12-10)
+
+Endpoint `/api/cron/consulta-fiscal` con secreto de al menos 32 caracteres y `CPE_CONSULTA_AUTOMATICA=1` (apagado por defecto). Solo consulta PSE conocido del ambiente configurado, hasta 3 documentos de antigüedad superior a 5 minutos; no emite ni reserva. Fallos HTTP no se interpretan como rechazo definitivo. Documentos sin proveedor conocido se revisan manualmente. No hay programación cron activa; faltan homologación, prueba de ejecución real, identificación inequívoca de cuenta del proveedor y alerta de rechazados en dashboard. No se cierra el PT.

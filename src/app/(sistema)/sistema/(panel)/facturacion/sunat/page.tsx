@@ -63,6 +63,7 @@ export default async function ConexionSunat() {
 
       <section className="erp-panel erp-card">
         <h2>Comprobantes por consultar</h2>
+        <p className="erp-muted">La recuperación automática, si se configura y homologa, consulta el estado existente sin reenviar la emisión. Los documentos sin proveedor identificado requieren revisión manual.</p>
         {error || !porConsultar.success ? (
           <p role="alert">No se pudo cargar la lista. Revisa Diagnóstico.</p>
         ) : porConsultar.data.length ? (
