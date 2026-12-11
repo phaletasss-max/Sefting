@@ -365,3 +365,7 @@ Después de `aplicar-produccion-correo-cotizacion.sql`, `aplicar-produccion-cier
 ## Trazabilidad devolución taller (candidato)
 
 Después de `aplicar-produccion-cierre-acumulado-devolucion.sql`, `aplicar-produccion-trazabilidad-devolucion-taller.sql` (`20261211164000_trazabilidad_devolucion_taller`). Solo lectura, no aplicada. Pendiente CI.
+
+## Devolución de taller consolidado (candidato)
+
+Después de `aplicar-produccion-trazabilidad-devolucion-taller.sql`, `aplicar-produccion-devolucion-taller-consolidado.sql` (`20261211170000_devolucion_taller_consolidado`). No habilita el nuevo interruptor. Pendiente CI, revisión contable y aceptación; no aplicada.

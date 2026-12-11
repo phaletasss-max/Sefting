@@ -100,3 +100,7 @@ Se permite llegar a cero únicamente con devolución parcial previa, sin CPE y a
 ### Trazabilidad de devoluciones del taller (candidato)
 
 RPC de solo lectura admin vincula las líneas de cierre consolidado con los consumos netos de OT por producto único, verifica origen físico, cantidades previamente devueltas y movimientos de retorno, excluye duplicidad de origen comercial y no expone costo. Servicios sin reposición. Ventas antiguas sin asignación explícita requieren revisión manual. No se cambian consumos cerrados ni se ejecutan devoluciones; falta transacción comercial de retorno, valoración sin doble recuperación, conciliación fiscal y decisión contable. Prueba integrada con consumo 3, retorno previo 1, venta 2. Pendiente CI.
+
+### Primer ajuste comercial de taller entregado (candidato)
+
+Amplía el núcleo a cierres consolidados PEN entregados, sin CPE/NC, adelantos ni cobros no efectivos, un origen neto por repuesto, primer ajuste únicamente. Servicio no permite reposición. Retorno comercial con movimiento devolución (05) referenciado a venta y origen consumo (10); no se altera consumo histórico ni acta; la vista de costo recuperado descuenta el retorno una sola vez. Se exige interruptor independiente `taller_habilitado=false` por defecto además del general. Confirmar codificación de kardex con contador, revisar redondeos y homologación antes de activar. Prueba de retorno, reembolso, costo, saldo, acta histórica e idempotencia. Pendiente CI. No cubre múltiples orígenes, sucesivas del taller, moneda extranjera, reembolsos no efectivos ni fiscal.

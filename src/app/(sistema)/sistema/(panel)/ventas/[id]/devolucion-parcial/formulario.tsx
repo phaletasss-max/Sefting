@@ -22,7 +22,7 @@ export function FormularioSolicitud({contexto,solicitud}:{contexto:ContextoSolic
       <legend>{l.descripcion} · {l.almacen} · {(l.cantidad-l.devuelta)/1000} unidades pendientes de devolución · importe original de la línea: {sol.format((l.base+l.igv)/100)}</legend>
       <input type="hidden" name="linea" value={l.id}/>
       <label>Cantidad solicitada <input name="cantidad" type="number" min={0} max={(l.cantidad-l.devuelta)/1000} step="0.001" required defaultValue="0"/></label>
-      <label><input type="checkbox" name={"stock_"+l.id} value="si"/> Solicitar reposición física (pendiente de verificar)</label>
+      {l.tipo!=="servicio"&&<label><input type="checkbox" name={"stock_"+l.id} value="si"/> Solicitar reposición física (pendiente de verificar)</label>}
     </fieldset>)}
     <label>Motivo <textarea name="motivo" required minLength={3} maxLength={240}/></label>
     <button className="btn" disabled={pending}>{pending?"Guardando…":"Guardar propuesta preliminar"}</button>

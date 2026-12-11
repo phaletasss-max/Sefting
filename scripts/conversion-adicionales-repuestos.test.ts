@@ -3,6 +3,8 @@ import {test} from "node:test";
 import {prepararTaller} from "./taller-fixture.ts";
 import {uuid} from "./kardex-fixture.ts";
 import {alcanceConsolidado} from "../src/lib/sistema/adicional-ot.ts";
+import {actaDesdeFormulario,puntosRevision} from "../src/lib/sistema/actas.ts";
+import {detalleEntrega} from "../src/lib/sistema/detalle-entrega.ts";
 import {trazabilidadTaller} from "../src/lib/sistema/trazabilidad-devolucion-taller.ts";
 
 test("PT-24.1: repuesto adicional consumido una vez, venta y costo por línea",async()=>{
@@ -60,5 +62,36 @@ test("PT-24.1: repuesto adicional consumido una vez, venta y costo por línea",a
   await assert.rejects(db.query("select public.trazabilidad_devolucion_taller_erp($1)",[venta]),/Acceso denegado/);
   await como("vendedor");
   assert.equal(await uno("select count(*)::int r from public.costos_venta_erp where venta_id=$1",[venta]),0);
+  const salida=actaDesdeFormulario({...Object.fromEntries(puntosRevision.map(([clave])=>[`revision_${clave}`,"bien"])),combustible:"1/2",firmante_nombre:"Cliente ficticio",firmante_calidad:"propietario",conforme:"si",llaves:"1"},"salida");
+  assert.ok(salida.ok);
+  await como("admin");
+  await assert.rejects(db.query("select public.contexto_devolucion_parcial_erp($1)",[venta]),/entregada/);
+  await db.query("select public.abrir_turno_caja($1,200)",[uuid(0xb285)]);
+  await db.query("select public.registrar_cobro_taller($1,$2,165.20,'efectivo',null)",[uuid(0xb286),venta]);
+  await como("vendedor");await avanzar(visita,"entregado",{kilometraje:1001,...salida.datos});
+  const acta=detalleEntrega.parse(await uno("select public.detalle_entrega_acta_erp($1) r",[visita]));
+  await como("admin");
+  const solicitud=uuid(0xb287);
+  const guardar=(id:string,linea:string,stock:boolean)=>uno("select public.guardar_solicitud_devolucion_parcial_erp($1,$2,'Retorno comercial ficticio',$3::jsonb) r",[id,venta,JSON.stringify([{linea_id:linea,cantidad:1000,devolver_stock:stock}])]);
+  await assert.rejects(guardar(uuid(0xb288),traza.lineas.find(l=>l.tipo==="servicio")!.id,true),/servicio no repone/);
+  await guardar(solicitud,pieza.id,true);
+  await db.exec("reset role; update privado.control_devoluciones_parciales_erp set habilitado=true");
+  await como("admin");
+  const confirmar=(id:string)=>uno<string>("select public.confirmar_devolucion_parcial_erp($1,$2,true) r",[id,venta]);
+  await assert.rejects(confirmar(solicitud),/taller deshabilitada/);
+  await db.exec("reset role; update privado.control_devoluciones_parciales_erp set taller_habilitado=true");
+  await como("admin");
+  const nueva=uuid(0xb289);await guardar(nueva,pieza.id,true);
+  assert.equal(await confirmar(nueva),nueva);assert.equal(await confirmar(nueva),nueva);
+  const neto=await uno<{venta_neta:number;costo_total:number;utilidad_bruta:number}>("select to_jsonb(c) r from public.costo_ventas_erp c where venta_id=$1",[venta]);
+  assert.deepEqual([Number(neto.venta_neta),Number(neto.costo_total),Number(neto.utilidad_bruta)],[120,10,110]);
+  assert.equal(Number(await uno("select total_neto r from public.resumen_ventas_taller where id=$1",[venta])),141.6);
+  assert.deepEqual(detalleEntrega.parse(await uno("select public.detalle_entrega_acta_erp($1) r",[visita])),acta);
+  await assert.rejects(guardar(uuid(0xb290),pieza.id,true),/solo primer ajuste/);
+  await db.exec("reset role");
+  assert.equal(Number(await uno("select cantidad r from public.saldos_stock_erp where producto_id='OT-ADIC' and almacen='ALM01'")),4);
+  assert.equal(Number(await uno("select devuelta r from public.consumos_ot_erp where id=$1",[consumo])),1);
+  assert.equal(await uno("select count(*)::int r from public.movimientos_stock_erp where referencia=$1 and tipo='devolucion'",[venta]),1);
+  assert.equal(Number(await uno("select reembolso_cent r from privado.devoluciones_parciales_erp where id=$1",[nueva])),2360);
  }finally{await db.close();}
 });

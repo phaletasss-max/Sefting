@@ -185,3 +185,5 @@ Candidato 2026-12-11: PT-26.3 adelantado mientras se valida flujo prioritario: c
 Candidato 2026-12-11: PT-09.2 cierre acumulado tras parciales, sin CPE, todas las unidades agotadas; historial original, stock y saldo neto preservados. Pendiente CI, sin cierre oficial ni incremento confirmado.
 
 PT-09.2: cierre acumulado validado CI 48869190288 (280/280), restauración 48869190347, integrado 8fdabb1. Candidato de trazabilidad física del taller por línea de cierre consolidado y consumo neto, lectura admin, sin ejecución. No se contabiliza una nueva parte.
+
+Candidato PT-09.2: primer ajuste comercial de taller entregado, una salida neta inequívoca por repuesto, conservación de acta/consumo, reembolso efectivo y costo recuperado sin duplicación. Interruptor independiente apagado. Pendiente CI y aprobación contable; no se aumenta el recuento de partes.
