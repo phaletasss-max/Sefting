@@ -30,3 +30,7 @@ La guardia de INSERT de venta conserva el bloqueo de adicionales y rechaza conve
 ## Detalle de conformidad conservado al entregar (candidato 2026-12-11)
 
 Nueva tabla privada e inmutable por acta de salida. Trigger de entrega copia únicamente cantidades, tipos y descripciones de la venta vigente, ordenadas por línea, referencia de nota y CPE al momento de la entrega. Si no hay venta conserva lista vacía. PDFs compacto y detallado usan la copia; el formato detallado deja de sustituir trabajos por descripción de cotización/OT. Actas anteriores conservan impresión con aviso explícito de datos actuales; no se reconstruye historia. Sin importes, acceso admin/vendedor/caja. Esto congela solo el detalle comercial; nombres, revisiones, fotos, firmas, marca de agua y demás elementos siguen dinámicos. Pendiente CI, prueba de cierre consolidado con entrega y snapshot integral firmado. No cierre oficial.
+
+## Corrección CI y recorrido de integración (2026-12-11)
+
+CI 48865358999: 274/277, tres fallos SQLSTATE 42702 por variable `revision` ambigua en la actualización de cotización. Se renombra a `v_revision_ejecucion` y se califica `cot.revision` en migración candidata y paquete SQL aún no aplicados. No se cambia ningún SQL aplicado. Se amplía el test de revisión para comprobar bloqueo de entrega con saldo, cobro de S/118, entrega y copia de una sola línea realizada, más acceso denegado al mecánico. Pendiente nuevo CI y restauración. No habilitar el interruptor en producción.

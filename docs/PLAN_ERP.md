@@ -177,3 +177,5 @@ Candidato 2026-12-11: retorno a prioridad FLUJO_TALLER_PRIORIDAD, revisión pers
 Candidato 2026-12-11: cierre de revisión por línea enlazado al cierre comercial consolidado y protección de ventas ordinarias. Pendiente CI, aceptación, documentos inmutables y reversión/CPE. Mantiene recuento anterior.
 
 Candidato 2026-12-11: ampliación PT-20 conserva detalle comercial al entregar, sin datos de precios ni backfill histórico, usado en ambas variantes PDF. Pendiente CI y snapshot integral firmado. Sin incremento de partes.
+
+Corrección 2026-12-11: CI 48865358999 (274/277) detectó tres regresiones por ambigüedad SQL `revision`; se corrige en candidatos no aplicados y se prueba el recorrido cierre consolidado → cobro → entrega → copia del detalle sin diferidos. No cambia recuento de partes; pendiente validación.

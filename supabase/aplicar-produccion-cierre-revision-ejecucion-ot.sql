@@ -28,7 +28,7 @@ end $$;
 create or replace function privado.proteger_venta_adicional_ot() returns trigger
 language plpgsql security definer set search_path='' as $$
 declare
- revision privado.revisiones_ejecucion_ot;
+ v_revision_ejecucion privado.revisiones_ejecucion_ot;
  alcance jsonb;
 begin
  if new.visita_id is not null then
@@ -42,14 +42,14 @@ begin
      and b.estado in ('enviada','aprobada')) then
     raise exception 'La orden tiene adicionales: requiere conversión consolidada' using errcode='22023';
   end if;
-  select r.* into revision from privado.revisiones_ejecucion_ot r
+  select r.* into v_revision_ejecucion from privado.revisiones_ejecucion_ot r
      join public.ordenes_trabajo o on o.id=r.orden_id where o.visita_id=new.visita_id
      order by r.registrada desc,r.id limit 1;
   if found then
-   alcance:=public.alcance_consolidado_ot_erp(revision.orden_id);
-   if revision.alcance is distinct from alcance or new.cotizacion_id is distinct from revision.principal_id
-      or exists(select 1 from jsonb_array_elements(revision.decisiones) d where d->>'estado'='diferida')
-      or new.subtotal is distinct from revision.subtotal or new.igv is distinct from revision.igv then
+   alcance:=public.alcance_consolidado_ot_erp(v_revision_ejecucion.orden_id);
+   if v_revision_ejecucion.alcance is distinct from alcance or new.cotizacion_id is distinct from v_revision_ejecucion.principal_id
+      or exists(select 1 from jsonb_array_elements(v_revision_ejecucion.decisiones) d where d->>'estado'='diferida')
+      or new.subtotal is distinct from v_revision_ejecucion.subtotal or new.igv is distinct from v_revision_ejecucion.igv then
     raise exception 'Revisión de ejecución con diferimientos o cambios: requiere cierre por líneas' using errcode='22023';
    end if;
   end if;
@@ -64,7 +64,7 @@ declare
  o public.ordenes_trabajo;
  q public.cotizaciones_erp;
  anterior privado.cierres_adicionales_ot;
- revision privado.revisiones_ejecucion_ot;
+ v_revision_ejecucion privado.revisiones_ejecucion_ot;
  a jsonb;
  d jsonb;
  l jsonb;
@@ -125,10 +125,10 @@ begin
  if a is null or (a->>'pendientes')::int<>0 or (a->>'obsoletos')::int<>0 then
    raise exception 'Revisa las autorizaciones vigentes de la orden' using errcode='22023';
  end if;
- select * into revision from privado.revisiones_ejecucion_ot where orden_id=p_orden
+ select * into v_revision_ejecucion from privado.revisiones_ejecucion_ot where orden_id=p_orden
    order by registrada desc,id limit 1;
  if found then
-   if revision.alcance is distinct from a or revision.decisiones is distinct from elecciones then
+   if v_revision_ejecucion.alcance is distinct from a or v_revision_ejecucion.decisiones is distinct from elecciones then
      raise exception 'El cierre debe respetar la última revisión de ejecución vigente' using errcode='22023';
    end if;
  elsif not exists(select 1 from jsonb_array_elements(a->'lineas') x where x->>'origen'='adicional' and (x->>'autorizada')::boolean) then
@@ -213,7 +213,7 @@ begin
     from public.consumos_ot_erp c join public.movimientos_stock_erp m on m.id=c.movimiento_id where c.orden_id=p_orden) then
    raise exception 'El costo neto de los consumos no se pudo asignar íntegramente' using errcode='22023';
  end if;
- update public.cotizaciones_erp set estado='convertida',venta_id=venta,revision=revision+1 where id=q.id;
+ update public.cotizaciones_erp as cot set estado='convertida',venta_id=venta,revision=cot.revision+1 where cot.id=q.id;
  perform privado.registrar_evento_ot(p_orden,'cotizacion','Cierre comercial consolidado de servicios y repuestos');
  return venta;
 end $$;

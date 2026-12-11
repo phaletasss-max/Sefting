@@ -42,3 +42,5 @@ El cierre original permanece documentado. Nuevo alcance: PDF compacto de ingreso
 - **Corrección 2026-12-04:** el acta compacta (ingreso y salida) vuelve a listar los puntos de la lista de control con daño o faltante, además de los daños por zona; la visita tiene el botón «Acta detallada». Un acta firmada siempre se imprime: sin logo, razón social o RUC válidos usa el formato detallado, y si la venta tuvo una devolución o cambió después de la entrega se imprime con un aviso en lugar de fallar.
 
 Candidato 2026-12-11: detalle comercial de entrega inmutable, PDF compacto y detallado desde copia de líneas de venta, aviso de actas históricas y eliminación de sustitución por trabajos cotizados. No equivale a congelar el PDF firmado completo. Pendiente CI y recorrido autenticado.
+
+Prueba integrada candidata: cotización S/177, servicio realizado S/118 y diferido S/59; el cierre cobra S/118, la entrega exige saldo resuelto y la copia de conformidad solo contiene el servicio realizado. CI pendiente.

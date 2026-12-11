@@ -4,6 +4,8 @@ import {prepararTaller} from "./taller-fixture.ts";
 import {uuid} from "./kardex-fixture.ts";
 import {alcanceConsolidado} from "../src/lib/sistema/adicional-ot.ts";
 import {historialRevision,decisionesRevision} from "../src/lib/sistema/revision-ejecucion.ts";
+import {actaDesdeFormulario,puntosRevision} from "../src/lib/sistema/actas.ts";
+import {detalleEntrega,referenciasEntrega} from "../src/lib/sistema/detalle-entrega.ts";
 test("revisión por línea conserva decisiones sin generar venta; rechaza roles, cambios y duplicados",async()=>{
  const {db,ids,como,uno,ingresar,orden,avanzar,aprobarCalidad}=await prepararTaller();
  const q=uuid(0xb901),r=uuid(0xb902);
@@ -47,7 +49,23 @@ test("revisión por línea conserva decisiones sin generar venta; rechaza roles,
   assert.deepEqual(await uno("select jsonb_build_object('total',total,'igv',igv) r from public.ventas_taller where id=$1",[venta]),{total:118,igv:18});
   assert.equal(await uno("select count(*)::int r from public.ventas_taller_items where venta_id=$1",[venta]),1);
   assert.equal(await uno("select public.convertir_cotizacion($1) r",[q]),venta);
-  await como("mecanico");await assert.rejects(db.query("select public.historial_revision_ejecucion_ot_erp($1)",[ot]),/Acceso denegado/);
+  // Integración de cierre, caja y acta: el diferimiento no se imprime como ejecutado.
+  const salida=actaDesdeFormulario({
+    ...Object.fromEntries(puntosRevision.map(([clave])=>[`revision_${clave}`,"bien"])),
+    combustible:"1/2",firmante_nombre:"Cliente ficticio",firmante_calidad:"propietario",conforme:"si",llaves:"1"
+  },"salida");
+  assert.ok(salida.ok);
+  await como("vendedor");
+  await assert.rejects(avanzar(visita,"entregado",{kilometraje:1001,...salida.datos}),/Falta cobrar/);
+  await como("caja");
+  await db.query("select public.registrar_cobro_taller($1,$2,118,'efectivo',null)",[uuid(0xb905),venta]);
+  await como("vendedor");
+  await avanzar(visita,"entregado",{kilometraje:1001,...salida.datos});
+  const copia=detalleEntrega.parse(await uno("select public.detalle_entrega_acta_erp($1) r",[visita]));
+  assert.equal(copia.venta,venta);
+  assert.deepEqual(referenciasEntrega(copia).lineas,[{cantidad:1,unidad:"SERV",descripcion:"Servicio realizado"}]);
+  await como("mecanico");await assert.rejects(db.query("select public.detalle_entrega_acta_erp($1)",[visita]),/Acceso denegado/);
+  await assert.rejects(db.query("select public.historial_revision_ejecucion_ot_erp($1)",[ot]),/Acceso denegado/);
   await db.exec("reset role");await assert.rejects(db.query("delete from privado.revisiones_ejecucion_ot where id=$1",[r]),/inmutable/);
  }finally{await db.close();}
 });
