@@ -197,3 +197,33 @@ test("el primer paquete pendiente se niega mientras quede la línea abandonada s
     await limpia.close();
   }
 });
+
+// Independiente de la ejecución SQL: detecta truncados, duplicaciones y diferencias
+// entre migración fuente y el cuerpo del paquete antes de abrir una base.
+test("los paquetes recientes contienen exactamente las migraciones fuente en orden", () => {
+  const supabase = new URL("../supabase/", import.meta.url);
+  const migraciones = new URL("migrations/", supabase);
+  const archivos = readdirSync(migraciones).filter(n => n.endsWith(".sql")).sort();
+  const nombres = readdirSync(supabase).filter(n => /^aplicar-produccion-.*\.sql$/.test(n));
+  const cubiertas = new Map<string, string>();
+  const separador = "-- ---------------------------------------------------------------------\n";
+  const inicio = separador + "-- ";
+  const fin = separador + "-- Registro en el historial";
+  for (const nombre of nombres) {
+    const sql = readFileSync(new URL(nombre, supabase), "utf8");
+    const secciones = [...sql.matchAll(/^-- ---------------------------------------------------------------------\n-- (\d{14}_[^\n]+\.sql)\n-- ---------------------------------------------------------------------\n\n/gm)];
+    for (const [i, seccion] of secciones.entries()) {
+      const archivo = seccion[1];
+      if (archivo.slice(0, 14) < "20261210102500") continue;
+      assert.ok(archivos.includes(archivo), "Fuente inexistente: " + archivo);
+      assert.equal(cubiertas.has(archivo), false, "Migración repetida en paquetes: " + archivo);
+      cubiertas.set(archivo, nombre);
+      const pos = seccion.index + seccion[0].length;
+      const limite = secciones[i+1]?.index ?? sql.indexOf(fin, pos);
+      assert.ok(limite >= pos, "Falta final del cuerpo: " + archivo);
+      assert.ok(sql.slice(seccion.index, pos).startsWith(inicio));
+      assert.equal(sql.slice(pos, limite).trimEnd(), readFileSync(new URL(archivo, migraciones), "utf8").trimEnd(), "Cuerpo distinto: " + archivo);
+    }
+  }
+  assert.deepEqual([...cubiertas.keys()].sort(), archivos.filter(n => n.slice(0, 14) >= "20261210102500"), "Faltan paquetes recientes");
+});

@@ -71,3 +71,5 @@ Workflow `restauracion.yml` ejecuta PostgreSQL 17 efímero sin red, aplica migra
 ### Capacitación candidata (2026-12-10)
 
 Guía interactiva por rol accesible desde menú y Mi cuenta, con pasos, comprobaciones y enlaces. Actualización de manuales para diagnóstico, calidad, almacén y emisión por admin. Guion de aceptación en `docs/manual/aceptacion.md`; test de cobertura por rol. Pendiente CI, capturas y recorrido de una persona nueva autenticada en preview. No cierre oficial.
+
+Matriz [ACEPTACION_MONTAJE_ERP.md](../ACEPTACION_MONTAJE_ERP.md): referencia CI/restauración comprobada, recorrido por rol, decisiones, interruptores, promoción y contingencia. La aceptación real y configuración siguen pendientes.

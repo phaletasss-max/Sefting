@@ -31,3 +31,7 @@ Solo después de aprobar las verificaciones: aplicar SQL en el orden documentado
 
 - PT-09.2: la preparación de devoluciones de mostrador es una propuesta preliminar, no devolución operativa. El interruptor privado de ejecución queda deshabilitado por defecto; la preparación fiscal de NC parcial es offline. No activarlo sin aceptación de las reglas y pruebas del alcance.
 
+
+## Matriz de salida actualizada
+
+Usar [ACEPTACION_MONTAJE_ERP.md](ACEPTACION_MONTAJE_ERP.md) para consolidar evidencias, interruptores y bloqueos. La rama de montaje no equivale a producción; no aplicar SQL ni promover sin la aceptación exigida.

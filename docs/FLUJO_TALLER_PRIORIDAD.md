@@ -34,3 +34,7 @@ Nueva tabla privada e inmutable por acta de salida. Trigger de entrega copia ún
 ## Corrección CI y recorrido de integración (2026-12-11)
 
 CI 48865358999: 274/277, tres fallos SQLSTATE 42702 por variable `revision` ambigua en la actualización de cotización. Se renombra a `v_revision_ejecucion` y se califica `cot.revision` en migración candidata y paquete SQL aún no aplicados. No se cambia ningún SQL aplicado. Se amplía el test de revisión para comprobar bloqueo de entrega con saldo, cobro de S/118, entrega y copia de una sola línea realizada, más acceso denegado al mecánico. Pendiente nuevo CI y restauración. No habilitar el interruptor en producción.
+
+## Estado verificado (2026-12-11)
+
+Revisión, cierre comercial y copia de detalle: CI 48866628783 (277/277) y restauración 48866628800 aprobados, integrados mediante c114938. El acta conserva solo detalle comercial. Continúan pendientes snapshot integral firmado, recepción preliminar antes de aprobación, compatibilidad fiscal y aceptación manual. Ver matriz de salida.
