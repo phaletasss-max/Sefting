@@ -182,6 +182,7 @@ select migracion, aplicada from (values
   ('20261211152000_cierre_revision_ejecucion_ot', exists(select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='privado' and p.proname='proteger_venta_adicional_ot' and strpos(p.prosrc,'revisiones_ejecucion_ot')>0)),
   ('20261211154000_detalle_entrega_inmutable', to_regprocedure('public.detalle_entrega_acta_erp(uuid)') is not null),
   ('20261211160000_correo_cotizacion', to_regprocedure('public.reservar_correo_cotizacion_servicio(uuid,uuid,uuid,integer,text,text)') is not null),
-  ('20261211162000_cierre_acumulado_devolucion', exists(select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='guardar_solicitud_devolucion_parcial_erp' and strpos(p.prosrc,'v_neto=0 and')>0))
+  ('20261211162000_cierre_acumulado_devolucion', exists(select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='guardar_solicitud_devolucion_parcial_erp' and strpos(p.prosrc,'v_neto=0 and')>0)),
+  ('20261211164000_trazabilidad_devolucion_taller', to_regprocedure('public.trazabilidad_devolucion_taller_erp(uuid)') is not null)
 ) as m(migracion, aplicada)
 order by migracion;

@@ -96,3 +96,7 @@ La migración `20261210164500_estado_propuestas_devolucion` contrasta el snapsho
 ### Cierre acumulado de unidades (candidato 2026-12-11)
 
 Se permite llegar a cero únicamente con devolución parcial previa, sin CPE y agotando todas las cantidades restantes; la devolución total inicial sigue en su flujo. Se mantienen bloqueo de venta, revisión de snapshot, reposición vinculada a salida, idempotencia y devolución monetaria solo en efectivo con turno abierto. La cabecera original permanece intacta, no se anula ni se emite NC; interfaz muestra cierre acumulado y oculta formulario si no quedan unidades. Prueba de saldo, stock, costo, no cobro posterior, rechazo de reembolso no efectivo y propuestas obsoletas. Pendiente CI, revisión contable y homologación, no habilitado en producción. PT-09.2 sigue parcial para taller/otros medios/adelantos/USD.
+
+### Trazabilidad de devoluciones del taller (candidato)
+
+RPC de solo lectura admin vincula las líneas de cierre consolidado con los consumos netos de OT por producto único, verifica origen físico, cantidades previamente devueltas y movimientos de retorno, excluye duplicidad de origen comercial y no expone costo. Servicios sin reposición. Ventas antiguas sin asignación explícita requieren revisión manual. No se cambian consumos cerrados ni se ejecutan devoluciones; falta transacción comercial de retorno, valoración sin doble recuperación, conciliación fiscal y decisión contable. Prueba integrada con consumo 3, retorno previo 1, venta 2. Pendiente CI.

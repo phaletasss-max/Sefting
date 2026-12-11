@@ -183,3 +183,5 @@ Corrección 2026-12-11: CI 48865358999 (274/277) detectó tres regresiones por a
 Candidato 2026-12-11: PT-26.3 adelantado mientras se valida flujo prioritario: correo transaccional de cotización con PDF, reserva única, consentimiento explícito del operador, estado de aceptación/resultado incierto, proveedor opcional y opt-in. Pendiente CI, aceptación del negocio y entrega real controlada. No incrementar indicador hasta CI.
 
 Candidato 2026-12-11: PT-09.2 cierre acumulado tras parciales, sin CPE, todas las unidades agotadas; historial original, stock y saldo neto preservados. Pendiente CI, sin cierre oficial ni incremento confirmado.
+
+PT-09.2: cierre acumulado validado CI 48869190288 (280/280), restauración 48869190347, integrado 8fdabb1. Candidato de trazabilidad física del taller por línea de cierre consolidado y consumo neto, lectura admin, sin ejecución. No se contabiliza una nueva parte.

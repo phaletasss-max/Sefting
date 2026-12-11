@@ -3,6 +3,7 @@ import {test} from "node:test";
 import {prepararTaller} from "./taller-fixture.ts";
 import {uuid} from "./kardex-fixture.ts";
 import {alcanceConsolidado} from "../src/lib/sistema/adicional-ot.ts";
+import {trazabilidadTaller} from "../src/lib/sistema/trazabilidad-devolucion-taller.ts";
 
 test("PT-24.1: repuesto adicional consumido una vez, venta y costo por línea",async()=>{
  const {db,ids,como,uno,ingresar,orden,avanzar,aprobarCalidad}=await prepararTaller();
@@ -40,10 +41,23 @@ test("PT-24.1: repuesto adicional consumido una vez, venta y costo por línea",a
   assert.equal(Number(costo),20);
   const item=await uno<number>("select k.costo_total r from public.costos_venta_erp k join public.ventas_taller_items i on i.id=k.id where k.venta_id=$1 and i.tipo='repuesto'",[venta]);
   assert.equal(Number(item),20);
+  const traza=trazabilidadTaller.parse(await uno("select public.trazabilidad_devolucion_taller_erp($1) r",[venta]));
+  assert.equal(traza.orden,ot);assert.equal(traza.estado,"revisada");
+  assert.equal(traza.lineas.find(l=>l.tipo==="servicio")?.estado,"sin_stock");
+  const pieza=traza.lineas.find(l=>l.tipo==="repuesto");assert.ok(pieza);
+  assert.equal(pieza.estado,"conciliado");assert.equal(pieza.consumo_neto,2);
+  assert.deepEqual(pieza.origenes.map(o=>[o.consumo,o.cantidad,o.devuelta,o.neta,o.verificado]),[[consumo,3,1,2,true]]);
+  assert.equal("costo" in pieza.origenes[0],false);
   await assert.rejects(db.query("select public.devolver_consumo_ot($1,1,'Intento posterior al cierre')",[consumo]),/cierre consolidado/);
   await db.exec("reset role");
   assert.equal(Number(await uno("select cantidad r from public.saldos_stock_erp where producto_id='OT-ADIC' and almacen='ALM01'")),3);
   assert.equal(await uno("select count(*)::int r from public.movimientos_stock_erp where referencia=$1 and tipo='venta'",[venta]),0);
+  await como("vendedor");
+  await assert.rejects(db.query("select public.trazabilidad_devolucion_taller_erp($1)",[venta]),/Acceso denegado/);
+  await como("caja");
+  await assert.rejects(db.query("select public.trazabilidad_devolucion_taller_erp($1)",[venta]),/Acceso denegado/);
+  await como("mecanico");
+  await assert.rejects(db.query("select public.trazabilidad_devolucion_taller_erp($1)",[venta]),/Acceso denegado/);
   await como("vendedor");
   assert.equal(await uno("select count(*)::int r from public.costos_venta_erp where venta_id=$1",[venta]),0);
  }finally{await db.close();}

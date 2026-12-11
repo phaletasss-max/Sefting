@@ -26,6 +26,7 @@ import { MonedaVenta } from "../moneda/moneda-venta";
 import { usd } from "@/lib/sistema/moneda";
 import { CondicionPago } from "./condicion-pago";
 import { ArchivosFiscales } from "./archivos-fiscales";
+import { TrazabilidadDevolucionTaller } from "./trazabilidad-devolucion";
 
 /** AAAA-MM-DD de hoy en Lima, desplazado en días. */
 function diaLima(dias: number) {
@@ -171,6 +172,7 @@ export default async function Venta({
               : "Preparar devolución parcial"}
           </Link>
         )}
+      {venta.visita_id&&profile.rol==="admin"&&<TrazabilidadDevolucionTaller client={client} venta={id.data}/>}
       <section className="erp-panel erp-card" aria-labelledby="documentos">
         <h2 id="documentos">Documentos de la venta</h2>
         <ul className="space-y-3">

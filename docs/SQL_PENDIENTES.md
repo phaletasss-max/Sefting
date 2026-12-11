@@ -361,3 +361,7 @@ Después de `aplicar-produccion-detalle-entrega-inmutable.sql`, `aplicar-producc
 ## Cierre acumulado de devolución (candidato)
 
 Después de `aplicar-produccion-correo-cotizacion.sql`, `aplicar-produccion-cierre-acumulado-devolucion.sql` (`20261211162000_cierre_acumulado_devolucion`). No activa el interruptor. Pendiente CI y aceptación contable; no aplicada.
+
+## Trazabilidad devolución taller (candidato)
+
+Después de `aplicar-produccion-cierre-acumulado-devolucion.sql`, `aplicar-produccion-trazabilidad-devolucion-taller.sql` (`20261211164000_trazabilidad_devolucion_taller`). Solo lectura, no aplicada. Pendiente CI.

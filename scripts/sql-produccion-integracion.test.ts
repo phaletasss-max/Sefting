@@ -69,6 +69,7 @@ test("los paquetes de inventario y taller se aplican en secuencia y actualizan e
     { nombre: "detalle-entrega-inmutable", hasta: "20261211154000" },
     { nombre: "correo-cotizacion", hasta: "20261211160000" },
     { nombre: "cierre-acumulado-devolucion", hasta: "20261211162000" },
+    { nombre: "trazabilidad-devolucion-taller", hasta: "20261211164000" },
   ];
   const base = "20261206000400";
   const diagnostico = readFileSync(
