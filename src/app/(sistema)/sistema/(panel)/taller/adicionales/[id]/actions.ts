@@ -1,5 +1,7 @@
 "use server";
 import {z} from "zod";
+import {alcanceConsolidado} from "@/lib/sistema/adicional-ot";
+import {decisionesRevision} from "@/lib/sistema/revision-ejecucion";
 import {requireAccess} from "@/lib/sistema/auth";
 import {notFound,redirect} from "next/navigation";
 import {generarTokenCliente,origenCliente} from "@/lib/sistema/enlace-cliente";
@@ -48,4 +50,16 @@ export async function gestionarEnlace(_prev:{error:string;enlace?:string},form:F
  const r=await client.rpc("emitir_enlace_adicional_erp",{p_adicional:d.data.id,p_orden:d.data.orden,p_huella:huella,p_horas:24});
  if(r.error)return {error:"No se pudo emitir el enlace."};
  return {error:"",enlace:origin+"/c/"+token};
+}
+
+export async function guardarRevisionEjecucion(_prev:{error:string},form:FormData){
+ const {client}=await requireAccess(true);
+ const p=z.object({id:z.uuid(),orden:z.uuid(),alcance:z.string().max(2000000),decisiones:z.string().max(800000)}).safeParse(Object.fromEntries(form));
+ if(!p.success)return {error:"Revisión inválida."};
+ let a:unknown,d:unknown;try{a=JSON.parse(p.data.alcance);d=JSON.parse(p.data.decisiones);}catch{return {error:"Revisión inválida."};}
+ const alcance=alcanceConsolidado.safeParse(a),decisiones=decisionesRevision.safeParse(d);
+ if(!alcance.success||!decisiones.success||alcance.data.orden!==p.data.orden)return {error:"Confirma cada línea autorizada."};
+ const q=await client.rpc("registrar_revision_ejecucion_ot_erp",{p_id:p.data.id,p_orden:p.data.orden,p_alcance:alcance.data,p_decisiones:decisiones.data});
+ if(q.error||q.data!==p.data.id)return {error:q.error?.code==="22023"||q.error?.code==="42501"?q.error.message:"No se confirmó la revisión; verifica el historial."};
+ redirect("/sistema/taller/adicionales/"+p.data.orden+"#revisiones-ejecucion");
 }

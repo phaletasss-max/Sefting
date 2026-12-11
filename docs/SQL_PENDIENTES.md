@@ -341,3 +341,7 @@ Después de `aplicar-produccion-consulta-pendientes-fiscales.sql`, `aplicar-prod
 ## Conciliación de créditos por proveedor (candidato)
 
 Después de `aplicar-produccion-devolucion-recepcion-parcial.sql`, `aplicar-produccion-conciliacion-creditos-proveedor.sql` (`20261210182000_conciliacion_creditos_proveedor`). RPC de lectura admin. Pendiente CI; no aplicada.
+
+## Revisión persistente de ejecución OT (candidata)
+
+Después de `aplicar-produccion-conciliacion-creditos-proveedor.sql`, `aplicar-produccion-revision-ejecucion-ot.sql` (`20261211150000_revision_ejecucion_ot`). Registro privado, no altera venta ni inventario. Pendiente CI; no aplicada.

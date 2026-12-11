@@ -89,3 +89,7 @@ Código actual de la zona:
 ## Al terminar este PT
 
 Cuando todas sus partes estén ✅ (validadas con `npm test`, `npm run typecheck`, `npm run lint`, `npm run build` y su revisión manual), renombra este archivo a `PT-03-cotizaciones-listo.md` con `git mv`, cambia su estado a «✅ listo» y actualiza la tabla de [README.md](README.md).
+
+### Ampliación prioritaria por línea (2026-12-11)
+
+Candidato de revisión persistente de ejecución/ diferimiento, con alcance vigente y motivos, posterior a calidad. Ver [FLUJO_TALLER_PRIORIDAD.md](../FLUJO_TALLER_PRIORIDAD.md). No cambia el cierre anterior ni permite facturar solo líneas realizadas todavía; pendiente CI y conversión definitiva. No cierre adicional.

@@ -171,3 +171,5 @@ Candidato 2026-12-10: PT-18.5 añade guía de trabajo por los cinco roles dentro
 Candidato 2026-12-10: PT-08.3 extiende devoluciones a recepciones parciales con crédito confirmado sin reposición, sin anticipar CxP, idempotencia y prueba de saldo/stock al cierre. UI opt-in; pendiente CI y aceptación contable. No se cierra la PT.
 
 Candidato 2026-12-10: PT-08.3 añade consulta administrativa de créditos por proveedor y máximo teórico compensable sin movimientos de caja, stock o deuda. Pendiente CI; no cierre adicional.
+
+Candidato 2026-12-11: retorno a prioridad FLUJO_TALLER_PRIORIDAD, revisión persistente de líneas autorizadas/realizadas/diferidas, historial y motivos en OT, sin emitir venta. Pendiente CI y cierre transaccional por línea. Se conserva el recuento ampliado anterior.

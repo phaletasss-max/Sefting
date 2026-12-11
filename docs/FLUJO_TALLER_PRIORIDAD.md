@@ -18,3 +18,7 @@ Cabecera empresarial, datos en fichas de dos columnas, tabla de conformidad de t
 ## Aprobación del negocio
 
 Formato aprobado por el cliente. Constancia dinámica basada en empresa, cliente, recepción y detalle vigente; no afirma cumplimiento del 100 % sin comprobar las líneas autorizadas. Marca de agua tenue del logo original en actas compactas, cotizaciones y generador PDF interno común. Orden existente con logo, RUC y referencias reales; no se añade información comercial al acceso del mecánico. Pendiente el detalle por línea y documentos inmutables.
+
+## Revisión persistente del alcance (candidata 2026-12-11)
+
+PT-03/21/23/20: administración guarda una revisión por línea autorizada desde el alcance real (principal y adicionales), después de calidad y antes de venta vigente. Snapshot y decisiones inmutables, motivos obligatorios para diferidos, totales preliminares calculados en SQL, idempotencia por UUID, comparación del alcance recibido con el real, evento de OT e historial admin/vendedor. No certifica ejecución, no modifica consumos, ventas ni CPE; la conversión ordinaria aún no consume estas decisiones. Pendiente conectar cierre comercial de principal sola, impedir cobro de líneas diferidas, validar consumos y snapshots de documentos, y revisar en preview. No se modifica el interruptor de conversión consolidada.

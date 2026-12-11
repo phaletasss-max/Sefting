@@ -1,0 +1,40 @@
+import assert from "node:assert/strict";
+import {test} from "node:test";
+import {prepararTaller} from "./taller-fixture.ts";
+import {uuid} from "./kardex-fixture.ts";
+import {alcanceConsolidado} from "../src/lib/sistema/adicional-ot.ts";
+import {historialRevision,decisionesRevision} from "../src/lib/sistema/revision-ejecucion.ts";
+test("revisión por línea conserva decisiones sin generar venta; rechaza roles, cambios y duplicados",async()=>{
+ const {db,ids,como,uno,ingresar,orden,avanzar,aprobarCalidad}=await prepararTaller();
+ const q=uuid(0xb901),r=uuid(0xb902);
+ const servicio={producto_id:null,tipo:null,descripcion:"Servicio realizado",unidad:"SERV",cantidad:"1",precio:"118.00",descuento:"0",afectacion:"gravado"};
+ try{
+  const visita=await ingresar(),ot=await orden(visita);
+  await como("vendedor");
+  await db.query("select public.crear_cotizacion($1,$2,null,null,7,'','',$3::jsonb)",[q,visita,JSON.stringify([servicio,{...servicio,descripcion:"Servicio diferido",precio:"59.00"}])]);
+  await db.query("select public.enviar_cotizacion($1)",[q]);await db.query("select public.aprobar_cotizacion($1,'Cliente ficticio','firma')",[q]);
+  await avanzar(visita,"en_proceso",{operador_id:ids.mecanico,instrucciones:"Prueba de trabajo",garantia_dias:30});
+  await como("admin");await db.query("select public.cambiar_estado_ot($1,'control_calidad',null)",[ot]);await aprobarCalidad(visita);
+  const a=alcanceConsolidado.parse(await uno("select public.alcance_consolidado_ot_erp($1) r",[ot]));
+  const d=[{clave:a.lineas[0].clave,estado:"realizada"},{clave:a.lineas[1].clave,estado:"diferida",motivo:"Cliente pospone"}];
+  const guardar=(id:string,decisiones:unknown=d,alcance:unknown=a)=>uno<string>("select public.registrar_revision_ejecucion_ot_erp($1,$2,$3,$4) r",[id,ot,JSON.stringify(alcance),JSON.stringify(decisiones)]);
+  await assert.rejects(guardar(r),/Acceso denegado/);
+  await como("admin");
+  await assert.rejects(guardar(r,d.slice(0,1)),/exactamente/);
+  await assert.rejects(guardar(r,d,{...a,revision:a.revision+1}),/alcance cambió/);
+  assert.equal(await guardar(r),r);assert.equal(await guardar(r),r);
+  await assert.rejects(guardar(r,d.map(x=>({...x,estado:"realizada",motivo:""}))),/Solicitud ya utilizada/);
+  const h=historialRevision.parse(await uno("select public.historial_revision_ejecucion_ot_erp($1) r",[ot]));
+  assert.equal(h.cantidad,1);assert.equal(h.revisiones[0].total,118);assert.equal(h.revisiones[0].vigente,true);
+  assert.ok(h.revisiones[0].lineas.some(x=>x.motivo==="Cliente pospone"));
+  assert.equal(await uno("select count(*)::int r from public.ventas_taller where visita_id=$1",[visita]),0);
+  await como("mecanico");await assert.rejects(db.query("select public.historial_revision_ejecucion_ot_erp($1)",[ot]),/Acceso denegado/);
+  await db.exec("reset role");await assert.rejects(db.query("delete from privado.revisiones_ejecucion_ot where id=$1",[r]),/inmutable/);
+ }finally{await db.close();}
+});
+test("revisión exige motivos y claves únicas",()=>{
+ const x={clave:"abc",estado:"diferida",motivo:"Cliente pospone"};
+ assert.ok(decisionesRevision.safeParse([x]).success);
+ assert.equal(decisionesRevision.safeParse([{...x,motivo:""}]).success,false);
+ assert.equal(decisionesRevision.safeParse([x,x]).success,false);
+});

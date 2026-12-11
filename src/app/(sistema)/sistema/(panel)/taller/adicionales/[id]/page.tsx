@@ -9,12 +9,15 @@ import {GestionAdicional} from "./gestion";
 import {ResumenAlcance} from "./resumen-alcance";
 import {CierreServicios} from "./cierre-servicios";
 import {EnlaceCliente} from "./enlace-cliente";
+import {RevisionEjecucion} from "./revision-ejecucion";
+import {historialRevision} from "@/lib/sistema/revision-ejecucion";
 
 export default async function Adicionales({params}:{params:Promise<{id:string}>}){
  const {client,profile}=await requireAccess();
  const id=z.uuid().safeParse((await params).id);
  if(!id.success||!["admin","vendedor"].includes(profile.rol))notFound();
- const [c,h,a,cierre]=await Promise.all([client.rpc("contexto_adicional_ot_erp",{p_orden:id.data}),client.rpc("borradores_adicionales_ot_erp",{p_orden:id.data}),client.rpc("alcance_consolidado_ot_erp",{p_orden:id.data}),client.rpc("cierre_adicional_ot_erp",{p_orden:id.data})]);
+ const [c,h,a,cierre,revisiones]=await Promise.all([client.rpc("contexto_adicional_ot_erp",{p_orden:id.data}),client.rpc("borradores_adicionales_ot_erp",{p_orden:id.data}),client.rpc("alcance_consolidado_ot_erp",{p_orden:id.data}),client.rpc("cierre_adicional_ot_erp",{p_orden:id.data}),client.rpc("historial_revision_ejecucion_ot_erp",{p_orden:id.data})]);
+ const historial=historialRevision.safeParse(revisiones.data);
  const cerrado=z.object({venta:z.uuid(),total:z.number()}).safeParse(cierre.data);
  const alcance=alcanceConsolidado.safeParse(a.data);
  const ctx=contextoAdicional.safeParse(c.data),hist=borradoresAdicionales.safeParse(h.data);
@@ -24,6 +27,11 @@ export default async function Adicionales({params}:{params:Promise<{id:string}>}
   <p className="erp-notice">La revisión comercial y la respuesta del cliente se registran por separado. Los adicionales aprobados todavía requieren conversión consolidada y no autorizan consumo de stock.</p>
   {cerrado.success?<p role="status">Cierre registrado: <Link className="underline" href={"/sistema/ventas/"+cerrado.data.venta}>Ver venta {sol.format(cerrado.data.total)}</Link></p>:!a.error&&alcance.success?<ResumenAlcance datos={alcance.data}/>:<p className="erp-muted">No hay alcance comercial conciliable.</p>}
   {!cierre.error&&!cerrado.success&&profile.rol==="admin"&&alcance.success&&alcance.data.habilitado&&alcance.data.estado_ot==="terminado"&&alcance.data.pendientes===0&&alcance.data.obsoletos===0&&alcance.data.lineas.some(l=>l.autorizada&&l.origen==="adicional")&&<CierreServicios datos={alcance.data} solicitud={randomUUID()}/>}
+  <section className="erp-panel erp-card" id="revisiones-ejecucion"><h2>Historial de revisiones de ejecución</h2>
+  {revisiones.error||!historial.success?<p role="alert">No se pudo consultar el historial de ejecución.</p>:<><p>{historial.data.cantidad} revisiones registradas{historial.data.cantidad>20?" · últimas 20":""}.</p>
+  {historial.data.revisiones.map(r=><details key={r.id}><summary>{dateTime.format(new Date(r.fecha))} · {r.operador} · {sol.format(r.total)} · {r.vigente?"Alcance sin cambios":"Histórica / revisar"}</summary><ul>{r.lineas.map(l=><li key={l.clave}>{l.descripcion} · {l.estado}{l.motivo?" · "+l.motivo:""}</li>)}</ul></details>)}</>}
+  </section>
+  {!cierre.error&&!cerrado.success&&profile.rol==="admin"&&alcance.success&&alcance.data.estado_ot==="terminado"&&alcance.data.pendientes===0&&alcance.data.obsoletos===0&&alcance.data.lineas.some(l=>l.autorizada)&&<RevisionEjecucion datos={alcance.data} solicitud={randomUUID()}/>}
   {ctx.success&&!c.error&&<Link className="btn" href={"/sistema/cotizaciones/nueva?orden="+id.data}>Nuevo borrador adicional</Link>}
   {h.error||!hist.success?<p role="alert">No se pudo consultar el historial.</p>:hist.data.length===0?<p>Sin borradores adicionales.</p>:hist.data.map(b=><section className="erp-panel erp-card" key={b.id}>
    <h2>{b.estado} · {dateTime.format(new Date(b.creado))}</h2>
