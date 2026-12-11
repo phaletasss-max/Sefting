@@ -1,0 +1,10 @@
+import {z} from "zod";
+import {datosActaVisita} from "./actas.ts";
+const foto=z.object({id:z.uuid(),momento:z.enum(["ingreso","salida"]),tipo:z.string(),ruta:z.string(),bytes:z.number().int().positive(),nota:z.string().nullable(),registrada:z.string()});
+export const versionesFirmaActa=z.array(z.object({
+ firma_id:z.uuid(),acta_id:z.uuid(),registrada:z.string(),contexto:datosActaVisita,
+ firma:z.object({id:z.uuid(),firmante:z.enum(["cliente","taller"]),nombre:z.string(),documento:z.string().nullable(),calidad:z.string(),ruta:z.string(),bytes:z.number().int().positive(),registrada:z.string(),registrada_por:z.uuid()}),
+ fotos:z.array(foto),
+ referencias:z.object({acta:z.uuid(),orden:z.string().nullable(),cotizacion:z.string().nullable(),version_cotizacion:z.number().nullable(),cotizacion_id:z.uuid().nullable(),detalle_entrega:z.unknown().optional()}),
+ anulada:z.string().nullable(),motivo_anulacion:z.string().nullable(),
+}).refine(v=>v.firma.id===v.firma_id&&v.referencias.acta===v.acta_id&&v.contexto.actas.length===1)).max(50);

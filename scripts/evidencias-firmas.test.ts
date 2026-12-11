@@ -11,6 +11,7 @@ import {
 } from "../src/lib/sistema/evidencias.ts";
 import { procesarFirma } from "../src/lib/sistema/evidencias-servidor.ts";
 import { datosActaVisita } from "../src/lib/sistema/actas.ts";
+import {versionesFirmaActa} from "../src/lib/sistema/versiones-firma-acta.ts";
 import { renderActa } from "../src/lib/sistema/actas-pdf.ts";
 import { renderActaCompacta } from "../src/lib/sistema/acta-compacta-pdf.ts";
 import { prepararLogo } from "../src/lib/sistema/documentos-venta/logo.ts";
@@ -135,6 +136,14 @@ test("las firmas en pantalla identifican al firmante, nada se borra y se imprime
         calidad: "taller",
       },
     ]);
+    const versiones=async(tipo:"ingreso"|"salida")=>versionesFirmaActa.parse(await uno("select public.versiones_firma_acta_erp($1,$2) r",[visita,tipo]));
+    const original=await versiones("ingreso");
+    assert.equal(original.length,2);
+    assert.ok(original.every(x=>x.fotos.length===5&&x.contexto.vehiculo.placa==="FIR101"&&x.contexto.actas.length===1));
+    assert.ok(original.every(x=>x.contexto.trabajos.length===0));
+    await db.exec("reset role");
+    await assert.rejects(db.query("update privado.versiones_firma_acta set contexto='{}' where firma_id=$1",[original[0].firma_id]),/inmutable/);
+    await como("vendedor");
     // Una firma vigente por firmante; caja no firma; solo el admin anula.
     await assert.rejects(
       uno("select public.registrar_firmas_acta($1,'ingreso',$2) r", [
@@ -173,6 +182,7 @@ test("las firmas en pantalla identifican al firmante, nada se borra y se imprime
       await uno<number>("select count(*)::int r from public.firmas_acta"),
       0,
     );
+    await assert.rejects(uno("select public.versiones_firma_acta_erp($1,'ingreso') r",[visita]),/Acceso denegado/);
     await como("admin");
     await uno("select public.anular_firma_acta($1,'Firma ilegible') r", [
       idTaller,
@@ -195,6 +205,13 @@ test("las firmas en pantalla identifican al firmante, nada se borra y se imprime
       "Perfil admin",
     );
 
+    const posteriores=await versiones("ingreso");
+    assert.equal(posteriores.length,3);
+    for(const x of original){
+      const p=posteriores.find(y=>y.firma_id===x.firma_id);
+      assert.deepEqual(p?.contexto,x.contexto);assert.deepEqual(p?.fotos,x.fotos);
+      if(x.firma_id===idTaller)assert.ok(p?.anulada);
+    }
     // Salida: firmas junto con el acta de salida (quien recibe).
     await db.exec("reset role");
     await db.query("update public.visitas set estado='listo' where id=$1", [
@@ -218,6 +235,11 @@ test("las firmas en pantalla identifican al firmante, nada se borra y se imprime
       "Rosa Díaz/conductor",
     );
 
+    const salida=await versiones("salida");
+    assert.equal(salida.length,1);assert.equal(salida[0].contexto.actas[0].tipo,"salida");
+    assert.equal(salida[0].firma.nombre,"Rosa Díaz");
+    assert.equal(salida[0].contexto.trabajos.length,0);
+    assert.ok(salida[0].referencias.detalle_entrega);
     // PDF: el acta impresa lleva las dos firmas digitales y la detallada también.
     const datos = datosActaVisita.parse(
       await uno("select public.acta_visita_erp($1) r", [visita]),

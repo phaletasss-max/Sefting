@@ -38,3 +38,7 @@ CI 48865358999: 274/277, tres fallos SQLSTATE 42702 por variable `revision` ambi
 ## Estado verificado (2026-12-11)
 
 Revisión, cierre comercial y copia de detalle: CI 48866628783 (277/277) y restauración 48866628800 aprobados, integrados mediante c114938. El acta conserva solo detalle comercial. Continúan pendientes snapshot integral firmado, recepción preliminar antes de aprobación, compatibilidad fiscal y aceptación manual. Ver matriz de salida.
+
+## Contexto inmutable por firma (candidato 2026-12-11)
+
+Al insertar una firma, se conserva en tabla privada el contexto del acta concreta, empresa, cliente, vehículo, revisión, referencias de OT/cotización, detalle comercial original de salida, piezas retiradas y manifiesto de fotos vigentes. Cada firma es su propio evento; una nueva firma no reemplaza la copia anterior y las anulaciones se muestran desde el registro original. Roles admin/vendedor/caja, sin escritura directa ni reconstrucción histórica. Interfaz de historial por acta. No se modifica el PDF dinámico todavía; falta generar y guardar bytes exactos, verificar huellas de imágenes y logo, presentar contenido al firmante y enlazar versión al PDF, sin atribuir consentimiento criptográfico. Pendiente CI.

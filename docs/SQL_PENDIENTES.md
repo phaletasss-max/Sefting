@@ -383,3 +383,7 @@ Después de `aplicar-produccion-devoluciones-sucesivas-taller.sql`, `aplicar-pro
 Después de `aplicar-produccion-devolucion-taller-multi-origen.sql`, `aplicar-produccion-reembolso-parcial-banco.sql` (`20261211180000_reembolso_parcial_banco`). Interruptor banco_habilitado=false; no aplicada. Pendiente CI y aprobación contable.
 
 Corrección del paquete reembolso parcial banco: sincronizado con migración no aplicada tras fallo de sintaxis en restauración 48890416748. Requiere nueva restauración y CI.
+
+## Snapshot de firma acta (candidato)
+
+Después de `aplicar-produccion-reembolso-parcial-banco.sql`, `aplicar-produccion-snapshot-firma-acta.sql` (`20261211182000_snapshot_firma_acta`). Solo nuevos registros de firma, no backfill. No aplicada. Pendiente CI y revisión documental.

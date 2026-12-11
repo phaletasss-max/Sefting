@@ -23,6 +23,7 @@ import { describirDano } from "@/lib/sistema/danos-vehiculo";
 import { completarActa } from "./actions";
 import type { PropuestaMantenimiento } from "@/lib/sistema/mantenimiento-propuesta";
 import { EvidenciasVisita, FirmasActa } from "./evidencias";
+import {VersionesFirmaActa} from "./versiones-firma";
 import {
   estadosCotizacion,
   fechaVigenciaCotizacion,
@@ -652,6 +653,7 @@ export default async function Visit({
               firmanteNombre={act.firmante_nombre}
               rol={profile.rol}
             />
+            {["admin","vendedor","caja"].includes(profile.rol)&& (act.tipo==="ingreso"||act.tipo==="salida")&&<VersionesFirmaActa client={client} visita={visit.id} tipo={act.tipo}/>}
             {puedeActas && !act.revisada && (
               <Desplegable
                 etiqueta="Completar revisión del acta"
