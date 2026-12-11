@@ -381,3 +381,5 @@ Después de `aplicar-produccion-devoluciones-sucesivas-taller.sql`, `aplicar-pro
 ## Reembolso parcial banco (candidato)
 
 Después de `aplicar-produccion-devolucion-taller-multi-origen.sql`, `aplicar-produccion-reembolso-parcial-banco.sql` (`20261211180000_reembolso_parcial_banco`). Interruptor banco_habilitado=false; no aplicada. Pendiente CI y aprobación contable.
+
+Corrección del paquete reembolso parcial banco: sincronizado con migración no aplicada tras fallo de sintaxis en restauración 48890416748. Requiere nueva restauración y CI.

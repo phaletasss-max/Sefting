@@ -193,3 +193,5 @@ PT-09.2: primera devolución de taller validada CI 48877843239 (280/280) y resta
 PT-09.2: devoluciones sucesivas de taller validadas CI 48887927742 (280/280), restauración 48887927781, integrado 1f5cb4b. Nuevo candidato de selección explícita entre múltiples orígenes, un origen por línea/propuesta. Pendiente CI y aceptación. No aumenta el recuento.
 
 Candidato PT-09.2: conciliación reembolso electrónico externo de mostrador de un cobro único, con cuenta original, referencia, egreso ligado, sin caja, gate independiente. Pendiente CI y aceptación; no amplía indicador de partes todavía.
+
+PT-09.2: multi-origen validado CI 48889702387 (281/281), restauración 48889702383 e integrado 2dfa98c. Candidato bancario: restauración 48890416748 falló por sintaxis; corregido en migración aún no aplicada, sin cambiar historial productivo. No promover hasta ambos controles verdes.
