@@ -4,6 +4,7 @@ import { requireAccess } from "@/lib/sistema/auth";
 import { documentPdf } from "@/lib/sistema/pdf";
 import { dateTime } from "@/lib/sistema/taller";
 import { datosActaVisita } from "@/lib/sistema/actas";
+import {detalleEntrega,referenciasEntrega,type DetalleEntrega} from "@/lib/sistema/detalle-entrega";
 import { renderActa } from "@/lib/sistema/actas-pdf";
 import { renderActaCompacta } from "@/lib/sistema/acta-compacta-pdf";
 import { evidenciaParaPdf } from "@/lib/sistema/evidencias-acta";
@@ -45,6 +46,18 @@ export async function GET(
       !datos.data.actas.some((a) => a.tipo === tipo)
     )
       return new Response(null, { status: 404 });
+    let copia: DetalleEntrega | null = null;
+    if (tipo === "salida") {
+      const q = await client.rpc("detalle_entrega_acta_erp",{p_visita:id});
+      if(q.error) return new Response("No se pudo verificar el detalle original de entrega",{status:409});
+      if(q.data!==null){
+        const p=detalleEntrega.safeParse(q.data);
+        if(!p.success||p.data.visita!==id)return new Response("Detalle de entrega no verificable",{status:409});
+        copia=p.data;
+        datos.data.trabajos=copia.lineas;
+        datos.data.aviso_trabajos=referenciasEntrega(copia).aviso;
+      }else datos.data.aviso_trabajos="Acta histórica: el detalle procede de registros vigentes, no de una copia conservada al entregar.";
+    }
     // Número de la orden de trabajo y motivo de ingreso (PT-21.1).
     const ot = await client
       .from("ordenes_trabajo")
@@ -146,7 +159,9 @@ export async function GET(
           ? referenciaCotizacion(cotizacionErp.data)
           : cotizacion.data?.id,
       };
-      if (venta.data) {
+      if (copia) {
+        Object.assign(refs, referenciasEntrega(copia));
+      } else if (venta.data) {
         const q = await client.rpc("documento_venta_erp", {
             p_venta: venta.data.id,
           }),
@@ -182,6 +197,7 @@ export async function GET(
       } else if (tipo === "salida" && datos.data.trabajos.length)
         refs.aviso =
           "La venta cambió mientras se generaba el acta; vuelve a abrirla para ver el detalle.";
+      if(tipo==="salida"&&!copia)refs.aviso=[datos.data.aviso_trabajos,refs.aviso].filter(Boolean).join(" ");
       pdf = await renderActaCompacta(
         datos.data,
         tipo,

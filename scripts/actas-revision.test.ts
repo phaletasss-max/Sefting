@@ -12,6 +12,7 @@ import {
 import { PDFDocument } from "pdf-lib";
 import { prepararLogo } from "../src/lib/sistema/documentos-venta/logo.ts";
 import { renderActa } from "../src/lib/sistema/actas-pdf.ts";
+import { detalleEntrega,referenciasEntrega } from "../src/lib/sistema/detalle-entrega.ts";
 
 const ids = {
   admin: "00000000-0000-4000-8000-000000000701",
@@ -322,6 +323,17 @@ test("las actas guardan la revisión, quién firma y la conformidad, y se imprim
       ],
     );
     assert.equal(datos.orden?.mecanico, "Perfil mecanico");
+    const copia=detalleEntrega.parse(await uno("select public.detalle_entrega_acta_erp($1) r",[visita]));
+    assert.equal(copia.venta,venta);
+    assert.deepEqual(copia.lineas,datos.trabajos);
+    assert.equal(referenciasEntrega(copia).lineas.length,2);
+    assert.equal(referenciasEntrega(copia).lineas[1].unidad,"UND");
+    await como("mecanico");
+    await assert.rejects(db.query("select public.detalle_entrega_acta_erp($1)",[visita]),/Acceso denegado/);
+    await db.exec("reset role");
+    await assert.rejects(db.query("delete from privado.detalles_entrega_acta where id=$1",[copia.acta]),/inmutable/);
+    await como("caja");
+    assert.deepEqual(await uno("select public.detalle_entrega_acta_erp($1) r",[visita]),copia);
     for (const tipo of ["ingreso", "salida"] as const) {
       const pdf = Buffer.from(await renderActa(datos, tipo));
       assert.equal(pdf.subarray(0, 5).toString(), "%PDF-");

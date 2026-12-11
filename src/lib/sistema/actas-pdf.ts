@@ -694,12 +694,9 @@ export async function renderActa(
         y -= alto;
       }
       y -= 6;
-    } else if (datos.orden?.descripcion || datos.cotizacion) {
-      parrafo(
-        (datos.orden?.descripcion || datos.cotizacion?.descripcion) ?? "",
-        9,
-      );
-    } else renglones(3);
+    } else if (plantilla) renglones(3);
+    else parrafo("Sin líneas de venta verificadas; no se certifican trabajos a partir de la cotización.", 9);
+    if (!plantilla && datos.aviso_trabajos) parrafo(datos.aviso_trabajos, 9);
     if (datos.orden?.mecanico)
       parrafo(`Responsable del trabajo: ${datos.orden.mecanico}`, 8.3);
     if (datos.orden && datos.orden.garantia_dias > 0)

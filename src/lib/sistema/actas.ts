@@ -322,6 +322,7 @@ export const datosActaVisita = z.object({
       cantidad: n,
     }),
   ),
+  aviso_trabajos: z.string().optional(),
   // Los agrega la ruta del PDF desde ot_piezas_retiradas (PT-23.2).
   piezas_retiradas: z
     .array(

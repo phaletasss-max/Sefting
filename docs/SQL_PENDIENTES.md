@@ -349,3 +349,7 @@ Después de `aplicar-produccion-conciliacion-creditos-proveedor.sql`, `aplicar-p
 ## Cierre de revisión de ejecución OT (candidato)
 
 Después de `aplicar-produccion-revision-ejecucion-ot.sql`, `aplicar-produccion-cierre-revision-ejecucion-ot.sql` (`20261211152000_cierre_revision_ejecucion_ot`). Guardia y cierre revisado; no habilita conversión. Pendiente CI; no aplicada.
+
+## Detalle de entrega inmutable (candidato)
+
+Después de `aplicar-produccion-cierre-revision-ejecucion-ot.sql`, `aplicar-produccion-detalle-entrega-inmutable.sql` (`20261211154000_detalle_entrega_inmutable`). Solo captura nuevas salidas; no modifica actas históricas. Pendiente CI; no aplicada.

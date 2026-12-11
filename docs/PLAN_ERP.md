@@ -175,3 +175,5 @@ Candidato 2026-12-10: PT-08.3 añade consulta administrativa de créditos por pr
 Candidato 2026-12-11: retorno a prioridad FLUJO_TALLER_PRIORIDAD, revisión persistente de líneas autorizadas/realizadas/diferidas, historial y motivos en OT, sin emitir venta. Pendiente CI y cierre transaccional por línea. Se conserva el recuento ampliado anterior.
 
 Candidato 2026-12-11: cierre de revisión por línea enlazado al cierre comercial consolidado y protección de ventas ordinarias. Pendiente CI, aceptación, documentos inmutables y reversión/CPE. Mantiene recuento anterior.
+
+Candidato 2026-12-11: ampliación PT-20 conserva detalle comercial al entregar, sin datos de precios ni backfill histórico, usado en ambas variantes PDF. Pendiente CI y snapshot integral firmado. Sin incremento de partes.
