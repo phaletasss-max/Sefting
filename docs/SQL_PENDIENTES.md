@@ -377,3 +377,7 @@ Después de `aplicar-produccion-devolucion-taller-consolidado.sql`, `aplicar-pro
 ## Devolución taller multi-origen (candidato)
 
 Después de `aplicar-produccion-devoluciones-sucesivas-taller.sql`, `aplicar-produccion-devolucion-taller-multi-origen.sql` (`20261211174000_devolucion_taller_multi_origen`). Sin activar interruptores; pendiente CI y revisión contable, no aplicada.
+
+## Reembolso parcial banco (candidato)
+
+Después de `aplicar-produccion-devolucion-taller-multi-origen.sql`, `aplicar-produccion-reembolso-parcial-banco.sql` (`20261211180000_reembolso_parcial_banco`). Interruptor banco_habilitado=false; no aplicada. Pendiente CI y aprobación contable.

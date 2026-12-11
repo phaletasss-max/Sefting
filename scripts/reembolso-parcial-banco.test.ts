@@ -1,0 +1,40 @@
+import assert from "node:assert/strict";
+import {test} from "node:test";
+import {baseKardex,comprar,uuid} from "./kardex-fixture.ts";
+test("PT-09.2: reembolso externo único, vinculado a cobro y cuenta, sin caja",async()=>{
+ const {db,usar,superusuario}=await baseKardex();
+ const venta=uuid(0xbe01),cuenta=uuid(0xbe02),cobro=uuid(0xbe03),solicitud=uuid(0xbe04),segunda=uuid(0xbe05);
+ try{
+  await db.exec("insert into public.productos(legacy_id,nombre,categoria,marca,descripcion,unidad,tipo,activo,costo,precio_minorista) values ('DVP-B','Filtro banco ficticio','Prueba','Prueba','','UND','almacenable',true,6,11.80)");
+  await usar("admin");
+  await comprar(db,uuid(0xbe06),[{producto:"DVP-B",almacen:"principal",cantidad:"5",costo:"6"}]);
+  const hoy=new Date(Date.now()-5*3600000).toISOString().slice(0,10);
+  await db.query("select public.guardar_cuenta_bancaria($1,$2::jsonb)",[cuenta,JSON.stringify({banco:"Banco ficticio",nombre:"Cuenta de prueba",numero:"00000001",saldo_inicial:"100",fecha_saldo_inicial:hoy,medios_cobro:["transferencia"]})]);
+  await db.query("select public.crear_venta_mostrador($1,null,$2::jsonb)",[venta,JSON.stringify([{producto:"DVP-B",almacen:"principal",cantidad:"3",precio:"11.80"}])]);
+  await db.query("select public.registrar_cobro_taller($1,$2,35.4,'transferencia','PAGO-1')",[cobro,venta]);
+  const l=(await db.query<{id:string}>("select id from public.ventas_taller_items where venta_id=$1",[venta])).rows[0];
+  const guardar=(id:string)=>db.query("select public.guardar_solicitud_devolucion_parcial_erp($1,$2,'Devolución ficticia',$3::jsonb)",[id,venta,JSON.stringify([{linea_id:l.id,cantidad:1000,devolver_stock:true}])]);
+  await guardar(solicitud);
+  await superusuario();await db.exec("update privado.control_devoluciones_parciales_erp set habilitado=true");
+  await usar("admin");
+  const ejecutar=(id:string,ref:string)=>db.query("select public.confirmar_devolucion_parcial_banco_erp($1,$2,$3,true)",[id,venta,ref]);
+  await assert.rejects(ejecutar(solicitud,"DEV-1"),/deshabilitado/);
+  await superusuario();await db.exec("update privado.control_devoluciones_parciales_erp set banco_habilitado=true");await usar("admin");
+  await assert.rejects(db.query("select public.confirmar_devolucion_parcial_erp($1,$2,true)",[solicitud,venta]),/Reembolso no efectivo/);
+  await usar("caja");await assert.rejects(ejecutar(solicitud,"DEV-1"),/Acceso denegado/);await usar("admin");
+  await assert.rejects(ejecutar(solicitud,"PAGO-1"),/referencia bancaria ya/);
+  await ejecutar(solicitud,"DEV-1");await ejecutar(solicitud,"DEV-1");
+  await assert.rejects(ejecutar(solicitud,"DEV-2"),/otra referencia/);
+  await guardar(segunda);await assert.rejects(ejecutar(segunda,"DEV-1"),/referencia bancaria ya/);
+  await ejecutar(segunda,"DEV-2");
+  assert.equal(Number((await db.query<{saldo:number}>("select saldo from public.resumen_cuentas_bancarias where id=$1",[cuenta])).rows[0].saldo),111.8);
+  const ingreso=(await db.query<{id:string}>("select id from public.movimientos_bancarios where cobro_id=$1",[cobro])).rows[0].id;
+  await assert.rejects(db.query("select public.anular_movimiento_banco($1,'Anular cobro')",[ingreso]),/vinculado a devolución parcial/);
+  const salida=(await db.query<{id:string}>("select id from public.movimientos_bancarios where cuenta_id=$1 and operacion='DEV-1'",[cuenta])).rows[0].id;
+  await assert.rejects(db.query("select public.anular_movimiento_banco($1,'Anular egreso')",[salida]),/vinculado a devolución parcial/);
+  await superusuario();
+  const d=(await db.query<{cantidad:number;efectivo:number;banco:number;cent:number}>("select count(*)::int cantidad,count(movimiento_caja_id)::int efectivo,count(movimiento_banco_id)::int banco,sum(reembolso_cent)::int cent from privado.devoluciones_parciales_erp where venta_id=$1",[venta])).rows[0];
+  assert.deepEqual(d,{cantidad:2,efectivo:0,banco:2,cent:2360});
+  assert.equal(Number((await db.query<{cantidad:number}>("select cantidad from public.saldos_stock_erp where producto_id='DVP-B' and almacen='principal'")).rows[0].cantidad),4);
+ }finally{await db.close();}
+});

@@ -12,7 +12,9 @@ export const propuestaDevolucion=z.object({
   partidas:z.array(z.object({linea_id:z.uuid(),cantidad:entero.positive(),base:entero,igv:entero,total:entero,cantidad_restante:entero,devolver_stock:z.boolean(),origen_id:z.uuid().nullable()})).min(1).max(100),
 }).refine(r=>r.base+r.igv===r.total&&r.reembolso+r.reduccion_deuda===r.total&&r.partidas.reduce((s,p)=>s+p.total,0)===r.total);
 export type PropuestaDevolucion=z.infer<typeof propuestaDevolucion>;
-export const historialSolicitud=z.array(z.object({propuesta:propuestaDevolucion,motivo:z.string(),registrada:z.string(),ejecutada:z.string().nullable().optional(),otra_ejecutada:z.boolean().optional(),motivo_bloqueo:z.string().nullable().optional()})).max(100);
+export const origenReembolsoBanco=z.object({cobro:z.uuid(),ingreso:z.uuid(),cuenta:z.uuid(),nombre:z.string(),medio:z.enum(["transferencia","tarjeta","yape","plin"])});
+export type OrigenReembolsoBanco=z.infer<typeof origenReembolsoBanco>;
+export const historialSolicitud=z.array(z.object({propuesta:propuestaDevolucion,motivo:z.string(),registrada:z.string(),ejecutada:z.string().nullable().optional(),otra_ejecutada:z.boolean().optional(),motivo_bloqueo:z.string().nullable().optional(),banco:origenReembolsoBanco.nullable().optional()})).max(100);
 export function cantidadesSolicitud(form:FormData){
   const ids=form.getAll("linea"), cantidades=form.getAll("cantidad");
   if(ids.length!==cantidades.length||ids.length>100)return null;

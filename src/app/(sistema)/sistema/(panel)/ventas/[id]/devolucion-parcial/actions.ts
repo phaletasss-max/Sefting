@@ -20,9 +20,9 @@ export async function guardarSolicitud(_prev:{error:string;propuesta:PropuestaDe
 export async function confirmarSolicitud(_prev:{error:string},form:FormData){
   const {client,profile}=await requireAccess(true);
   if(profile.rol!=="admin")notFound();
-  const d=z.object({id:z.uuid(),venta:z.uuid(),confirmacion:z.literal("si")}).safeParse(Object.fromEntries(form));
+  const d=z.object({id:z.uuid(),venta:z.uuid(),confirmacion:z.literal("si"),operacion:z.string().trim().regex(/^[A-Za-z0-9][A-Za-z0-9-]{2,79}$/).optional()}).safeParse(Object.fromEntries(form));
   if(!d.success)return {error:"Confirma los importes, los productos y el reembolso."};
-  const q=await client.rpc("confirmar_devolucion_parcial_erp",{p_id:d.data.id,p_venta:d.data.venta,p_confirmacion:true});
+  const q=d.data.operacion?await client.rpc("confirmar_devolucion_parcial_banco_erp",{p_id:d.data.id,p_venta:d.data.venta,p_operacion:d.data.operacion,p_confirmacion:true}):await client.rpc("confirmar_devolucion_parcial_erp",{p_id:d.data.id,p_venta:d.data.venta,p_confirmacion:true});
   if(q.error||q.data!==d.data.id)return {error:q.error?.code==="22023"||q.error?.code==="42501"?q.error.message:"No se confirmó la operación. Verifica el historial antes de reintentar."};
   redirect("/sistema/ventas/"+d.data.venta+"/devolucion-parcial?ejecutada="+d.data.id);
 }

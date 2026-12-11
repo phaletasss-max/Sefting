@@ -186,6 +186,7 @@ select migracion, aplicada from (values
   ('20261211164000_trazabilidad_devolucion_taller', to_regprocedure('public.trazabilidad_devolucion_taller_erp(uuid)') is not null),
   ('20261211170000_devolucion_taller_consolidado', to_regprocedure('privado.contexto_devolucion_taller_consolidado(uuid)') is not null),
   ('20261211172000_devoluciones_sucesivas_taller', exists(select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='privado' and p.proname='contexto_devolucion_taller_consolidado' and strpos(p.prosrc,'a.base_cent<>round')>0)),
-  ('20261211174000_devolucion_taller_multi_origen', exists(select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='privado' and p.proname='contexto_devolucion_taller_consolidado' and strpos(p.prosrc,'origen.lista')>0))
+  ('20261211174000_devolucion_taller_multi_origen', exists(select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='privado' and p.proname='contexto_devolucion_taller_consolidado' and strpos(p.prosrc,'origen.lista')>0)),
+  ('20261211180000_reembolso_parcial_banco', to_regprocedure('public.confirmar_devolucion_parcial_banco_erp(uuid,uuid,text,boolean)') is not null)
 ) as m(migracion, aplicada)
 order by migracion;

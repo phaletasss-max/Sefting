@@ -191,3 +191,5 @@ Candidato PT-09.2: primer ajuste comercial de taller entregado, una salida neta 
 PT-09.2: primera devolución de taller validada CI 48877843239 (280/280) y restauración 48877843304, integrado 6e8fc27. Candidato de sucesivas con acumulados, trazabilidad y límite de costo; pendiente CI y aceptación. No se incrementa recuento de partes por una ampliación de PT-09.2.
 
 PT-09.2: devoluciones sucesivas de taller validadas CI 48887927742 (280/280), restauración 48887927781, integrado 1f5cb4b. Nuevo candidato de selección explícita entre múltiples orígenes, un origen por línea/propuesta. Pendiente CI y aceptación. No aumenta el recuento.
+
+Candidato PT-09.2: conciliación reembolso electrónico externo de mostrador de un cobro único, con cuenta original, referencia, egreso ligado, sin caja, gate independiente. Pendiente CI y aceptación; no amplía indicador de partes todavía.
