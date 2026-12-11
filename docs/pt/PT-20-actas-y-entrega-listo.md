@@ -46,3 +46,5 @@ Candidato 2026-12-11: detalle comercial de entrega inmutable, PDF compacto y det
 Prueba integrada candidata: cotización S/177, servicio realizado S/118 y diferido S/59; el cierre cobra S/118, la entrega exige saldo resuelto y la copia de conformidad solo contiene el servicio realizado. CI pendiente.
 
 Candidato PT-16/20: contexto inmutable por firma y manifiesto de evidencias, historial por acta con anulaciones visibles. No congela bytes de PDF ni acredita firma criptográfica. Pendiente CI y exportación de versión archivada.
+
+Candidato: copia PDF histórica reconstruida por evento de firma, explícitamente etiquetada, con SHA-256, manifiesto, acceso limitado y conservación inmutable. No equivale al PDF original firmado. Pendiente CI, aceptación y prueba real de evidencias.

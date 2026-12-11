@@ -203,3 +203,5 @@ Candidato 2026-12-11: contexto de firma por evento, referencias documentales/fot
 Corrección de reembolso: CI 48891455292 falló en la restricción reembolso_parcial_medio, se conserva y se completan los FK de egreso e ingreso original en INSERT. Candidato aún no aplicado. Revalidar junto a snapshot de firma.
 
 Corrección de reembolso 2026-12-11: CI 48892534023 detectó solo conciliación de cobro; se corrige filtro del bucle por medio/origen. Restauración 48892534003 verde. No se promueve sin CI.
+
+PT-20: candidato archivo de copia histórica posterior a firma con verificación de huella y evidencia; no certifica documento mostrado al firmar. Se limita a 2 MiB y actor admin. Pendiente CI; sin incremento de partes.

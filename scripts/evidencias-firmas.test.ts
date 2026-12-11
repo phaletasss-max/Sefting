@@ -11,6 +11,7 @@ import {
 } from "../src/lib/sistema/evidencias.ts";
 import { procesarFirma } from "../src/lib/sistema/evidencias-servidor.ts";
 import { datosActaVisita } from "../src/lib/sistema/actas.ts";
+import {huella} from "../src/lib/sistema/archivo-version-firma.ts";
 import {versionesFirmaActa} from "../src/lib/sistema/versiones-firma-acta.ts";
 import { renderActa } from "../src/lib/sistema/actas-pdf.ts";
 import { renderActaCompacta } from "../src/lib/sistema/acta-compacta-pdf.ts";
@@ -240,6 +241,21 @@ test("las firmas en pantalla identifican al firmante, nada se borra y se imprime
     assert.equal(salida[0].firma.nombre,"Rosa Díaz");
     assert.equal(salida[0].contexto.trabajos.length,0);
     assert.ok(salida[0].referencias.detalle_entrega);
+    // Archivo de copia: permisos, manifiesto, huella e inmutabilidad. Los bytes son un PDF ficticio.
+    const doc=await PDFDocument.create();doc.addPage();const bytes=await doc.save();
+    const hash=huella(bytes),base64=Buffer.from(bytes).toString("base64");
+    const version=salida[0],manifest={firma:"a".repeat(64),fotos:Object.fromEntries(version.fotos.map(f=>[f.id,"b".repeat(64)]))};
+    const guardar=(sha:string)=>uno("select public.archivar_version_firma_servicio($1,$2,$3,$4,$5) r",[version.firma_id,"00000000-0000-4000-8000-000000000901",base64,sha,manifest]);
+    await assert.rejects(guardar(hash),/permission denied/);
+    await db.exec("reset role; set role service_role");
+    await assert.rejects(guardar("0".repeat(64)),/Integridad del PDF/);
+    assert.equal(await guardar(hash),hash);assert.equal(await guardar(hash),hash);
+    await como("caja");
+    const archivado=await uno<{sha256:string;pdf:string}>("select public.archivo_version_firma_erp($1,true) r",[version.firma_id]);
+    assert.equal(archivado?.sha256,hash);assert.equal(huella(Buffer.from(archivado!.pdf,"base64")),hash);
+    await como("mecanico");await assert.rejects(uno("select public.archivo_version_firma_erp($1,true) r",[version.firma_id]),/Acceso denegado/);
+    await db.exec("reset role");await assert.rejects(db.query("delete from privado.archivos_version_firma_acta where firma_id=$1",[version.firma_id]),/inmutable/);
+    await como("vendedor");
     // PDF: el acta impresa lleva las dos firmas digitales y la detallada también.
     const datos = datosActaVisita.parse(
       await uno("select public.acta_visita_erp($1) r", [visita]),

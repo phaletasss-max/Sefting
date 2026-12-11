@@ -653,7 +653,7 @@ export default async function Visit({
               firmanteNombre={act.firmante_nombre}
               rol={profile.rol}
             />
-            {["admin","vendedor","caja"].includes(profile.rol)&& (act.tipo==="ingreso"||act.tipo==="salida")&&<VersionesFirmaActa client={client} visita={visit.id} tipo={act.tipo}/>}
+            {["admin","vendedor","caja"].includes(profile.rol)&& (act.tipo==="ingreso"||act.tipo==="salida")&&<VersionesFirmaActa client={client} visita={visit.id} tipo={act.tipo} admin={profile.rol==="admin"}/>}
             {puedeActas && !act.revisada && (
               <Desplegable
                 etiqueta="Completar revisión del acta"
