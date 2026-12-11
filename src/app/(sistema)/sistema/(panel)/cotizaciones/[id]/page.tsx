@@ -17,6 +17,8 @@ import { ConvertirAVenta, TransicionesCotizacion } from "./transiciones";
 import { MonedaCotizacion } from "../../ventas/moneda/moneda-cotizacion";
 import { DescuentoCotizacion } from "./descuento";
 import { estadoDescuento } from "@/lib/sistema/descuento-cotizacion";
+import {CorreoCotizacion} from "./correo";
+import {configCorreo,correoValido,estadoCorreo} from "@/lib/sistema/correo-cotizacion";
 
 const cantidad = new Intl.NumberFormat("es-PE", { maximumFractionDigits: 3 });
 type Linea = {
@@ -82,6 +84,12 @@ export default async function DetalleCotizacion({
   const descuento=estadoDescuento.safeParse(qDescuento?.data);
   const puedeEnviar=c.estado!=="borrador"||c.presupuesto_global||(!qDescuento?.error&&descuento.success&&(!descuento.data.requiere||descuento.data.estado==="aprobada"));
 
+  const mostrarCorreo=profile.rol==="admin"&&!!configCorreo(process.env)&&c.estado==="enviada"&&!c.presupuesto_global&&!c.reemplazada_por;
+  const contacto=mostrarCorreo?await client.from("cotizaciones_erp").select("cliente_id").eq("id",id.data).maybeSingle():null;
+  const mail=contacto?.data?.cliente_id?await client.from("clientes").select("correo").eq("id",contacto.data.cliente_id).maybeSingle():null;
+  const estadoMail=mostrarCorreo?await client.rpc("estado_correo_cotizacion_erp",{p_cotizacion:id.data}):null;
+  const correo=correoValido.safeParse(mail?.data?.correo);
+  const estado=estadoCorreo.safeParse(estadoMail?.data);
   return (
     <>
       <Link className="underline" href="/sistema/cotizaciones">
@@ -136,6 +144,7 @@ export default async function DetalleCotizacion({
           />
         </section>
       )}
+      {mostrarCorreo&&(estadoMail?.error||contacto?.error||mail?.error||estadoMail?.data!==null&&!estado.success?<p role="alert">No se pudo verificar el estado de correo.</p>:<CorreoCotizacion id={id.data} correo={correo.success?correo.data:null} estado={estado.success?estado.data.estado:null}/>)}
       <MonedaCotizacion
         client={client}
         cotizacion={id.data}

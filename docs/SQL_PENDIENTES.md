@@ -353,3 +353,7 @@ Después de `aplicar-produccion-revision-ejecucion-ot.sql`, `aplicar-produccion-
 ## Detalle de entrega inmutable (candidato)
 
 Después de `aplicar-produccion-cierre-revision-ejecucion-ot.sql`, `aplicar-produccion-detalle-entrega-inmutable.sql` (`20261211154000_detalle_entrega_inmutable`). Solo captura nuevas salidas; no modifica actas históricas. Pendiente CI; no aplicada.
+
+## Correo de cotización (candidato)
+
+Después de `aplicar-produccion-detalle-entrega-inmutable.sql`, `aplicar-produccion-correo-cotizacion.sql` (`20261211160000_correo_cotizacion`). RPC de servicio y registro privado, desactivado por defecto; no aplicada. Pendiente CI y autorización del proveedor.
