@@ -7,9 +7,9 @@ import {actaDesdeFormulario,puntosRevision} from "../src/lib/sistema/actas.ts";
 import {detalleEntrega} from "../src/lib/sistema/detalle-entrega.ts";
 import {trazabilidadTaller} from "../src/lib/sistema/trazabilidad-devolucion-taller.ts";
 
-test("PT-24.1: repuesto adicional consumido una vez, venta y costo por línea",async()=>{
+for(const multiple of [false,true])test("PT-24.1 y PT-09.2: retorno de repuesto con "+(multiple?"múltiples orígenes":"origen único"),async()=>{
  const {db,ids,como,uno,ingresar,orden,avanzar,aprobarCalidad}=await prepararTaller();
- const q=uuid(0xb281),b=uuid(0xb282),cierre=uuid(0xb283),consumo=uuid(0xb284);
+ const q=uuid(0xb281),b=uuid(0xb282),cierre=uuid(0xb283),consumo=uuid(0xb284),otro=uuid(0xb294);
  const servicio={producto_id:null,tipo:null,descripcion:"Servicio principal",unidad:"SERV",cantidad:"1",precio:"118.00",descuento:"0",afectacion:"gravado"};
  const repuesto={producto_id:"OT-ADIC",tipo:"almacenable",descripcion:"Filtro adicional",unidad:"NIU",cantidad:"2",precio:"23.60",descuento:"0",afectacion:"gravado"};
  try{
@@ -25,7 +25,8 @@ test("PT-24.1: repuesto adicional consumido una vez, venta y costo por línea",a
   await db.query("select public.enviar_adicional_ot_erp($1,$2,'Revisión comercial')",[b,ot]);
   await db.query("select public.responder_adicional_ot_erp($1,$2,true,array[1],'Cliente ficticio','Respuesta presencial')",[b,ot]);
   await como("mecanico");
-  await db.query("select public.consumir_repuesto_ot($1,$2,null,'OT-ADIC','ALM01',3,null)",[consumo,ot]);
+  await db.query("select public.consumir_repuesto_ot($1,$2,null,'OT-ADIC','ALM01',$3,null)",[consumo,ot,multiple?2:3]);
+  if(multiple)await db.query("select public.consumir_repuesto_ot($1,$2,null,'OT-ADIC','ALM01',1,null)",[otro,ot]);
   await como("admin");
   await db.query("select public.devolver_consumo_ot($1,1,'Repuesto no utilizado')",[consumo]);
   await db.query("select public.cambiar_estado_ot($1,'control_calidad',null)",[ot]);
@@ -48,7 +49,8 @@ test("PT-24.1: repuesto adicional consumido una vez, venta y costo por línea",a
   assert.equal(traza.lineas.find(l=>l.tipo==="servicio")?.estado,"sin_stock");
   const pieza=traza.lineas.find(l=>l.tipo==="repuesto");assert.ok(pieza);
   assert.equal(pieza.estado,"conciliado");assert.equal(pieza.consumo_neto,2);
-  assert.deepEqual(pieza.origenes.map(o=>[o.consumo,o.cantidad,o.devuelta,o.neta,o.verificado]),[[consumo,3,1,2,true]]);
+  assert.deepEqual(pieza.origenes.map(o=>[o.consumo,o.cantidad,o.devuelta,o.neta,o.verificado]),multiple?[[consumo,2,1,1,true],[otro,1,0,1,true]]:[[consumo,3,1,2,true]]);
+  const origen1=pieza.origenes[0].movimiento,origen2=multiple?pieza.origenes[1].movimiento:origen1;
   assert.equal("costo" in pieza.origenes[0],false);
   await assert.rejects(db.query("select public.devolver_consumo_ot($1,1,'Intento posterior al cierre')",[consumo]),/cierre consolidado/);
   await db.exec("reset role");
@@ -72,16 +74,20 @@ test("PT-24.1: repuesto adicional consumido una vez, venta y costo por línea",a
   const acta=detalleEntrega.parse(await uno("select public.detalle_entrega_acta_erp($1) r",[visita]));
   await como("admin");
   const solicitud=uuid(0xb287);
-  const guardar=(id:string,linea:string,stock:boolean)=>uno("select public.guardar_solicitud_devolucion_parcial_erp($1,$2,'Retorno comercial ficticio',$3::jsonb) r",[id,venta,JSON.stringify([{linea_id:linea,cantidad:1000,devolver_stock:stock}])]);
+  const guardar=(id:string,linea:string,stock:boolean,origen?:string)=>uno("select public.guardar_solicitud_devolucion_parcial_erp($1,$2,'Retorno comercial ficticio',$3::jsonb) r",[id,venta,JSON.stringify([{linea_id:linea,cantidad:1000,devolver_stock:stock,...(origen?{origen_id:origen}:{})}])]);
   await assert.rejects(guardar(uuid(0xb288),traza.lineas.find(l=>l.tipo==="servicio")!.id,true),/servicio no repone/);
-  await guardar(solicitud,pieza.id,true);
+  if(multiple){
+    await assert.rejects(guardar(uuid(0xb295),pieza.id,true),/Selecciona el origen exacto/);
+    await assert.rejects(guardar(uuid(0xb296),pieza.id,true,uuid(0xdead)),/Origen ajeno/);
+  }
+  await guardar(solicitud,pieza.id,true,origen1);
   await db.exec("reset role; update privado.control_devoluciones_parciales_erp set habilitado=true");
   await como("admin");
   const confirmar=(id:string)=>uno<string>("select public.confirmar_devolucion_parcial_erp($1,$2,true) r",[id,venta]);
   await assert.rejects(confirmar(solicitud),/taller deshabilitada/);
   await db.exec("reset role; update privado.control_devoluciones_parciales_erp set taller_habilitado=true");
   await como("admin");
-  const nueva=uuid(0xb289);await guardar(nueva,pieza.id,true);
+  const nueva=uuid(0xb289);await guardar(nueva,pieza.id,true,origen1);
   assert.equal(await confirmar(nueva),nueva);assert.equal(await confirmar(nueva),nueva);
   const neto=await uno<{venta_neta:number;costo_total:number;utilidad_bruta:number}>("select to_jsonb(c) r from public.costo_ventas_erp c where venta_id=$1",[venta]);
   assert.deepEqual([Number(neto.venta_neta),Number(neto.costo_total),Number(neto.utilidad_bruta)],[120,10,110]);
@@ -90,7 +96,8 @@ test("PT-24.1: repuesto adicional consumido una vez, venta y costo por línea",a
   const posterior=trazabilidadTaller.parse(await uno("select public.trazabilidad_devolucion_taller_erp($1) r",[venta]));
   assert.equal(posterior.lineas.find(l=>l.id===pieza.id)?.estado,"conciliado");
   const segunda=uuid(0xb290),obsoleta=uuid(0xb291);
-  await guardar(segunda,pieza.id,true);await guardar(obsoleta,pieza.id,true);
+  if(multiple)await assert.rejects(guardar(uuid(0xb297),pieza.id,true,origen1),/superior a su disponibilidad/);
+  await guardar(segunda,pieza.id,true,origen2);await guardar(obsoleta,pieza.id,true,origen2);
   assert.equal(await confirmar(segunda),segunda);assert.equal(await confirmar(segunda),segunda);
   await assert.rejects(confirmar(obsoleta),/venta cambió/);
   await assert.rejects(guardar(uuid(0xb292),pieza.id,true),/fuera de la venta/);

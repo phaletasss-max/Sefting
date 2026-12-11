@@ -22,6 +22,11 @@ export function FormularioSolicitud({contexto,solicitud}:{contexto:ContextoSolic
       <legend>{l.descripcion} · {l.almacen} · {(l.cantidad-l.devuelta)/1000} unidades pendientes de devolución · importe original de la línea: {sol.format((l.base+l.igv)/100)}</legend>
       <input type="hidden" name="linea" value={l.id}/>
       <label>Cantidad solicitada <input name="cantidad" type="number" min={0} max={(l.cantidad-l.devuelta)/1000} step="0.001" required defaultValue="0"/></label>
+      {contexto.taller&&l.tipo==="repuesto"&&l.origenes&&<label>Origen del consumo (elige el repuesto físicamente identificado; una propuesta por origen)
+        <select name={"origen_"+l.id} defaultValue={l.origenes.length===1?l.origenes[0].id:""}>
+          <option value="">Seleccionar origen</option>
+          {l.origenes.filter(o=>o.disponible>0).map(o=><option key={o.id} value={o.id}>{o.almacen} · disponible {o.disponible/1000} · movimiento {o.id}</option>)}
+        </select></label>}
       {l.tipo!=="servicio"&&<label><input type="checkbox" name={"stock_"+l.id} value="si"/> Solicitar reposición física (pendiente de verificar)</label>}
     </fieldset>)}
     <label>Motivo <textarea name="motivo" required minLength={3} maxLength={240}/></label>

@@ -108,3 +108,7 @@ Amplía el núcleo a cierres consolidados PEN entregados, sin CPE/NC, adelantos 
 ### Devoluciones sucesivas de taller (candidato 2026-12-11)
 
 Conserva las condiciones de venta entregada consolidada PEN, sin CPE/NC, adelantos ni medios no efectivos, origen neto único y doble interruptor deshabilitado por defecto. Valida devoluciones comerciales anteriores contra el movimiento de origen y la línea, cantidades y redondeo acumulados, reembolso neto y límite de recuperación del costo. Permite cierre acumulado a cero solo después de ajustes previos y agotar las líneas. No modifica consumo ni acta. Prueba: dos retornos de repuesto y servicio sin stock, rechazo de propuesta obsoleta, duplicado y exceso, reembolso acumulado S/165.20. Pendiente CI y aceptación contable; múltiples orígenes y fiscal siguen pendientes.
+
+### Selección de múltiples orígenes de consumo (candidato)
+
+Por línea de repuesto, el contexto enumera movimientos de consumo netos conciliados y disponibilidad comercial descontando todos los ajustes previos, incluso sin retorno físico. Si existen varios orígenes se exige elegir el movimiento exacto, no FIFO inferido. Una línea/origen por propuesta; distintos orígenes requieren propuestas sucesivas. SQL revalida bajo bloqueo, mantiene costo original y límite de recuperación; no altera OT/acta. Tests parametrizados origen único y múltiple, rechazo de origen ajeno, omitido y agotado. Pendiente CI y aprobación contable, no habilita interruptores, no admite CPE, adelantos, USD ni medios no efectivos.

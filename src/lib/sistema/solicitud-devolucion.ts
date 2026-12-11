@@ -3,7 +3,7 @@ const entero=z.number().int().nonnegative().max(999999999999);
 export const contextoSolicitud=z.object({
   taller:z.boolean().optional(),taller_habilitado:z.boolean().optional(),
   id:z.uuid(), base:entero, igv:entero, cobrado:entero, requiere_revision_fiscal:z.boolean(),
-  lineas:z.array(z.object({id:z.uuid(),tipo:z.enum(["servicio","repuesto"]).optional(),descripcion:z.string(),almacen:z.string(),cantidad:entero.positive(),devuelta:entero.optional().default(0),base:entero,igv:entero})).min(1).max(100),
+  lineas:z.array(z.object({id:z.uuid(),tipo:z.enum(["servicio","repuesto"]).optional(),descripcion:z.string(),almacen:z.string(),origenes:z.array(z.object({id:z.uuid(),consumo:z.uuid(),almacen:z.string(),disponible:entero})).max(100).optional(),cantidad:entero.positive(),devuelta:entero.optional().default(0),base:entero,igv:entero})).min(1).max(100),
 });
 export type ContextoSolicitud=z.infer<typeof contextoSolicitud>;
 export const propuestaDevolucion=z.object({
@@ -19,5 +19,13 @@ export function cantidadesSolicitud(form:FormData){
   const parsed=z.array(z.object({linea:z.uuid(),cantidad:z.string().regex(/^\d{1,5}(\.\d{1,3})?$/)})).safeParse(ids.map((linea,i)=>({linea,cantidad:cantidades[i]})));
   if(!parsed.success||new Set(parsed.data.map(l=>l.linea)).size!==ids.length)return null;
   const lineas=parsed.data.filter(l=>Number(l.cantidad)>0).map(l=>({linea_id:l.linea,cantidad:Math.round(Number(l.cantidad)*1000),devolver_stock:form.get("stock_"+l.linea)==="si"}));
-  return lineas.length?lineas:null;
+  const resultado=[];
+  for(const l of lineas){
+    const raw=form.get("origen_"+l.linea_id);
+    if(raw===null||raw===""){resultado.push(l);continue;}
+    const origen=z.uuid().safeParse(raw);
+    if(!origen.success)return null;
+    resultado.push({...l,origen_id:origen.data});
+  }
+  return resultado.length?resultado:null;
 }

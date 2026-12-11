@@ -12,6 +12,7 @@ export function ConfirmarDevolucion({p}:{p:PropuestaDevolucion}){
     <p>Importe del ajuste: {sol.format(p.total/100)}. Reducción de deuda: {sol.format(p.reduccion_deuda/100)}. Reembolso previsto: {sol.format(p.reembolso/100)}.</p>
     {p.neto_nuevo===0&&<p className="erp-notice">Cierre acumulado a saldo cero: se conserva la venta original y sus devoluciones. No equivale a anulación fiscal.</p>}
     <p>Reposiciones físicas solicitadas: {p.partidas.filter(l=>l.devolver_stock).length}. El reembolso, si corresponde, se registra como retiro de efectivo de tu turno abierto.</p>
+    <ul className="text-sm space-y-1">{p.partidas.map(l=><li key={l.linea_id} className="break-all">Línea {l.linea_id} · cantidad {l.cantidad/1000} · {l.devolver_stock?"Retorno físico":"Sin retorno físico"}{l.origen_id?" · origen "+l.origen_id:""}</li>)}</ul>
     <label><input type="checkbox" name="confirmacion" value="si" required/> Confirmo que revisé las unidades, su retorno físico cuando corresponde y el reembolso en efectivo indicado.</label>
     <button className="btn" disabled={pending}>{pending?"Confirmando…":p.neto_nuevo===0?"Confirmar cierre acumulado":"Ejecutar devolución parcial"}</button>
     {estado.error&&<p role="alert">{estado.error}</p>}
