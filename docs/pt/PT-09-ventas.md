@@ -120,3 +120,5 @@ Registro de reembolso externo confirmado, no envío de dinero. Solo venta direct
 Corrección del candidato: restauración 48890416748 detectó una expansión accidental de texto al generar el cuerpo PL/pgSQL junto al ancla final de la expresión regular. Se elimina la duplicación del núcleo, se conserva la validación de referencia y se sincroniza el paquete. Pendiente nuevo CI y restauración.
 
 CI 48891455292: la restauración aprobó, pero la prueba de reembolso externo rechazó la cabecera por restricción reembolso_parcial_medio. El INSERT omitía las dos referencias bancarias; se incorporan en la misma transacción. No se debilita la restricción. Pendiente CI.
+
+CI 48892534023: único fallo restante en conciliación del reembolso, el bucle seguía filtrando efectivo. Se selecciona exclusivamente el cobro bancario previamente identificado para egresos electrónicos; efectivo conserva FIFO original. No se elimina la comprobación final de asignación completa. Pendiente revalidación.

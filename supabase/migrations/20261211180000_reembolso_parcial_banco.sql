@@ -240,7 +240,8 @@ begin
 
   -- Vincula el retiro a cobros originales. FIFO explícito; no altera el cobro ni lo borra.
   v_pendiente:=v_reembolso;
-  for v_cobro in select * from public.ventas_taller_cobros where venta_id=s.venta_id and medio='efectivo'
+  for v_cobro in select * from public.ventas_taller_cobros where venta_id=s.venta_id
+    and ((v_banco is null and medio='efectivo') or (v_banco is not null and id=(v_banco->>'cobro')::uuid))
     order by registrado,id loop
     exit when v_pendiente=0;
     v_asignado:=least(v_pendiente,(v_cobro.importe*100)::bigint-coalesce((select sum(dc.importe_cent) from privado.devoluciones_parciales_cobros_erp dc where dc.cobro_id=v_cobro.id),0));

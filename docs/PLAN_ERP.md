@@ -201,3 +201,5 @@ PT-18/09: matriz de salida unificada y prueba de igualdad literal de paquetes re
 Candidato 2026-12-11: contexto de firma por evento, referencias documentales/fotos y detalle de entrega conservados; historial inmutable accesible por roles autorizados. No cierre oficial; falta PDF exacto archivado y aceptación.
 
 Corrección de reembolso: CI 48891455292 falló en la restricción reembolso_parcial_medio, se conserva y se completan los FK de egreso e ingreso original en INSERT. Candidato aún no aplicado. Revalidar junto a snapshot de firma.
+
+Corrección de reembolso 2026-12-11: CI 48892534023 detectó solo conciliación de cobro; se corrige filtro del bucle por medio/origen. Restauración 48892534003 verde. No se promueve sin CI.
