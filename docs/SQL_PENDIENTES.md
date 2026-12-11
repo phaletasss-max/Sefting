@@ -357,3 +357,7 @@ Después de `aplicar-produccion-cierre-revision-ejecucion-ot.sql`, `aplicar-prod
 ## Correo de cotización (candidato)
 
 Después de `aplicar-produccion-detalle-entrega-inmutable.sql`, `aplicar-produccion-correo-cotizacion.sql` (`20261211160000_correo_cotizacion`). RPC de servicio y registro privado, desactivado por defecto; no aplicada. Pendiente CI y autorización del proveedor.
+
+## Cierre acumulado de devolución (candidato)
+
+Después de `aplicar-produccion-correo-cotizacion.sql`, `aplicar-produccion-cierre-acumulado-devolucion.sql` (`20261211162000_cierre_acumulado_devolucion`). No activa el interruptor. Pendiente CI y aceptación contable; no aplicada.

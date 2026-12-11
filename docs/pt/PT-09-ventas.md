@@ -92,3 +92,7 @@ PT-09.3: la preparación offline exige acumulados explícitos por línea de nota
 ### Estado verificable de propuestas (2026-12-10)
 
 La migración `20261210164500_estado_propuestas_devolucion` contrasta el snapshot de cada propuesta con la venta vigente, informa bloqueos por cambios de cobro, devolución anterior, CPE o reembolso no efectivo, y mantiene visible el historial cuando la venta ya no es elegible. La interfaz no ofrece confirmación si existe bloqueo; la ejecución conserva sus controles transaccionales. Sin habilitar reembolsos externos ni fiscalización. CI y aceptación pendientes.
+
+### Cierre acumulado de unidades (candidato 2026-12-11)
+
+Se permite llegar a cero únicamente con devolución parcial previa, sin CPE y agotando todas las cantidades restantes; la devolución total inicial sigue en su flujo. Se mantienen bloqueo de venta, revisión de snapshot, reposición vinculada a salida, idempotencia y devolución monetaria solo en efectivo con turno abierto. La cabecera original permanece intacta, no se anula ni se emite NC; interfaz muestra cierre acumulado y oculta formulario si no quedan unidades. Prueba de saldo, stock, costo, no cobro posterior, rechazo de reembolso no efectivo y propuestas obsoletas. Pendiente CI, revisión contable y homologación, no habilitado en producción. PT-09.2 sigue parcial para taller/otros medios/adelantos/USD.

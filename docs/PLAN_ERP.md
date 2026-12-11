@@ -181,3 +181,5 @@ Candidato 2026-12-11: ampliación PT-20 conserva detalle comercial al entregar, 
 Corrección 2026-12-11: CI 48865358999 (274/277) detectó tres regresiones por ambigüedad SQL `revision`; se corrige en candidatos no aplicados y se prueba el recorrido cierre consolidado → cobro → entrega → copia del detalle sin diferidos. No cambia recuento de partes; pendiente validación.
 
 Candidato 2026-12-11: PT-26.3 adelantado mientras se valida flujo prioritario: correo transaccional de cotización con PDF, reserva única, consentimiento explícito del operador, estado de aceptación/resultado incierto, proveedor opcional y opt-in. Pendiente CI, aceptación del negocio y entrega real controlada. No incrementar indicador hasta CI.
+
+Candidato 2026-12-11: PT-09.2 cierre acumulado tras parciales, sin CPE, todas las unidades agotadas; historial original, stock y saldo neto preservados. Pendiente CI, sin cierre oficial ni incremento confirmado.

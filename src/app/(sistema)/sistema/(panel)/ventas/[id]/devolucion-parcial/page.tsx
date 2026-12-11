@@ -26,7 +26,7 @@ export default async function Solicitud({params}:{params:Promise<{id:string}>}){
     {!habilitada&&<p role="status" className="erp-notice">Ejecución deshabilitada hasta aprobación del montaje; puedes guardar propuestas.</p>}
     {c.error||!ctx.success?<p role="alert">{c.error?.code==="22023"?c.error.message:"No se pudo verificar la venta."}</p>:<>
       {ctx.data.requiere_revision_fiscal&&<p>Existe un comprobante: se requiere revisión fiscal antes de ejecutar una devolución.</p>}
-      <FormularioSolicitud contexto={ctx.data} solicitud={randomUUID()}/>
+      {ctx.data.lineas.some(l=>l.cantidad>l.devuelta)?<FormularioSolicitud contexto={ctx.data} solicitud={randomUUID()}/>:<p role="status">No quedan unidades pendientes de devolución. Consulta el historial.</p>}
     </>}
     <section className="erp-panel erp-card">
       <h2>Últimas 100 propuestas</h2>
