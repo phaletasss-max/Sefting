@@ -87,11 +87,25 @@ test("PT-24.1: repuesto adicional consumido una vez, venta y costo por línea",a
   assert.deepEqual([Number(neto.venta_neta),Number(neto.costo_total),Number(neto.utilidad_bruta)],[120,10,110]);
   assert.equal(Number(await uno("select total_neto r from public.resumen_ventas_taller where id=$1",[venta])),141.6);
   assert.deepEqual(detalleEntrega.parse(await uno("select public.detalle_entrega_acta_erp($1) r",[visita])),acta);
-  await assert.rejects(guardar(uuid(0xb290),pieza.id,true),/solo primer ajuste/);
+  const posterior=trazabilidadTaller.parse(await uno("select public.trazabilidad_devolucion_taller_erp($1) r",[venta]));
+  assert.equal(posterior.lineas.find(l=>l.id===pieza.id)?.estado,"conciliado");
+  const segunda=uuid(0xb290),obsoleta=uuid(0xb291);
+  await guardar(segunda,pieza.id,true);await guardar(obsoleta,pieza.id,true);
+  assert.equal(await confirmar(segunda),segunda);assert.equal(await confirmar(segunda),segunda);
+  await assert.rejects(confirmar(obsoleta),/venta cambió/);
+  await assert.rejects(guardar(uuid(0xb292),pieza.id,true),/fuera de la venta/);
+  const c2=await uno<{venta_neta:number;costo_total:number;utilidad_bruta:number}>("select to_jsonb(c) r from public.costo_ventas_erp c where venta_id=$1",[venta]);
+  assert.deepEqual([Number(c2.venta_neta),Number(c2.costo_total),Number(c2.utilidad_bruta)],[100,0,100]);
+  assert.equal(Number(await uno("select total_neto r from public.resumen_ventas_taller where id=$1",[venta])),118);
+  const cierreTotal=uuid(0xb293);await guardar(cierreTotal,traza.lineas.find(l=>l.tipo==="servicio")!.id,false);
+  assert.equal(await confirmar(cierreTotal),cierreTotal);
+  assert.equal(Number(await uno("select total_neto r from public.resumen_ventas_taller where id=$1",[venta])),0);
+  assert.deepEqual(detalleEntrega.parse(await uno("select public.detalle_entrega_acta_erp($1) r",[visita])),acta);
   await db.exec("reset role");
-  assert.equal(Number(await uno("select cantidad r from public.saldos_stock_erp where producto_id='OT-ADIC' and almacen='ALM01'")),4);
+  assert.equal(Number(await uno("select cantidad r from public.saldos_stock_erp where producto_id='OT-ADIC' and almacen='ALM01'")),5);
   assert.equal(Number(await uno("select devuelta r from public.consumos_ot_erp where id=$1",[consumo])),1);
-  assert.equal(await uno("select count(*)::int r from public.movimientos_stock_erp where referencia=$1 and tipo='devolucion'",[venta]),1);
+  assert.equal(await uno("select count(*)::int r from public.movimientos_stock_erp where referencia=$1 and tipo='devolucion'",[venta]),2);
   assert.equal(Number(await uno("select reembolso_cent r from privado.devoluciones_parciales_erp where id=$1",[nueva])),2360);
+  assert.equal(Number(await uno("select sum(reembolso_cent) r from privado.devoluciones_parciales_erp where venta_id=$1",[venta])),16520);
  }finally{await db.close();}
 });

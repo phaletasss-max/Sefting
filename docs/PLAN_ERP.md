@@ -187,3 +187,5 @@ Candidato 2026-12-11: PT-09.2 cierre acumulado tras parciales, sin CPE, todas la
 PT-09.2: cierre acumulado validado CI 48869190288 (280/280), restauración 48869190347, integrado 8fdabb1. Candidato de trazabilidad física del taller por línea de cierre consolidado y consumo neto, lectura admin, sin ejecución. No se contabiliza una nueva parte.
 
 Candidato PT-09.2: primer ajuste comercial de taller entregado, una salida neta inequívoca por repuesto, conservación de acta/consumo, reembolso efectivo y costo recuperado sin duplicación. Interruptor independiente apagado. Pendiente CI y aprobación contable; no se aumenta el recuento de partes.
+
+PT-09.2: primera devolución de taller validada CI 48877843239 (280/280) y restauración 48877843304, integrado 6e8fc27. Candidato de sucesivas con acumulados, trazabilidad y límite de costo; pendiente CI y aceptación. No se incrementa recuento de partes por una ampliación de PT-09.2.

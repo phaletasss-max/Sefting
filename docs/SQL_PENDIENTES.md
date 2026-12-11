@@ -369,3 +369,7 @@ Después de `aplicar-produccion-cierre-acumulado-devolucion.sql`, `aplicar-produ
 ## Devolución de taller consolidado (candidato)
 
 Después de `aplicar-produccion-trazabilidad-devolucion-taller.sql`, `aplicar-produccion-devolucion-taller-consolidado.sql` (`20261211170000_devolucion_taller_consolidado`). No habilita el nuevo interruptor. Pendiente CI, revisión contable y aceptación; no aplicada.
+
+## Devoluciones sucesivas taller (candidato)
+
+Después de `aplicar-produccion-devolucion-taller-consolidado.sql`, `aplicar-produccion-devoluciones-sucesivas-taller.sql` (`20261211172000_devoluciones_sucesivas_taller`). Conserva interruptores apagados; no aplicada. Pendiente CI, revisión contable y aceptación.
