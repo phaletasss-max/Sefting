@@ -345,3 +345,7 @@ Después de `aplicar-produccion-devolucion-recepcion-parcial.sql`, `aplicar-prod
 ## Revisión persistente de ejecución OT (candidata)
 
 Después de `aplicar-produccion-conciliacion-creditos-proveedor.sql`, `aplicar-produccion-revision-ejecucion-ot.sql` (`20261211150000_revision_ejecucion_ot`). Registro privado, no altera venta ni inventario. Pendiente CI; no aplicada.
+
+## Cierre de revisión de ejecución OT (candidato)
+
+Después de `aplicar-produccion-revision-ejecucion-ot.sql`, `aplicar-produccion-cierre-revision-ejecucion-ot.sql` (`20261211152000_cierre_revision_ejecucion_ot`). Guardia y cierre revisado; no habilita conversión. Pendiente CI; no aplicada.

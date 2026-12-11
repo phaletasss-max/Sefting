@@ -178,6 +178,7 @@ select migracion, aplicada from (values
   ('20261210174000_consulta_pendientes_fiscales', to_regprocedure('public.pendientes_fiscales_servicio(text)') is not null),
   ('20261210180000_devolucion_recepcion_parcial', to_regprocedure('public.devolver_compra_recepcion_parcial_erp(uuid,uuid,jsonb,text,text,boolean)') is not null),
   ('20261210182000_conciliacion_creditos_proveedor', to_regprocedure('public.conciliacion_creditos_proveedor_erp()') is not null),
-  ('20261211150000_revision_ejecucion_ot', to_regprocedure('public.registrar_revision_ejecucion_ot_erp(uuid,uuid,jsonb,jsonb)') is not null)
+  ('20261211150000_revision_ejecucion_ot', to_regprocedure('public.registrar_revision_ejecucion_ot_erp(uuid,uuid,jsonb,jsonb)') is not null),
+  ('20261211152000_cierre_revision_ejecucion_ot', exists(select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='privado' and p.proname='proteger_venta_adicional_ot' and strpos(p.prosrc,'revisiones_ejecucion_ot')>0))
 ) as m(migracion, aplicada)
 order by migracion;

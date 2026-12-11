@@ -18,6 +18,7 @@ export default async function Adicionales({params}:{params:Promise<{id:string}>}
  if(!id.success||!["admin","vendedor"].includes(profile.rol))notFound();
  const [c,h,a,cierre,revisiones]=await Promise.all([client.rpc("contexto_adicional_ot_erp",{p_orden:id.data}),client.rpc("borradores_adicionales_ot_erp",{p_orden:id.data}),client.rpc("alcance_consolidado_ot_erp",{p_orden:id.data}),client.rpc("cierre_adicional_ot_erp",{p_orden:id.data}),client.rpc("historial_revision_ejecucion_ot_erp",{p_orden:id.data})]);
  const historial=historialRevision.safeParse(revisiones.data);
+ const ultima=!revisiones.error&&historial.success?historial.data.revisiones[0]:undefined;
  const cerrado=z.object({venta:z.uuid(),total:z.number()}).safeParse(cierre.data);
  const alcance=alcanceConsolidado.safeParse(a.data);
  const ctx=contextoAdicional.safeParse(c.data),hist=borradoresAdicionales.safeParse(h.data);
@@ -26,7 +27,7 @@ export default async function Adicionales({params}:{params:Promise<{id:string}>}
   <h1>Cotizaciones adicionales de la OT</h1>
   <p className="erp-notice">La revisión comercial y la respuesta del cliente se registran por separado. Los adicionales aprobados todavía requieren conversión consolidada y no autorizan consumo de stock.</p>
   {cerrado.success?<p role="status">Cierre registrado: <Link className="underline" href={"/sistema/ventas/"+cerrado.data.venta}>Ver venta {sol.format(cerrado.data.total)}</Link></p>:!a.error&&alcance.success?<ResumenAlcance datos={alcance.data}/>:<p className="erp-muted">No hay alcance comercial conciliable.</p>}
-  {!cierre.error&&!cerrado.success&&profile.rol==="admin"&&alcance.success&&alcance.data.habilitado&&alcance.data.estado_ot==="terminado"&&alcance.data.pendientes===0&&alcance.data.obsoletos===0&&alcance.data.lineas.some(l=>l.autorizada&&l.origen==="adicional")&&<CierreServicios datos={alcance.data} solicitud={randomUUID()}/>}
+  {!cierre.error&&!cerrado.success&&profile.rol==="admin"&&alcance.success&&alcance.data.habilitado&&alcance.data.estado_ot==="terminado"&&alcance.data.pendientes===0&&alcance.data.obsoletos===0&&!revisiones.error&&historial.success&&(ultima?ultima.vigente:alcance.data.lineas.some(l=>l.autorizada&&l.origen==="adicional"))&&<CierreServicios key={ultima?.id??alcance.data.principal} datos={alcance.data} solicitud={randomUUID()} revision={ultima}/>}
   <section className="erp-panel erp-card" id="revisiones-ejecucion"><h2>Historial de revisiones de ejecución</h2>
   {revisiones.error||!historial.success?<p role="alert">No se pudo consultar el historial de ejecución.</p>:<><p>{historial.data.cantidad} revisiones registradas{historial.data.cantidad>20?" · últimas 20":""}.</p>
   {historial.data.revisiones.map(r=><details key={r.id}><summary>{dateTime.format(new Date(r.fecha))} · {r.operador} · {sol.format(r.total)} · {r.vigente?"Alcance sin cambios":"Histórica / revisar"}</summary><ul>{r.lineas.map(l=><li key={l.clave}>{l.descripcion} · {l.estado}{l.motivo?" · "+l.motivo:""}</li>)}</ul></details>)}</>}

@@ -28,6 +28,25 @@ test("revisión por línea conserva decisiones sin generar venta; rechaza roles,
   assert.equal(h.cantidad,1);assert.equal(h.revisiones[0].total,118);assert.equal(h.revisiones[0].vigente,true);
   assert.ok(h.revisiones[0].lineas.some(x=>x.motivo==="Cliente pospone"));
   assert.equal(await uno("select count(*)::int r from public.ventas_taller where visita_id=$1",[visita]),0);
+  // La ruta antigua no puede cobrar trabajos diferidos.
+  await assert.rejects(db.query("select public.convertir_cotizacion($1)",[q]),/requiere cierre por líneas/);
+  await como("vendedor");
+  await assert.rejects(db.query("select public.convertir_cotizacion($1)",[q]),/requiere cierre por líneas/);
+  await como("admin");
+  const cierre=uuid(0xb903);
+  const cerrar=(decisiones:unknown)=>uno<string>("select public.convertir_adicionales_ot_erp($1,$2,$3) r",[cierre,ot,JSON.stringify(decisiones)]);
+  await assert.rejects(cerrar(d),/deshabilitada/);
+  await db.exec("reset role; update privado.control_adicionales_ot set habilitado=true");
+  await como("admin");
+  await assert.rejects(cerrar(d),/última revisión/);
+  const actual=alcanceConsolidado.parse(await uno("select public.alcance_consolidado_ot_erp($1) r",[ot]));
+  await guardar(uuid(0xb904),d,actual);
+  await assert.rejects(cerrar(d.map(x=>({...x,estado:"realizada",motivo:""}))),/última revisión/);
+  const venta=await cerrar(d);
+  assert.equal(await cerrar(d),venta);
+  assert.deepEqual(await uno("select jsonb_build_object('total',total,'igv',igv) r from public.ventas_taller where id=$1",[venta]),{total:118,igv:18});
+  assert.equal(await uno("select count(*)::int r from public.ventas_taller_items where venta_id=$1",[venta]),1);
+  assert.equal(await uno("select public.convertir_cotizacion($1) r",[q]),venta);
   await como("mecanico");await assert.rejects(db.query("select public.historial_revision_ejecucion_ot_erp($1)",[ot]),/Acceso denegado/);
   await db.exec("reset role");await assert.rejects(db.query("delete from privado.revisiones_ejecucion_ot where id=$1",[r]),/inmutable/);
  }finally{await db.close();}

@@ -93,3 +93,5 @@ Cuando todas sus partes estén ✅ (validadas con `npm test`, `npm run typecheck
 ### Ampliación prioritaria por línea (2026-12-11)
 
 Candidato de revisión persistente de ejecución/ diferimiento, con alcance vigente y motivos, posterior a calidad. Ver [FLUJO_TALLER_PRIORIDAD.md](../FLUJO_TALLER_PRIORIDAD.md). No cambia el cierre anterior ni permite facturar solo líneas realizadas todavía; pendiente CI y conversión definitiva. No cierre adicional.
+
+Candidato de integración (2026-12-11): cierre transaccional por líneas de principal o adicionales a partir de la última revisión, con guardia de venta ordinaria si hay diferimientos o alcance cambiado. Interruptor deshabilitado por defecto; CPE y anulación consolidada siguen bloqueados. Ver flujo prioritario; no cierre oficial.
