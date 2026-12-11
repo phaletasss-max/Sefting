@@ -160,9 +160,9 @@ begin
   end if;
 
   insert into privado.devoluciones_parciales_erp(id,venta_id,operador_id,base_cent,igv_cent,reembolso_cent,
-    reduccion_deuda_cent,movimiento_caja_id)
+    reduccion_deuda_cent,movimiento_caja_id,movimiento_banco_id,ingreso_banco_id)
     values(p_id,s.venta_id,v_actor,(v_prop->>'base')::bigint,(v_prop->>'igv')::bigint,v_reembolso,
-      (v_prop->>'reduccion_deuda')::bigint,v_caja);
+      (v_prop->>'reduccion_deuda')::bigint,v_caja,v_mov_banco,v_ingreso_banco);
 
   -- Mismo orden de bloqueo que el kardex, y vinculación al movimiento original.
   perform pg_advisory_xact_lock_shared(202611300002);

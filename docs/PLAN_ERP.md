@@ -199,3 +199,5 @@ PT-09.2: multi-origen validado CI 48889702387 (281/281), restauración 488897023
 PT-18/09: matriz de salida unificada y prueba de igualdad literal de paquetes recientes con migraciones fuente; registro explícito de bloqueos y evidencias. No aumenta partes ni certifica producción. Pendiente CI del candidato bancario corregido.
 
 Candidato 2026-12-11: contexto de firma por evento, referencias documentales/fotos y detalle de entrega conservados; historial inmutable accesible por roles autorizados. No cierre oficial; falta PDF exacto archivado y aceptación.
+
+Corrección de reembolso: CI 48891455292 falló en la restricción reembolso_parcial_medio, se conserva y se completan los FK de egreso e ingreso original en INSERT. Candidato aún no aplicado. Revalidar junto a snapshot de firma.

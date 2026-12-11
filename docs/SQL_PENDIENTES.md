@@ -387,3 +387,5 @@ Corrección del paquete reembolso parcial banco: sincronizado con migración no 
 ## Snapshot de firma acta (candidato)
 
 Después de `aplicar-produccion-reembolso-parcial-banco.sql`, `aplicar-produccion-snapshot-firma-acta.sql` (`20261211182000_snapshot_firma_acta`). Solo nuevos registros de firma, no backfill. No aplicada. Pendiente CI y revisión documental.
+
+Segundo ajuste del candidato bancario tras CI 48891455292: referencias bancarias obligatorias en cabecera de devolución; paquete y fuente sincronizados, sin cambios productivos.
