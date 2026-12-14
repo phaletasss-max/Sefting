@@ -47,7 +47,7 @@ Las cuatro verificaciones deben pasar antes de cada commit.
 | Ruta | Qué hay |
 |---|---|
 | `supabase/migrations/` | Migraciones en orden (`AAAAMMDDhhmmss_nombre.sql`). Son la fuente de verdad de la base. |
-| `supabase/aplicar-produccion-*.sql` | Paquetes de SQL para producción, generados con `scripts/sql-produccion.mjs`. Solo están aplicados los que llegan hasta `20261203002300` (`2026-12-03`, `fase-d`, `dashboard-anio` y `actas-entrega`). Los demás están pendientes y se aplican en el orden de `docs/SQL_PENDIENTES.md`. |
+| `supabase/aplicar-produccion-*.sql` | Paquetes de SQL para producción, generados con `scripts/sql-produccion.mjs`. Corte verificado: 161 migraciones de `main` aplicadas y 13 registros históricos adicionales de ramas archivadas; la migración `20261214190000_vistas_seguras_invocador` está preparada en `main`, pero pendiente de autorización y aplicación en Supabase. Consulta `docs/SQL_PENDIENTES.md` y el diagnóstico antes de cualquier cambio. |
 | `supabase/diagnostico-migraciones.sql` | Dice qué migraciones tiene una base. Una fila por migración. |
 | `scripts/*.test.ts` | Tests PGlite por módulo. `scripts/sistema-auth-fixture.ts` simula Auth. |
 | `src/app/(sistema)/sistema/(panel)/` | Pantallas del panel, una carpeta por módulo, con su `actions.ts` (server actions). |
@@ -84,7 +84,7 @@ Las cuatro verificaciones deben pasar antes de cada commit.
 4. Generar el SQL de producción (ver el encabezado del script para los argumentos):
    `node scripts/sql-produccion.mjs <desde> <hasta>_zzz supabase/aplicar-produccion-<tema>.sql <migración previa> "<SQL: previa aplicada>" "<SQL: ya aplicada>"`
 5. Probar ese SQL sobre una base PGlite con las migraciones anteriores: debe aplicarse una vez y rechazar la segunda.
-6. El responsable del proyecto lo ejecuta en Supabase → SQL Editor y confirma con el diagnóstico. **Recién entonces** se publica el código que lo usa.
+6. Tras CI y restauración aprobados, el responsable del proyecto autoriza la aplicación en Supabase → SQL Editor y confirma con el diagnóstico. No aplicar DDL en producción sin autorización explícita. El código que depende de la migración solo se considera productivo después de verificar su aplicación.
 
 ## Git
 
@@ -92,7 +92,7 @@ Las cuatro verificaciones deben pasar antes de cada commit.
 - Al terminar una parte: marcarla ✅ en su archivo `docs/pt/PT-NN-*.md`, actualizar la tabla de `docs/pt/README.md` y el porcentaje en `docs/PLAN_ERP.md`.
 - Cuando un PT tiene **todas** sus partes ✅, renombrarlo con `git mv` a `PT-NN-nombre-listo.md` y poner su estado en «✅ listo».
 - Nunca subir: `creds.txt`, `.env*`, `PROMPT_CODEX_*.md`, `candidate_*`, `audit_recipe.py`, `build_candidate.py`, archivos de `legacy-data/`, ni las ramas locales `respaldo/*` (contienen datos privados). Agregar archivos por nombre, no con `git add -A`.
-- La publicación en producción (Vercel) la hace el responsable del proyecto: requiere su 2FA.
+- Cada commit a `main` activa el despliegue Git de Vercel a `sefting.vercel.app`; verificar que quede `READY` y que el SHA desplegado coincida con `main`. No crear ramas ni desplegar desde refs alternas.
 
 ## Datos
 
