@@ -14,7 +14,11 @@ begin
   if not (to_regprocedure('public.archivo_version_firma_erp(uuid,boolean)') is not null) then
     raise exception 'Falta una migración anterior (20261211184000_archivo_version_firma_acta). Aplica primero las migraciones previas.';
   end if;
-  if not (to_regprocedure('privado.venta_fiscal_erp(uuid)') is not null) then
+  if not exists (
+    select 1 from pg_class c join pg_namespace n on n.oid=c.relnamespace
+    where n.nspname='public' and c.relname='empresa_publica'
+      and coalesce(c.reloptions, array[]::text[]) @> array['security_invoker=true']
+  ) then
     raise exception 'Falta una migración anterior (20261214190000_vistas_seguras_invocador). Aplica primero las migraciones previas.';
   end if;
   if to_regprocedure('public.archivos_versiones_firma_acta_erp(uuid,text)') is not null then
