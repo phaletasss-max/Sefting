@@ -6,8 +6,8 @@ Esta guía es para quien siga programando el sistema, sea una persona o un asist
 
 ERP interno del taller mecánico Sefting E.I.R.L. (Huancayo, Perú): taller (visitas, actas, órdenes de trabajo), cotizaciones, ventas, caja, compras, inventario, facturación electrónica SUNAT por PSE/OSE y dashboard. Interfaz y mensajes en español; moneda en soles.
 
-- Producción (demo): https://sefting2.vercel.app, proyecto Vercel `sefting2` (el panel vive en `/sistema`). El proyecto `sefting` y `sefting.vercel.app` quedan retirados.
-- **Una sola rama: `main`.** Es la única rama del repositorio y es producción: cada push a `main` se publica en https://sefting2.vercel.app. No crear ramas `feat/*`, `test/*`, `codex/*` ni copias de prueba. Las ramas antiguas quedaron archivadas como tags `archivo/*` (solo lectura, no se retoman).
+- Producción: https://sefting.vercel.app (el panel vive en `/sistema`).
+- **Una sola rama: `main`.** Es la única rama del repositorio y es producción: cada push a `main` se publica en https://sefting.vercel.app. No crear ramas `feat/*`, `test/*`, `codex/*` ni copias de prueba. Las ramas antiguas quedaron archivadas como tags `archivo/*` (solo lectura, no se retoman).
 - **El repositorio es público.** Nada de claves, tokens, contraseñas ni datos de clientes en el código, en los commits ni en los documentos.
 
 ## Dónde está el trabajo pendiente
