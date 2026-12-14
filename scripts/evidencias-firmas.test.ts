@@ -139,6 +139,11 @@ test("las firmas en pantalla identifican al firmante, nada se borra y se imprime
     ]);
     const versiones=async(tipo:"ingreso"|"salida")=>versionesFirmaActa.parse(await uno("select public.versiones_firma_acta_erp($1,$2) r",[visita,tipo]));
     const original=await versiones("ingreso");
+    const resumenInicial=await uno<Array<{firma:string;sha256:string|null;bytes:number|null;anulada:string|null}>>(
+      "select public.archivos_versiones_firma_acta_erp($1,'ingreso') r",[visita]
+    );
+    assert.equal(resumenInicial?.length,2);
+    assert.ok(resumenInicial?.every(x=>x.sha256===null&&x.bytes===null));
     assert.equal(original.length,2);
     assert.ok(original.every(x=>x.fotos.length===5&&x.contexto.vehiculo.placa==="FIR101"&&x.contexto.actas.length===1));
     assert.ok(original.every(x=>x.contexto.trabajos.length===0));
@@ -275,7 +280,17 @@ test("las firmas en pantalla identifican al firmante, nada se borra y se imprime
     await como("caja");
     const archivado=await uno<{sha256:string;pdf:string}>("select public.archivo_version_firma_erp($1,true) r",[version.firma_id]);
     assert.equal(archivado?.sha256,hash);assert.equal(huella(Buffer.from(archivado!.pdf,"base64")),hash);
-    await como("mecanico");await assert.rejects(uno("select public.archivo_version_firma_erp($1,true) r",[version.firma_id]),/Acceso denegado/);
+    const resumenArchivado=await uno<Array<{firma:string;sha256:string|null;bytes:number|null;anulada:string|null}>>(
+      "select public.archivos_versiones_firma_acta_erp($1,'salida') r",[visita]
+    );
+    assert.equal(resumenArchivado?.length,1);
+    assert.deepEqual(
+      {firma:resumenArchivado?.[0].firma,sha256:resumenArchivado?.[0].sha256,bytes:resumenArchivado?.[0].bytes},
+      {firma:version.firma_id,sha256:hash,bytes:bytes.length}
+    );
+    await como("mecanico");
+    await assert.rejects(uno("select public.archivo_version_firma_erp($1,true) r",[version.firma_id]),/Acceso denegado/);
+    await assert.rejects(uno("select public.archivos_versiones_firma_acta_erp($1,'salida') r",[visita]),/Acceso denegado/);
     await db.exec("reset role");await assert.rejects(db.query("delete from privado.archivos_version_firma_acta where firma_id=$1",[version.firma_id]),/inmutable/);
     await como("vendedor");
     // PDF: el acta impresa lleva las dos firmas digitales y la detallada también.
