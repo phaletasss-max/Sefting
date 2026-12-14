@@ -1,8 +1,8 @@
 # Planes de trabajo (PT) del ERP Sefting
 
-Fecha: 2026-12-05 · Estándar que los origina: [ESTANDAR_ERP.md](../ESTANDAR_ERP.md) · Avance por módulo: [PLAN_ERP.md](../PLAN_ERP.md) · Reglas del repositorio: [AGENTS.md](../../AGENTS.md)
+Fecha: 2026-12-14 · Estándar que los origina: [ESTANDAR_ERP.md](../ESTANDAR_ERP.md) · Avance por módulo: [PLAN_ERP.md](../PLAN_ERP.md) · Reglas del repositorio: [AGENTS.md](../../AGENTS.md)
 
-Hay **32 planes de trabajo** (PT-01 a PT-32), con **111 partes** en total. **15 PT están terminados en la rama de desarrollo** y 72 partes están hechas. Los paquetes pendientes de aplicación están en [SQL_PENDIENTES.md](../SQL_PENDIENTES.md).
+Hay **32 planes de trabajo** (PT-01 a PT-32), con **111 partes** en total. **15 PT están terminados en `main`** y 72 de las 111 partes están cerradas formalmente (64.86 %, redondeado a 65 %). El avance técnico construido se mide por separado en [ESTADO.md](../ESTADO.md): backend 92 % y frontend 91 %; no equivale a aceptación formal. Los paquetes pendientes de aplicación están en [SQL_PENDIENTES.md](../SQL_PENDIENTES.md).
 
 Cada PT es un archivo. Cada parte de un PT es el trabajo de una sesión: se programa, se prueba y se valida sola, con su propio commit.
 
