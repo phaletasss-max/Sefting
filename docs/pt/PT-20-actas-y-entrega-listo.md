@@ -41,10 +41,10 @@ El cierre original permanece documentado. Nuevo alcance: PDF compacto de ingreso
 
 - **Corrección 2026-12-04:** el acta compacta (ingreso y salida) vuelve a listar los puntos de la lista de control con daño o faltante, además de los daños por zona; la visita tiene el botón «Acta detallada». Un acta firmada siempre se imprime: sin logo, razón social o RUC válidos usa el formato detallado, y si la venta tuvo una devolución o cambió después de la entrega se imprime con un aviso en lugar de fallar.
 
-Candidato 2026-12-11: detalle comercial de entrega inmutable, PDF compacto y detallado desde copia de líneas de venta, aviso de actas históricas y eliminación de sustitución por trabajos cotizados. No equivale a congelar el PDF firmado completo. Pendiente CI y recorrido autenticado.
+Validación integrada al 2026-12-14: detalle comercial de entrega inmutable; PDFs compacto y detallado usan las líneas reales de la venta, sin precios ni sustitución por trabajos cotizados. Las actas históricas sin snapshot muestran aviso.
 
-Prueba integrada candidata: cotización S/177, servicio realizado S/118 y diferido S/59; el cierre cobra S/118, la entrega exige saldo resuelto y la copia de conformidad solo contiene el servicio realizado. CI pendiente.
+Prueba integrada: cotización S/177, servicio realizado S/118 y diferido S/59; el cierre cobra S/118, la entrega exige saldo resuelto y la conformidad solo contiene el servicio realizado. CI y restauración aprobados en la cadena integrada.
 
-Candidato PT-16/20: contexto inmutable por firma y manifiesto de evidencias, historial por acta con anulaciones visibles. No congela bytes de PDF ni acredita firma criptográfica. Pendiente CI y exportación de versión archivada.
+PT-16/20: contexto inmutable por evento de firma, referencias de fotos y documentos, historial con anulaciones visibles y copia PDF histórica reconstruida por firma. El archivo tiene SHA-256, manifiesto, acceso limitado, creación no sobrescribible y descarga con verificación de integridad. CI [48893802875](https://github.com/phaletasss-max/Sefting/actions/runs/48893802875) y restauración [48893803008](https://github.com/phaletasss-max/Sefting/actions/runs/48893803008) aprobados.
 
-Candidato: copia PDF histórica reconstruida por evento de firma, explícitamente etiquetada, con SHA-256, manifiesto, acceso limitado y conservación inmutable. No equivale al PDF original firmado. Pendiente CI, aceptación y prueba real de evidencias.
+Limitación explícita: la copia es reconstruida después de firmar; no son los bytes exactos mostrados al firmante. Las huellas de fotos se calculan al reconstruir, no al capturar. No acredita firma digital ni consentimiento criptográfico. Falta captura atómica del documento previo, prueba de Storage/retención real y aceptación autenticada. PT-20 no se cierra todavía.

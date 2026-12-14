@@ -205,3 +205,6 @@ Corrección de reembolso: CI 48891455292 falló en la restricción reembolso_par
 Corrección de reembolso 2026-12-11: CI 48892534023 detectó solo conciliación de cobro; se corrige filtro del bucle por medio/origen. Restauración 48892534003 verde. No se promueve sin CI.
 
 PT-20: candidato archivo de copia histórica posterior a firma con verificación de huella y evidencia; no certifica documento mostrado al firmar. Se limita a 2 MiB y actor admin. Pendiente CI; sin incremento de partes.
+
+
+Integración recuperada 2026-12-14: se verificó que `test/pt-20-archivo-version-firma` desciende de `feat/erp-montaje-integrado` y contiene siete commits posteriores. Se integró por fast-forward en `afbf1fb149112880c2f99a718f945b2055edcadf`. CI 48893802875 (281/281, typecheck, lint y build) y restauración PostgreSQL 48893803008 aprobados. Incluye reembolso electrónico contra cobro original y archivo privado de copia histórica reconstruida por firma. La rama de montaje queda en este SHA; no se aplicó SQL ni se desplegó a producción. La copia PDF reconstruida no es el documento exacto mostrado al firmante; PT-20 sigue abierto.

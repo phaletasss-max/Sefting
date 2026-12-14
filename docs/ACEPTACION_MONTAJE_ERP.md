@@ -1,6 +1,6 @@
 # Matriz de salida a producción — Sefting ERP
 
-Fecha de corte: 2026-12-11. Referencia integrada validada: `2dfa98cc9611cd500250fcccaf6fa9288b72a619`, CI [48889702387](https://github.com/phaletasss-max/Sefting/actions/runs/48889702387) (281/281, tipos, lint, build) y restauración [48889702383](https://github.com/phaletasss-max/Sefting/actions/runs/48889702383). El reembolso bancario corregido sigue siendo candidato hasta CI y restauración. No confundir esta referencia con un despliegue activo.
+Fecha de corte: 2026-12-14. Referencia integrada validada: `afbf1fb149112880c2f99a718f945b2055edcadf`, CI [48893802875](https://github.com/phaletasss-max/Sefting/actions/runs/48893802875) (281/281, tipos, lint, build) y restauración [48893803008](https://github.com/phaletasss-max/Sefting/actions/runs/48893803008). Incluye reembolso electrónico de mostrador y archivo reconstruido por firma. No confundir esta referencia con un despliegue activo.
 
 ## A. Controles obligatorios antes de montar
 
@@ -24,7 +24,7 @@ Fecha de corte: 2026-12-11. Referencia integrada validada: `2dfa98cc9611cd500250
 | Entrega | Rechazo con saldo sin autorización, copia de líneas sin precios, acta histórica no reconstruida | scripts/actas-revision.test.ts |
 | Devolución de taller | Retorno al origen exacto, saldo y reembolso, costo una sola vez, acta y consumo históricos conservados | scripts/conversion-adicionales-repuestos.test.ts |
 | Devolución mostrador | Retornos sucesivos, cierre a cero, stock, CxC y reportes | scripts/devoluciones-parciales-sucesivas.test.ts |
-| Reembolso electrónico | Cuenta de origen, operación externa verificada, sin retiro de caja, no anulación genérica | scripts/reembolso-parcial-banco.test.ts (candidato) |
+| Reembolso electrónico | Cuenta de origen, referencia externa, egreso vinculado, sin retiro de caja, no anulación genérica | scripts/reembolso-parcial-banco.test.ts; CI del SHA integrado |
 | Compras | Recepción parcial, stock, crédito de proveedor, conciliación con CxP | scripts/devolucion-recepcion-parcial.test.ts |
 | Bancos | Depósito, cobros, conciliación, caja sin acceso a saldos | scripts/caja-bancos-erp.test.ts |
 | Correo | PDF a destinatario ficticio autorizado, sin duplicar; proveedor aceptó ≠ entregado | scripts/correo-cotizacion.test.ts; recepción real pendiente |
@@ -46,7 +46,7 @@ Mantener deshabilitados hasta aceptación de cada recorrido. No cambiar configur
 
 ## D. Bloqueos de cierre
 
-- Acta completamente inmutable: hoy se congela el detalle comercial, no el PDF firmado integral ni las fotografías. Falta recepción preliminar antes de autorización y opción de retiro sin trabajo.
+- Acta completamente inmutable: se conserva contexto por firma y una copia PDF reconstruida posterior, con SHA-256 y manifiesto. No es el PDF exacto presentado antes de firmar; las imágenes se verifican al reconstruir, no en el instante de la firma. Falta captura atómica de bytes originales, aceptación explícita de contenido y prueba de retención/almacenamiento real. También falta recepción preliminar antes de autorización.
 - Homologación fiscal: PT-14.1–4, NC parcial PT-09.3, comunicación de baja, XML/CDR reales y consulta de inciertos.
 - Cuentas y crédito: completar casos financieros permitidos y acordar con contador las exclusiones y ajustes.
 - PT-18: rama productiva, protección, respaldo real, alertas y capacitación.
@@ -58,4 +58,4 @@ Responsable: elegir SHA aprobado, confirmar respaldo y restauración, ejecutar d
 
 ## F. Métricas
 
-Referencia documentada: cierre formal 72/111 (64,86 %), indicador técnico ampliado 102/111 (91,89 %, incluye parciales). Meta ampliada 106/111 (95,50 %). Nuevos casos de PT-09.2 no son nuevas partes; una mejora no equivale a aceptación formal. El recuento se revisa contra criterios por PT, sin cerrar partes bloqueadas por el negocio.
+Referencia documentada al corte: cierre formal 72/111 (64,86 %), indicador técnico ampliado 102/111 (91,89 %, incluye parciales). La integración de mejoras dentro de partes existentes no aumenta el número de partes contabilizadas. Meta ampliada 106/111 (95,50 %). Nuevos casos de PT-09.2 no son nuevas partes; una mejora no equivale a aceptación formal. El recuento se revisa contra criterios por PT, sin cerrar partes bloqueadas por el negocio.
