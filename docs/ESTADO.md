@@ -9,9 +9,16 @@ Este documento reemplaza a los cortes anteriores de avance. El detalle de cada p
 | Pieza         | Estado                                                                                                                                                                                  |
 | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Código        | Una sola rama, `main`. Las ramas antiguas están archivadas como tags `archivo/*` y no se retoman.                                                                                       |
-| Base de datos | 161/162 migraciones de `main` aplicadas al corte; la nueva `20261214190000_vistas_seguras_invocador` está en `main`, con CI y restauración aprobados, pero pendiente de autorización para aplicarla en Supabase. El historial productivo conserva 13 registros adicionales de ramas archivadas; no son migraciones activas de `main`. La línea abandonada de Codex quedó guardada en `archivo_codex`, sin acceso desde la API. |
+| Base de datos | 161/163 migraciones de `main` aplicadas al corte. Están pendientes de autorización en Supabase `20261214190000_vistas_seguras_invocador` y `20261214200000_lectura_agrupada_archivos_firma`; la segunda depende de la tabla y RPC de archivo histórico incorporadas en migraciones anteriores. El historial productivo conserva 13 registros adicionales de ramas archivadas; no son migraciones activas de `main`. La línea abandonada de Codex quedó guardada en `archivo_codex`, sin acceso desde la API. |
 | Coherencia    | Las 235 funciones RPC y las 68 tablas o vistas que llama el frontend existen en producción, y también los 4 buckets de Storage.                                                         |
-| Demo          | `sefting.vercel.app` sirve `main`. Sin errores de ejecución en las últimas 24 h.                                                                                                        |
+| Demo          | `sefting.vercel.app` sirve `main`. Sin errores de ejecución en las últimas 24 h. 
+
+### Trabajo técnico posterior al corte
+
+- PT-20: la pantalla de historial de firmas consulta en una sola RPC el estado de archivo de hasta 50 firmas, en lugar de lanzar una consulta por cada firma. La RPC devuelve únicamente metadatos; los bytes PDF siguen protegidos por la ruta individual autenticada.
+- La migración y el paquete SQL de producción están en `main`, con prueba PGlite de metadatos vacíos, archivo confirmado y denegación al rol mecánico. No se aplican a producción sin autorización explícita.
+- Este cambio mejora el rendimiento y cobertura de pruebas; no modifica por sí mismo el porcentaje global de frontend/backend hasta validar el ciclo completo en producción.
+                                                                                                       |
 | CI            | Verde en `main` (tipos, lint, build y 283 pruebas sobre PostgreSQL).                                                                                                                    |
 
 ## Avance
