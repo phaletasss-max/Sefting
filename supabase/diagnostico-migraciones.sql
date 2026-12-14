@@ -190,6 +190,7 @@ select migracion, aplicada from (values
   ('20261211180000_reembolso_parcial_banco', to_regprocedure('public.confirmar_devolucion_parcial_banco_erp(uuid,uuid,text,boolean)') is not null),
   ('20261211182000_snapshot_firma_acta', to_regprocedure('public.versiones_firma_acta_erp(uuid,text)') is not null),
   ('20261211184000_archivo_version_firma_acta', to_regprocedure('public.archivo_version_firma_erp(uuid,boolean)') is not null),
+  ('20261214200000_lectura_agrupada_archivos_firma', to_regprocedure('public.archivos_versiones_firma_acta_erp(uuid,text)') is not null),
   ('20261214190000_vistas_seguras_invocador', (select count(*) = 6 from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relname = any(array['empresa_publica','empresa_logo_publico','ventas_demo_ruc_erp','ajustes_devolucion_parcial_erp','acumulado_devolucion_erp','costos_recuperados_devolucion_erp']) and coalesce(c.reloptions, array[]::text[]) @> array['security_invoker=true']))
 ) as m(migracion, aplicada)
 order by migracion;
