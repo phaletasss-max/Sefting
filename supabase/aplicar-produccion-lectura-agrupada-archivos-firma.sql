@@ -14,6 +14,9 @@ begin
   if not (to_regprocedure('public.archivo_version_firma_erp(uuid,boolean)') is not null) then
     raise exception 'Falta una migración anterior (20261211184000_archivo_version_firma_acta). Aplica primero las migraciones previas.';
   end if;
+  if not (to_regprocedure('privado.venta_fiscal_erp(uuid)') is not null) then
+    raise exception 'Falta una migración anterior (20261214190000_vistas_seguras_invocador). Aplica primero las migraciones previas.';
+  end if;
   if to_regprocedure('public.archivos_versiones_firma_acta_erp(uuid,text)') is not null then
     raise exception 'Estas migraciones ya se aplicaron (al menos en parte). Revisa la pantalla Diagnóstico antes de continuar.';
   end if;
