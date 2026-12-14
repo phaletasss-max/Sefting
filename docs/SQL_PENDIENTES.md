@@ -1,5 +1,20 @@
 # Sefting ERP — SQL pendientes de aplicación
 
+## Cómo dejar la base al día (2026-12-14)
+
+Un solo comando aplica todo en orden, se detiene al primer error y se puede repetir (salta lo ya aplicado):
+
+```powershell
+$env:SUPABASE_ACCESS_TOKEN = "sbp_..."   # token personal: supabase.com/dashboard/account/tokens
+node scripts/aplicar-sql-pendiente.mjs            # aplica
+node scripts/aplicar-sql-pendiente.mjs --revisar  # solo diagnóstico
+```
+
+1. [`supabase/reconciliar-linea-abandonada.sql`](../supabase/reconciliar-linea-abandonada.sql) deja `public` y `privado` exactamente como los crean las migraciones de main hasta `20261203002300`. Las 26 tablas y la vista de la línea abandonada pasan **con sus datos** al esquema `archivo_codex` (no expuesto a la API), y cada tabla de main que esa línea alteró queda copiada completa en `archivo_codex.public__<tabla>__previo` antes de quitarle columnas. Devuelve `productos.costo` desde `producto_costos`, restaura `igv`/`total` calculados en `cotizaciones`, la unicidad por visita, el control de estados de `visitas` y la definición exacta de las 74 funciones de main.
+2. Los 70 paquetes `aplicar-produccion-*.sql`, en el orden de `scripts/sql-produccion-integracion.test.ts`.
+
+Validado sobre PGlite con una réplica de producción (migraciones de main + las 13 de la línea abandonada tomadas del tag `archivo/codex/erp-integracion`), cuyo catálogo coincide con producción en tablas, columnas, restricciones, índices, vistas, políticas, triggers y permisos de `anon`/`authenticated`. Tras la reconciliación el catálogo es idéntico al de main en `20261203002300`; tras los 70 paquetes, idéntico al de las 161 migraciones de main. Una segunda ejecución se rechaza.
+
 Los paquetes originales documentan validación local; los candidatos posteriores requieren CI y revisión antes de aplicación. No se han aplicado a producción. El responsable de Supabase aplicará el SQL en producción y confirmará el diagnóstico antes de promover la rama.
 
 > **Estado al 2026-12-08.**
