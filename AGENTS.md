@@ -7,7 +7,7 @@ Esta guía es para quien siga programando el sistema, sea una persona o un asist
 ERP interno del taller mecánico Sefting E.I.R.L. (Huancayo, Perú): taller (visitas, actas, órdenes de trabajo), cotizaciones, ventas, caja, compras, inventario, facturación electrónica SUNAT por PSE/OSE y dashboard. Interfaz y mensajes en español; moneda en soles.
 
 - Producción: https://sefting.vercel.app (el panel vive en `/sistema`).
-- Rama de desarrollo integrada: `feat/erp-montaje-integrado`. La rama de producción no se modifica; el responsable realiza el montaje.
+- **Una sola rama: `main`.** Es la única rama del repositorio y es producción: cada push a `main` se publica en https://sefting.vercel.app. No crear ramas `feat/*`, `test/*`, `codex/*` ni copias de prueba. Las ramas antiguas quedaron archivadas como tags `archivo/*` (solo lectura, no se retoman).
 - **El repositorio es público.** Nada de claves, tokens, contraseñas ni datos de clientes en el código, en los commits ni en los documentos.
 
 ## Dónde está el trabajo pendiente
@@ -88,7 +88,7 @@ Las cuatro verificaciones deben pasar antes de cada commit.
 
 ## Git
 
-- Trabajar en `feat/sistema-fase-2` o en una rama que salga de ella; **un commit por parte de PT**, con mensaje en español que diga qué hace y por qué (ver `git log`).
+- Trabajar directamente en `main`; **un commit por parte de PT**, con mensaje en español que diga qué hace y por qué (ver `git log`). Como cada push publica en producción, antes de hacer push deben pasar las cuatro verificaciones y la base de producción debe tener aplicadas las migraciones que usa el código (diagnóstico en `supabase/diagnostico-migraciones.sql`). Nunca `push --force`.
 - Al terminar una parte: marcarla ✅ en su archivo `docs/pt/PT-NN-*.md`, actualizar la tabla de `docs/pt/README.md` y el porcentaje en `docs/PLAN_ERP.md`.
 - Cuando un PT tiene **todas** sus partes ✅, renombrarlo con `git mv` a `PT-NN-nombre-listo.md` y poner su estado en «✅ listo».
 - Nunca subir: `creds.txt`, `.env*`, `PROMPT_CODEX_*.md`, `candidate_*`, `audit_recipe.py`, `build_candidate.py`, archivos de `legacy-data/`, ni las ramas locales `respaldo/*` (contienen datos privados). Agregar archivos por nombre, no con `git add -A`.

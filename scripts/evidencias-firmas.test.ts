@@ -219,12 +219,14 @@ test("las firmas en pantalla identifican al firmante, nada se borra y se imprime
       visita,
     ]);
     await como("vendedor");
+    // El objeto de Storage declara el tamaño real del PNG: la reconstrucción lo exige.
+    const pngFirma = await lienzo(true);
     await uno("select public.entregar_visita_evidencia($1) r", [
       {
         id: visita,
         kilometraje: 1300,
         ...datosActa("salida"),
-        firmas: [{ firmante: "cliente", ruta: await firma() }],
+        firmas: [{ firmante: "cliente", ruta: await firma("image/png", pngFirma.length) }],
       },
     ]);
     assert.equal(
@@ -242,11 +244,11 @@ test("las firmas en pantalla identifican al firmante, nada se borra y se imprime
     assert.equal(salida[0].contexto.trabajos.length,0);
     assert.ok(salida[0].referencias.detalle_entrega);
     // Reconstrucción real del PDF: valida firma, todas las fotos y manifiesto SHA-256.
-    const pngFirma = await lienzo(true);
     const jpgFoto = await sharp(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240"><rect width="320" height="240" fill="#789"/></svg>')).jpeg().toBuffer();
     const objetos = new Map<string, Uint8Array>([
       [salida[0].firma.ruta, pngFirma],
-      ...salida[0].fotos.map(f => [f.ruta, jpgFoto] as [string, Uint8Array]),
+      // JPEG real completado hasta el tamaño que declara el objeto de Storage.
+      ...salida[0].fotos.map(f => [f.ruta, Buffer.concat([jpgFoto, Buffer.alloc(f.bytes - jpgFoto.length)])] as [string, Uint8Array]),
     ]);
     const reconstruida = await reconstruirVersionFirma(
       salida[0],
