@@ -1,10 +1,12 @@
 # Plan del ERP Sefting · avance y fases pendientes
 
-Fecha: 2026-12-04 · Rama base: `feat/sistema-fase-2` · Referencia del sistema anterior: [REFERENCIA_SISTEMA_ANTERIOR.md](REFERENCIA_SISTEMA_ANTERIOR.md) · Qué es el 100 % y paquetes de trabajo: [ESTANDAR_ERP.md](ESTANDAR_ERP.md)
+Fecha de actualización: 2026-12-14 · Rama vigente: `main` · Estado de avance vigente: [ESTADO.md](ESTADO.md) · Referencia del sistema anterior: [REFERENCIA_SISTEMA_ANTERIOR.md](REFERENCIA_SISTEMA_ANTERIOR.md) · Estándar de terminado: [ESTANDAR_ERP.md](ESTANDAR_ERP.md)
 
-## Estado de la integración al 2026-12-05
+> **Aviso de vigencia:** el contenido histórico de este plan conserva cifras y referencias de ramas de diciembre 4–5. No usar sus porcentajes antiguos ni sus indicaciones de rama como estado actual. El corte vigente es `docs/ESTADO.md` (backend 92 %, frontend 91 %, aceptación formal 64.86 %) y el orden de trabajo está en [docs/pt/README.md](pt/README.md). Todo el desarrollo nuevo se integra directamente en `main`.
 
-La rama `feat/pt-16-2-actas-danos` reúne **72 de 108 partes validadas en código (67 %)** y **15 PT completos en desarrollo**. Este porcentaje cuenta partes con el mismo peso. La tabla histórica conserva la estimación por módulo de la auditoría anterior. [Índice actualizado de PT](pt/README.md)
+## Registro histórico al 2026-12-05
+
+La referencia histórica de 72 de 108 partes y 15 PT completos corresponde al corte anterior en ramas de desarrollo y no es la métrica vigente. Para el estado actual, consultar [índice de PT](pt/README.md) y [estado consolidado](ESTADO.md).
 
 - **Taller:** órdenes numeradas, asignación y control de calidad (PT-21, PT-23), tareas y productividad (PT-22), evidencia privada en actas (PT-16), programación de mantenimiento al entregar (PT-17.1), fichas de vehículos y clientes y avisos de SOAT y revisión técnica (PT-27.1 y PT-27.3 a 27.5). El ingreso crea su orden y la cancelación conserva el historial de cotizaciones y permite registrar el retiro.
 - **Inventario:** kardex valorizado, maestro de inventario y transferencias (PT-01, PT-02 y PT-05), más el conteo físico y costo de ventas en las partes marcadas en el índice.
