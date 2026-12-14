@@ -11,7 +11,7 @@ export const site = {
   name: "SEFTING E.I.R.L.",
   commercialName: "Servicio Eficiente de Técnicos e Ingenieros",
   ruc: "20602466516",
-  url: process.env.NEXT_PUBLIC_SITE_URL || "https://sefting.vercel.app",
+  url: process.env.NEXT_PUBLIC_SITE_URL || "https://sefting2.vercel.app",
   whatsapp: /^519\d{8}$/.test(normalizedWhatsApp)
     ? normalizedWhatsApp
     : "51948484655",
