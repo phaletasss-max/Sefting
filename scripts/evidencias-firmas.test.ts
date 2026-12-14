@@ -11,7 +11,7 @@ import {
 } from "../src/lib/sistema/evidencias.ts";
 import { procesarFirma } from "../src/lib/sistema/evidencias-servidor.ts";
 import { datosActaVisita } from "../src/lib/sistema/actas.ts";
-import {huella} from "../src/lib/sistema/archivo-version-firma.ts";
+import { huella, reconstruirVersionFirma } from "../src/lib/sistema/archivo-version-firma.ts";
 import {versionesFirmaActa} from "../src/lib/sistema/versiones-firma-acta.ts";
 import { renderActa } from "../src/lib/sistema/actas-pdf.ts";
 import { renderActaCompacta } from "../src/lib/sistema/acta-compacta-pdf.ts";
@@ -241,6 +241,26 @@ test("las firmas en pantalla identifican al firmante, nada se borra y se imprime
     assert.equal(salida[0].firma.nombre,"Rosa Díaz");
     assert.equal(salida[0].contexto.trabajos.length,0);
     assert.ok(salida[0].referencias.detalle_entrega);
+    // Reconstrucción real del PDF: valida firma, todas las fotos y manifiesto SHA-256.
+    const pngFirma = await lienzo(true);
+    const jpgFoto = await sharp(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240"><rect width="320" height="240" fill="#789"/></svg>')).jpeg().toBuffer();
+    const objetos = new Map<string, Uint8Array>([
+      [salida[0].firma.ruta, pngFirma],
+      ...salida[0].fotos.map(f => [f.ruta, jpgFoto] as [string, Uint8Array]),
+    ]);
+    const reconstruida = await reconstruirVersionFirma(
+      salida[0],
+      async ruta => objetos.get(ruta) ?? null,
+      new Date("2026-12-14T12:00:00.000Z"),
+    );
+    assert.equal(huella(reconstruida.pdf), reconstruida.sha256);
+    assert.equal(reconstruida.manifiesto.firma, huella(pngFirma));
+    assert.deepEqual(Object.keys(reconstruida.manifiesto.fotos).sort(), salida[0].fotos.map(f => f.id).sort());
+    assert.ok((await PDFDocument.load(reconstruida.pdf)).getPageCount() >= 2);
+    await assert.rejects(
+      reconstruirVersionFirma(salida[0], async () => null, new Date()),
+      /Firma no verificable/,
+    );
     // Archivo de copia: permisos, manifiesto, huella e inmutabilidad. Los bytes son un PDF ficticio.
     const doc=await PDFDocument.create();doc.addPage();const bytes=await doc.save();
     const hash=huella(bytes),base64=Buffer.from(bytes).toString("base64");
