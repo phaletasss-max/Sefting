@@ -1,5 +1,5 @@
 import type {SupabaseClient} from "@supabase/supabase-js";
-import {versionesFirmaActa,archivosVersionesFirmaActa} from "@/lib/sistema/versiones-firma-acta";
+import {versionesFirmaActa,archivosVersionesFirmaActa,archivoFirmaDescargable} from "@/lib/sistema/versiones-firma-acta";
 import {archivoFirma} from "@/lib/sistema/archivo-version-firma";
 import {ArchivarFirma} from "./archivo-firma-form";
 import {dateTime} from "@/lib/sistema/taller";
@@ -41,7 +41,7 @@ export async function VersionesFirmaActa({client,visita,tipo,admin}:{client:Supa
    <p>OT: {v.referencias.orden??"No registrada"} · Cotización: {v.referencias.cotizacion??"No registrada"}{v.referencias.version_cotizacion!==null?" / versión "+v.referencias.version_cotizacion:""}</p>
    <p>Fotos referenciadas: {v.fotos.length} · líneas de entrega conservadas: {v.contexto.trabajos.length}</p>
    <p className="break-all text-sm">Referencia de firma: {v.firma_id}</p>
-   {!archivosConsistentes?<p role="alert">No se pudo verificar el estado del archivo histórico.</p>:a?.sha256?<><p>SHA-256: <code className="break-all">{a.sha256}</code> · {a.bytes} bytes</p>{!a.anulada&&<a className="underline" href={"/sistema/documento/firma/"+v.firma_id}>Descargar copia histórica</a>}</>:admin&&!v.anulada?<ArchivarFirma firma={v.firma_id} visita={visita} tipo={tipo}/>:<p className="erp-muted">Sin copia histórica archivada.</p>}
+   {!archivosConsistentes?<p role="alert">No se pudo verificar el estado del archivo histórico.</p>:a?.sha256&&a.bytes!==null?<><p>SHA-256: <code className="break-all">{a.sha256}</code> · {a.bytes} bytes</p>{archivoFirmaDescargable(a,v.anulada)?<a className="underline" href={"/sistema/documento/firma/"+v.firma_id}>Descargar copia histórica</a>:<p className="erp-muted">Descarga deshabilitada: la firma está anulada o el archivo no supera la verificación.</p>}</>:admin&&!v.anulada?<ArchivarFirma firma={v.firma_id} visita={visita} tipo={tipo}/>:<p className="erp-muted">Sin copia histórica archivada.</p>}
   </details>
  })}
  </section>;

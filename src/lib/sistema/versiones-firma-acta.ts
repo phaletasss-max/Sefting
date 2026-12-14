@@ -17,3 +17,11 @@ export const archivosVersionesFirmaActa=z.array(z.object({
  bytes:z.number().int().positive().nullable(),
  anulada:z.string().nullable(),
 })).max(50);
+
+/** Una copia solo se puede descargar si la firma sigue vigente y el archivo está íntegro. */
+export function archivoFirmaDescargable(
+ archivo: {sha256:string|null;bytes:number|null;anulada:string|null},
+ firmaAnulada: string|null,
+): boolean {
+ return Boolean(archivo.sha256&&archivo.bytes!==null&&archivo.bytes>0&&!archivo.anulada&&!firmaAnulada);
+}
