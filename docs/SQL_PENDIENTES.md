@@ -1,5 +1,7 @@
 # Sefting ERP — SQL pendientes de aplicación
 
+> **Aplicado en producción el 2026-12-14:** diagnóstico 161/161. No queda SQL pendiente. Estado general en [ESTADO.md](ESTADO.md).
+
 ## Cómo dejar la base al día (2026-12-14)
 
 Un solo comando aplica todo en orden, se detiene al primer error y se puede repetir (salta lo ya aplicado):

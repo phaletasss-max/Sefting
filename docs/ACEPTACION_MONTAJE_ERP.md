@@ -1,5 +1,7 @@
 # Matriz de salida a producción — Sefting ERP
 
+> **2026-12-14:** todo quedó en `main`, publicado en sefting.vercel.app, y la base tiene aplicadas las 161 migraciones (incluida la reconciliación de la línea abandonada). El estado vigente y los requisitos están en [ESTADO.md](ESTADO.md); esta matriz se conserva como criterio de aceptación.
+
 Fecha de corte: 2026-12-14. HEAD de `feat/erp-montaje-integrado`: `f4ebcda84f96189adcebbc4ed2bc00f7fb495066` (commit documental; CI [49326694265](https://github.com/phaletasss-max/Sefting/actions/runs/49326694265) pendiente al corte). Última referencia de código con CI completo: `afbf1fb149112880c2f99a718f945b2055edcadf`, CI [48893802875](https://github.com/phaletasss-max/Sefting/actions/runs/48893802875) (281/281, tipos, lint, build) y restauración [48893803008](https://github.com/phaletasss-max/Sefting/actions/runs/48893803008). Incluye reembolso electrónico de mostrador y archivo reconstruido por firma. Ninguna referencia implica despliegue activo.
 
 ## A. Controles obligatorios antes de montar

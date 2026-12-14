@@ -22,11 +22,12 @@ Código actual de la zona:
 
 ## Partes
 
-### PT-18.1 ⬜ Rama de producción fija
+### PT-18.1 🟨 Rama de producción fija
 
 - **Tarea:** en Vercel, fijar la rama de producción (hoy se promueve a mano con 2FA) y proteger la rama en GitHub con revisión obligatoria.
 - **Depende de:** decisión del responsable del proyecto ⏸
 - **Hecho cuando:** un merge a la rama de producción publica solo.
+- **Avance 2026-12-14:** decidido: `main` es la única rama y es producción (sefting.vercel.app); las demás quedaron como tags `archivo/*`. Falta que el responsable cambie en Vercel el Branch Tracking de Production a `main` (hoy apunta a `feat/sistema-fase-2`, ya borrada); mientras tanto se publica a mano.
 
 ### PT-18.2 ⏸ Respaldo verificado
 
