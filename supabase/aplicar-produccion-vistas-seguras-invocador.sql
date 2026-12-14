@@ -26,7 +26,6 @@ end $$;
 -- ---------------------------------------------------------------------
 -- 20261214190000_vistas_seguras_invocador.sql
 -- ---------------------------------------------------------------------
-
 -- PT-18.4: vistas con permisos del invocador y RLS explícito en sus tablas fuente.
 -- Evita que las vistas públicas hereden los permisos del propietario y expongan filas
 -- que el rol autenticado no debería consultar directamente.
@@ -72,7 +71,50 @@ create policy movimientos_stock_costos_admin_lectura on public.movimientos_stock
 -- En security_invoker, las políticas anteriores se aplican al consultar las vistas.
 alter view public.empresa_publica set (security_invoker = true);
 alter view public.empresa_logo_publico set (security_invoker = true);
-alter view public.ventas_demo_ruc_erp set (security_invoker = true);
+-- La condición fiscal necesita consultar el estado de CPE sin entregar sus datos al
+-- vendedor. Se encapsula en una función privada, con rol y sesión validados, en vez de
+-- permitir que la vista invocadora lea las columnas de los comprobantes.
+create function privado.venta_fiscal_erp(p_venta uuid) returns boolean
+language plpgsql stable security definer set search_path = '' as $
+begin
+  if auth.uid() is null or coalesce(privado.rol_sistema(), '') not in ('admin','vendedor','caja') then
+    raise exception 'Acceso denegado' using errcode = '42501';
+  end if;
+  if p_venta is null or not exists (
+    select 1 from public.ventas_taller v where v.id = p_venta
+  ) then
+    return false;
+  end if;
+  return exists (
+    select 1 from public.cpe_ventas_erp e
+    where e.venta_id = p_venta and e.ambiente = 'produccion' and e.estado = 'aceptado'
+  ) and not exists (
+    select 1 from public.notas_credito_erp n
+    where n.venta_id = p_venta and n.ambiente = 'produccion' and n.estado = 'aceptado'
+  );
+end $;
+revoke all on function privado.venta_fiscal_erp(uuid) from public, anon, authenticated, service_role;
+grant execute on function privado.venta_fiscal_erp(uuid) to authenticated;
+
+create or replace view public.ventas_demo_ruc_erp
+with (security_barrier = true, security_invoker = true) as
+select v.id, v.numero, v.cliente, v.documento, v.placa, v.visita_id, v.registrada,
+  v.subtotal, v.igv, v.total,
+  case when v.anulada is null
+    then v.total - c.cobrado - coalesce(a.total_ajuste - a.reembolso, 0::numeric)
+    else 0::numeric
+  end as saldo,
+  v.anulada,
+  privado.venta_fiscal_erp(v.id) as fiscal,
+  coalesce(a.total_ajuste, 0::numeric) as ajuste_parcial,
+  v.total - coalesce(a.total_ajuste, 0::numeric) as total_neto
+from public.ventas_taller v
+left join public.acumulado_devolucion_erp a on a.venta_id = v.id
+cross join lateral (
+  select coalesce(sum(k.importe), 0::numeric) as cobrado
+  from public.ventas_taller_cobros k where k.venta_id = v.id
+) c
+where (select privado.rol_sistema()) = any (array['admin','vendedor','caja']::text[]);
 alter view public.ajustes_devolucion_parcial_erp set (security_invoker = true);
 alter view public.acumulado_devolucion_erp set (security_invoker = true);
 alter view public.costos_recuperados_devolucion_erp set (security_invoker = true);
