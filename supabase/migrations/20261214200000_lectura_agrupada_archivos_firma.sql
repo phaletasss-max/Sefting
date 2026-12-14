@@ -18,10 +18,13 @@ begin
    'bytes',case when a.firma_id is null then null else octet_length(a.pdf) end,
    'anulada',f.anulada
   ) order by v.registrada desc,v.firma_id)
-  from privado.versiones_firma_acta v
+  from (
+   select * from privado.versiones_firma_acta
+   where visita_id=p_visita and tipo=p_tipo
+   order by registrada desc,firma_id limit 50
+  ) v
   join public.firmas_acta f on f.id=v.firma_id
   left join privado.archivos_version_firma_acta a on a.firma_id=v.firma_id
-  where v.visita_id=p_visita and v.tipo=p_tipo
  ),'[]'::jsonb);
 end $$;
 revoke all on function public.archivos_versiones_firma_acta_erp(uuid,text) from public,anon,authenticated,service_role;
