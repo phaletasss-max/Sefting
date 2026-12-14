@@ -1,6 +1,6 @@
 # Matriz de salida a producción — Sefting ERP
 
-Fecha de corte: 2026-12-14. Referencia integrada validada: `afbf1fb149112880c2f99a718f945b2055edcadf`, CI [48893802875](https://github.com/phaletasss-max/Sefting/actions/runs/48893802875) (281/281, tipos, lint, build) y restauración [48893803008](https://github.com/phaletasss-max/Sefting/actions/runs/48893803008). Incluye reembolso electrónico de mostrador y archivo reconstruido por firma. No confundir esta referencia con un despliegue activo.
+Fecha de corte: 2026-12-14. HEAD de `feat/erp-montaje-integrado`: `f4ebcda84f96189adcebbc4ed2bc00f7fb495066` (commit documental; CI [49326694265](https://github.com/phaletasss-max/Sefting/actions/runs/49326694265) pendiente al corte). Última referencia de código con CI completo: `afbf1fb149112880c2f99a718f945b2055edcadf`, CI [48893802875](https://github.com/phaletasss-max/Sefting/actions/runs/48893802875) (281/281, tipos, lint, build) y restauración [48893803008](https://github.com/phaletasss-max/Sefting/actions/runs/48893803008). Incluye reembolso electrónico de mostrador y archivo reconstruido por firma. Ninguna referencia implica despliegue activo.
 
 ## A. Controles obligatorios antes de montar
 
@@ -58,4 +58,4 @@ Responsable: elegir SHA aprobado, confirmar respaldo y restauración, ejecutar d
 
 ## F. Métricas
 
-Referencia documentada al corte: cierre formal 72/111 (64,86 %), indicador técnico ampliado 102/111 (91,89 %, incluye parciales). La integración de mejoras dentro de partes existentes no aumenta el número de partes contabilizadas. Meta ampliada 106/111 (95,50 %). Nuevos casos de PT-09.2 no son nuevas partes; una mejora no equivale a aceptación formal. El recuento se revisa contra criterios por PT, sin cerrar partes bloqueadas por el negocio.
+Referencia documentada al corte: cierre formal 72/111 (64,86 %); indicador técnico ampliado 102/111 (91,89 %, se muestra redondeado como 92 % e incluye parciales). La integración de mejoras dentro de partes existentes no aumenta el número de partes contabilizadas. HEAD documental actual `f4ebcda`; último SHA de código con CI/restauración completos `afbf1fb`. Meta ampliada 106/111 (95,50 %). Nuevos casos de PT-09.2 no son nuevas partes; una mejora no equivale a aceptación formal. El recuento se revisa contra criterios por PT, sin cerrar partes bloqueadas por el negocio.

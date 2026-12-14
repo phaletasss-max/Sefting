@@ -208,3 +208,6 @@ PT-20: candidato archivo de copia histórica posterior a firma con verificación
 
 
 Integración recuperada 2026-12-14: se verificó que `test/pt-20-archivo-version-firma` desciende de `feat/erp-montaje-integrado` y contiene siete commits posteriores. Se integró por fast-forward en `afbf1fb149112880c2f99a718f945b2055edcadf`. CI 48893802875 (281/281, typecheck, lint y build) y restauración PostgreSQL 48893803008 aprobados. Incluye reembolso electrónico contra cobro original y archivo privado de copia histórica reconstruida por firma. La rama de montaje queda en este SHA; no se aplicó SQL ni se desplegó a producción. La copia PDF reconstruida no es el documento exacto mostrado al firmante; PT-20 sigue abierto.
+
+
+Control de rama 2026-12-14: HEAD documental `f4ebcda84f96189adcebbc4ed2bc00f7fb495066` actualiza la matriz de aceptación y el alcance PT-20. El CI 49326694265 estaba en ejecución al registrar este apunte; no se presenta como verde. Última referencia de código con CI y restauración completos: `afbf1fb149112880c2f99a718f945b2055edcadf` (281/281; CI 48893802875 y restauración 48893803008). Indicador técnico ampliado: 102/111 = 91,89 %, redondeado a 92 %; cierre formal: 72/111 = 64,86 %. Se prioriza continuar con PT-20 (captura del documento antes de firmar) y PT-14/09 fiscal, sin sumar mejoras de partes existentes como cierres nuevos.

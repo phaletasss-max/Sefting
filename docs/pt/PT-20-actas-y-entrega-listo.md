@@ -48,3 +48,10 @@ Prueba integrada: cotización S/177, servicio realizado S/118 y diferido S/59; e
 PT-16/20: contexto inmutable por evento de firma, referencias de fotos y documentos, historial con anulaciones visibles y copia PDF histórica reconstruida por firma. El archivo tiene SHA-256, manifiesto, acceso limitado, creación no sobrescribible y descarga con verificación de integridad. CI [48893802875](https://github.com/phaletasss-max/Sefting/actions/runs/48893802875) y restauración [48893803008](https://github.com/phaletasss-max/Sefting/actions/runs/48893803008) aprobados.
 
 Limitación explícita: la copia es reconstruida después de firmar; no son los bytes exactos mostrados al firmante. Las huellas de fotos se calculan al reconstruir, no al capturar. No acredita firma digital ni consentimiento criptográfico. Falta captura atómica del documento previo, prueba de Storage/retención real y aceptación autenticada. PT-20 no se cierra todavía.
+
+
+## Ampliación PT-20 al 2026-12-14 (no cierra el PT)
+
+Integrado en `afbf1fb` y mantenido en HEAD documental `f4ebcda`: snapshot de contexto por evento de firma, historial de anulaciones y copia PDF reconstruida posterior, guardada con SHA-256 y manifiesto. CI de código `48893802875` (281/281, tipos, lint y build) y restauración `48893803008` aprobados para `afbf1fb`. El CI `49326694265` de HEAD documental se encontraba pendiente al corte.
+
+Límite técnico: no se archivan los bytes exactos que vio el firmante antes de firmar; las huellas de fotos se calculan durante la reconstrucción. No afirmar firma digital cualificada ni consentimiento criptográfico. Próximo trabajo: generar una vista previa final inmutable, presentar su hash al firmante y asociar el mismo hash al registro de firma dentro de una única operación transaccional, con almacenamiento privado y prueba de recuperación. Requiere revisar el flujo de firma actual antes de diseñar la migración; no activar en producción.
