@@ -47,7 +47,7 @@ alter view public.empresa_logo_publico set (security_invoker = true);
 -- vendedor. Se encapsula en una función privada, con rol y sesión validados, en vez de
 -- permitir que la vista invocadora lea las columnas de los comprobantes.
 create function privado.venta_fiscal_erp(p_venta uuid) returns boolean
-language plpgsql stable security definer set search_path = '' as $
+language plpgsql stable security definer set search_path = '' as $function$
 begin
   if auth.uid() is null or coalesce(privado.rol_sistema(), '') not in ('admin','vendedor','caja') then
     raise exception 'Acceso denegado' using errcode = '42501';
@@ -64,7 +64,7 @@ begin
     select 1 from public.notas_credito_erp n
     where n.venta_id = p_venta and n.ambiente = 'produccion' and n.estado = 'aceptado'
   );
-end $;
+end $function$;
 revoke all on function privado.venta_fiscal_erp(uuid) from public, anon, authenticated, service_role;
 grant execute on function privado.venta_fiscal_erp(uuid) to authenticated;
 
