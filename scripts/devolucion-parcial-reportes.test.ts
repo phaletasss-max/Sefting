@@ -7,6 +7,13 @@ test("PT-09.2: documentos originales, listado neto, CxC, dashboard y reportes co
   const {db,usar,superusuario}=await baseKardex();
   const venta=uuid(0x9611),solicitud=uuid(0x9612);
   try{
+    const vistas=(await db.query<{relname:string;reloptions:string[]}>(
+      `select c.relname,c.reloptions from pg_class c join pg_namespace n on n.oid=c.relnamespace
+       where n.nspname='public' and c.relkind='v' and c.relname=any($1::text[]) order by c.relname`,
+      [["acumulado_devolucion_erp","ajustes_devolucion_parcial_erp","costos_recuperados_devolucion_erp","empresa_logo_publico","empresa_publica","ventas_demo_ruc_erp"]],
+    )).rows;
+    assert.equal(vistas.length,6);
+    assert.ok(vistas.every(v=>v.reloptions?.includes("security_invoker=true")));
     await db.exec("insert into public.productos(legacy_id,nombre,categoria,marca,descripcion,unidad,tipo,activo,costo,precio_minorista) values ('DVP-5','Filtro prueba','Prueba','Prueba','','UND','almacenable',true,10,11.80)");
     await usar("admin");
     await comprar(db,uuid(0x9613),[{producto:"DVP-5",almacen:"principal",cantidad:"5",costo:"10"}]);
@@ -22,6 +29,11 @@ test("PT-09.2: documentos originales, listado neto, CxC, dashboard y reportes co
     assert.equal(Number(resumen.total_neto),23.6);
     assert.equal(Number(resumen.saldo),13.6);
     assert.equal(Number(resumen.ajuste_parcial),11.8);
+    const costoRecuperado=(await db.query<{costo_recuperado:number}>(
+      "select costo_recuperado from public.costos_recuperados_devolucion_erp where venta_id=$1",[venta],
+    )).rows;
+    assert.equal(costoRecuperado.length,1);
+    assert.ok(Number(costoRecuperado[0].costo_recuperado)>0);
     const dashboard=(await db.query<{r:{ventas_anio:number;cxc_pendiente:number;top_productos:{cantidad:number;base:number}[]}}>("select public.dashboard_erp('demo',extract(year from now() at time zone 'America/Lima')::int) r")).rows[0].r;
     assert.equal(dashboard.ventas_anio,23.6);
     assert.equal(dashboard.cxc_pendiente,13.6);
@@ -35,6 +47,8 @@ test("PT-09.2: documentos originales, listado neto, CxC, dashboard y reportes co
     const listado=(await db.query<{total_neto:number;saldo:number}>("select total_neto,saldo from public.ventas_demo_ruc_erp where id=$1",[venta])).rows[0];
     assert.equal(Number(listado.total_neto),23.6);
     assert.equal(Number(listado.saldo),13.6);
+    assert.equal((await db.query("select * from public.costos_recuperados_devolucion_erp where venta_id=$1",[venta])).rows.length,0);
+    assert.equal((await db.query("select * from public.ajustes_devolucion_parcial_erp where venta_id=$1",[venta])).rows.length,1);
     await usar("mecanico");
     assert.equal((await db.query("select * from public.ajustes_devolucion_parcial_erp")).rows.length,0);
   }finally{await db.close();}

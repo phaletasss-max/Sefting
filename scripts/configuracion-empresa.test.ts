@@ -98,6 +98,15 @@ test("la empresa y su logo se editan solo como admin y llegan a los PDF", async 
       await uno("select nombre as r from public.empresa_publica"),
       "Taller de Prueba S.A.C.",
     );
+    assert.equal(
+      await uno("select nombre as r from public.empresa"),
+      "Taller de Prueba S.A.C.",
+    );
+    await assert.rejects(
+      db.query("select cuentas_bancarias from public.empresa"),
+      /permission denied/,
+      "la vista pública no debe habilitar columnas internas de empresa",
+    );
 
     // Validaciones en la base.
     await como("admin");

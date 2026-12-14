@@ -76,6 +76,7 @@ test("los paquetes de inventario y taller se aplican en secuencia y actualizan e
     { nombre: "reembolso-parcial-banco", hasta: "20261211180000" },
     { nombre: "snapshot-firma-acta", hasta: "20261211182000" },
     { nombre: "archivo-version-firma-acta", hasta: "20261211184000" },
+    { nombre: "vistas-seguras-invocador", hasta: "20261214190000" },
   ];
   const base = "20261206000400";
   const diagnostico = readFileSync(
