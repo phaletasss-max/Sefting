@@ -13,7 +13,7 @@ export async function VersionesFirmaActa({client,visita,tipo,admin}:{client:Supa
   const agrupada=await client.rpc("archivos_versiones_firma_acta_erp",{p_visita:visita,p_tipo:tipo});
   const resumen=archivosVersionesFirmaActa.safeParse(agrupada.data);
   const consistente=resumen.success&&resumen.data.length===r.data.length&&r.data.every(v=>resumen.data.some(a=>a.firma===v.firma_id));
-  if(!agrupada.error&&consistente){
+  if(!agrupada.error&&resumen.success&&consistente){
    archivos=resumen.data;
   }else{
    // Compatibilidad temporal mientras la migración agrupada aún no esté aplicada en producción.
