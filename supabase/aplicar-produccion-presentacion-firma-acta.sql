@@ -24,9 +24,9 @@ end $$;
 -- ---------------------------------------------------------------------
 
 -- PT-20: acta firmada inmutable. El cliente firma un documento exacto, no uno reconstruido.
---   · Antes de firmar, el servidor genera el PDF vigente del acta y la base lo guarda en
+--   · Antes de firmar, el servidor genera el PDF vigente del acta y lo guarda (clave de servicio) en
 --     privado.presentaciones_firma_acta con su SHA-256 y la huella del contenido del acta
---     (contexto, fotos y referencias, el mismo cálculo que conserva cada firma).
+--     (lo que conserva cada firma más todo lo demás que imprime el acta).
 --   · La firma se registra con esa presentación en una sola transacción: la base rechaza la
 --     presentación vencida (30 minutos), de otra acta, o si el acta cambió desde que se generó.
 --   · Toda firma nueva exige su presentación; las firmas anteriores conservan presentacion_id
@@ -81,10 +81,31 @@ begin
 end $$;
 revoke all on function privado.contenido_firma_acta(uuid) from public,anon,authenticated,service_role;
 
+-- Huella de todo lo que imprime el acta: el contenido firmable más la hora de emisión, las
+-- firmas vigentes, la aprobación de la cotización y la venta con su comprobante. Si cualquiera
+-- cambia entre generar el documento y firmarlo, la firma se rechaza.
 create function privado.huella_contenido_acta(p_acta uuid) returns text
-language sql security definer set search_path = '' as $$
- select encode(sha256(convert_to(privado.contenido_firma_acta(p_acta)::text,'UTF8')),'hex');
-$$;
+language plpgsql security definer set search_path = '' as $$
+declare
+ a public.actas;
+ v public.visitas;
+ extra jsonb;
+begin
+ select * into strict a from public.actas where id=p_acta;
+ select * into strict v from public.visitas where id=a.visita_id;
+ extra:=jsonb_build_object(
+  'revisada_en',a.revisada_en,
+  'firmas',coalesce((select jsonb_agg(jsonb_build_object('id',f.id,'firmante',f.firmante,'nombre',f.nombre,
+     'documento',f.documento,'calidad',f.calidad,'ruta',f.ruta,'bytes',f.bytes,'registrada',f.registrada)
+     order by f.registrada,f.id) from public.firmas_acta f where f.acta_id=a.id and f.anulada is null),'[]'::jsonb),
+  'aprobacion',(select jsonb_build_object('en',q.aprobada_en,'nombre',q.aprobada_nombre,'medio',q.aprobada_medio)
+     from public.cotizaciones_erp q where q.id=v.cotizacion_aprobada_id),
+  'cotizacion_anterior',(select c.id from public.cotizaciones c where c.visita_id=v.id order by c.id limit 1),
+  'venta',case when a.tipo='salida' then (select public.documento_venta_erp(t.id) from public.ventas_taller t
+     where t.visita_id=v.id and t.anulada is null order by t.id limit 1) end);
+ return encode(sha256(convert_to(jsonb_build_object('contenido',privado.contenido_firma_acta(p_acta),
+  'impresion',extra)::text,'UTF8')),'hex');
+end $$;
 revoke all on function privado.huella_contenido_acta(uuid) from public,anon,authenticated,service_role;
 
 -- La copia por firma usa el mismo cálculo (resultado idéntico al de 20261211182000).
@@ -163,15 +184,20 @@ end $$;
 revoke all on function public.huella_acta_firma_erp(uuid, text) from public,anon,authenticated,service_role;
 grant execute on function public.huella_acta_firma_erp(uuid, text) to authenticated;
 
--- Guarda el PDF exacto que se mostrará al firmante.
-create function public.presentar_acta_firma_erp(p_visita uuid, p_tipo text, p_pdf text, p_sha256 text, p_contenido text)
+-- Guarda el PDF exacto que se mostrará al firmante. Solo lo llama el servidor de la app con la
+-- clave de servicio, después de generar el PDF él mismo: un usuario no puede subir otro PDF.
+-- El servidor comprueba la huella del contenido antes y después de generarlo; la firma vuelve a
+-- compararla con el acta vigente.
+create function public.presentar_acta_firma_servicio(p_visita uuid, p_tipo text, p_actor uuid,
+ p_pdf text, p_sha256 text, p_contenido text)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
  a public.actas;
  bytes_pdf bytea;
  p privado.presentaciones_firma_acta;
 begin
- if coalesce(privado.rol_sistema(), '') not in ('admin', 'vendedor') then
+ if not exists (select 1 from public.perfiles where id = p_actor and activo
+   and rol in ('admin', 'vendedor') and not debe_cambiar_password) then
   raise exception 'Acceso denegado' using errcode = '42501';
  end if;
  if p_tipo is null or p_tipo not in ('ingreso', 'salida') then
@@ -182,7 +208,8 @@ begin
  if a.tipo = 'ingreso' and a.revision = '{}'::jsonb then
   raise exception 'El acta de ingreso se firma cuando se emite, después de la autorización del cliente' using errcode = '22023';
  end if;
- if p_pdf is null or length(p_pdf) > 11184812 or coalesce(p_sha256, '') !~ '^[0-9a-f]{64}$' then
+ if p_pdf is null or length(p_pdf) > 11184812 or coalesce(p_sha256, '') !~ '^[0-9a-f]{64}$'
+   or coalesce(p_contenido, '') !~ '^[0-9a-f]{64}$' then
   raise exception 'Documento inválido' using errcode = '22023';
  end if;
  bytes_pdf := decode(p_pdf, 'base64');
@@ -191,16 +218,13 @@ begin
    or encode(sha256(bytes_pdf), 'hex') <> p_sha256 then
   raise exception 'Integridad del documento inválida' using errcode = '22023';
  end if;
- if p_contenido is distinct from privado.huella_contenido_acta(a.id) then
-  raise exception 'El acta cambió mientras se generaba el documento; vuelve a generarlo' using errcode = '22023';
- end if;
  insert into privado.presentaciones_firma_acta(acta_id, visita_id, tipo, pdf, sha256, contenido_sha256, registrada_por)
- values (a.id, a.visita_id, a.tipo, bytes_pdf, p_sha256, p_contenido, auth.uid())
+ values (a.id, a.visita_id, a.tipo, bytes_pdf, p_sha256, p_contenido, p_actor)
  returning * into p;
  return jsonb_build_object('id', p.id, 'sha256', p.sha256, 'registrada', p.registrada, 'bytes', octet_length(p.pdf));
 end $$;
-revoke all on function public.presentar_acta_firma_erp(uuid, text, text, text, text) from public,anon,authenticated,service_role;
-grant execute on function public.presentar_acta_firma_erp(uuid, text, text, text, text) to authenticated;
+revoke all on function public.presentar_acta_firma_servicio(uuid, text, uuid, text, text, text) from public,anon,authenticated,service_role;
+grant execute on function public.presentar_acta_firma_servicio(uuid, text, uuid, text, text, text) to service_role;
 
 -- Firma sobre el documento presentado, en una sola transacción.
 create function public.registrar_firmas_acta(p_visita uuid, p_tipo text, p_firmas jsonb, p_presentacion uuid)
@@ -224,6 +248,9 @@ begin
  select * into p from privado.presentaciones_firma_acta where id = p_presentacion;
  if not found or p.acta_id <> a.id then
   raise exception 'El documento presentado no corresponde a esta acta' using errcode = '22023';
+ end if;
+ if p.registrada_por <> auth.uid() then
+  raise exception 'Firma sobre el documento que preparaste tú; vuelve a generarlo' using errcode = '22023';
  end if;
  if p.registrada < clock_timestamp() - interval '30 minutes' then
   raise exception 'El documento presentado venció; vuelve a generarlo' using errcode = '22023';
@@ -264,7 +291,7 @@ begin
   raise exception 'La huella del documento no coincide' using errcode = '22023';
  end if;
  return jsonb_build_object('id', p.id, 'visita', p.visita_id, 'tipo', p.tipo, 'sha256', p.sha256,
-  'registrada', p.registrada, 'pdf', encode(p.pdf, 'base64'));
+  'registrada', p.registrada, 'pdf', replace(encode(p.pdf, 'base64'), chr(10), ''));
 end $$;
 revoke all on function public.presentacion_firma_acta_erp(uuid) from public,anon,authenticated,service_role;
 grant execute on function public.presentacion_firma_acta_erp(uuid) to authenticated;

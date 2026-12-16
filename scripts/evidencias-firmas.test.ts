@@ -15,8 +15,11 @@ import {
 } from "../src/lib/sistema/evidencias.ts";
 import { procesarFirma } from "../src/lib/sistema/evidencias-servidor.ts";
 import { datosActaVisita } from "../src/lib/sistema/actas.ts";
-import { huella, reconstruirVersionFirma } from "../src/lib/sistema/archivo-version-firma.ts";
-import {versionesFirmaActa} from "../src/lib/sistema/versiones-firma-acta.ts";
+import {
+  huella,
+  reconstruirVersionFirma,
+} from "../src/lib/sistema/archivo-version-firma.ts";
+import { versionesFirmaActa } from "../src/lib/sistema/versiones-firma-acta.ts";
 import { renderActa } from "../src/lib/sistema/actas-pdf.ts";
 import { renderActaCompacta } from "../src/lib/sistema/acta-compacta-pdf.ts";
 import { prepararLogo } from "../src/lib/sistema/documentos-venta/logo.ts";
@@ -96,19 +99,37 @@ test("las firmas en pantalla identifican al firmante, nada se borra y se imprime
       /se firma cuando se emite/,
     );
     const visita = (await ingresar([]))!;
-    // PT-20: cada firma se registra sobre el PDF exacto presentado antes de firmar. Aquí el
-    // PDF es ficticio; la base solo exige cabecera, tamaño y huella.
+    // PT-20: cada firma se registra sobre el PDF exacto presentado antes de firmar. Lo guarda
+    // el servidor con la clave de servicio en nombre del usuario; aquí el PDF es ficticio.
     const presentados = new Map<string, Buffer>();
+    const comoServicio = async <T>(sql: string, valores: unknown[]) => {
+      await db.exec("reset role; set role service_role");
+      try {
+        return await uno<T>(sql, valores);
+      } finally {
+        await db.exec("reset role; set role authenticated");
+      }
+    };
+    const guardarPresentacion = (valores: unknown[]) =>
+      comoServicio<{ id: string; sha256: string }>(
+        "select public.presentar_acta_firma_servicio($1,$2,$3,$4,$5,$6) r",
+        valores,
+      );
     const presentar = async (tipo: "ingreso" | "salida") => {
       const contenido = await uno<string>(
         "select public.huella_acta_firma_erp($1,$2) r",
         [visita, tipo],
       );
+      const actor = await uno<string>("select auth.uid()::text r");
       const pdf = Buffer.from("%PDF-1.4 documento ficticio " + randomUUID());
-      const r = await uno<{ id: string; sha256: string }>(
-        "select public.presentar_acta_firma_erp($1,$2,$3,$4,$5) r",
-        [visita, tipo, pdf.toString("base64"), huella(pdf), contenido],
-      );
+      const r = await guardarPresentacion([
+        visita,
+        tipo,
+        actor,
+        pdf.toString("base64"),
+        huella(pdf),
+        contenido,
+      ]);
       presentados.set(r!.id, pdf);
       return r!.id;
     };
@@ -143,13 +164,20 @@ test("las firmas en pantalla identifican al firmante, nada se borra y se imprime
       /PNG de hasta 512 KB/,
     );
     await assert.rejects(
-      firmar([{ firmante: "cliente", ruta: await firma("image/png", 600_000) }]),
+      firmar([
+        { firmante: "cliente", ruta: await firma("image/png", 600_000) },
+      ]),
       /PNG de hasta 512 KB/,
     );
     await assert.rejects(
       firmar([{ firmante: "testigo", ruta: await firma() }]),
       /Indica quién firma/,
     );
+    const huellaIngreso = () =>
+      uno<string>("select public.huella_acta_firma_erp($1,'ingreso') r", [
+        visita,
+      ]);
+    const huellaSinFirmas = await huellaIngreso();
     assert.equal(
       await firmar([
         { firmante: "cliente", ruta: await firma() },
@@ -157,6 +185,8 @@ test("las firmas en pantalla identifican al firmante, nada se borra y se imprime
       ]),
       2,
     );
+    // El PDF imprime las firmas vigentes: registrar una cambia la huella del contenido.
+    assert.notEqual(await huellaIngreso(), huellaSinFirmas);
     const guardadas = (
       await db.query<{
         firmante: string;
@@ -183,18 +213,46 @@ test("las firmas en pantalla identifican al firmante, nada se borra y se imprime
         calidad: "taller",
       },
     ]);
-    const versiones=async(tipo:"ingreso"|"salida")=>versionesFirmaActa.parse(await uno("select public.versiones_firma_acta_erp($1,$2) r",[visita,tipo]));
-    const original=await versiones("ingreso");
-    const resumenInicial=await uno<Array<{firma:string;sha256:string|null;bytes:number|null;anulada:string|null}>>(
-      "select public.archivos_versiones_firma_acta_erp($1,'ingreso') r",[visita]
+    const versiones = async (tipo: "ingreso" | "salida") =>
+      versionesFirmaActa.parse(
+        await uno("select public.versiones_firma_acta_erp($1,$2) r", [
+          visita,
+          tipo,
+        ]),
+      );
+    const original = await versiones("ingreso");
+    const resumenInicial = await uno<
+      Array<{
+        firma: string;
+        sha256: string | null;
+        bytes: number | null;
+        anulada: string | null;
+      }>
+    >("select public.archivos_versiones_firma_acta_erp($1,'ingreso') r", [
+      visita,
+    ]);
+    assert.equal(resumenInicial?.length, 2);
+    assert.ok(
+      resumenInicial?.every((x) => x.sha256 === null && x.bytes === null),
     );
-    assert.equal(resumenInicial?.length,2);
-    assert.ok(resumenInicial?.every(x=>x.sha256===null&&x.bytes===null));
-    assert.equal(original.length,2);
-    assert.ok(original.every(x=>x.fotos.length===5&&x.contexto.vehiculo.placa==="FIR101"&&x.contexto.actas.length===1));
-    assert.ok(original.every(x=>x.contexto.trabajos.length===0));
+    assert.equal(original.length, 2);
+    assert.ok(
+      original.every(
+        (x) =>
+          x.fotos.length === 5 &&
+          x.contexto.vehiculo.placa === "FIR101" &&
+          x.contexto.actas.length === 1,
+      ),
+    );
+    assert.ok(original.every((x) => x.contexto.trabajos.length === 0));
     await db.exec("reset role");
-    await assert.rejects(db.query("update privado.versiones_firma_acta set contexto='{}' where firma_id=$1",[original[0].firma_id]),/inmutable/);
+    await assert.rejects(
+      db.query(
+        "update privado.versiones_firma_acta set contexto='{}' where firma_id=$1",
+        [original[0].firma_id],
+      ),
+      /inmutable/,
+    );
     await como("vendedor");
     // Una firma vigente por firmante; caja no firma; solo el admin anula.
     await assert.rejects(
@@ -215,10 +273,7 @@ test("las firmas en pantalla identifican al firmante, nada se borra y se imprime
       /permission denied/,
     );
     await como("caja");
-    await assert.rejects(
-      firmar([]),
-      /Acceso denegado/,
-    );
+    await assert.rejects(firmar([]), /Acceso denegado/);
     assert.equal(
       await uno<number>("select count(*)::int r from public.firmas_acta"),
       2,
@@ -228,17 +283,17 @@ test("las firmas en pantalla identifican al firmante, nada se borra y se imprime
       await uno<number>("select count(*)::int r from public.firmas_acta"),
       0,
     );
-    await assert.rejects(uno("select public.versiones_firma_acta_erp($1,'ingreso') r",[visita]),/Acceso denegado/);
+    await assert.rejects(
+      uno("select public.versiones_firma_acta_erp($1,'ingreso') r", [visita]),
+      /Acceso denegado/,
+    );
     await como("admin");
     await uno("select public.anular_firma_acta($1,'Firma ilegible') r", [
       idTaller,
     ]);
     const nueva = `vehiculo/${v}/firma-${randomUUID()}.png`;
     await subir(nueva, "image/png", 18_000);
-    assert.equal(
-      await firmar([{ firmante: "taller", ruta: nueva }]),
-      1,
-    );
+    assert.equal(await firmar([{ firmante: "taller", ruta: nueva }]), 1);
     assert.equal(
       await uno<string>(
         `select f.nombre r from public.firmas_acta f join public.actas a on a.id=f.acta_id
@@ -256,38 +311,90 @@ test("las firmas en pantalla identifican al firmante, nada se borra y se imprime
       ]),
       /Genera el documento a firmar/,
     );
-    const contenido = await uno<string>(
+    const contenido = (await uno<string>(
       "select public.huella_acta_firma_erp($1,'ingreso') r",
       [visita],
-    );
+    ))!;
+    const actorAdmin = (await uno<string>("select auth.uid()::text r"))!;
     const falso = Buffer.from("%PDF-1.4 otro");
+    // Un usuario no puede guardar el PDF: solo el servidor de la app.
     await assert.rejects(
-      uno("select public.presentar_acta_firma_erp($1,'ingreso',$2,$3,$4) r", [
+      uno(
+        "select public.presentar_acta_firma_servicio($1,'ingreso',$2,$3,$4,$5) r",
+        [
+          visita,
+          actorAdmin,
+          falso.toString("base64"),
+          huella(falso),
+          contenido,
+        ],
+      ),
+      /permission denied/,
+    );
+    await assert.rejects(
+      guardarPresentacion([
         visita,
+        "ingreso",
+        actorAdmin,
         falso.toString("base64"),
         "0".repeat(64),
         contenido,
       ]),
       /Integridad del documento/,
     );
+    const noPdf = Buffer.from("no es pdf");
     await assert.rejects(
-      uno("select public.presentar_acta_firma_erp($1,'ingreso',$2,$3,$4) r", [
+      guardarPresentacion([
         visita,
-        Buffer.from("no es pdf").toString("base64"),
-        huella(Buffer.from("no es pdf")),
+        "ingreso",
+        actorAdmin,
+        noPdf.toString("base64"),
+        huella(noPdf),
         contenido,
       ]),
       /Integridad del documento/,
     );
     await assert.rejects(
-      uno("select public.presentar_acta_firma_erp($1,'ingreso',$2,$3,$4) r", [
+      guardarPresentacion([
         visita,
+        "ingreso",
+        actorAdmin,
         falso.toString("base64"),
         huella(falso),
-        "f".repeat(64),
+        "x",
       ]),
-      /cambió mientras se generaba/,
+      /Documento inválido/,
     );
+    for (const actor of [
+      "00000000-0000-4000-8000-000000000904",
+      "00000000-0000-4000-8000-000000000903",
+      randomUUID(),
+    ])
+      await assert.rejects(
+        guardarPresentacion([
+          visita,
+          "ingreso",
+          actor,
+          falso.toString("base64"),
+          huella(falso),
+          contenido,
+        ]),
+        /Acceso denegado/,
+      );
+    // El documento lo firma quien lo preparó.
+    const deAdmin = await presentar("ingreso");
+    await como("vendedor");
+    const otra = `vehiculo/${v}/firma-${randomUUID()}.png`;
+    await subir(otra, "image/png", 18_000);
+    await assert.rejects(
+      uno("select public.registrar_firmas_acta($1,'ingreso',$2,$3) r", [
+        visita,
+        [{ firmante: "taller", ruta: otra }],
+        deAdmin,
+      ]),
+      /que preparaste tú/,
+    );
+    await como("admin");
     // Si el acta cambia después de presentar el documento, la firma se rechaza.
     const vigente = await presentar("ingreso");
     await db.exec("reset role");
@@ -296,7 +403,10 @@ test("las firmas en pantalla identifican al firmante, nada se borra y se imprime
       [visita],
     );
     await assert.rejects(
-      db.query("update privado.presentaciones_firma_acta set sha256='x' where id=$1", [vigente]),
+      db.query(
+        "update privado.presentaciones_firma_acta set sha256='x' where id=$1",
+        [vigente],
+      ),
       /inmutable/,
     );
     await como("admin");
@@ -337,12 +447,13 @@ test("las firmas en pantalla identifican al firmante, nada se borra y se imprime
     );
     await como("admin");
 
-    const posteriores=await versiones("ingreso");
-    assert.equal(posteriores.length,3);
-    for(const x of original){
-      const p=posteriores.find(y=>y.firma_id===x.firma_id);
-      assert.deepEqual(p?.contexto,x.contexto);assert.deepEqual(p?.fotos,x.fotos);
-      if(x.firma_id===idTaller)assert.ok(p?.anulada);
+    const posteriores = await versiones("ingreso");
+    assert.equal(posteriores.length, 3);
+    for (const x of original) {
+      const p = posteriores.find((y) => y.firma_id === x.firma_id);
+      assert.deepEqual(p?.contexto, x.contexto);
+      assert.deepEqual(p?.fotos, x.fotos);
+      if (x.firma_id === idTaller) assert.ok(p?.anulada);
     }
     // Salida: firmas junto con el acta de salida (quien recibe).
     await db.exec("reset role");
@@ -375,7 +486,10 @@ test("las firmas en pantalla identifican al firmante, nada se borra y se imprime
     ]);
     assert.equal(
       await firmarEn("salida", [
-        { firmante: "cliente", ruta: await firma("image/png", pngFirma.length) },
+        {
+          firmante: "cliente",
+          ruta: await firma("image/png", pngFirma.length),
+        },
       ]),
       1,
     );
@@ -388,55 +502,120 @@ test("las firmas en pantalla identifican al firmante, nada se borra y se imprime
       "Rosa Díaz/conductor",
     );
 
-    const salida=await versiones("salida");
-    assert.equal(salida.length,1);assert.equal(salida[0].contexto.actas[0].tipo,"salida");
-    assert.equal(salida[0].firma.nombre,"Rosa Díaz");
-    assert.equal(salida[0].contexto.trabajos.length,0);
+    const salida = await versiones("salida");
+    assert.equal(salida.length, 1);
+    assert.equal(salida[0].contexto.actas[0].tipo, "salida");
+    assert.equal(salida[0].firma.nombre, "Rosa Díaz");
+    assert.equal(salida[0].contexto.trabajos.length, 0);
     assert.ok(salida[0].referencias.detalle_entrega);
     // Reconstrucción real del PDF: valida firma, todas las fotos y manifiesto SHA-256.
-    const jpgFoto = await sharp(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240"><rect width="320" height="240" fill="#789"/></svg>')).jpeg().toBuffer();
+    const jpgFoto = await sharp(
+      Buffer.from(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240"><rect width="320" height="240" fill="#789"/></svg>',
+      ),
+    )
+      .jpeg()
+      .toBuffer();
     const objetos = new Map<string, Uint8Array>([
       [salida[0].firma.ruta, pngFirma],
       // JPEG real completado hasta el tamaño que declara el objeto de Storage.
-      ...salida[0].fotos.map(f => [f.ruta, Buffer.concat([jpgFoto, Buffer.alloc(f.bytes - jpgFoto.length)])] as [string, Uint8Array]),
+      ...salida[0].fotos.map(
+        (f) =>
+          [
+            f.ruta,
+            Buffer.concat([jpgFoto, Buffer.alloc(f.bytes - jpgFoto.length)]),
+          ] as [string, Uint8Array],
+      ),
     ]);
     const reconstruida = await reconstruirVersionFirma(
       salida[0],
-      async ruta => objetos.get(ruta) ?? null,
+      async (ruta) => objetos.get(ruta) ?? null,
       new Date("2026-12-14T12:00:00.000Z"),
     );
     assert.equal(huella(reconstruida.pdf), reconstruida.sha256);
     assert.equal(reconstruida.manifiesto.firma, huella(pngFirma));
-    assert.deepEqual(Object.keys(reconstruida.manifiesto.fotos).sort(), salida[0].fotos.map(f => f.id).sort());
+    assert.deepEqual(
+      Object.keys(reconstruida.manifiesto.fotos).sort(),
+      salida[0].fotos.map((f) => f.id).sort(),
+    );
     assert.ok((await PDFDocument.load(reconstruida.pdf)).getPageCount() >= 2);
     await assert.rejects(
       reconstruirVersionFirma(salida[0], async () => null, new Date()),
       /Firma no verificable/,
     );
     // Archivo de copia: permisos, manifiesto, huella e inmutabilidad. Los bytes son un PDF ficticio.
-    const doc=await PDFDocument.create();doc.addPage();const bytes=await doc.save();
-    const hash=huella(bytes),base64=Buffer.from(bytes).toString("base64");
-    const version=salida[0],manifest={firma:"a".repeat(64),fotos:Object.fromEntries(version.fotos.map(f=>[f.id,"b".repeat(64)]))};
-    const guardar=(sha:string)=>uno("select public.archivar_version_firma_servicio($1,$2,$3,$4,$5) r",[version.firma_id,"00000000-0000-4000-8000-000000000901",base64,sha,manifest]);
-    await assert.rejects(guardar(hash),/permission denied/);
+    const doc = await PDFDocument.create();
+    doc.addPage();
+    const bytes = await doc.save();
+    const hash = huella(bytes),
+      base64 = Buffer.from(bytes).toString("base64");
+    const version = salida[0],
+      manifest = {
+        firma: "a".repeat(64),
+        fotos: Object.fromEntries(
+          version.fotos.map((f) => [f.id, "b".repeat(64)]),
+        ),
+      };
+    const guardar = (sha: string) =>
+      uno("select public.archivar_version_firma_servicio($1,$2,$3,$4,$5) r", [
+        version.firma_id,
+        "00000000-0000-4000-8000-000000000901",
+        base64,
+        sha,
+        manifest,
+      ]);
+    await assert.rejects(guardar(hash), /permission denied/);
     await db.exec("reset role; set role service_role");
-    await assert.rejects(guardar("0".repeat(64)),/Integridad del PDF/);
-    assert.equal(await guardar(hash),hash);assert.equal(await guardar(hash),hash);
+    await assert.rejects(guardar("0".repeat(64)), /Integridad del PDF/);
+    assert.equal(await guardar(hash), hash);
+    assert.equal(await guardar(hash), hash);
     await como("caja");
-    const archivado=await uno<{sha256:string;pdf:string}>("select public.archivo_version_firma_erp($1,true) r",[version.firma_id]);
-    assert.equal(archivado?.sha256,hash);assert.equal(huella(Buffer.from(archivado!.pdf,"base64")),hash);
-    const resumenArchivado=await uno<Array<{firma:string;sha256:string|null;bytes:number|null;anulada:string|null}>>(
-      "select public.archivos_versiones_firma_acta_erp($1,'salida') r",[visita]
+    const archivado = await uno<{ sha256: string; pdf: string }>(
+      "select public.archivo_version_firma_erp($1,true) r",
+      [version.firma_id],
     );
-    assert.equal(resumenArchivado?.length,1);
+    assert.equal(archivado?.sha256, hash);
+    assert.equal(huella(Buffer.from(archivado!.pdf, "base64")), hash);
+    const resumenArchivado = await uno<
+      Array<{
+        firma: string;
+        sha256: string | null;
+        bytes: number | null;
+        anulada: string | null;
+      }>
+    >("select public.archivos_versiones_firma_acta_erp($1,'salida') r", [
+      visita,
+    ]);
+    assert.equal(resumenArchivado?.length, 1);
     assert.deepEqual(
-      {firma:resumenArchivado?.[0].firma,sha256:resumenArchivado?.[0].sha256,bytes:resumenArchivado?.[0].bytes},
-      {firma:version.firma_id,sha256:hash,bytes:bytes.length}
+      {
+        firma: resumenArchivado?.[0].firma,
+        sha256: resumenArchivado?.[0].sha256,
+        bytes: resumenArchivado?.[0].bytes,
+      },
+      { firma: version.firma_id, sha256: hash, bytes: bytes.length },
     );
     await como("mecanico");
-    await assert.rejects(uno("select public.archivo_version_firma_erp($1,true) r",[version.firma_id]),/Acceso denegado/);
-    await assert.rejects(uno("select public.archivos_versiones_firma_acta_erp($1,'salida') r",[visita]),/Acceso denegado/);
-    await db.exec("reset role");await assert.rejects(db.query("delete from privado.archivos_version_firma_acta where firma_id=$1",[version.firma_id]),/inmutable/);
+    await assert.rejects(
+      uno("select public.archivo_version_firma_erp($1,true) r", [
+        version.firma_id,
+      ]),
+      /Acceso denegado/,
+    );
+    await assert.rejects(
+      uno("select public.archivos_versiones_firma_acta_erp($1,'salida') r", [
+        visita,
+      ]),
+      /Acceso denegado/,
+    );
+    await db.exec("reset role");
+    await assert.rejects(
+      db.query(
+        "delete from privado.archivos_version_firma_acta where firma_id=$1",
+        [version.firma_id],
+      ),
+      /inmutable/,
+    );
     await como("vendedor");
     // PDF: el acta impresa lleva las dos firmas digitales y la detallada también.
     const datos = datosActaVisita.parse(

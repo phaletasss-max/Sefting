@@ -11,6 +11,7 @@ import {
 import { procesarFoto } from "@/lib/sistema/evidencias-servidor";
 import { subirFirmasFormulario } from "@/lib/sistema/evidencias-subida";
 import { generarPdfActa } from "@/lib/sistema/acta-documento";
+import { adminClient } from "@/lib/sistema/admin";
 
 export type Subida = { ruta: string; error?: never } | { error: string };
 
@@ -155,13 +156,14 @@ const faltaFuncion = (error: { code?: string }) =>
 
 /**
  * Genera el PDF vigente del acta y lo guarda tal cual, con su SHA-256, para mostrarlo al
- * firmante. La base rechaza guardarlo si el acta cambió mientras se generaba.
+ * firmante. Solo el servidor guarda el PDF (clave de servicio, en nombre del usuario): así nadie
+ * puede presentar un PDF propio. Si el acta cambia mientras se genera, no se guarda.
  */
 export async function prepararFirmaActa(
   previo: EstadoPresentacion,
   form: FormData,
 ): Promise<EstadoPresentacion> {
-  const { client } = await requireAccess();
+  const { client, profile } = await requireAccess();
   const intento = previo.intento + 1;
   const fallo = (error: string): EstadoPresentacion => ({
     estado: "inicio",
@@ -184,13 +186,29 @@ export async function prepararFirmaActa(
         "No se pudo preparar el documento.",
       ),
     );
-  const documento = await generarPdfActa(client, visita, tipo);
+  const servicio = adminClient();
+  if (!servicio)
+    return fallo(
+      "La firma en pantalla no está configurada en este servidor. Imprime el acta y fírmala en papel.",
+    );
+  const documento = await generarPdfActa(client, visita, tipo, {
+    estricto: true,
+  });
   if (!documento.ok)
     return fallo(documento.mensaje ?? "No se pudo generar el documento.");
-  const sha256 = createHash("sha256").update(documento.pdf).digest("hex");
-  const r = await client.rpc("presentar_acta_firma_erp", {
+  const despues = await client.rpc("huella_acta_firma_erp", {
     p_visita: visita,
     p_tipo: tipo,
+  });
+  if (despues.error || despues.data !== huella.data)
+    return fallo(
+      "El acta cambió mientras se generaba el documento; vuelve a generarlo.",
+    );
+  const sha256 = createHash("sha256").update(documento.pdf).digest("hex");
+  const r = await servicio.rpc("presentar_acta_firma_servicio", {
+    p_visita: visita,
+    p_tipo: tipo,
+    p_actor: profile.id,
     p_pdf: Buffer.from(documento.pdf).toString("base64"),
     p_sha256: sha256,
     p_contenido: huella.data,

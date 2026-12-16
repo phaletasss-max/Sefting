@@ -8,7 +8,7 @@ import {
 } from "./detalle-entrega";
 import { renderActa } from "./actas-pdf";
 import { renderActaCompacta } from "./acta-compacta-pdf";
-import { evidenciaParaPdf } from "./evidencias-acta";
+import { EvidenciaIncompleta, evidenciaParaPdf } from "./evidencias-acta";
 import {
   aprobacionCotizacion,
   lineasConformidad,
@@ -38,12 +38,14 @@ const falla = (status: number, mensaje: string | null = null): PdfActa => ({
  * PDF vigente del acta de ingreso o salida de una visita, con el cliente del usuario.
  * Lo usan la ruta /sistema/documento/[tipo]/[id] y el documento que se presenta antes de
  * firmar (PT-20), para que ambos sean exactamente el mismo documento.
+ * «estricto» (documento para firmar): falla si falta cualquier evidencia o referencia, en vez
+ * de imprimir el acta incompleta.
  */
 export async function generarPdfActa(
   client: Client,
   id: string,
   tipo: "ingreso" | "salida",
-  opciones: { detalle?: boolean } = {},
+  opciones: { detalle?: boolean; estricto?: boolean } = {},
 ): Promise<PdfActa> {
   const { data, error } = await client.rpc("acta_visita_erp", {
     p_visita: id,
@@ -104,7 +106,13 @@ export async function generarPdfActa(
     /^\d{11}$/.test(datos.data.empresa.ruc);
   const detalle = !!opciones.detalle || !configurada;
   // PT-16: firmas en pantalla (y fotos) del bucket privado, con el cliente del usuario.
-  const evidencia = await evidenciaParaPdf(client, id, tipo);
+  let evidencia;
+  try {
+    evidencia = await evidenciaParaPdf(client, id, tipo, !!opciones.estricto);
+  } catch (e) {
+    if (e instanceof EvidenciaIncompleta) return falla(409, e.message);
+    throw e;
+  }
   const placa = datos.data.vehiculo.placa;
   if (detalle || !logo)
     return {
@@ -158,6 +166,8 @@ export async function generarPdfActa(
     .select("revisada_en")
     .eq("id", acta.data.id)
     .maybeSingle();
+  if (opciones.estricto && emision.error)
+    return falla(409, "No se pudo consultar la emisión del acta");
   const refs: ReferenciasActa = {
     acta: acta.data.id,
     orden: ot.data?.codigo,
