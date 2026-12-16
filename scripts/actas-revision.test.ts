@@ -514,6 +514,42 @@ test("las actas guardan la revisión, quién firma y la conformidad, y se imprim
       [visita3],
     );
 
+    // Una OT cancelada retira la autorización aunque la visita siga «aprobado»:
+    // el acta de ingreso ya no se emite.
+    const visita4 = await uno<string>(
+      "select public.ingresar_visita_ot($1)::text as r",
+      [
+        {
+          vehiculo_id: vehiculo,
+          kilometraje: 1800,
+          combustible: "1/2",
+          motivo_ingreso: "Revisión general",
+        },
+      ],
+    );
+    for (const estado of ["cotizado", "aprobado"])
+      await db.query("select public.avanzar_visita($1)", [
+        { id: visita4, estado, descripcion: "Diagnóstico", subtotal: "50" },
+      ]);
+    await como("admin");
+    await db.query(
+      "select public.cancelar_ot(o.id,'Cliente desiste') from public.ordenes_trabajo o where o.visita_id=$1",
+      [visita4],
+    );
+    assert.equal(
+      await uno<string>("select estado as r from public.visitas where id=$1", [
+        visita4,
+      ]),
+      "aprobado",
+    );
+    await assert.rejects(
+      db.query("select public.completar_acta($1,'ingreso',$2)", [
+        visita4,
+        acta("ingreso", { combustible: "1/2" }),
+      ]),
+      /se emite cuando el cliente autoriza la cotización/,
+    );
+
     await como("admin");
     const listado = await db.query(
       "select id,tipo,visita_id,registrada,kilometraje,conforme,vehiculo_id,cliente_id from public.actas order by registrada desc,id limit 25",

@@ -543,9 +543,10 @@ export default async function Visit({
         // PT-20/21: sin revisión, el ingreso es la recepción preliminar; el acta se emite y
         // firma cuando el cliente autoriza la cotización (la base lo exige).
         const preliminar = act.tipo === "ingreso" && !act.revisada;
+        // La base comprueba además la cotización vigente (aprobada o convertida).
         const autorizada =
-          !!visit.cotizacion_aprobada_id ||
-          ["aprobado", "en_proceso", "listo"].includes(visit.estado);
+          ["aprobado", "en_proceso", "listo"].includes(visit.estado) &&
+          orders.data?.estado !== "cancelado";
         const titulo =
           act.tipo === "ingreso"
             ? preliminar
