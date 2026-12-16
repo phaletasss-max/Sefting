@@ -514,6 +514,44 @@ test("las actas guardan la revisión, quién firma y la conformidad, y se imprim
       [visita3],
     );
 
+    // Con el vehículo ya entregado, el acta de ingreso no se emite aunque la cotización
+    // siga aprobada (se simula la entrega para aislar la condición).
+    const visita5 = await uno<string>(
+      "select public.ingresar_visita_ot($1)::text as r",
+      [
+        {
+          vehiculo_id: vehiculo,
+          kilometraje: 1750,
+          combustible: "1/2",
+          motivo_ingreso: "Revisión general",
+        },
+      ],
+    );
+    for (const estado of ["cotizado", "aprobado"])
+      await db.query("select public.avanzar_visita($1)", [
+        { id: visita5, estado, descripcion: "Diagnóstico", subtotal: "50" },
+      ]);
+    await db.exec("reset role");
+    await db.query(
+      "update public.visitas set estado='entregado', salida=now() where id=$1",
+      [visita5],
+    );
+    assert.equal(
+      await uno<string>(
+        "select estado as r from public.cotizaciones_erp where visita_id=$1 and presupuesto_global",
+        [visita5],
+      ),
+      "aprobada",
+    );
+    await como("vendedor");
+    await assert.rejects(
+      db.query("select public.completar_acta($1,'ingreso',$2)", [
+        visita5,
+        acta("ingreso", { combustible: "1/2" }),
+      ]),
+      /se emite cuando el cliente autoriza la cotización/,
+    );
+
     // Una OT cancelada retira la autorización aunque la visita siga «aprobado»:
     // el acta de ingreso ya no se emite.
     const visita4 = await uno<string>(

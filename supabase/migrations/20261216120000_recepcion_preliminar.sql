@@ -25,9 +25,11 @@ begin
   -- Emisión del acta de ingreso: exige la autorización vigente del cliente, con el mismo
   -- criterio que avanzar_visita usa para generar la orden. No basta visitas.estado: cancelar la
   -- OT o corregir la cotización retiran la aprobación sin que el estado lo refleje siempre.
+  -- Tampoco se emite con el vehículo ya entregado o retirado.
   if new.tipo = 'ingreso' and new.revision <> '{}'::jsonb
      and (tg_op = 'INSERT' or old.revision = '{}'::jsonb) then
-    select exists (
+    select v.salida is null and v.estado in ('aprobado', 'en_proceso', 'listo')
+      and exists (
         select 1 from public.cotizaciones_erp q
         where q.visita_id = v.id and q.estado in ('aprobada', 'convertida')
           and ((q.presupuesto_global and v.cotizacion_aprobada_id is null)
