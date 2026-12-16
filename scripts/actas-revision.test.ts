@@ -12,7 +12,10 @@ import {
 import { PDFDocument } from "pdf-lib";
 import { prepararLogo } from "../src/lib/sistema/documentos-venta/logo.ts";
 import { renderActa } from "../src/lib/sistema/actas-pdf.ts";
-import { detalleEntrega,referenciasEntrega } from "../src/lib/sistema/detalle-entrega.ts";
+import {
+  detalleEntrega,
+  referenciasEntrega,
+} from "../src/lib/sistema/detalle-entrega.ts";
 
 const ids = {
   admin: "00000000-0000-4000-8000-000000000701",
@@ -185,9 +188,44 @@ test("las actas guardan la revisión, quién firma y la conformidad, y se imprim
     await como("mecanico");
     await assert.rejects(ingresar(conDano), /no autorizada/i);
     await como("admin");
-    const visita = await ingresar(conDano);
+    // PT-20/21: al recibir no se emite el acta de ingreso, solo la recepción preliminar.
+    await assert.rejects(
+      ingresar(conDano),
+      /se emite cuando el cliente autoriza la cotización/,
+    );
+    const visita = await ingresar({ combustible: "1/4" });
     assert.ok(visita);
+
+    // Trabajo, venta y entrega con conformidad.
+    await como("vendedor");
+    const avanzar = (estado: string, extra: object = {}) =>
+      db.query("select public.avanzar_visita($1)", [
+        { id: visita, estado, ...extra },
+      ]);
+    await avanzar("cotizado", {
+      descripcion: "Cambio de aceite",
+      subtotal: "100",
+    });
+    const emitir = () =>
+      db.query("select public.completar_acta($1,'ingreso',$2)", [
+        visita,
+        conDano,
+      ]);
+    await assert.rejects(
+      emitir(),
+      /se emite cuando el cliente autoriza la cotización/,
+    );
+    await avanzar("aprobado");
+    await emitir();
     await db.exec("reset role");
+    assert.equal(
+      (
+        await db.query<{ emitida: boolean }>(
+          "select revisada_en is not null as emitida from public.actas where tipo='ingreso'",
+        )
+      ).rows[0].emitida,
+      true,
+    );
     assert.deepEqual(
       (
         await db.query(
@@ -204,17 +242,7 @@ test("las actas guardan la revisión, quién firma y la conformidad, y se imprim
       },
     );
 
-    // Trabajo, venta y entrega con conformidad.
     await como("vendedor");
-    const avanzar = (estado: string, extra: object = {}) =>
-      db.query("select public.avanzar_visita($1)", [
-        { id: visita, estado, ...extra },
-      ]);
-    await avanzar("cotizado", {
-      descripcion: "Cambio de aceite",
-      subtotal: "100",
-    });
-    await avanzar("aprobado");
     await avanzar("en_proceso", {
       operador_id: ids.mecanico,
       instrucciones: "Cambiar aceite y filtro",
@@ -323,17 +351,30 @@ test("las actas guardan la revisión, quién firma y la conformidad, y se imprim
       ],
     );
     assert.equal(datos.orden?.mecanico, "Perfil mecanico");
-    const copia=detalleEntrega.parse(await uno("select public.detalle_entrega_acta_erp($1) r",[visita]));
-    assert.equal(copia.venta,venta);
-    assert.deepEqual(copia.lineas,datos.trabajos);
-    assert.equal(referenciasEntrega(copia).lineas.length,2);
-    assert.equal(referenciasEntrega(copia).lineas[1].unidad,"UND");
+    const copia = detalleEntrega.parse(
+      await uno("select public.detalle_entrega_acta_erp($1) r", [visita]),
+    );
+    assert.equal(copia.venta, venta);
+    assert.deepEqual(copia.lineas, datos.trabajos);
+    assert.equal(referenciasEntrega(copia).lineas.length, 2);
+    assert.equal(referenciasEntrega(copia).lineas[1].unidad, "UND");
     await como("mecanico");
-    await assert.rejects(db.query("select public.detalle_entrega_acta_erp($1)",[visita]),/Acceso denegado/);
+    await assert.rejects(
+      db.query("select public.detalle_entrega_acta_erp($1)", [visita]),
+      /Acceso denegado/,
+    );
     await db.exec("reset role");
-    await assert.rejects(db.query("delete from privado.detalles_entrega_acta where id=$1",[copia.acta]),/inmutable/);
+    await assert.rejects(
+      db.query("delete from privado.detalles_entrega_acta where id=$1", [
+        copia.acta,
+      ]),
+      /inmutable/,
+    );
     await como("caja");
-    assert.deepEqual(await uno("select public.detalle_entrega_acta_erp($1) r",[visita]),copia);
+    assert.deepEqual(
+      await uno("select public.detalle_entrega_acta_erp($1) r", [visita]),
+      copia,
+    );
     for (const tipo of ["ingreso", "salida"] as const) {
       const pdf = Buffer.from(await renderActa(datos, tipo));
       assert.equal(pdf.subarray(0, 5).toString(), "%PDF-");
@@ -392,6 +433,25 @@ test("las actas guardan la revisión, quién firma y la conformidad, y se imprim
       ],
     );
     const completa = acta("ingreso", { combustible: "lleno" });
+    // Sin la autorización del cliente, la recepción no se convierte en acta.
+    await assert.rejects(
+      db.query("select public.completar_acta($1,'ingreso',$2)", [
+        visita2,
+        completa,
+      ]),
+      /se emite cuando el cliente autoriza la cotización/,
+    );
+    await db.query("select public.avanzar_visita($1)", [
+      {
+        id: visita2,
+        estado: "cotizado",
+        descripcion: "Diagnóstico",
+        subtotal: "50",
+      },
+    ]);
+    await db.query("select public.avanzar_visita($1)", [
+      { id: visita2, estado: "aprobado" },
+    ]);
     await db.query("select public.completar_acta($1,'ingreso',$2)", [
       visita2,
       completa,

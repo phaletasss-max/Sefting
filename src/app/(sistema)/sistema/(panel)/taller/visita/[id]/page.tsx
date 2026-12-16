@@ -23,7 +23,7 @@ import { describirDano } from "@/lib/sistema/danos-vehiculo";
 import { completarActa } from "./actions";
 import type { PropuestaMantenimiento } from "@/lib/sistema/mantenimiento-propuesta";
 import { EvidenciasVisita, FirmasActa } from "./evidencias";
-import {VersionesFirmaActa} from "./versiones-firma";
+import { VersionesFirmaActa } from "./versiones-firma";
 import {
   estadosCotizacion,
   fechaVigenciaCotizacion,
@@ -540,9 +540,17 @@ export default async function Visit({
         </p>
       )}
       {actas.map((act) => {
+        // PT-20/21: sin revisión, el ingreso es la recepción preliminar; el acta se emite y
+        // firma cuando el cliente autoriza la cotización (la base lo exige).
+        const preliminar = act.tipo === "ingreso" && !act.revisada;
+        const autorizada =
+          !!visit.cotizacion_aprobada_id ||
+          ["aprobado", "en_proceso", "listo"].includes(visit.estado);
         const titulo =
           act.tipo === "ingreso"
-            ? "Acta de ingreso"
+            ? preliminar
+              ? "Recepción preliminar del vehículo"
+              : "Acta de ingreso"
             : "Acta de salida y conformidad";
         const observados = act.revisada
           ? puntosDe(act.revisada).filter(
@@ -604,6 +612,12 @@ export default async function Visit({
                   de control.
                 </p>
               )
+            ) : preliminar ? (
+              <p className="erp-muted">
+                {autorizada
+                  ? "El cliente ya autorizó la cotización: registra la revisión para emitir el acta de ingreso y firmarla."
+                  : "Vehículo recibido para diagnóstico. El acta de ingreso se emite y firma cuando el cliente autorice la cotización."}
+              </p>
             ) : (
               <p className="erp-muted">
                 Acta registrada sin la revisión del vehículo.
@@ -652,11 +666,24 @@ export default async function Visit({
               tipo={act.tipo as "ingreso" | "salida"}
               firmanteNombre={act.firmante_nombre}
               rol={profile.rol}
+              firmable={!preliminar}
             />
-            {["admin","vendedor","caja"].includes(profile.rol)&& (act.tipo==="ingreso"||act.tipo==="salida")&&<VersionesFirmaActa client={client} visita={visit.id} tipo={act.tipo} admin={profile.rol==="admin"}/>}
-            {puedeActas && !act.revisada && (
+            {["admin", "vendedor", "caja"].includes(profile.rol) &&
+              (act.tipo === "ingreso" || act.tipo === "salida") && (
+                <VersionesFirmaActa
+                  client={client}
+                  visita={visit.id}
+                  tipo={act.tipo}
+                  admin={profile.rol === "admin"}
+                />
+              )}
+            {puedeActas && !act.revisada && (!preliminar || autorizada) && (
               <Desplegable
-                etiqueta="Completar revisión del acta"
+                etiqueta={
+                  preliminar
+                    ? "Emitir acta de ingreso"
+                    : "Completar revisión del acta"
+                }
                 etiquetaAbierta="Cancelar"
               >
                 <FormularioActa
@@ -668,7 +695,9 @@ export default async function Visit({
                     ...(act.tipo === "salida" ? inicialSalida : {}),
                     combustible: act.combustible,
                   }}
-                  boton="Guardar revisión"
+                  boton={
+                    preliminar ? "Emitir acta de ingreso" : "Guardar revisión"
+                  }
                   adicionales={adicionales}
                 />
               </Desplegable>

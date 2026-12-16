@@ -3,6 +3,7 @@ import { z } from "zod";
 import { redirect } from "next/navigation";
 import {
   actaDesdeFormulario,
+  nivelesCombustible,
   valoresFormulario,
   type EstadoActa,
 } from "@/lib/sistema/actas";
@@ -130,7 +131,13 @@ const ingresoActa = z.object({
   observaciones: notes.default(""),
   motivo_ingreso: z.string().trim().min(3).max(500),
   problemas_reportados: z.string().trim().max(2000).default(""),
+  combustible: z.enum(nivelesCombustible),
 });
+/**
+ * PT-20/21: el ingreso registra la recepción preliminar (km, combustible, motivo y fotos). La
+ * revisión, el firmante y las firmas forman el acta de ingreso, que se emite desde la visita
+ * cuando el cliente autoriza la cotización; la base rechaza emitirla antes.
+ */
 export async function registrarIngreso(
   previo: EstadoActa,
   form: FormData,
@@ -145,31 +152,17 @@ export async function registrarIngreso(
   const base = ingresoActa.safeParse(valores);
   if (!base.success)
     return fallo(
-      "Revisa el kilometraje y escribe el motivo de ingreso (3 a 500 caracteres).",
+      "Revisa el kilometraje, el combustible y escribe el motivo de ingreso (3 a 500 caracteres).",
     );
-  const acta = actaDesdeFormulario(valores, "ingreso");
-  if (!acta.ok) return fallo(acta.error);
-  // PT-16.1: las cuatro caras y el tablero se guardan con el acta, en la misma transacción.
+  // PT-16.1: las cuatro caras y el tablero se guardan con la recepción, en la misma transacción.
   if (valores.foto_pendiente === "si")
     return fallo("Espera a que terminen de subir las fotos.");
   const fotos = fotosDesdeFormulario(valores.fotos, base.data.vehiculo_id);
   if (!fotos.ok) return fallo(fotos.error);
   const faltan = avisoFotosFaltantes(fotos.fotos);
   if (faltan) return fallo(faltan);
-  // PT-16.3: firmas dibujadas en pantalla (opcionales; se puede firmar en papel).
-  const firmas = await subirFirmasFormulario(
-    client,
-    base.data.vehiculo_id,
-    valores,
-  );
-  if (!firmas.ok) return fallo(firmas.error);
   const result = await client.rpc("ingresar_visita_evidencia", {
-    p: {
-      ...base.data,
-      ...acta.datos,
-      fotos: fotos.fotos,
-      firmas: firmas.firmas,
-    },
+    p: { ...base.data, fotos: fotos.fotos },
   });
   if (result.error)
     return fallo(mensajeBase(result.error, "No se pudo registrar el ingreso."));

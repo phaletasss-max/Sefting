@@ -55,3 +55,17 @@ Limitación explícita: la copia es reconstruida después de firmar; no son los 
 Integrado en `afbf1fb` y mantenido en HEAD documental `f4ebcda`: snapshot de contexto por evento de firma, historial de anulaciones y copia PDF reconstruida posterior, guardada con SHA-256 y manifiesto. CI de código `48893802875` (281/281, tipos, lint y build) y restauración `48893803008` aprobados para `afbf1fb`. El CI `49326694265` de HEAD documental se encontraba pendiente al corte.
 
 Límite técnico: no se archivan los bytes exactos que vio el firmante antes de firmar; las huellas de fotos se calculan durante la reconstrucción. No afirmar firma digital cualificada ni consentimiento criptográfico. Próximo trabajo: generar una vista previa final inmutable, presentar su hash al firmante y asociar el mismo hash al registro de firma dentro de una única operación transaccional, con almacenamiento privado y prueba de recuperación. Requiere revisar el flujo de firma actual antes de diseñar la migración; no activar en producción.
+
+## Recepción preliminar antes de autorizar (2026-12-16, no cierra el PT)
+
+Migración `20261216120000_recepcion_preliminar` (paquete `aplicar-produccion-recepcion-preliminar.sql`, **pendiente de aplicar en producción**).
+
+- **Recepción:** el formulario del vehículo registra solo kilometraje, combustible, motivo, fallas, observaciones y fotos obligatorias («Registrar recepción»). No lleva lista de control, daños, llaves, firmante ni firmas.
+- **Emisión del acta de ingreso:** en la visita, «Emitir acta de ingreso» (`completar_acta`) aparece solo con la cotización aprobada. La base lo exige con un trigger: `cotizacion_aprobada_id` o estado `aprobado`, `en_proceso` o `listo`. La hora de emisión queda en `actas.revisada_en`, la fija la base y no cambia.
+- **Firmas:** la base rechaza firmar el acta de ingreso mientras sea recepción preliminar.
+- **PDF:** antes de emitir, se titula «RECEPCIÓN PRELIMINAR». Después muestra la hora de recepción, la de emisión del acta y la de aprobación de la cotización (quién y por qué medio), y nunca presenta una aprobación posterior como anterior. Las actas anteriores dicen «No registrada (acta anterior)».
+- **Retiro sin trabajo:** sigue cerrando la visita sin acta de ingreso firmada.
+- **Compatibilidad:** la ruta del PDF consulta `revisada_en` aparte, de modo que el código funciona aunque producción no tenga aún la columna; la regla en la base rige al aplicar el paquete.
+- **Pruebas:** `ruta-taller`, `actas-revision`, `evidencias-firmas` y `catalogos-editables` cubren el rechazo antes de autorizar, la emisión después y la firma solo del acta emitida.
+
+Pendiente: acta firmada inmutable (bytes exactos del PDF al firmar) y aceptación manual.

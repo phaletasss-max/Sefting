@@ -14,7 +14,12 @@ import {
   dibujarDiagramaDanos,
   numeroZona,
 } from "./diagrama-danos-pdf.ts";
-import { textoConstancia, type ReferenciasActa } from "./acta-comercial.ts";
+import {
+  esRecepcionPreliminar,
+  textoConstancia,
+  textoCotizacionIngreso,
+  type ReferenciasActa,
+} from "./acta-comercial.ts";
 import { marcaAguaEmpresa } from "./marca-agua-pdf.ts";
 import {
   anexoFotografico,
@@ -86,9 +91,13 @@ export async function renderActaCompacta(
     bold = await doc.embedFont(StandardFonts.HelveticaBold),
     img = await doc.embedPng(logo),
     firmas = plantilla ? {} : await incrustarFirmas(doc, evidencia);
+  // Antes de registrar la revisión, el documento de ingreso es solo la recepción preliminar.
+  const preliminar = tipo === "ingreso" && esRecepcionPreliminar(d, plantilla);
   const titulo =
     tipo === "ingreso"
-      ? "ACTA DE INGRESO DE VEHÍCULO"
+      ? preliminar
+        ? "RECEPCIÓN PRELIMINAR DE VEHÍCULO"
+        : "ACTA DE INGRESO DE VEHÍCULO"
       : "ACTA DE CONFORMIDAD DE SERVICIOS";
   doc.setTitle(titulo);
   const a = d.actas.find((x) => x.tipo === tipo),
@@ -312,9 +321,35 @@ export async function renderActaCompacta(
     ],
     ["Teléfono", dato(d.cliente.telefono)],
   ]);
+  // Texto de estado actual cuando no consta la aprobación de la cotización.
+  const textoCotizacionActual = () =>
+    d.cotizacion
+      ? d.cotizacion.rechazada
+        ? "Cotización rechazada (estado actual)."
+        : ["aprobado", "en_proceso", "listo", "entregado"].includes(
+              d.visita.estado,
+            )
+          ? "Cotización aprobada (estado actual, no acredita aprobación previa al ingreso)."
+          : "Cotización registrada (estado actual)."
+      : ref.cotizacion
+        ? // Sin cotización anterior, la referencia es la cotización aprobada de la visita.
+          "Cotización aprobada " +
+          ref.cotizacion +
+          " (estado actual, no acredita aprobación previa al ingreso)."
+        : "Sin cotización registrada.";
   if (tipo === "ingreso") {
     ficha([
-      ["Fecha y hora de ingreso", fecha(a?.registrada)],
+      ["Recepción del vehículo", fecha(a?.registrada)],
+      [
+        "Emisión del acta",
+        plantilla
+          ? fecha(null)
+          : preliminar
+            ? "Pendiente: requiere la autorización del cliente"
+            : ref.revisadaEn
+              ? fecha(ref.revisadaEn)
+              : "No registrada (acta anterior)",
+      ],
       ["Kilometraje", a ? a.kilometraje + " km" : "________ km"],
       ["Combustible", dato(a?.combustible)],
       ["Llaves recibidas", rev?.llaves == null ? "_____" : String(rev.llaves)],
@@ -335,26 +370,19 @@ export async function renderActaCompacta(
     parrafo(
       plantilla
         ? "N.° __________  [ ] Aprobada   [ ] Pendiente"
-        : d.cotizacion
-          ? d.cotizacion.rechazada
-            ? "Cotización rechazada (estado actual)."
-            : ["aprobado", "en_proceso", "listo", "entregado"].includes(
-                  d.visita.estado,
-                )
-              ? "Cotización aprobada (estado actual, no acredita aprobación previa al ingreso)."
-              : "Cotización registrada (estado actual)."
-          : ref.cotizacion
-            ? // Sin cotización anterior, la referencia es la cotización aprobada de la visita.
-              "Cotización aprobada " +
-              ref.cotizacion +
-              " (estado actual, no acredita aprobación previa al ingreso)."
-            : "Sin cotización registrada.",
+        : (textoCotizacionIngreso(d, ref) ?? textoCotizacionActual()),
       9,
     );
     if (plantilla) {
       parrafo("Trabajos autorizados / referencia al detalle:", 9, bold);
       renglones(2);
     } else if (d.cotizacion) parrafo(d.cotizacion.descripcion, 9);
+    if (preliminar)
+      parrafo(
+        "Esta constancia registra la recepción preliminar para diagnóstico. No es el acta de ingreso: el acta se emite al registrar la revisión del vehículo, una vez autorizados los trabajos.",
+        9,
+        bold,
+      );
     parrafo(
       "Se deja constancia de la recepción física y del estado visible registrado. La recepción por sí sola no autoriza reparaciones.",
       9,

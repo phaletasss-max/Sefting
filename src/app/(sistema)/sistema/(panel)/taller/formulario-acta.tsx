@@ -37,8 +37,9 @@ export type EvidenciaActa = {
 
 /**
  * Formulario de un acta de ingreso o de salida.
- * «modo»: ingreso o salida normal, retiro sin trabajo (pide el motivo) o completar
- * un acta ya registrada (sin kilometraje ni observaciones).
+ * «modo»: ingreso (recepción preliminar: sin revisión, daños, firmante ni firmas, que se
+ * registran al emitir el acta tras la autorización), salida normal, retiro sin trabajo (pide el
+ * motivo) o completar un acta ya registrada (sin kilometraje ni observaciones).
  */
 export function FormularioActa({
   accion,
@@ -96,6 +97,8 @@ export function FormularioActa({
     : null;
   const salida = tipo === "salida";
   const quien = salida ? "recibe" : "entrega";
+  // PT-20/21: la recepción no emite el acta de ingreso.
+  const recepcion = modo === "ingreso";
 
   return (
     <form
@@ -171,96 +174,110 @@ export function FormularioActa({
           ))}
         </select>
       </label>
-      <label>
-        Llaves entregadas
-        <input
-          name="llaves"
-          type="number"
-          inputMode="numeric"
-          min={0}
-          max={99}
-          defaultValue={valor("llaves", inicial.revision?.llaves)}
-        />
-      </label>
+      {!recepcion && (
+        <label>
+          Llaves entregadas
+          <input
+            name="llaves"
+            type="number"
+            inputMode="numeric"
+            min={0}
+            max={99}
+            defaultValue={valor("llaves", inicial.revision?.llaves)}
+          />
+        </label>
+      )}
 
-      <fieldset className="erp-acta-span erp-acta-grupo">
-        <legend>
-          {salida
-            ? "Estado del vehículo al entregarlo"
-            : "Estado del vehículo al recibirlo"}
-        </legend>
+      {recepcion ? (
         <p className="erp-muted text-sm erp-acta-span">
-          Marca «Con daño» o «Falta» en lo que corresponda y descríbelo abajo
-          {salida && inicial.revision
-            ? "; viene marcado como estaba al ingreso"
-            : ""}
-          .
+          Esto registra la recepción preliminar para el diagnóstico. El acta de
+          ingreso (estado de cada punto, daños, llaves y firmas) se emite desde
+          la visita cuando el cliente autorice la cotización. Las fotos dejan
+          constancia del estado del vehículo al recibirlo.
         </p>
-        <input
-          type="hidden"
-          name="revision_adicionales"
-          value={JSON.stringify(adicionales)}
-        />
-        <div className="erp-table-wrap erp-acta-span">
-          <table className="erp-revision">
-            <thead>
-              <tr>
-                <th scope="col">Punto</th>
-                {estadosRevision.map(([clave, etiqueta]) => (
-                  <th scope="col" key={clave}>
-                    {etiqueta}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {puntosDe(null, adicionales).map(([clave, etiqueta]) => {
-                const marcado = valor(
-                  `revision_${clave}`,
-                  inicial.revision?.items[clave] ?? "bien",
-                );
-                return (
-                  <tr key={clave}>
-                    <th scope="row">{etiqueta}</th>
-                    {estadosRevision.map(([estadoPunto, nombreEstado]) => (
-                      <td key={estadoPunto}>
-                        <input
-                          type="radio"
-                          name={`revision_${clave}`}
-                          value={estadoPunto}
-                          defaultChecked={marcado === estadoPunto}
-                          aria-label={`${etiqueta}: ${nombreEstado}`}
-                          required
-                        />
-                      </td>
+      ) : (
+        <>
+          <fieldset className="erp-acta-span erp-acta-grupo">
+            <legend>
+              {salida
+                ? "Estado del vehículo al entregarlo"
+                : "Estado del vehículo al recibirlo"}
+            </legend>
+            <p className="erp-muted text-sm erp-acta-span">
+              Marca «Con daño» o «Falta» en lo que corresponda y descríbelo
+              abajo
+              {salida && inicial.revision
+                ? "; viene marcado como estaba al ingreso"
+                : ""}
+              .
+            </p>
+            <input
+              type="hidden"
+              name="revision_adicionales"
+              value={JSON.stringify(adicionales)}
+            />
+            <div className="erp-table-wrap erp-acta-span">
+              <table className="erp-revision">
+                <thead>
+                  <tr>
+                    <th scope="col">Punto</th>
+                    {estadosRevision.map(([clave, etiqueta]) => (
+                      <th scope="col" key={clave}>
+                        {etiqueta}
+                      </th>
                     ))}
                   </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-        <label className="erp-acta-span">
-          Daños y faltantes
-          <textarea
-            name="detalle"
-            maxLength={1000}
-            placeholder="Ej.: rayón en la puerta trasera izquierda; falta el aro delantero derecho"
-            defaultValue={valor("detalle", inicial.revision?.detalle)}
-          />
-        </label>
-        <label className="erp-acta-span">
-          Objetos y documentos que quedan en el vehículo
-          <input
-            name="objetos"
-            maxLength={500}
-            placeholder="Ej.: tarjeta de propiedad, SOAT, botiquín"
-            defaultValue={valor("objetos", inicial.revision?.objetos)}
-          />
-        </label>
-      </fieldset>
+                </thead>
+                <tbody>
+                  {puntosDe(null, adicionales).map(([clave, etiqueta]) => {
+                    const marcado = valor(
+                      `revision_${clave}`,
+                      inicial.revision?.items[clave] ?? "bien",
+                    );
+                    return (
+                      <tr key={clave}>
+                        <th scope="row">{etiqueta}</th>
+                        {estadosRevision.map(([estadoPunto, nombreEstado]) => (
+                          <td key={estadoPunto}>
+                            <input
+                              type="radio"
+                              name={`revision_${clave}`}
+                              value={estadoPunto}
+                              defaultChecked={marcado === estadoPunto}
+                              aria-label={`${etiqueta}: ${nombreEstado}`}
+                              required
+                            />
+                          </td>
+                        ))}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <label className="erp-acta-span">
+              Daños y faltantes
+              <textarea
+                name="detalle"
+                maxLength={1000}
+                placeholder="Ej.: rayón en la puerta trasera izquierda; falta el aro delantero derecho"
+                defaultValue={valor("detalle", inicial.revision?.detalle)}
+              />
+            </label>
+            <label className="erp-acta-span">
+              Objetos y documentos que quedan en el vehículo
+              <input
+                name="objetos"
+                maxLength={500}
+                placeholder="Ej.: tarjeta de propiedad, SOAT, botiquín"
+                defaultValue={valor("objetos", inicial.revision?.objetos)}
+              />
+            </label>
+          </fieldset>
 
-      <InspeccionDanos inicial={danos} borrador={borrador} />
+          <InspeccionDanos inicial={danos} borrador={borrador} />
+        </>
+      )}
       {evidencia && (
         <CapturaFotos
           vehiculo={evidencia.vehiculo}
@@ -274,47 +291,49 @@ export function FormularioActa({
           }
         />
       )}
-      <fieldset className="erp-acta-span erp-acta-grupo">
-        <legend>Quién {quien} el vehículo por el cliente</legend>
-        <label>
-          Nombre completo
-          <input
-            name="firmante_nombre"
-            maxLength={120}
-            required={salida}
-            autoComplete="off"
-            defaultValue={valor("firmante_nombre", inicial.firmante_nombre)}
-          />
-        </label>
-        <label>
-          DNI o RUC
-          <input
-            name="firmante_documento"
-            maxLength={20}
-            inputMode="numeric"
-            autoComplete="off"
-            defaultValue={valor(
-              "firmante_documento",
-              inicial.firmante_documento,
-            )}
-          />
-        </label>
-        <label>
-          En calidad de
-          <select
-            name="firmante_calidad"
-            required={salida}
-            defaultValue={valor("firmante_calidad", inicial.firmante_calidad)}
-          >
-            <option value="">Selecciona</option>
-            {calidadesFirmante.map(([clave, etiqueta]) => (
-              <option key={clave} value={clave}>
-                {etiqueta}
-              </option>
-            ))}
-          </select>
-        </label>
-      </fieldset>
+      {!recepcion && (
+        <fieldset className="erp-acta-span erp-acta-grupo">
+          <legend>Quién {quien} el vehículo por el cliente</legend>
+          <label>
+            Nombre completo
+            <input
+              name="firmante_nombre"
+              maxLength={120}
+              required={salida}
+              autoComplete="off"
+              defaultValue={valor("firmante_nombre", inicial.firmante_nombre)}
+            />
+          </label>
+          <label>
+            DNI o RUC
+            <input
+              name="firmante_documento"
+              maxLength={20}
+              inputMode="numeric"
+              autoComplete="off"
+              defaultValue={valor(
+                "firmante_documento",
+                inicial.firmante_documento,
+              )}
+            />
+          </label>
+          <label>
+            En calidad de
+            <select
+              name="firmante_calidad"
+              required={salida}
+              defaultValue={valor("firmante_calidad", inicial.firmante_calidad)}
+            >
+              <option value="">Selecciona</option>
+              {calidadesFirmante.map(([clave, etiqueta]) => (
+                <option key={clave} value={clave}>
+                  {etiqueta}
+                </option>
+              ))}
+            </select>
+          </label>
+        </fieldset>
+      )}
 
       {salida && (
         <fieldset className="erp-acta-span erp-acta-grupo">
@@ -369,7 +388,7 @@ export function FormularioActa({
           />
         </label>
       )}
-      {evidencia && (
+      {evidencia && !recepcion && (
         <FirmasPantalla
           quien={quien}
           inicial={{

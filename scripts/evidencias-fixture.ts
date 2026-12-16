@@ -108,7 +108,28 @@ export function datosActa(
   );
   assert.ok(r.ok, r.ok ? "" : r.error);
   // PT-21.1: el ingreso exige el motivo, que queda en la orden de trabajo.
+  // PT-20/21: al recibir solo se registra la recepción (como el formulario del panel); la
+  // revisión y el firmante forman el acta de ingreso, que se emite tras la autorización.
   return tipo === "ingreso"
-    ? { motivo_ingreso: "Mantenimiento preventivo", ...r.datos }
+    ? {
+        motivo_ingreso: "Mantenimiento preventivo",
+        combustible: r.datos.combustible,
+      }
     : r.datos;
+}
+
+/** Acta de ingreso completa, para emitirla con completar_acta después de la autorización. */
+export function actaIngreso(cambios: Record<string, string> = {}) {
+  const r = actaDesdeFormulario(
+    {
+      combustible: "1/2",
+      ...Object.fromEntries(
+        puntosRevision.map(([clave]) => [`revision_${clave}`, "bien"]),
+      ),
+      ...cambios,
+    },
+    "ingreso",
+  );
+  assert.ok(r.ok, r.ok ? "" : r.error);
+  return r.datos;
 }

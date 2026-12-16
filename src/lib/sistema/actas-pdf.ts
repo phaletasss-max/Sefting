@@ -1,3 +1,4 @@
+import { esRecepcionPreliminar } from "./acta-comercial.ts";
 import {
   PDFDocument,
   StandardFonts,
@@ -110,7 +111,13 @@ export async function renderActa(
   const acta = datos.actas.find((a) => a.tipo === tipo);
   const ingreso = datos.actas.find((a) => a.tipo === "ingreso");
   const salida = tipo === "salida";
-  const titulo = salida ? "ACTA DE SALIDA Y CONFORMIDAD" : "ACTA DE INGRESO";
+  // PT-20/21: sin revisión registrada, el ingreso es la recepción preliminar, no el acta.
+  const preliminar = !salida && esRecepcionPreliminar(datos, plantilla);
+  const titulo = salida
+    ? "ACTA DE SALIDA Y CONFORMIDAD"
+    : preliminar
+      ? "RECEPCIÓN PRELIMINAR"
+      : "ACTA DE INGRESO";
 
   const doc = await PDFDocument.create();
   doc.setTitle(`${titulo} · ${datos.vehiculo.placa}`);
@@ -285,7 +292,14 @@ export async function renderActa(
   );
   const anchoTitulo = 196;
   caja(margen + util - anchoTitulo, y, anchoTitulo, 58, fondo);
-  derecha(titulo, margen + util - 8, y - 16, salida ? 9.5 : 11, negrita, vino);
+  derecha(
+    titulo,
+    margen + util - 8,
+    y - 16,
+    salida || preliminar ? 9.5 : 11,
+    negrita,
+    vino,
+  );
   derecha(
     `Placa ${datos.vehiculo.placa}`,
     margen + util - 8,
@@ -695,7 +709,11 @@ export async function renderActa(
       }
       y -= 6;
     } else if (plantilla) renglones(3);
-    else parrafo("Sin líneas de venta verificadas; no se certifican trabajos a partir de la cotización.", 9);
+    else
+      parrafo(
+        "Sin líneas de venta verificadas; no se certifican trabajos a partir de la cotización.",
+        9,
+      );
     if (!plantilla && datos.aviso_trabajos) parrafo(datos.aviso_trabajos, 9);
     if (datos.orden?.mecanico)
       parrafo(`Responsable del trabajo: ${datos.orden.mecanico}`, 8.3);

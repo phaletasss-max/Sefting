@@ -9,6 +9,7 @@ import { renderActa } from "@/lib/sistema/actas-pdf";
 import { renderActaCompacta } from "@/lib/sistema/acta-compacta-pdf";
 import { evidenciaParaPdf } from "@/lib/sistema/evidencias-acta";
 import {
+  aprobacionCotizacion,
   lineasConformidad,
   coincideDetalle,
   type ReferenciasActa,
@@ -136,7 +137,7 @@ export async function GET(
       const cotizacionErp = aprobada.data?.cotizacion_aprobada_id
         ? await client
             .from("cotizaciones_erp")
-            .select("codigo,version")
+            .select("codigo,version,aprobada_en,aprobada_nombre,aprobada_medio")
             .eq("id", aprobada.data.cotizacion_aprobada_id)
             .maybeSingle()
         : { data: null, error: null };
@@ -151,6 +152,13 @@ export async function GET(
         return new Response("No se pudo verificar las referencias del acta", {
           status: 409,
         });
+      // Hora de emisión del acta (migración 20261216120000). Se consulta aparte: si la base
+      // todavía no tiene la columna, el acta se imprime como «no registrada» en vez de fallar.
+      const emision = await client
+        .from("actas")
+        .select("revisada_en")
+        .eq("id", acta.data.id)
+        .maybeSingle();
       const refs: ReferenciasActa = {
         acta: acta.data.id,
         orden: ot.data?.codigo,
@@ -158,6 +166,12 @@ export async function GET(
         cotizacion: cotizacionErp.data
           ? referenciaCotizacion(cotizacionErp.data)
           : cotizacion.data?.id,
+        // Recepción preliminar: emisión real del acta y aprobación real de la cotización.
+        revisadaEn: emision.error
+          ? null
+          : ((emision.data as { revisada_en?: string | null } | null)
+              ?.revisada_en ?? null),
+        aprobacion: aprobacionCotizacion.safeParse(cotizacionErp.data).data ?? null,
       };
       if (copia) {
         Object.assign(refs, referenciasEntrega(copia));

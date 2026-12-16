@@ -203,7 +203,16 @@ test("catálogos: puntos del acta, servicios y categorías se editan sin program
       "ingreso",
     );
     assert.ok(nuevo.ok, nuevo.ok ? "" : nuevo.error);
-    const visita = await ingresar(nuevo.ok ? nuevo.datos : {});
+    // PT-20/21: se recibe el vehículo y el acta se emite tras la autorización del cliente.
+    const visita = await ingresar({ combustible: "1/2" });
+    for (const estado of ["cotizado", "aprobado"])
+      await db.query("select public.avanzar_visita($1)", [
+        { id: visita, estado, descripcion: "Diagnóstico", subtotal: "50" },
+      ]);
+    await db.query("select public.completar_acta($1,'ingreso',$2)", [
+      visita,
+      nuevo.ok ? nuevo.datos : {},
+    ]);
     const guardada = revisionGuardada.parse(
       await uno(
         "select revision as r from public.actas where visita_id = $1 and tipo = 'ingreso'",

@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { type DatosActaVisita } from "./actas.ts";
 import {
   ventaParaDocumento,
@@ -54,6 +55,12 @@ export type ReferenciasActa = {
   lineas?: LineaConformidad[];
   /** Nota visible cuando la venta cambió después de la entrega. */
   aviso?: string;
+  /**
+   * Recepción preliminar (PT-20/21): hora en que la base fijó la revisión del acta (su emisión)
+   * y aprobación real de la cotización. null = no registrada.
+   */
+  revisadaEn?: string | null;
+  aprobacion?: AprobacionCotizacion | null;
 };
 
 /** La conformidad física no demuestra que se ejecutó el 100 % de una cotización. */
@@ -98,4 +105,79 @@ export function textoConstancia(
     conformidad +
       " En constancia, se suscribe el presente documento para los fines administrativos correspondientes. La firma no implica renuncia a reclamar.",
   ];
+}
+
+/** Aprobación registrada en cotizaciones_erp; sin aprobación el análisis falla y no se imprime. */
+export const aprobacionCotizacion = z
+  .object({
+    aprobada_en: z.string(),
+    aprobada_nombre: z.string(),
+    aprobada_medio: z.enum(["firma", "whatsapp", "correo", "llamada"]),
+  })
+  .transform((a) => ({
+    en: a.aprobada_en,
+    nombre: a.aprobada_nombre,
+    medio: a.aprobada_medio,
+  }));
+export type AprobacionCotizacion = z.output<typeof aprobacionCotizacion>;
+const medios: Record<AprobacionCotizacion["medio"], string> = {
+  firma: "firma",
+  whatsapp: "WhatsApp",
+  correo: "correo",
+  llamada: "llamada",
+};
+const horaLima = (s: string) =>
+  new Intl.DateTimeFormat("es-PE", {
+    dateStyle: "short",
+    timeStyle: "short",
+    timeZone: "America/Lima",
+  }).format(new Date(s));
+
+/**
+ * El documento de ingreso solo es acta cuando su revisión quedó registrada; antes es la
+ * constancia de la recepción preliminar, que no autoriza trabajos.
+ */
+export function esRecepcionPreliminar(
+  datos: DatosActaVisita,
+  plantilla = false,
+): boolean {
+  const ingreso = datos.actas.find((a) => a.tipo === "ingreso");
+  return (
+    !plantilla &&
+    !!ingreso &&
+    (!ingreso.revision || !Object.keys(ingreso.revision).length)
+  );
+}
+
+/**
+ * Texto de la cotización en el documento de ingreso cuando consta su aprobación. Compara esa
+ * hora con la emisión del acta: nunca presenta una aprobación posterior como anterior al
+ * ingreso. Sin aprobación registrada devuelve null y el PDF conserva su texto de estado actual.
+ */
+export function textoCotizacionIngreso(
+  datos: DatosActaVisita,
+  ref: ReferenciasActa,
+): string | null {
+  const ap = ref.aprobacion;
+  if (!ap) return null;
+  const base =
+    (ref.cotizacion ? "Cotización " + ref.cotizacion : "Cotización") +
+    " aprobada el " +
+    horaLima(ap.en) +
+    " por " +
+    ap.nombre +
+    " (" +
+    medios[ap.medio] +
+    ")";
+  if (esRecepcionPreliminar(datos))
+    return base + ". El acta de ingreso todavía no se ha emitido.";
+  if (!ref.revisadaEn)
+    return (
+      base +
+      ". La hora de emisión de esta acta no quedó registrada, por lo que no acredita si la aprobación fue anterior."
+    );
+  return new Date(ap.en) <= new Date(ref.revisadaEn)
+    ? base + ", antes de emitir esta acta."
+    : base +
+        ", después de emitida esta acta: al ingresar no había trabajos autorizados.";
 }

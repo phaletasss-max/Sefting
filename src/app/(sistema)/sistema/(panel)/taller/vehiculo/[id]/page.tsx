@@ -254,8 +254,9 @@ export default async function Vehicle({
           <section id="registrar-ingreso" className="erp-panel erp-card">
             <h2>Registrar ingreso</h2>
             <p className="erp-muted text-sm">
-              Revisa el vehículo con quien lo deja. Al registrar se genera el
-              acta de ingreso para imprimirla y firmarla.
+              Recibe el vehículo para el diagnóstico: kilometraje, combustible,
+              motivo y fotos. El acta de ingreso se emite y firma desde la
+              visita cuando el cliente autorice la cotización.
             </p>
             <FormularioActa
               accion={registrarIngreso}
@@ -263,7 +264,7 @@ export default async function Vehicle({
               ocultos={{ vehiculo_id: item.id }}
               inicial={{ kilometraje: item.kilometraje }}
               kilometrajeMinimo={item.kilometraje}
-              boton="Generar acta de ingreso"
+              boton="Registrar recepción"
               adicionales={adicionales}
               evidencia={{ vehiculo: item.id, obligatorias: true }}
             />

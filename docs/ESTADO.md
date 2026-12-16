@@ -1,6 +1,6 @@
 # Estado de Sefting ERP (demo)
 
-Corte: 2026-12-14 · Rama única: `main` · Demo: https://sefting.vercel.app (panel en `/sistema`) · Base: Supabase `gbbresklybitqiirzrdn`
+Corte: 2026-12-16 · Rama única: `main` · Demo: https://sefting.vercel.app (panel en `/sistema`) · Base: Supabase `gbbresklybitqiirzrdn`
 
 Este documento reemplaza a los cortes anteriores de avance. El detalle de cada parte sigue en [pt/README.md](pt/README.md).
 
@@ -9,7 +9,7 @@ Este documento reemplaza a los cortes anteriores de avance. El detalle de cada p
 | Pieza         | Estado                                                                                                                                                                                  |
 | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Código        | Una sola rama, `main`. Las ramas antiguas están archivadas como tags `archivo/*` y no se retoman.                                                                                       |
-| Base de datos | 161/163 migraciones de `main` aplicadas al corte. Están pendientes de autorización en Supabase `20261214190000_vistas_seguras_invocador` y `20261214200000_lectura_agrupada_archivos_firma`; la segunda depende de la tabla y RPC de archivo histórico incorporadas en migraciones anteriores. El historial productivo conserva 13 registros adicionales de ramas archivadas; no son migraciones activas de `main`. La línea abandonada de Codex quedó guardada en `archivo_codex`, sin acceso desde la API. |
+| Base de datos | 161/164 migraciones de `main` aplicadas al corte. Están pendientes de autorización en Supabase `20261214190000_vistas_seguras_invocador`, `20261214200000_lectura_agrupada_archivos_firma` y `20261216120000_recepcion_preliminar` (el código funciona sin esta última, pero la regla «acta solo tras autorizar» rige en la base recién al aplicarla); la segunda depende de la tabla y RPC de archivo histórico incorporadas en migraciones anteriores. El historial productivo conserva 13 registros adicionales de ramas archivadas; no son migraciones activas de `main`. La línea abandonada de Codex quedó guardada en `archivo_codex`, sin acceso desde la API. |
 | Coherencia    | Las 235 funciones RPC y las 68 tablas o vistas que llama el frontend existen en producción, y también los 4 buckets de Storage.                                                         |
 | Demo          | `sefting.vercel.app` sirve `main`. Sin errores de ejecución en las últimas 24 h. 
 
@@ -40,11 +40,11 @@ Diagnóstico y solicitud → cotización desglosada → autorización del client
 |   # | Paso                                                           | Construido | Cómo se ve en la demo                                                                       |
 | --: | -------------------------------------------------------------- | :--------: | ------------------------------------------------------------------------------------------- |
 |   1 | Cliente y vehículo                                             |     ✅     | Funciona                                                                                    |
-|   2 | Recepción para revisar (km, combustible, motivo y fallas)      |     ✅     | Funciona. Hoy crea el acta de ingreso sin revisión: ver «siguiente PT».                     |
+|   2 | Recepción para revisar (km, combustible, motivo y fallas)      |     ✅     | Funciona. «Registrar recepción» crea la recepción preliminar, que no es acta ni se firma.                     |
 |   3 | Diagnóstico del mecánico                                       |     ✅     | Necesita un usuario mecánico                                                                |
 |   4 | Cotización por líneas, PDF y vigencia                          |     ✅     | Funciona                                                                                    |
 |   5 | Aprobación: en el panel o por enlace del cliente               |     ✅     | En el panel funciona; el enlace necesita la clave de servicio y `SEFTING_ENLACES_CLIENTE=1` |
-|   6 | Acta de ingreso: revisión, daños, fotos y firma                |     ✅     | Funciona                                                                                    |
+|   6 | Acta de ingreso tras autorizar: revisión, daños y firma         |     ✅     | Funciona                                                                                    |
 |   7 | Orden de trabajo: tareas, cronómetro, repuestos y fotos        |     ✅     | Necesita un usuario mecánico                                                                |
 |   8 | Control de calidad                                             |     ✅     | Funciona                                                                                    |
 |   9 | Revisión de ejecución por línea (diferidos con motivo) y venta |     ✅     | Funciona. Los adicionales consolidados están detrás del interruptor apagado.                |
@@ -81,6 +81,6 @@ Una persona del taller recorre la ruta con el manual ([manual/](manual/)) y anot
 
 En orden, todo dentro del flujo y sin depender de terceros:
 
-1. **Recepción preliminar antes de autorizar (PT-20/21).** Separar la recepción del paso 2 de la emisión del acta de ingreso (paso 6): el acta registra cuándo se revisó y firmó, y el PDF muestra «Recepción» y «Acta emitida» con sus horas reales y la hora de aprobación de la cotización. Así nunca presenta una aprobación posterior como anterior al ingreso. El retiro sin trabajo sigue cerrando sin acta de ingreso firmada.
+1. ✅ **Recepción preliminar antes de autorizar (PT-20/21), 2026-12-16.** Falta aplicar su SQL en producción. Separar la recepción del paso 2 de la emisión del acta de ingreso (paso 6): el acta registra cuándo se revisó y firmó, y el PDF muestra «Recepción» y «Acta emitida» con sus horas reales y la hora de aprobación de la cotización. Así nunca presenta una aprobación posterior como anterior al ingreso. El retiro sin trabajo sigue cerrando sin acta de ingreso firmada.
 2. **Acta firmada inmutable (PT-20).** Guardar los bytes exactos del PDF que vio el cliente al firmar, con su huella SHA-256, en lugar de reconstruirlo después.
 3. **Comunicación de baja y NC parcial (PT-14.2 y PT-09.3)** contra el adaptador simulado, listas para conectar cuando se elija el proveedor.

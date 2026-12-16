@@ -16,6 +16,11 @@ import {
 } from "../src/lib/sistema/acta-comercial.ts";
 import { renderActaCompacta } from "../src/lib/sistema/acta-compacta-pdf.ts";
 import {
+  aprobacionCotizacion,
+  esRecepcionPreliminar,
+  textoCotizacionIngreso,
+} from "../src/lib/sistema/acta-comercial.ts";
+import {
   prepararCotizacionDocumento,
   referenciaCotizacion,
 } from "../src/lib/sistema/cotizacion-documento.ts";
@@ -167,21 +172,23 @@ test("ruta del taller: del ingreso para revisión a la entrega conforme, con su 
       );
       assert.ok(o);
       if (datos.orden) Object.assign(datos.orden, o);
-      const id = await uno<string>(
-        "select id::text as r from public.actas where visita_id=$1 and tipo=$2",
+      const registro = await uno<{ id: string; revisada_en: string | null }>(
+        "select jsonb_build_object('id',id,'revisada_en',revisada_en) as r from public.actas where visita_id=$1 and tipo=$2",
         [visita, tipo],
       );
-      assert.ok(id);
+      assert.ok(registro);
       const aprobada = await uno<{ codigo: string; version: number }>(
-        "select jsonb_build_object('codigo',q.codigo,'version',q.version) as r from public.visitas v join public.cotizaciones_erp q on q.id=v.cotizacion_aprobada_id where v.id=$1",
+        "select jsonb_build_object('codigo',q.codigo,'version',q.version,'aprobada_en',q.aprobada_en,'aprobada_nombre',q.aprobada_nombre,'aprobada_medio',q.aprobada_medio) as r from public.visitas v join public.cotizaciones_erp q on q.id=v.cotizacion_aprobada_id where v.id=$1",
         [visita],
       );
       return {
         datos,
         refs: {
-          acta: id,
+          acta: registro.id,
           orden: o.codigo,
           cotizacion: aprobada ? referenciaCotizacion(aprobada) : undefined,
+          revisadaEn: registro.revisada_en,
+          aprobacion: aprobacionCotizacion.safeParse(aprobada).data ?? null,
         },
       };
     };
@@ -264,6 +271,22 @@ test("ruta del taller: del ingreso para revisión a la entrega conforme, con su 
       "cotizado",
     );
 
+    // Antes de autorizar, el documento de ingreso es la recepción preliminar: no es el acta
+    // y no tiene hora de emisión.
+    const recepcion = await datosActa("ingreso");
+    assert.equal(esRecepcionPreliminar(recepcion.datos), true);
+    assert.equal(recepcion.refs.revisadaEn, null);
+    assert.equal(recepcion.refs.aprobacion, null);
+    const recepcionPdf = await PDFDocument.load(
+      await renderActaCompacta(
+        recepcion.datos,
+        "ingreso",
+        logo,
+        recepcion.refs,
+      ),
+    );
+    assert.equal(recepcionPdf.getTitle(), "RECEPCIÓN PRELIMINAR DE VEHÍCULO");
+
     // 5. Aprobación del cliente: la visita queda aprobada y el repuesto, reservado.
     await db.query(
       "select public.aprobar_cotizacion($1,'Representante ficticio','firma')",
@@ -334,6 +357,19 @@ test("ruta del taller: del ingreso para revisión a la entrega conforme, con su 
     // El acta cita la cotización aprobada con la misma referencia que su PDF.
     const actaIngreso = await datosActa("ingreso");
     assert.equal(actaIngreso.refs.cotizacion, cotizacionPdf.referencia);
+    // La base fija la emisión del acta al registrar su revisión, después de la aprobación,
+    // y el documento lo dice con las horas reales.
+    assert.equal(esRecepcionPreliminar(actaIngreso.datos), false);
+    assert.ok(actaIngreso.refs.revisadaEn && actaIngreso.refs.aprobacion);
+    assert.ok(
+      new Date(actaIngreso.refs.aprobacion.en) <=
+        new Date(actaIngreso.refs.revisadaEn),
+    );
+    assert.equal(actaIngreso.refs.aprobacion.nombre, "Representante ficticio");
+    assert.match(
+      textoCotizacionIngreso(actaIngreso.datos, actaIngreso.refs) ?? "",
+      /aprobada el .+ por Representante ficticio \(firma\), antes de emitir esta acta\.$/,
+    );
     await documento(
       "2-acta-de-ingreso.pdf",
       await renderActaCompacta(

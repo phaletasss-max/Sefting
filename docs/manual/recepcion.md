@@ -8,9 +8,9 @@ Tu menú: Dashboard, Cotizaciones de servicio, Ventas, Clientes, Taller y vehíc
 
 1. Entra a **Taller y vehículos** y busca la placa en **Vehículos**.
 2. Si no aparece, abre **Registrar vehículo**: placa (sin guion), marca, modelo, año, kilometraje y el propietario. Si el cliente ya existe, el sistema lo reconoce por su DNI o RUC; si no, se crea con esos datos.
-3. Abre el vehículo y, en **Registrar ingreso**, completa el kilometraje, combustible, motivo y problemas reportados. La revisión inicial puede quedar pendiente.
-4. Registra el ingreso: se abre la visita y la orden de trabajo. El acta inicial conserva kilometraje y combustible.
-5. Asigna el diagnóstico al mecánico. Después de cotizar y aprobar, completa revisión, daños, llaves y firmas del acta de ingreso.
+3. Abre el vehículo y, en **Registrar ingreso**, completa el kilometraje, combustible, motivo, problemas reportados y las fotos obligatorias.
+4. Pulsa **Registrar recepción**: se abre la visita y la orden de trabajo. Es la **recepción preliminar** para el diagnóstico: todavía no es el acta de ingreso y no se firma.
+5. Asigna el diagnóstico al mecánico. Cuando el cliente aprueba la cotización, en la visita pulsa **Emitir acta de ingreso**: revisión de cada punto, daños, llaves y quién entrega el vehículo. Recién entonces se firma. El sistema no deja emitirla antes de la aprobación, y el PDF muestra la hora de recepción, la de emisión del acta y la de aprobación.
 
 ## 2. Cotizar
 

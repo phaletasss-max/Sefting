@@ -3,7 +3,11 @@ import { randomUUID } from "node:crypto";
 import { test } from "node:test";
 import sharp from "sharp";
 import { PDFDocument } from "pdf-lib";
-import { baseEvidencias, datosActa } from "./evidencias-fixture.ts";
+import {
+  actaIngreso,
+  baseEvidencias,
+  datosActa,
+} from "./evidencias-fixture.ts";
 import {
   firmasDibujadas,
   lienzoFirma,
@@ -70,47 +74,70 @@ test("las firmas en pantalla identifican al firmante, nada se borra y se imprime
     const firma = (tipo = "image/png", tamano = 20_000) =>
       subir(`vehiculo/${v}/firma-${randomUUID()}.png`, tipo, tamano);
     await como("vendedor");
-    const ingresar = async (extra: object, firmas: unknown) =>
+    const ingresar = async (firmas: unknown) =>
       uno<string>("select public.ingresar_visita_evidencia($1)::text r", [
         {
           vehiculo_id: v,
           kilometraje: 1200,
-          ...datosActa("ingreso", extra as Record<string, string>),
+          ...datosActa("ingreso"),
           fotos: await cincoFotos(v),
           firmas,
         },
       ]);
 
-    // La firma del cliente exige saber quién firma; el archivo debe ser PNG de hasta 512 KB.
+    // La firma del cliente exige saber quién firma.
     await assert.rejects(
-      ingresar({}, [{ firmante: "cliente", ruta: await firma() }]),
+      ingresar([{ firmante: "cliente", ruta: await firma() }]),
       /nombre y la calidad de quien firma/,
     );
-    const quien = {
-      firmante_nombre: "Luis Quispe",
-      firmante_documento: "40123456",
-      firmante_calidad: "propietario",
-    };
+    // PT-20/21: la recepción preliminar no se firma como acta de ingreso.
     await assert.rejects(
-      ingresar(quien, [
-        { firmante: "cliente", ruta: await firma("image/jpeg") },
-      ]),
+      ingresar([{ firmante: "taller", ruta: await firma() }]),
+      /se firma cuando se emite/,
+    );
+    const visita = (await ingresar([]))!;
+    const firmar = (firmas: unknown) =>
+      uno<number>("select public.registrar_firmas_acta($1,'ingreso',$2) r", [
+        visita,
+        firmas,
+      ]);
+    await assert.rejects(
+      firmar([{ firmante: "taller", ruta: await firma() }]),
+      /se firma cuando se emite/,
+    );
+    // El cliente autoriza y se emite el acta con quien entrega el vehículo.
+    for (const estado of ["cotizado", "aprobado"])
+      await db.query("select public.avanzar_visita($1)", [
+        { id: visita, estado, descripcion: "Diagnóstico", subtotal: "50" },
+      ]);
+    await db.query("select public.completar_acta($1,'ingreso',$2)", [
+      visita,
+      actaIngreso({
+        firmante_nombre: "Luis Quispe",
+        firmante_documento: "40123456",
+        firmante_calidad: "propietario",
+      }),
+    ]);
+    // El archivo debe ser PNG de hasta 512 KB.
+    await assert.rejects(
+      firmar([{ firmante: "cliente", ruta: await firma("image/jpeg") }]),
       /PNG de hasta 512 KB/,
     );
     await assert.rejects(
-      ingresar(quien, [
-        { firmante: "cliente", ruta: await firma("image/png", 600_000) },
-      ]),
+      firmar([{ firmante: "cliente", ruta: await firma("image/png", 600_000) }]),
       /PNG de hasta 512 KB/,
     );
     await assert.rejects(
-      ingresar(quien, [{ firmante: "testigo", ruta: await firma() }]),
+      firmar([{ firmante: "testigo", ruta: await firma() }]),
       /Indica quién firma/,
     );
-    const visita = (await ingresar(quien, [
-      { firmante: "cliente", ruta: await firma() },
-      { firmante: "taller", ruta: await firma() },
-    ]))!;
+    assert.equal(
+      await firmar([
+        { firmante: "cliente", ruta: await firma() },
+        { firmante: "taller", ruta: await firma() },
+      ]),
+      2,
+    );
     const guardadas = (
       await db.query<{
         firmante: string;
@@ -222,6 +249,12 @@ test("las firmas en pantalla identifican al firmante, nada se borra y se imprime
     await db.exec("reset role");
     await db.query("update public.visitas set estado='listo' where id=$1", [
       visita,
+    ]);
+    // La visita tiene cotización y esta prueba no registra la venta: el admin autoriza.
+    await como("admin");
+    await db.query("select public.autorizar_entrega($1,$2)", [
+      visita,
+      "Prueba de firmas sin venta registrada",
     ]);
     await como("vendedor");
     // El objeto de Storage declara el tamaño real del PNG: la reconstrucción lo exige.

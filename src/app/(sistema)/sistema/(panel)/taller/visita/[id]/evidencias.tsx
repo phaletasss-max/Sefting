@@ -187,12 +187,15 @@ export async function FirmasActa({
   tipo,
   firmanteNombre,
   rol,
+  firmable = true,
 }: {
   client: Client;
   visita: string;
   tipo: "ingreso" | "salida";
   firmanteNombre: string | null;
   rol: string;
+  /** false en la recepción preliminar: el acta de ingreso se firma al emitirse. */
+  firmable?: boolean;
 }) {
   const acta = await client
     .from("actas")
@@ -217,7 +220,7 @@ export async function FirmasActa({
   const faltan = firmantes.filter(
     ([k]) => !firmas.some((f) => f.firmante === k),
   );
-  const puedeFirmar = rol === "admin" || rol === "vendedor";
+  const puedeFirmar = firmable && (rol === "admin" || rol === "vendedor");
   return (
     <div className="erp-evidencias-momento">
       <h3>Firmas</h3>
@@ -255,7 +258,9 @@ export async function FirmasActa({
         </div>
       ) : (
         <p className="erp-muted text-sm">
-          Sin firmas en pantalla: el acta impresa se firma en papel.
+          {firmable
+            ? "Sin firmas en pantalla: el acta impresa se firma en papel."
+            : "Sin firmas: el acta de ingreso se firma cuando se emite."}
         </p>
       )}
       {puedeFirmar && faltan.length > 0 && (
