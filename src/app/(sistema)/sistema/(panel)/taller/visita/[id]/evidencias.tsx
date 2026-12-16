@@ -217,6 +217,22 @@ export async function FirmasActa({
       </p>
     );
   const firmas = (data ?? []) as FirmaVigente[];
+  // PT-20: documento exacto sobre el que se firmó. Consulta aparte: sin la migración
+  // 20261216130000 la columna no existe y la lista se muestra igual, sin el enlace.
+  const enlaces = acta.data
+    ? await client
+        .from("firmas_acta")
+        .select("id,presentacion_id")
+        .eq("acta_id", acta.data.id)
+        .is("anulada", null)
+    : null;
+  const presentacionDe = new Map<string, string>(
+    enlaces && !enlaces.error
+      ? (enlaces.data as { id: string; presentacion_id: string | null }[])
+          .filter((x) => x.presentacion_id)
+          .map((x) => [x.id, x.presentacion_id as string])
+      : [],
+  );
   const faltan = firmantes.filter(
     ([k]) => !firmas.some((f) => f.firmante === k),
   );
@@ -247,6 +263,19 @@ export async function FirmasActa({
                   Firmado en pantalla el{" "}
                   {dateTime.format(new Date(f.registrada))}
                 </span>
+                {presentacionDe.get(f.id) && (
+                  <a
+                    className="underline block"
+                    href={
+                      "/sistema/documento/presentacion/" +
+                      presentacionDe.get(f.id)
+                    }
+                    target="_blank"
+                    rel="noopener"
+                  >
+                    Documento firmado (original)
+                  </a>
+                )}
               </figcaption>
               {rol === "admin" && (
                 <Desplegable etiqueta="Anular" etiquetaAbierta="Cancelar">

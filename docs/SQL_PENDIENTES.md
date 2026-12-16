@@ -1,6 +1,6 @@
 # Sefting ERP — SQL pendientes de aplicación
 
-> **Aplicado en producción el 2026-12-14:** diagnóstico 161/161. **Pendientes, en este orden:** [`aplicar-produccion-vistas-seguras-invocador.sql`](../supabase/aplicar-produccion-vistas-seguras-invocador.sql) (`20261214190000`), [`aplicar-produccion-lectura-agrupada-archivos-firma.sql`](../supabase/aplicar-produccion-lectura-agrupada-archivos-firma.sql) (`20261214200000`) y [`aplicar-produccion-recepcion-preliminar.sql`](../supabase/aplicar-produccion-recepcion-preliminar.sql) (`20261216120000`). Se aplican con el comando de abajo o pegándolos en SQL Editor. Estado general en [ESTADO.md](ESTADO.md).
+> **Aplicado en producción el 2026-12-14:** diagnóstico 161/161. **Pendientes, en este orden:** [`aplicar-produccion-vistas-seguras-invocador.sql`](../supabase/aplicar-produccion-vistas-seguras-invocador.sql) (`20261214190000`), [`aplicar-produccion-lectura-agrupada-archivos-firma.sql`](../supabase/aplicar-produccion-lectura-agrupada-archivos-firma.sql) (`20261214200000`) , [`aplicar-produccion-recepcion-preliminar.sql`](../supabase/aplicar-produccion-recepcion-preliminar.sql) (`20261216120000`) y [`aplicar-produccion-presentacion-firma-acta.sql`](../supabase/aplicar-produccion-presentacion-firma-acta.sql) (`20261216130000`). Se aplican con el comando de abajo o pegándolos en SQL Editor. Estado general en [ESTADO.md](ESTADO.md).
 
 ## Cómo dejar la base al día (2026-12-14)
 
@@ -412,3 +412,5 @@ Segundo ajuste del candidato bancario tras CI 48891455292: referencias bancarias
 Después de `aplicar-produccion-snapshot-firma-acta.sql`, `aplicar-produccion-archivo-version-firma-acta.sql` (`20261211184000_archivo_version_firma_acta`). Copias reconstruidas privadas de hasta 2 MiB; no aplicada. Revisar almacenamiento y aceptación antes de montaje.
 
 Después de `aplicar-produccion-lectura-agrupada-archivos-firma.sql`, `aplicar-produccion-recepcion-preliminar.sql` (`20261216120000_recepcion_preliminar`). Agrega `actas.revisada_en` (hora de emisión del acta, fijada por la base), exige la cotización autorizada y vigente (aprobada o convertida, con la OT no cancelada) para emitir el acta de ingreso y rechaza firmar la recepción preliminar. El código publicado funciona antes y después de aplicarlo. **Pendiente de aplicación.**
+
+Después de `aplicar-produccion-recepcion-preliminar.sql`, `aplicar-produccion-presentacion-firma-acta.sql` (`20261216130000_presentacion_firma_acta`). Guarda el PDF exacto presentado antes de firmar (hasta 8 MiB, inmutable, con SHA-256 y huella del contenido del acta) y exige que toda firma nueva se registre sobre su documento. Las firmas anteriores conservan la copia reconstruida. El código publicado funciona antes y después de aplicarlo. **Pendiente de aplicación.**

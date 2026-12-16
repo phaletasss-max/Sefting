@@ -1,5 +1,5 @@
 "use server";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireAccess } from "@/lib/sistema/auth";
@@ -10,6 +10,7 @@ import {
 } from "@/lib/sistema/evidencias";
 import { procesarFoto } from "@/lib/sistema/evidencias-servidor";
 import { subirFirmasFormulario } from "@/lib/sistema/evidencias-subida";
+import { generarPdfActa } from "@/lib/sistema/acta-documento";
 
 export type Subida = { ruta: string; error?: never } | { error: string };
 
@@ -139,7 +140,73 @@ export async function marcarFotoVisible(form: FormData) {
 const firmaActa = z.object({
   visita: z.uuid(),
   tipo: z.enum(["ingreso", "salida"]),
+  presentacion: z.uuid().optional(),
 });
+
+/** Documento exacto presentado antes de firmar (PT-20). «anterior»: la base aún no lo admite. */
+export type EstadoPresentacion =
+  | { estado: "inicio"; error: string; intento: number }
+  | { estado: "listo"; id: string; sha256: string; intento: number }
+  | { estado: "anterior"; intento: number };
+
+/** La función no existe todavía en la base (paquete 20261216130000 sin aplicar). */
+const faltaFuncion = (error: { code?: string }) =>
+  error.code === "PGRST202" || error.code === "42883";
+
+/**
+ * Genera el PDF vigente del acta y lo guarda tal cual, con su SHA-256, para mostrarlo al
+ * firmante. La base rechaza guardarlo si el acta cambió mientras se generaba.
+ */
+export async function prepararFirmaActa(
+  previo: EstadoPresentacion,
+  form: FormData,
+): Promise<EstadoPresentacion> {
+  const { client } = await requireAccess();
+  const intento = previo.intento + 1;
+  const fallo = (error: string): EstadoPresentacion => ({
+    estado: "inicio",
+    error,
+    intento,
+  });
+  const base = firmaActa.safeParse(Object.fromEntries(form));
+  if (!base.success) return fallo("Vuelve a abrir la visita.");
+  const { visita, tipo } = base.data;
+  const huella = await client.rpc("huella_acta_firma_erp", {
+    p_visita: visita,
+    p_tipo: tipo,
+  });
+  if (huella.error && faltaFuncion(huella.error))
+    return { estado: "anterior", intento };
+  if (huella.error || typeof huella.data !== "string")
+    return fallo(
+      mensajeBase(
+        huella.error ?? { message: "" },
+        "No se pudo preparar el documento.",
+      ),
+    );
+  const documento = await generarPdfActa(client, visita, tipo);
+  if (!documento.ok)
+    return fallo(documento.mensaje ?? "No se pudo generar el documento.");
+  const sha256 = createHash("sha256").update(documento.pdf).digest("hex");
+  const r = await client.rpc("presentar_acta_firma_erp", {
+    p_visita: visita,
+    p_tipo: tipo,
+    p_pdf: Buffer.from(documento.pdf).toString("base64"),
+    p_sha256: sha256,
+    p_contenido: huella.data,
+  });
+  const datos = z
+    .object({ id: z.uuid(), sha256: z.string() })
+    .safeParse(r.data);
+  if (r.error || !datos.success || datos.data.sha256 !== sha256)
+    return fallo(
+      mensajeBase(
+        r.error ?? { message: "" },
+        "No se pudo guardar el documento.",
+      ),
+    );
+  return { estado: "listo", id: datos.data.id, sha256, intento };
+}
 
 /** Firma en pantalla un acta ya registrada (retiro sin trabajo o firma pendiente). */
 export async function firmarActa(
@@ -173,11 +240,19 @@ export async function firmarActa(
   );
   if (!firmas.ok) return fallo(firmas.error);
   if (!firmas.firmas.length) return fallo("Dibuja al menos una firma.");
-  const r = await client.rpc("registrar_firmas_acta", {
-    p_visita: base.data.visita,
-    p_tipo: base.data.tipo,
-    p_firmas: firmas.firmas,
-  });
+  // PT-20: con documento presentado, la firma queda unida a sus bytes exactos.
+  const r = base.data.presentacion
+    ? await client.rpc("registrar_firmas_acta", {
+        p_visita: base.data.visita,
+        p_tipo: base.data.tipo,
+        p_firmas: firmas.firmas,
+        p_presentacion: base.data.presentacion,
+      })
+    : await client.rpc("registrar_firmas_acta", {
+        p_visita: base.data.visita,
+        p_tipo: base.data.tipo,
+        p_firmas: firmas.firmas,
+      });
   if (r.error)
     return fallo(mensajeBase(r.error, "No se pudieron registrar las firmas."));
   revalidatePath("/sistema/taller/visita/" + base.data.visita);

@@ -69,3 +69,16 @@ Migración `20261216120000_recepcion_preliminar` (paquete `aplicar-produccion-re
 - **Pruebas:** `ruta-taller`, `actas-revision`, `evidencias-firmas` y `catalogos-editables` cubren el rechazo antes de autorizar, la emisión después y la firma solo del acta emitida.
 
 Pendiente: acta firmada inmutable (bytes exactos del PDF al firmar) y aceptación manual.
+
+## Acta firmada inmutable (2026-12-16)
+
+Migración `20261216130000_presentacion_firma_acta` (paquete `aplicar-produccion-presentacion-firma-acta.sql`, **pendiente de aplicar en producción**).
+
+- **Documento presentado:** «Firmar en pantalla» → «Preparar documento para firmar». El servidor genera el PDF vigente con la misma función que la ruta del acta (`src/lib/sistema/acta-documento.ts`) y la base lo guarda tal cual en `privado.presentaciones_firma_acta`, con su SHA-256 y la huella del contenido del acta (`privado.contenido_firma_acta`, el mismo cálculo que conserva cada firma). Es inmutable y pesa hasta 8 MiB.
+- **Firma sobre ese documento:** `registrar_firmas_acta(visita, tipo, firmas, presentación)` registra la firma en la misma transacción y rechaza la presentación de otra acta, la vencida (más de 30 minutos) o la de un acta que cambió desde que se generó. Un trigger exige presentación a toda firma nueva; la versión anterior de la función y las firmas al entregar quedan rechazadas.
+- **Descarga:** «Documento firmado (original)» sirve los bytes exactos y verifica el SHA-256 en la base y en el servidor. Mecánico sin acceso.
+- **Firmas anteriores:** conservan `presentacion_id` vacío y su copia reconstruida; no se inventa historia.
+- **Compatibilidad:** si la base aún no tiene el paquete, la pantalla firma como antes.
+- **Pruebas:** `evidencias-firmas` cubre la presentación, la integridad, el cambio del acta antes de firmar, el rechazo sin documento, el enlace firma → documento y la descarga con huella.
+
+Límite: la base comprueba cabecera, tamaño, huella y que el contenido del acta no cambió, pero no puede comprobar que el PDF lo generó el servidor: un usuario admin o vendedor que llame la API directamente podría guardar otro PDF, y queda registrado quién lo hizo (`registrada_por`). Acredita qué documento exacto se mostró y quién registró la firma; no es firma digital cualificada ni consentimiento criptográfico. Pendiente: aceptación manual con un cliente ficticio.

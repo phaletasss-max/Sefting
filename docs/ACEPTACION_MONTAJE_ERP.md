@@ -48,7 +48,7 @@ Mantener deshabilitados hasta aceptación de cada recorrido. No cambiar configur
 
 ## D. Bloqueos de cierre
 
-- Acta completamente inmutable: se conserva contexto por firma y una copia PDF reconstruida posterior, con SHA-256 y manifiesto. No es el PDF exacto presentado antes de firmar; las imágenes se verifican al reconstruir, no en el instante de la firma. Falta captura atómica de bytes originales, aceptación explícita de contenido y prueba de retención/almacenamiento real. La recepción preliminar antes de autorización está hecha (2026-12-16).
+- Acta completamente inmutable (2026-12-16: el PDF exacto presentado antes de firmar se guarda con SHA-256 y la firma queda unida a él; ver PT-20): se conserva contexto por firma y una copia PDF reconstruida posterior, con SHA-256 y manifiesto. No es el PDF exacto presentado antes de firmar; las imágenes se verifican al reconstruir, no en el instante de la firma. Falta captura atómica de bytes originales, aceptación explícita de contenido y prueba de retención/almacenamiento real. La recepción preliminar antes de autorización está hecha (2026-12-16).
 - Homologación fiscal: PT-14.1–4, NC parcial PT-09.3, comunicación de baja, XML/CDR reales y consulta de inciertos.
 - Cuentas y crédito: completar casos financieros permitidos y acordar con contador las exclusiones y ajustes.
 - PT-18: rama productiva, protección, respaldo real, alertas y capacitación.

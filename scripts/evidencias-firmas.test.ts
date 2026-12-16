@@ -96,11 +96,30 @@ test("las firmas en pantalla identifican al firmante, nada se borra y se imprime
       /se firma cuando se emite/,
     );
     const visita = (await ingresar([]))!;
-    const firmar = (firmas: unknown) =>
-      uno<number>("select public.registrar_firmas_acta($1,'ingreso',$2) r", [
+    // PT-20: cada firma se registra sobre el PDF exacto presentado antes de firmar. Aquí el
+    // PDF es ficticio; la base solo exige cabecera, tamaño y huella.
+    const presentados = new Map<string, Buffer>();
+    const presentar = async (tipo: "ingreso" | "salida") => {
+      const contenido = await uno<string>(
+        "select public.huella_acta_firma_erp($1,$2) r",
+        [visita, tipo],
+      );
+      const pdf = Buffer.from("%PDF-1.4 documento ficticio " + randomUUID());
+      const r = await uno<{ id: string; sha256: string }>(
+        "select public.presentar_acta_firma_erp($1,$2,$3,$4,$5) r",
+        [visita, tipo, pdf.toString("base64"), huella(pdf), contenido],
+      );
+      presentados.set(r!.id, pdf);
+      return r!.id;
+    };
+    const firmarEn = async (tipo: "ingreso" | "salida", firmas: unknown) =>
+      uno<number>("select public.registrar_firmas_acta($1,$2,$3,$4) r", [
         visita,
+        tipo,
         firmas,
+        await presentar(tipo),
       ]);
+    const firmar = (firmas: unknown) => firmarEn("ingreso", firmas);
     await assert.rejects(
       firmar([{ firmante: "taller", ruta: await firma() }]),
       /se firma cuando se emite/,
@@ -179,10 +198,7 @@ test("las firmas en pantalla identifican al firmante, nada se borra y se imprime
     await como("vendedor");
     // Una firma vigente por firmante; caja no firma; solo el admin anula.
     await assert.rejects(
-      uno("select public.registrar_firmas_acta($1,'ingreso',$2) r", [
-        visita,
-        [{ firmante: "taller", ruta: await firma() }],
-      ]),
+      firmar([{ firmante: "taller", ruta: await firma() }]),
       /ya tiene la firma del taller/,
     );
     const idTaller = (await uno<string>(
@@ -200,10 +216,7 @@ test("las firmas en pantalla identifican al firmante, nada se borra y se imprime
     );
     await como("caja");
     await assert.rejects(
-      uno("select public.registrar_firmas_acta($1,'ingreso',$2) r", [
-        visita,
-        [],
-      ]),
+      firmar([]),
       /Acceso denegado/,
     );
     assert.equal(
@@ -223,10 +236,7 @@ test("las firmas en pantalla identifican al firmante, nada se borra y se imprime
     const nueva = `vehiculo/${v}/firma-${randomUUID()}.png`;
     await subir(nueva, "image/png", 18_000);
     assert.equal(
-      await uno<number>(
-        "select public.registrar_firmas_acta($1,'ingreso',$2) r",
-        [visita, [{ firmante: "taller", ruta: nueva }]],
-      ),
+      await firmar([{ firmante: "taller", ruta: nueva }]),
       1,
     );
     assert.equal(
@@ -237,6 +247,95 @@ test("las firmas en pantalla identifican al firmante, nada se borra y se imprime
       ),
       "Perfil admin",
     );
+
+    // PT-20: reglas del documento presentado.
+    await assert.rejects(
+      uno("select public.registrar_firmas_acta($1,'ingreso',$2) r", [
+        visita,
+        [{ firmante: "taller", ruta: await firma() }],
+      ]),
+      /Genera el documento a firmar/,
+    );
+    const contenido = await uno<string>(
+      "select public.huella_acta_firma_erp($1,'ingreso') r",
+      [visita],
+    );
+    const falso = Buffer.from("%PDF-1.4 otro");
+    await assert.rejects(
+      uno("select public.presentar_acta_firma_erp($1,'ingreso',$2,$3,$4) r", [
+        visita,
+        falso.toString("base64"),
+        "0".repeat(64),
+        contenido,
+      ]),
+      /Integridad del documento/,
+    );
+    await assert.rejects(
+      uno("select public.presentar_acta_firma_erp($1,'ingreso',$2,$3,$4) r", [
+        visita,
+        Buffer.from("no es pdf").toString("base64"),
+        huella(Buffer.from("no es pdf")),
+        contenido,
+      ]),
+      /Integridad del documento/,
+    );
+    await assert.rejects(
+      uno("select public.presentar_acta_firma_erp($1,'ingreso',$2,$3,$4) r", [
+        visita,
+        falso.toString("base64"),
+        huella(falso),
+        "f".repeat(64),
+      ]),
+      /cambió mientras se generaba/,
+    );
+    // Si el acta cambia después de presentar el documento, la firma se rechaza.
+    const vigente = await presentar("ingreso");
+    await db.exec("reset role");
+    await db.query(
+      "update public.actas set observaciones = coalesce(observaciones,'') || ' (corregida)' where visita_id=$1 and tipo='ingreso'",
+      [visita],
+    );
+    await assert.rejects(
+      db.query("update privado.presentaciones_firma_acta set sha256='x' where id=$1", [vigente]),
+      /inmutable/,
+    );
+    await como("admin");
+    const otraTaller = `vehiculo/${v}/firma-${randomUUID()}.png`;
+    await subir(otraTaller, "image/png", 18_000);
+    await assert.rejects(
+      uno("select public.registrar_firmas_acta($1,'ingreso',$2,$3) r", [
+        visita,
+        [{ firmante: "taller", ruta: otraTaller }],
+        vigente,
+      ]),
+      /El acta cambió después de generar el documento/,
+    );
+    // Cada firma nueva queda unida a su documento, que se descarga con su huella.
+    const enlazadas = (
+      await db.query<{ presentacion: string }>(
+        `select f.presentacion_id::text presentacion from public.firmas_acta f
+         join public.actas a on a.id=f.acta_id where a.visita_id=$1 and a.tipo='ingreso' order by f.registrada`,
+        [visita],
+      )
+    ).rows.map((x) => x.presentacion);
+    assert.equal(enlazadas.length, 3);
+    assert.ok(enlazadas.every((x) => presentados.has(x)));
+    const descarga = await uno<{ sha256: string; pdf: string; tipo: string }>(
+      "select public.presentacion_firma_acta_erp($1) r",
+      [enlazadas[0]],
+    );
+    assert.equal(descarga?.tipo, "ingreso");
+    assert.deepEqual(
+      Buffer.from(descarga!.pdf, "base64"),
+      presentados.get(enlazadas[0]),
+    );
+    assert.equal(descarga?.sha256, huella(presentados.get(enlazadas[0])!));
+    await como("mecanico");
+    await assert.rejects(
+      uno("select public.presentacion_firma_acta_erp($1) r", [enlazadas[0]]),
+      /Acceso denegado/,
+    );
+    await como("admin");
 
     const posteriores=await versiones("ingreso");
     assert.equal(posteriores.length,3);
@@ -259,14 +358,27 @@ test("las firmas en pantalla identifican al firmante, nada se borra y se imprime
     await como("vendedor");
     // El objeto de Storage declara el tamaño real del PNG: la reconstrucción lo exige.
     const pngFirma = await lienzo(true);
+    // La firma ya no viaja con la entrega: se registra sobre el acta de salida presentada.
+    await assert.rejects(
+      uno("select public.entregar_visita_evidencia($1) r", [
+        {
+          id: visita,
+          kilometraje: 1300,
+          ...datosActa("salida"),
+          firmas: [{ firmante: "cliente", ruta: await firma() }],
+        },
+      ]),
+      /Genera el documento a firmar/,
+    );
     await uno("select public.entregar_visita_evidencia($1) r", [
-      {
-        id: visita,
-        kilometraje: 1300,
-        ...datosActa("salida"),
-        firmas: [{ firmante: "cliente", ruta: await firma("image/png", pngFirma.length) }],
-      },
+      { id: visita, kilometraje: 1300, ...datosActa("salida") },
     ]);
+    assert.equal(
+      await firmarEn("salida", [
+        { firmante: "cliente", ruta: await firma("image/png", pngFirma.length) },
+      ]),
+      1,
+    );
     assert.equal(
       await uno<string>(
         `select f.nombre||'/'||f.calidad r from public.firmas_acta f join public.actas a on a.id=f.acta_id

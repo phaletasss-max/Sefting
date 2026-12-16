@@ -3,7 +3,6 @@
 import { useActionState } from "react";
 import { InspeccionDanos } from "./inspeccion-danos";
 import { CapturaFotos } from "./captura-fotos";
-import { FirmasPantalla } from "./firmas-pantalla";
 import { SiguienteMantenimiento } from "./siguiente-mantenimiento";
 import type { PropuestaMantenimiento } from "@/lib/sistema/mantenimiento-propuesta";
 import { fotosDesdeFormulario } from "@/lib/sistema/evidencias";
@@ -389,13 +388,11 @@ export function FormularioActa({
         </label>
       )}
       {evidencia && !recepcion && (
-        <FirmasPantalla
-          quien={quien}
-          inicial={{
-            cliente: v?.firma_cliente,
-            taller: v?.firma_taller,
-          }}
-        />
+        // PT-20: la firma en pantalla se hace después, sobre el documento exacto presentado.
+        <p className="erp-muted text-sm erp-acta-span">
+          Las firmas en pantalla se registran después de guardar, en la visita,
+          sobre el documento que se le muestra al cliente.
+        </p>
       )}
       {estado.error && (
         <p className="erp-notice erp-acta-span" role="alert">

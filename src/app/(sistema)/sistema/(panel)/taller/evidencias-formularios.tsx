@@ -6,8 +6,10 @@ import {
   anularFirmaActa,
   anularFotoVisita,
   firmarActa,
+  prepararFirmaActa,
   registrarFotosVisita,
   type EstadoFotos,
+  type EstadoPresentacion,
 } from "./evidencias-actions";
 import type { MomentoEvidencia } from "@/lib/sistema/evidencias";
 
@@ -86,7 +88,17 @@ export function AnularFoto({ foto, visita }: { foto: string; visita: string }) {
   );
 }
 
-/** Firma en pantalla un acta ya registrada; solo se guardan los recuadros firmados. */
+const presentacionInicial: EstadoPresentacion = {
+  estado: "inicio",
+  error: "",
+  intento: 0,
+};
+
+/**
+ * Firma en pantalla un acta ya registrada (PT-20): primero se genera y guarda el PDF exacto
+ * que verá el firmante; la firma se registra sobre ese documento. Si la base todavía no
+ * admite documentos presentados, se firma como antes.
+ */
 export function FirmarActa({
   visita,
   tipo,
@@ -95,6 +107,56 @@ export function FirmarActa({
   visita: string;
   tipo: "ingreso" | "salida";
   firmanteNombre: string;
+}) {
+  const [presentacion, preparar, preparando] = useActionState(
+    prepararFirmaActa,
+    presentacionInicial,
+  );
+  if (presentacion.estado === "inicio")
+    return (
+      <form action={preparar} className="erp-form erp-fields erp-acta">
+        <input type="hidden" name="visita" value={visita} />
+        <input type="hidden" name="tipo" value={tipo} />
+        <p className="erp-muted text-sm erp-acta-span">
+          Se genera el documento exacto que verá el firmante. La firma queda
+          unida a ese documento y a su huella.
+        </p>
+        {presentacion.error && (
+          <p className="erp-notice erp-acta-span" role="alert">
+            {presentacion.error}
+          </p>
+        )}
+        <div className="erp-acta-span">
+          <button className="btn" disabled={preparando}>
+            {preparando ? "Generando…" : "Preparar documento para firmar"}
+          </button>
+        </div>
+      </form>
+    );
+  return (
+    <FormularioFirmas
+      visita={visita}
+      tipo={tipo}
+      firmanteNombre={firmanteNombre}
+      presentacion={
+        presentacion.estado === "listo"
+          ? { id: presentacion.id, sha256: presentacion.sha256 }
+          : null
+      }
+    />
+  );
+}
+
+function FormularioFirmas({
+  visita,
+  tipo,
+  firmanteNombre,
+  presentacion,
+}: {
+  visita: string;
+  tipo: "ingreso" | "salida";
+  firmanteNombre: string;
+  presentacion: { id: string; sha256: string } | null;
 }) {
   const [estado, action, pending] = useActionState(firmarActa, inicial);
   return (
@@ -106,6 +168,31 @@ export function FirmarActa({
       <input type="hidden" name="visita" value={visita} />
       <input type="hidden" name="tipo" value={tipo} />
       <input type="hidden" name="firmante_nombre" value={firmanteNombre} />
+      {presentacion ? (
+        <>
+          <input type="hidden" name="presentacion" value={presentacion.id} />
+          <p className="erp-acta-span text-sm">
+            <a
+              className="underline"
+              href={"/sistema/documento/presentacion/" + presentacion.id}
+              target="_blank"
+              rel="noopener"
+            >
+              Ver el documento que se firma
+            </a>{" "}
+            · huella SHA-256{" "}
+            <code title={presentacion.sha256}>
+              {presentacion.sha256.slice(0, 12)}…
+            </code>
+            . Muéstralo al firmante antes de firmar.
+          </p>
+        </>
+      ) : (
+        <p className="erp-muted text-sm erp-acta-span">
+          La base todavía no guarda el documento presentado: la firma se
+          registra sobre el acta vigente.
+        </p>
+      )}
       <FirmasPantalla
         quien={tipo === "ingreso" ? "entrega" : "recibe"}
         inicial={{}}
