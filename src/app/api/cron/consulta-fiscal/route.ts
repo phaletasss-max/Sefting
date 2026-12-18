@@ -38,6 +38,19 @@ export async function GET(req: Request) {
       return q.error?"error":q.data===true?r.estado:"sin_cambio";
     } catch {return "error";}
   }));
-  const error=resultados.includes("error")||resultadosBajas.includes("error");
-  return Response.json({consultados:resultados.length,resultados,bajas:resultadosBajas},{status:error?503:200,headers:{"Cache-Control":"no-store"}});
+  // PT-09.3: notas de crédito parciales pendientes. Sin la migración 20261218130000 no hay cola.
+  const np=await db.rpc("notas_parciales_pendientes_servicio",{p_ambiente:e.config.ambiente});
+  const parciales=pendientesFiscales.safeParse(np.data);
+  const resultadosParciales=np.error||!parciales.success?[]:await Promise.all(parciales.data.map(async nota=>{
+    try {
+      const r=await consultarPendiente(e.config,nota);
+      const q=await db.rpc("registrar_respuesta_nota_credito_parcial",{
+        p_id:nota.id,p_estado:r.estado,p_codigo:r.codigo,p_mensaje:r.mensaje,p_hash:r.hash,
+        p_pdf:r.pdf,p_xml:r.xml,p_cdr:r.cdr,p_proveedor:"pse",
+      });
+      return q.error?"error":q.data===true?r.estado:"sin_cambio";
+    } catch {return "error";}
+  }));
+  const error=[...resultados,...resultadosBajas,...resultadosParciales].includes("error");
+  return Response.json({consultados:resultados.length,resultados,bajas:resultadosBajas,notas_parciales:resultadosParciales},{status:error?503:200,headers:{"Cache-Control":"no-store"}});
 }

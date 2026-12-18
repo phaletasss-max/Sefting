@@ -14,7 +14,9 @@ export const propuestaDevolucion=z.object({
 export type PropuestaDevolucion=z.infer<typeof propuestaDevolucion>;
 export const origenReembolsoBanco=z.object({cobro:z.uuid(),ingreso:z.uuid(),cuenta:z.uuid(),nombre:z.string(),medio:z.enum(["transferencia","tarjeta","yape","plin"])});
 export type OrigenReembolsoBanco=z.infer<typeof origenReembolsoBanco>;
-export const historialSolicitud=z.array(z.object({propuesta:propuestaDevolucion,motivo:z.string(),registrada:z.string(),ejecutada:z.string().nullable().optional(),otra_ejecutada:z.boolean().optional(),motivo_bloqueo:z.string().nullable().optional(),banco:origenReembolsoBanco.nullable().optional()})).max(100);
+// PT-09.3: última NC parcial de la propuesta (migración 20261218130000).
+export const notaParcialSolicitud=z.object({id:z.uuid(),serie:z.string(),numero:z.number().int(),estado:z.enum(["preparado","enviando","pendiente","incierto","aceptado","rechazado"]),mensaje:z.string().nullable(),motivo:z.string(),total:z.coerce.number(),pdf:z.string().nullable()});
+export const historialSolicitud=z.array(z.object({propuesta:propuestaDevolucion,motivo:z.string(),registrada:z.string(),ejecutada:z.string().nullable().optional(),otra_ejecutada:z.boolean().optional(),motivo_bloqueo:z.string().nullable().optional(),banco:origenReembolsoBanco.nullable().optional(),nota_parcial:notaParcialSolicitud.nullable().optional()})).max(100);
 export function cantidadesSolicitud(form:FormData){
   const ids=form.getAll("linea"), cantidades=form.getAll("cantidad");
   if(ids.length!==cantidades.length||ids.length>100)return null;

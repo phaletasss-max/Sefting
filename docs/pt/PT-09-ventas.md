@@ -39,11 +39,12 @@ Código actual de la zona:
 - **Hecho cuando:** el stock sube 1 y la venta queda con 2 unidades.
 - **Candidato de cálculo:** `src/lib/sistema/devolucion-parcial-venta.ts` opera en céntimos y milésimas, conserva cabeceras originales y reparte base/IGV mediante redondeo acumulado. Rechaza desglose no conciliado, exceso de devolución, duplicados y exceso de cobro anterior. Prioriza reducción de deuda y calcula reembolso solo por lo ya cobrado. Tests `scripts/devolucion-parcial-venta.test.ts`. Pendientes persistencia y RPC transaccional, enlace al movimiento/consumo original y costo de retorno, pago/reembolso por medio, CxC y reportes, bloqueo de anulación total y NC parcial. El cálculo no autoriza escritura ni modifica stock.
 
-### PT-09.3 ⬜ Nota de crédito parcial
+### PT-09.3 🟨 Nota de crédito parcial
 
 - **Base:** la devolución parcial de una venta con comprobante aceptado emite una NC parcial (tipo 07 o 06 según el proveedor) por el importe devuelto.
 - **Depende de:** PT-09.2, PT-14.1
 - **Hecho cuando:** el proveedor acepta la NC parcial en el ambiente de pruebas.
+- **Código (2026-12-18):** migración `20261218130000_nota_credito_parcial` (pendiente en producción): tabla `notas_credito_parciales_erp` (una NC vigente por propuesta, serie de notas y correlativo compartido con las NC totales), `preparar_nota_credito_parcial`, `datos_nota_credito_parcial_erp`, `iniciar_envio_nota_credito_parcial` y `registrar_respuesta_nota_credito_parcial` (solo clave de servicio). La ejecución de la devolución exige la NC parcial aceptada de esa propuesta; con NC parciales vigentes no se admite NC total ni baja. Pantalla en la devolución parcial de la venta: «Preparar nota de crédito parcial», «Enviar nota a SUNAT» y «Consultar estado de la nota»; el documento se arma con `prepararPayloadNcParcial` y se concilia antes de marcar el envío. La consulta automática también la sigue. Test `scripts/nota-credito-parcial.test.ts` con el flujo completo en modo simulado. Falta: aplicar la migración, homologar el tipo 07 con el proveedor y la prueba en su ambiente de pruebas.
 
 ### PT-09.4 🟨 Condición de pago: contado o crédito
 
