@@ -39,6 +39,12 @@ const secciones = [
       "Estado de la conexión con el proveedor PSE/OSE, prueba de conexión y pasos para cargar la ruta y el token.",
   },
   {
+    href: "/sistema/configuracion/interruptores",
+    titulo: "Interruptores operativos",
+    detalle:
+      "Habilita con motivo las funciones que nacen apagadas: adicionales de la OT, devoluciones parciales y reembolso por banco.",
+  },
+  {
     href: "/sistema/seguridad",
     titulo: "Usuarios y permisos",
     detalle:

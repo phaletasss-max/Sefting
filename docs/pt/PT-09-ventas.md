@@ -122,3 +122,7 @@ Corrección del candidato: restauración 48890416748 detectó una expansión acc
 CI 48891455292: la restauración aprobó, pero la prueba de reembolso externo rechazó la cabecera por restricción reembolso_parcial_medio. El INSERT omitía las dos referencias bancarias; se incorporan en la misma transacción. No se debilita la restricción. Pendiente CI.
 
 CI 48892534023: único fallo restante en conciliación del reembolso, el bucle seguía filtrando efectivo. Se selecciona exclusivamente el cobro bancario previamente identificado para egresos electrónicos; efectivo conserva FIFO original. No se elimina la comprobación final de asignación completa. Pendiente revalidación.
+
+## Interruptores en pantalla (2026-12-18)
+
+Las devoluciones parciales, las de ventas de taller y el reembolso por banco se habilitan desde Configuración → **Interruptores operativos** (solo admin, con motivo e historial; apagar el general apaga taller y banco). Migración `20261218100000`, pendiente en producción. Siguen sin soporte adelantos, dólares, pagos mixtos y ventas con comprobante aceptado (PT-09.3).
