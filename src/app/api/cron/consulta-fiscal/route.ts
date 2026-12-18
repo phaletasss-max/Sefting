@@ -1,6 +1,6 @@
 import { adminClient } from "@/lib/sistema/admin";
 import { leerConfigCpe } from "@/lib/sistema/cpe/config";
-import { autorizadoCron, pendientesFiscales, consultarPendiente } from "@/lib/sistema/cpe/pendientes";
+import { autorizadoCron, bajasPendientes, consultarBajaPendiente, pendientesFiscales, consultarPendiente } from "@/lib/sistema/cpe/pendientes";
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
 export async function GET(req: Request) {
@@ -25,5 +25,19 @@ export async function GET(req: Request) {
       return q.error?"error":q.data===true?r.estado:"sin_cambio";
     } catch {return "error";}
   }));
-  return Response.json({consultados:resultados.length,resultados},{status:resultados.includes("error")?503:200,headers:{"Cache-Control":"no-store"}});
+  // PT-14.2: bajas pendientes en el proveedor. Sin la migración 20261218120000 no hay cola.
+  const b=await db.rpc("bajas_pendientes_servicio",{p_ambiente:e.config.ambiente});
+  const bajas=bajasPendientes.safeParse(b.data);
+  const resultadosBajas=b.error||!bajas.success?[]:await Promise.all(bajas.data.map(async baja=>{
+    try {
+      const r=await consultarBajaPendiente(e.config,baja);
+      const q=await db.rpc("registrar_respuesta_baja_cpe",{
+        p_id:baja.id,p_estado:r.estado,p_codigo:r.codigo,p_mensaje:r.mensaje,p_ticket:r.ticket,
+        p_xml:r.xml,p_cdr:r.cdr,p_proveedor:"pse",
+      });
+      return q.error?"error":q.data===true?r.estado:"sin_cambio";
+    } catch {return "error";}
+  }));
+  const error=resultados.includes("error")||resultadosBajas.includes("error");
+  return Response.json({consultados:resultados.length,resultados,bajas:resultadosBajas},{status:error?503:200,headers:{"Cache-Control":"no-store"}});
 }

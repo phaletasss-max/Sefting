@@ -78,3 +78,7 @@ Corrección de integración: la superficie admin admite exclusivamente `/api/cro
 - **Pantalla:** en la venta, «Comunicar baja» junto a la nota de crédito (con los días que quedan), «Enviar baja a SUNAT» y «Consultar estado de la baja».
 - **Pruebas:** `scripts/comunicacion-baja.test.ts` (plazo, exclusión con nota, idempotencia, cobros, permisos, respuesta solo por servicio, anulación y reintento tras rechazo; payload y respuestas del proveedor).
 - **Falta para ✅:** homologar los campos `generar_anulacion`/`consultar_anulacion` con el proveedor elegido (PT-14.1) y una baja aceptada en su ambiente de pruebas.
+
+## PT-14.4 — Consulta automática de bajas (2026-12-18)
+
+`/api/cron/consulta-fiscal` también consulta hasta 3 bajas pendientes por ejecución (`bajas_pendientes_servicio`, migración `20261218120000`, pendiente en producción) con `consultar_anulacion`; nunca llama a `generar_anulacion`. Sin respuesta confirmada queda «incierto». Pruebas en `scripts/pendientes-fiscales.test.ts`. Sigue pendiente programar el cron en Vercel (`vercel.json` → `crons`, con `CRON_SECRET` y `CPE_CONSULTA_AUTOMATICA=1`), que se deja para la etapa de configuración: en el plan Hobby solo se admite una ejecución diaria.
