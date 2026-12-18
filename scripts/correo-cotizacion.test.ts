@@ -52,3 +52,18 @@ test("transporte aislado: deshabilitado por defecto, PDF, idempotencia y resulta
  assert.equal(await enviarPdfCotizacion(config,datos,async()=>new Response("error",{status:500})),null);
  assert.equal(await enviarPdfCotizacion(config,datos,async()=>{throw Error("timeout");}),null);
 });
+test("modo simulado y copia de archivo: nunca llama al proveedor",async()=>{
+ const base={SEFTING_CORREO_HABILITADO:"1",SEFTING_CORREO_FROM:"erp@example.test"};
+ const sim=configCorreo({...base,SEFTING_CORREO_MODO:"simulado",SEFTING_CORREO_COPIA:"archivo@example.test"});
+ assert.deepEqual(sim,{modo:"simulado",from:"erp@example.test",key:null,copia:"archivo@example.test"});
+ assert.equal(configCorreo({...base,SEFTING_CORREO_MODO:"simulado",SEFTING_CORREO_COPIA:"no es correo"}),null);
+ assert.equal(configCorreo(base),null,"modo real exige clave");
+ const datos={id:uuid(0xbc21),to:"cliente@example.test",codigo:"COT-000002",version:1,text:"Cotización adjunta",pdf:new TextEncoder().encode("%PDF-1.7 ficticio")};
+ let llamadas=0;
+ const fake:typeof fetch=async(_url,init)=>{llamadas++;const body=JSON.parse(String(init?.body));assert.deepEqual(body.bcc,["archivo@example.test"]);return Response.json({id:uuid(0xbc22)});};
+ assert.equal(await enviarPdfCotizacion(sim!,datos,fake),null);
+ assert.equal(llamadas,0);
+ const real=configCorreo({...base,SEFTING_CORREO_API_KEY:"re_ficticio123",SEFTING_CORREO_COPIA:"archivo@example.test"});
+ assert.equal(await enviarPdfCotizacion(real!,datos,fake),uuid(0xbc22));
+ assert.equal(llamadas,1);
+});

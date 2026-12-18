@@ -26,6 +26,8 @@ export async function enviarCorreoCotizacion(_prev:{mensaje:string},form:FormDat
  const pdf=new Uint8Array(await res.arrayBuffer());
  if(pdf.length<5||pdf.length>5*1024*1024)return {mensaje:"PDF fuera del límite de envío."};
  const texto=armarMensaje(plantilla.data.cuerpo,{cliente:cl.data.nombre})+"\n\nAdjuntamos la cotización "+c.codigo+" · versión "+c.version+".";
+ // Modo simulado: todo verificado (versión, contacto, plantilla y PDF), pero no se reserva ni envía.
+ if(config.modo==="simulado")return {mensaje:"Simulación: se enviaría a "+d.data.correo+(config.copia?" con copia a "+config.copia:"")+" el PDF de "+Math.ceil(pdf.length/1024)+" KB ("+texto.length+" caracteres de mensaje). No se envió ningún correo."};
  const id=randomUUID(),sha=createHash("sha256").update(pdf).digest("hex");
  const reserva=await servicio.rpc("reservar_correo_cotizacion_servicio",{p_id:id,p_cotizacion:c.id,p_actor:profile.id,p_revision:c.revision,p_correo:d.data.correo,p_sha256:sha});
  if(reserva.error||reserva.data!==id)return {mensaje:"No se reservó el envío. La versión o contacto puede haber cambiado, o ya existe un intento."};

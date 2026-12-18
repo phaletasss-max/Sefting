@@ -63,3 +63,9 @@ El enlace `wa.me` solo permite registrar un intento de apertura, no un envío co
 ## PT-26.3 — Candidato de correo transaccional (2026-12-11)
 
 Proveedor opcional Resend (decisión técnica provisional, negocio debe aprobarlo). POST /emails con PDF generado por el mismo render autenticado, dirección registrada confirmada expresamente, versión enviada vigente en PEN, sin enlaces de portal ni texto/token persistido. Admin con sesión válida; reserva única por versión mediante RPC exclusivo service_role, comprobación de revisión y correo en SQL, SHA-256 del PDF y resultado proveedor. Aceptado no significa entregado; incierto o reservado bloquea reenvío automático, conciliar manualmente. Sin envíos reales en tests: transporte inyectado. Configuración `SEFTING_CORREO_HABILITADO=0` por defecto, `SEFTING_CORREO_FROM` y `SEFTING_CORREO_API_KEY` en servidor. Pendientes CI, revisión de privacidad y dominio remitente, aprobación del proveedor, recorrido autenticado con destinatario ficticio autorizado y recepción real de PDF. No cerrar PT ni activar producción. API: https://resend.com/features/email-api y https://resend.com/changelog/idempotency-keys.
+
+## PT-26.3 — Modo simulado y copia de archivo (2026-12-18)
+
+- `SEFTING_CORREO_MODO=simulado` (con `SEFTING_CORREO_HABILITADO=1` y `SEFTING_CORREO_FROM`): el botón «Enviar PDF por correo» verifica versión, contacto, plantilla y PDF, y responde qué se enviaría, sin clave del proveedor, sin reservar el intento y sin llamar a ningún servicio. Sirve para revisar la pantalla antes de contratar el proveedor.
+- `SEFTING_CORREO_COPIA`: buzón de archivo en copia oculta de cada envío real (el Gmail que designe el negocio para guardar cotizaciones y, más adelante, facturas). Si el valor no es un correo válido, el correo queda deshabilitado.
+- Pruebas en `scripts/correo-cotizacion.test.ts`. Pendiente: designar el buzón, elegir y aprobar el proveedor (hoy Resend), el dominio remitente y la prueba de recepción real.
