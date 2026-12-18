@@ -51,6 +51,7 @@ export const estadosCpeDashboard = [
   ["incierto", "Por confirmar"],
   ["rechazado", "Rechazados"],
   ["preparado", "Preparados"],
+  ["anulado", "Dados de baja"],
 ] as const;
 
 /** Variación porcentual frente al periodo anterior; null si no hay base de comparación. */

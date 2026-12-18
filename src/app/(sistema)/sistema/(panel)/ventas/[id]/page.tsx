@@ -26,6 +26,7 @@ import { MonedaVenta } from "../moneda/moneda-venta";
 import { usd } from "@/lib/sistema/moneda";
 import { CondicionPago } from "./condicion-pago";
 import { ArchivosFiscales } from "./archivos-fiscales";
+import { AccionBaja, PrepararBaja } from "./baja";
 import { TrazabilidadDevolucionTaller } from "./trazabilidad-devolucion";
 
 /** AAAA-MM-DD de hoy en Lima, desplazado en días. */
@@ -46,7 +47,17 @@ const estadosCpe: Record<string, string> = {
   incierto: "Por confirmar",
   aceptado: "Aceptado por SUNAT",
   rechazado: "Rechazado",
+  anulado: "Dado de baja ante SUNAT",
 };
+
+/** Días que quedan para comunicar la baja (7 calendario desde la emisión, hora de Lima). */
+function diasParaBaja(fechaEmision: string) {
+  const hoy = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Lima",
+  }).format(new Date());
+  const dia = (f: string) => Date.parse(f + "T00:00:00Z") / 86_400_000;
+  return 7 - (dia(hoy) - dia(fechaEmision));
+}
 
 export default async function Venta({
   params,
@@ -81,12 +92,16 @@ export default async function Venta({
         .limit(50),
       client
         .from("cpe_ventas_erp")
-        .select("tipo,serie,numero,estado,pdf,ambiente,mensaje,proveedor")
+        .select(
+          "tipo,serie,numero,estado,pdf,ambiente,mensaje,proveedor,fecha_emision",
+        )
         .eq("venta_id", id.data)
         .maybeSingle(),
       client
         .from("notas_credito_erp")
-        .select("serie,numero,estado,pdf,ambiente,mensaje,tipo_nota,motivo,proveedor")
+        .select(
+          "serie,numero,estado,pdf,ambiente,mensaje,tipo_nota,motivo,proveedor",
+        )
         .eq("venta_id", id.data)
         .maybeSingle(),
       searchParams,
@@ -103,6 +118,23 @@ export default async function Venta({
   const creditoVence: string | null = moneda.data?.credito_vence ?? null;
   const comprobante = cpe.data;
   const nota = notaCredito.data;
+  // PT-14.2: última comunicación de baja. Consulta aparte: sin la migración 20261218110000
+  // la tabla no existe y la pantalla no ofrece la baja.
+  const consultaBaja = comprobante
+    ? await client
+        .from("bajas_cpe_erp")
+        .select("estado,motivo,mensaje,ticket")
+        .eq("venta_id", id.data)
+        .order("creada", { ascending: false })
+        .limit(1)
+        .maybeSingle()
+    : null;
+  const bajaDisponible = !!consultaBaja && !consultaBaja.error;
+  const ultimaBaja = bajaDisponible ? consultaBaja.data : null;
+  const baja = ultimaBaja?.estado !== "rechazado" ? ultimaBaja : null;
+  const diasBaja = comprobante?.fecha_emision
+    ? diasParaBaja(comprobante.fecha_emision)
+    : -1;
   if (cabecera.error)
     return (
       <p role="alert" className="erp-notice">
@@ -125,6 +157,7 @@ export default async function Venta({
   const fiscalLibre =
     !comprobante ||
     comprobante.estado === "rechazado" ||
+    comprobante.estado === "anulado" ||
     nota?.estado === "aceptado";
   const tieneParcial = Number(venta.ajuste_parcial ?? 0) > 0;
   const cobradoBruto = Number(venta.cobrado_bruto ?? venta.cobrado);
@@ -172,7 +205,9 @@ export default async function Venta({
               : "Preparar devolución parcial"}
           </Link>
         )}
-      {venta.visita_id&&profile.rol==="admin"&&<TrazabilidadDevolucionTaller client={client} venta={id.data}/>}
+      {venta.visita_id && profile.rol === "admin" && (
+        <TrazabilidadDevolucionTaller client={client} venta={id.data} />
+      )}
       <section className="erp-panel erp-card" aria-labelledby="documentos">
         <h2 id="documentos">Documentos de la venta</h2>
         <ul className="space-y-3">
@@ -200,7 +235,15 @@ export default async function Venta({
                 {comprobante.serie}-{comprobante.numero} ·{" "}
                 {estadosCpe[comprobante.estado] ?? comprobante.estado}
               </span>
-              {comprobante.estado === "aceptado" && comprobante.proveedor === "pse" && ["admin","caja"].includes(profile.rol) && <ArchivosFiscales venta={id.data} tipo="cpe" admin={profile.rol==="admin"}/>}
+              {comprobante.estado === "aceptado" &&
+                comprobante.proveedor === "pse" &&
+                ["admin", "caja"].includes(profile.rol) && (
+                  <ArchivosFiscales
+                    venta={id.data}
+                    tipo="cpe"
+                    admin={profile.rol === "admin"}
+                  />
+                )}
               {comprobante.pdf?.startsWith("https://") ? (
                 <a
                   className="btn"
@@ -236,7 +279,15 @@ export default async function Venta({
                 Nota de crédito {nota.serie}-{nota.numero} ·{" "}
                 {estadosCpe[nota.estado] ?? nota.estado}
               </span>
-              {nota.estado === "aceptado" && nota.proveedor === "pse" && ["admin","caja"].includes(profile.rol) && <ArchivosFiscales venta={id.data} tipo="nota" admin={profile.rol==="admin"}/>}
+              {nota.estado === "aceptado" &&
+                nota.proveedor === "pse" &&
+                ["admin", "caja"].includes(profile.rol) && (
+                  <ArchivosFiscales
+                    venta={id.data}
+                    tipo="nota"
+                    admin={profile.rol === "admin"}
+                  />
+                )}
               {nota.pdf?.startsWith("https://") && (
                 <a
                   className="btn"
@@ -374,6 +425,24 @@ export default async function Venta({
                       </p>
                     )}
                   </div>
+                ) : baja ? (
+                  <div className="mt-4">
+                    <p>
+                      <strong>Comunicación de baja</strong> ·{" "}
+                      {estadosCpe[baja.estado] ?? baja.estado}
+                      {baja.ticket ? ` · ticket ${baja.ticket}` : ""}
+                    </p>
+                    <p className="erp-muted text-sm">{baja.motivo}</p>
+                    {baja.mensaje && (
+                      <p className="erp-muted text-sm">{baja.mensaje}</p>
+                    )}
+                    {baja.estado === "preparado" && (
+                      <AccionBaja venta={id.data} accion="emitir" />
+                    )}
+                    {["enviando", "pendiente", "incierto"].includes(
+                      baja.estado,
+                    ) && <AccionBaja venta={id.data} accion="consultar" />}
+                  </div>
                 ) : comprobante.tipo === "factura" &&
                   !permitidos.permitidos.includes("factura") ? (
                   <p className="erp-notice" role="status">
@@ -381,8 +450,26 @@ export default async function Venta({
                     Consulta al contador cómo corregir esta factura.
                   </p>
                 ) : (
-                  <PrepararNotaCredito venta={id.data} />
+                  <>
+                    {ultimaBaja?.estado === "rechazado" && (
+                      <p className="erp-muted text-sm">
+                        La última baja fue rechazada: {ultimaBaja.mensaje}
+                      </p>
+                    )}
+                    <PrepararNotaCredito venta={id.data} />
+                    {bajaDisponible && diasBaja >= 0 && (
+                      <PrepararBaja venta={id.data} diasRestantes={diasBaja} />
+                    )}
+                  </>
                 ))}
+              {comprobante.estado === "anulado" && (
+                <p role="status">
+                  SUNAT aceptó la baja del comprobante
+                  {ultimaBaja?.ticket ? ` (ticket ${ultimaBaja.ticket})` : ""}.
+                  {!venta.anulada &&
+                    " Anula la venta para regresar los repuestos al almacén y devolver el dinero."}
+                </p>
+              )}
             </>
           )}
         </section>

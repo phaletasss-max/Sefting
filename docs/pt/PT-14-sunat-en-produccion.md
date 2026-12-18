@@ -35,7 +35,7 @@ La visita y facturación muestran el estado del CPE de la venta vigente, con enl
 - **Depende de:** decisión del negocio sobre el proveedor ⏸
 - **Hecho cuando:** una factura real queda aceptada por SUNAT.
 
-### PT-14.2 ⬜ Comunicación de baja
+### PT-14.2 🟨 Comunicación de baja
 
 - **Base:** anular un comprobante aceptado por baja (cuando corresponda) en lugar de NC, con su ticket y consulta de estado.
 - **Depende de:** PT-14.1
@@ -70,3 +70,11 @@ Endpoint `/api/cron/consulta-fiscal` con secreto de al menos 32 caracteres y `CP
 Dashboard de administración y Conexión SUNAT incluyen incidencias de CPE y notas rechazadas, inciertas, enviando o pendientes, distinguiendo pruebas y producción. Conteos exactos y límite explícito de filas; si una consulta falla no se muestra cero. Usa RLS existente, sin migraciones ni emisiones. Pendiente CI; el cron y homologación siguen pendientes.
 
 Corrección de integración: la superficie admin admite exclusivamente `/api/cron/consulta-fiscal` como excepción al bloqueo de API externas; la landing la rechaza. El endpoint sigue exigiendo `CRON_SECRET` y habilitación explícita. Prueba de regresión de rutas.
+
+## PT-14.2 — Comunicación de baja en modo simulado (2026-12-18)
+
+- **Base:** migración `20261218110000_comunicacion_baja` (pendiente en producción). Tabla `bajas_cpe_erp`; `preparar_baja_cpe` (admin, comprobante aceptado, 7 días calendario desde la emisión, sin nota de crédito, venta sin anular, una baja vigente por comprobante), `iniciar_envio_baja_cpe`, `registrar_respuesta_baja_cpe` (solo clave de servicio) y `bajas_cpe_por_consultar`. Al aceptarse, el comprobante pasa a `anulado`: deja de contar como ingreso en los reportes, que solo cuentan los aceptados, y la venta ya se puede anular. Mientras hay baja no se emite nota de crédito ni se registran cobros.
+- **Adaptador:** `payloadBaja` (`generar_anulacion`), `payloadConsultaBaja` (`consultar_anulacion`), `interpretarRespuestaBaja` con ticket y `respuestaSimuladaBaja` en `src/lib/sistema/cpe/pse.ts`.
+- **Pantalla:** en la venta, «Comunicar baja» junto a la nota de crédito (con los días que quedan), «Enviar baja a SUNAT» y «Consultar estado de la baja».
+- **Pruebas:** `scripts/comunicacion-baja.test.ts` (plazo, exclusión con nota, idempotencia, cobros, permisos, respuesta solo por servicio, anulación y reintento tras rechazo; payload y respuestas del proveedor).
+- **Falta para ✅:** homologar los campos `generar_anulacion`/`consultar_anulacion` con el proveedor elegido (PT-14.1) y una baja aceptada en su ambiente de pruebas.

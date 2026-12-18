@@ -31,7 +31,7 @@ Tu menú: Dashboard, Cotizaciones de servicio, Ventas, Clientes, Taller y vehíc
 2. Pulsa **Registrar venta**: el sistema trae las líneas de la cotización aprobada. Revisa y guarda.
 3. El cobro lo registra **Caja** (o tú, si gerencia te lo permite) desde la venta con **Registrar cobro**.
 4. Para ventas sin vehículo (un repuesto suelto) usa **Ventas** → **Venta de mostrador**.
-5. Una venta sin cobros se puede **Anular venta sin cobros** con motivo. Con cobros o comprobante, se corrige con **Emitir nota de crédito** (gerencia).
+5. Una venta sin cobros se puede **Anular venta sin cobros** con motivo. Con cobros o comprobante, se corrige con **Emitir nota de crédito** o, dentro de los 7 días de emitido el comprobante, con **Comunicar baja** (gerencia).
 
 ## 5. Entregar el vehículo
 

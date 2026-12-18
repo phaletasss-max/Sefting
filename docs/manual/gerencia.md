@@ -20,6 +20,8 @@ Ves todo el menú. Además de lo que hacen los demás puestos, te corresponde:
 
 - **Autorizar entrega con saldo pendiente** en la visita, cuando el cliente se lleva el vehículo sin pagar todo.
 - **Emitir nota de crédito** para corregir una venta con comprobante.
+- **Comunicar baja** para anular ante SUNAT una boleta o factura aceptada sin nota de crédito, dentro de los 7 días desde su emisión: reserva la baja, **Enviar baja a SUNAT** y, si queda pendiente, **Consultar estado de la baja**. Aceptada, anula la venta para regresar repuestos y dinero.
+- **Configuración → Interruptores operativos**: habilita con motivo las funciones que nacen apagadas (adicionales de la OT, devoluciones parciales, de taller y por banco). Cada cambio queda en el historial.
 - Reabrir un turno de caja cerrado.
 - Compras, recepciones y ajustes de stock (ver [almacen.md](almacen.md)).
 

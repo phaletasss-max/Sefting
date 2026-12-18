@@ -294,3 +294,70 @@ export function respuestaSimulada(cpe: Comprobante): {
     },
   };
 }
+
+// ---------------------------------------------------------------- Comunicación de baja (PT-14.2)
+// Operaciones «generar_anulacion» y «consultar_anulacion» del mismo estilo de API. El proveedor
+// devuelve un ticket; SUNAT confirma después. Homologar los campos con el proveedor elegido.
+
+export type RespuestaBaja = {
+  estado: Respuesta["estado"];
+  codigo: string | null;
+  mensaje: string;
+  ticket: string | null;
+  xml: string | null;
+  cdr: string | null;
+};
+
+export function payloadBaja(cpe: Comprobante, motivo: string): Json {
+  if (cpe.tipo === "nota_credito")
+    throw new Error("La baja se comunica sobre una boleta o factura.");
+  return {
+    operacion: "generar_anulacion",
+    tipo_de_comprobante: codigoTipo[cpe.tipo],
+    serie: cpe.serie,
+    numero: cpe.numero,
+    motivo: motivo.trim().slice(0, 100),
+    codigo_unico: cpe.id,
+  };
+}
+
+export function payloadConsultaBaja(cpe: Comprobante): Json {
+  return { ...payloadConsulta(cpe), operacion: "consultar_anulacion" };
+}
+
+/** Interpreta la respuesta de una baja. Ante cualquier duda, «incierto»: consultar, no reenviar. */
+export function interpretarRespuestaBaja(
+  cpe: Comprobante,
+  status: number,
+  body: Json,
+): RespuestaBaja {
+  const r = interpretarRespuesta(cpe, status, body);
+  const ticket = texto(body.sunat_ticket_numero, 60);
+  return {
+    estado: r.estado,
+    codigo: r.codigo,
+    mensaje:
+      r.estado === "pendiente"
+        ? `El proveedor recibió la baja${ticket ? " (ticket " + ticket + ")" : ""}; SUNAT aún no confirma. Consulta más tarde.`
+        : r.mensaje,
+    ticket,
+    xml: r.xml,
+    cdr: r.cdr,
+  };
+}
+
+/** Respuesta del modo simulado: acepta la baja en pruebas sin llamar a ningún servicio externo. */
+export function respuestaSimuladaBaja(cpe: Comprobante): {
+  status: number;
+  body: Json;
+} {
+  const simulada = respuestaSimulada(cpe);
+  return {
+    status: simulada.status,
+    body: {
+      ...simulada.body,
+      sunat_ticket_numero: "SIMULADO-" + cpe.serie + "-" + cpe.numero,
+      sunat_description: `SIMULADO · La baja de ${cpe.serie}-${cpe.numero} fue aceptada en el modo de prueba. No tiene validez tributaria.`,
+    },
+  };
+}

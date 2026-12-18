@@ -10,6 +10,7 @@ export const cpeResumen = z.object({
     "incierto",
     "aceptado",
     "rechazado",
+    "anulado",
   ]),
   ambiente: z.enum(["pruebas", "produccion"]),
 });
@@ -46,6 +47,7 @@ export function estadoFiscalVisita(
     incierto: "Resultado incierto; consultar antes de reenviar",
     aceptado: "Aceptado",
     rechazado: "Rechazado",
+    anulado: "Dado de baja ante SUNAT",
   };
   return {
     estado: "cpe" as const,
