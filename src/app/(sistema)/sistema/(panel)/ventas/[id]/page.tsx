@@ -27,6 +27,8 @@ import { usd } from "@/lib/sistema/moneda";
 import { CondicionPago } from "./condicion-pago";
 import { ArchivosFiscales } from "./archivos-fiscales";
 import { AccionBaja, PrepararBaja } from "./baja";
+import { CorreoComprobante } from "./correo-comprobante";
+import { configCorreo } from "@/lib/sistema/correo-cotizacion";
 import { TrazabilidadDevolucionTaller } from "./trazabilidad-devolucion";
 
 /** AAAA-MM-DD de hoy en Lima, desplazado en días. */
@@ -132,6 +134,20 @@ export default async function Venta({
   const bajaDisponible = !!consultaBaja && !consultaBaja.error;
   const ultimaBaja = bajaDisponible ? consultaBaja.data : null;
   const baja = ultimaBaja?.estado !== "rechazado" ? ultimaBaja : null;
+  // PT-26.3: envío del comprobante aceptado por correo. Sin la migración 20261218150000 o sin
+  // correo habilitado, la pantalla no lo ofrece.
+  const consultaCorreo =
+    comprobante?.estado === "aceptado" &&
+    (profile.rol === "admin" || profile.rol === "caja") &&
+    configCorreo(process.env)
+      ? await client.rpc("estado_correo_comprobante_erp", { p_venta: id.data })
+      : null;
+  const correoComprobante = z
+    .object({
+      correo: z.string().nullable(),
+      envios: z.array(z.object({ estado: z.string(), registrada: z.string() })).max(10),
+    })
+    .safeParse(consultaCorreo?.data);
   const diasBaja = comprobante?.fecha_emision
     ? diasParaBaja(comprobante.fecha_emision)
     : -1;
@@ -393,6 +409,15 @@ export default async function Venta({
               {["enviando", "pendiente", "incierto"].includes(
                 comprobante.estado,
               ) && <AccionComprobante venta={id.data} accion="consultar" />}
+              {comprobante.estado === "aceptado" &&
+                !venta.anulada &&
+                correoComprobante.success && (
+                  <CorreoComprobante
+                    venta={id.data}
+                    correo={correoComprobante.data.correo}
+                    envios={correoComprobante.data.envios}
+                  />
+                )}
               {comprobante.estado === "aceptado" &&
                 !venta.anulada &&
                 (nota ? (

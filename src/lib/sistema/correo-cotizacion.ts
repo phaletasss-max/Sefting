@@ -37,3 +37,23 @@ export async function enviarPdfCotizacion(config:ConfigCorreo,d:{id:string;to:st
   return p.success?p.data.id:null;
  }catch{return null;}
 }
+
+// PT-26.3: comprobante aceptado (boleta o factura) al correo registrado del cliente.
+export async function enviarPdfComprobante(config:ConfigCorreo,d:{id:string;to:string;numeracion:string;tipo:"boleta"|"factura";text:string;pdf:Uint8Array},transport:typeof fetch=fetch){
+ const id=z.uuid().safeParse(d.id);
+ if(!id.success||!correo.safeParse(d.to).success||!/^[BF][A-Z0-9]{3}-\d{1,8}$/.test(d.numeracion)||
+ !d.text.trim()||d.text.length>2000||d.pdf.length<5||d.pdf.length>5*1024*1024||Buffer.from(d.pdf.subarray(0,5)).toString()!=="%PDF-")return null;
+ if(config.modo!=="resend")return null;
+ const nombre=d.tipo==="factura"?"Factura electrónica":"Boleta de venta electrónica";
+ try{
+  const res=await transport("https://api.resend.com/emails",{
+    method:"POST",headers:{"Authorization":"Bearer "+config.key,"Content-Type":"application/json","Idempotency-Key":"sefting-comprobante/"+id.data},
+    redirect:"error",cache:"no-store",signal:AbortSignal.timeout(10000),
+    body:JSON.stringify({from:config.from,to:[d.to],...(config.copia&&config.copia!==d.to?{bcc:[config.copia]}:{}),subject:nombre+" "+d.numeracion,text:d.text,
+      attachments:[{filename:d.numeracion+".pdf",content:Buffer.from(d.pdf).toString("base64")}]})
+  });
+  if(!res.ok)return null;
+  const p=z.object({id:z.uuid()}).safeParse(await res.json());
+  return p.success?p.data.id:null;
+ }catch{return null;}
+}

@@ -69,3 +69,7 @@ Proveedor opcional Resend (decisión técnica provisional, negocio debe aprobarl
 - `SEFTING_CORREO_MODO=simulado` (con `SEFTING_CORREO_HABILITADO=1` y `SEFTING_CORREO_FROM`): el botón «Enviar PDF por correo» verifica versión, contacto, plantilla y PDF, y responde qué se enviaría, sin clave del proveedor, sin reservar el intento y sin llamar a ningún servicio. Sirve para revisar la pantalla antes de contratar el proveedor.
 - `SEFTING_CORREO_COPIA`: buzón de archivo en copia oculta de cada envío real (el Gmail que designe el negocio para guardar cotizaciones y, más adelante, facturas). Si el valor no es un correo válido, el correo queda deshabilitado.
 - Pruebas en `scripts/correo-cotizacion.test.ts`. Pendiente: designar el buzón, elegir y aprobar el proveedor (hoy Resend), el dominio remitente y la prueba de recepción real.
+
+## PT-26.3 — Comprobante por correo (2026-12-18)
+
+En la venta con boleta o factura aceptada, admin y caja tienen **Enviar por correo**: adjunta el PDF A4 del comprobante (el mismo de la descarga, `generarPdfVenta`) al correo registrado del cliente (el de la visita o, en mostrador, el del cliente con el mismo documento) y lo copia en oculto al buzón de `SEFTING_CORREO_COPIA`, el Gmail de archivo de facturas que designe el negocio. Hasta 3 envíos por comprobante, nunca dos a la vez; el resultado incierto no se reintenta solo. Con `SEFTING_CORREO_MODO=simulado` responde qué se enviaría sin enviar nada. Migración `20261218150000` (pendiente en producción), prueba `scripts/correo-comprobante.test.ts`.
