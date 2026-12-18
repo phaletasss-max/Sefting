@@ -197,6 +197,7 @@ select migracion, aplicada from (values
   ('20261218100000_interruptores_operativos', to_regprocedure('public.cambiar_interruptor_erp(text,boolean,text)') is not null),
   ('20261218110000_comunicacion_baja', to_regclass('public.bajas_cpe_erp') is not null and to_regprocedure('public.preparar_baja_cpe(uuid,text,text)') is not null),
   ('20261218120000_bajas_pendientes_servicio', to_regprocedure('public.bajas_pendientes_servicio(text)') is not null),
-  ('20261218130000_nota_credito_parcial', to_regprocedure('public.preparar_nota_credito_parcial(uuid,text,text,integer,text)') is not null)
+  ('20261218130000_nota_credito_parcial', to_regprocedure('public.preparar_nota_credito_parcial(uuid,text,text,integer,text)') is not null),
+  ('20261218140000_limpieza_intentos_enlace', to_regprocedure('public.limpiar_intentos_enlace_servicio()') is not null)
 ) as m(migracion, aplicada)
 order by migracion;
