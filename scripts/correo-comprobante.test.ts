@@ -146,3 +146,40 @@ test("correo del comprobante: transporte con copia, simulado sin llamadas", asyn
   assert.equal(await enviarPdfComprobante(real, datos, fake), proveedor);
   assert.equal(llamadas, 1);
 });
+
+test("correo del comprobante: el destinatario es el receptor, no el dueño del vehículo", async () => {
+  const { db, usar } = await baseErp();
+  const { admin } = usuariosPrueba;
+  const venta = "00000000-0000-4000-8000-0000000026f1";
+  const correo = async () => {
+    await usar("admin");
+    const r = (
+      await db.query<{ r: { correo: string | null } }>(
+        "select public.estado_correo_comprobante_erp($1) r",
+        [venta],
+      )
+    ).rows[0].r.correo;
+    await db.exec("reset role");
+    return r;
+  };
+  try {
+    await db.exec(`
+      insert into public.clientes(nombre,documento,correo) values
+        ('Dueño Ficticio','12345678','dueno@example.test'),
+        ('Empresa Ficticia SAC','20000000009','empresa@example.test');
+      insert into public.ventas_taller(id,cliente,documento,subtotal,igv,registrada_por,solicitud_mostrador) values
+        ('${venta}','Dueño Ficticio','12345678',100,18,'${admin}','[]');
+      insert into public.series_cpe_erp(ambiente,serie,siguiente) values ('pruebas','F001',2);
+      insert into public.cpe_ventas_erp(venta_id,ambiente,tipo,serie,numero,estado,receptor,documento,direccion,fecha_emision,creado_por) values
+        ('${venta}','pruebas','factura','F001',1,'aceptado','Empresa Ficticia SAC','20000000009','Calle 1',(now() at time zone 'America/Lima')::date,'${admin}');
+    `);
+    assert.equal(await correo(), "empresa@example.test");
+    // Documento duplicado con otro formato: sin coincidencia única no hay destinatario.
+    await db.exec(
+      "insert into public.clientes(nombre,documento,correo) values ('Otra Ficticia','RUC 20000000009','otra@example.test')",
+    );
+    assert.equal(await correo(), null);
+  } finally {
+    await db.close();
+  }
+});

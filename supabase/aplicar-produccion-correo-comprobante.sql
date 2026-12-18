@@ -24,7 +24,7 @@ end $$;
 -- ---------------------------------------------------------------------
 
 -- PT-26.3: envío por correo de la boleta o factura aceptada, con el PDF adjunto, al correo
--- registrado del cliente (y en copia oculta al buzón de archivo que configure el negocio).
+-- registrado del receptor (y en copia oculta al buzón de archivo que configure el negocio).
 -- Igual que el correo de cotización: reserva antes del transporte, nunca reintento automático
 -- de un resultado incierto, y sin texto, PDF, destinatario ni respuesta del proveedor en la base.
 -- Hasta 3 envíos por comprobante (si el cliente lo pide de nuevo) y nunca dos a la vez.
@@ -47,18 +47,15 @@ create unique index correos_comprobante_en_curso on privado.correos_comprobante_
 alter table privado.correos_comprobante_erp enable row level security;
 revoke all on privado.correos_comprobante_erp from public, anon, authenticated, service_role;
 
--- Correo registrado del cliente de la venta: el de la visita o, en mostrador, el del cliente
--- con el mismo documento.
+-- Correo del receptor del comprobante: el del único cliente registrado con el mismo DNI o RUC
+-- que figura en la boleta o factura. No se usa el cliente de la visita: el dueño del vehículo
+-- puede no ser a quien se emitió el comprobante. Sin coincidencia única, no hay destinatario.
 create function privado.correo_cliente_venta(p_venta uuid) returns text
 language sql stable security definer set search_path = '' as $$
-  select coalesce(
-    (select c.correo from public.ventas_taller v
-       join public.visitas vi on vi.id = v.visita_id
-       join public.clientes c on c.id = vi.cliente_id
-     where v.id = p_venta),
-    (select c.correo from public.ventas_taller v
-       join public.clientes c on c.documento = v.documento
-     where v.id = p_venta and v.visita_id is null and v.documento is not null));
+  select case when count(*) = 1 then max(c.correo) end
+  from public.cpe_ventas_erp e
+  join public.clientes c on c.documento_normalizado = e.documento
+  where e.venta_id = p_venta;
 $$;
 revoke all on function privado.correo_cliente_venta(uuid) from public, anon, authenticated, service_role;
 

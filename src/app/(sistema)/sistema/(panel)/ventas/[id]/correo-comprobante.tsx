@@ -44,7 +44,10 @@ export function CorreoComprobante({
         </ul>
       )}
       {!correo ? (
-        <p>El cliente no tiene correo registrado. Agrégalo en su ficha.</p>
+        <p>
+          No hay un único cliente registrado con el DNI o RUC del comprobante y
+          con correo. Revisa la ficha del cliente.
+        </p>
       ) : enCurso || envios.length >= 3 ? (
         <p className="erp-muted text-sm">
           {enCurso

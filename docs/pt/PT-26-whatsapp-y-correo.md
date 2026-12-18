@@ -40,7 +40,7 @@ Código relacionado: `src/proxy.ts` (separación entre el sistema y el sitio pú
 - **Hecho cuando:** desde la visita se envía cada mensaje con un clic.
 - **Avance 2026-12-07:** migración `20261207103300_mensajes_cliente` (`mensajes_cliente`: cliente, orden o mantenimiento, plantilla, canal, quién y cuándo; sin el texto, porque puede llevar el enlace del portal; sin update ni delete) y `registrar_mensaje_orden_erp` (admin y ventas; deja «Mensaje «…» enviado por WhatsApp» en la línea de tiempo). En la visita, la sección «Portal y mensajes al cliente» tiene un botón por plantilla que abre wa.me con el texto armado (cliente, placa, total de la cotización aprobada y el enlace del portal si se acaba de generar: el token solo se conoce al emitirlo) y registra el envío. Sin WhatsApp en la ficha, indica dónde agregarlo. Test `mensajes-cliente`. Paquete `aplicar-produccion-mensajes-recordatorios.sql`. Pendiente recorrido autenticado y prueba en un celular.
 
-### PT-26.3 ⬜ Correo
+### PT-26.3 🟨 Correo
 
 - **Base:** envío por correo con el SMTP ya configurado en Supabase o un proveedor transaccional, con el PDF adjunto o el enlace.
 - **Depende de:** PT-26.1
@@ -72,4 +72,4 @@ Proveedor opcional Resend (decisión técnica provisional, negocio debe aprobarl
 
 ## PT-26.3 — Comprobante por correo (2026-12-18)
 
-En la venta con boleta o factura aceptada, admin y caja tienen **Enviar por correo**: adjunta el PDF A4 del comprobante (el mismo de la descarga, `generarPdfVenta`) al correo registrado del cliente (el de la visita o, en mostrador, el del cliente con el mismo documento) y lo copia en oculto al buzón de `SEFTING_CORREO_COPIA`, el Gmail de archivo de facturas que designe el negocio. Hasta 3 envíos por comprobante, nunca dos a la vez; el resultado incierto no se reintenta solo. Con `SEFTING_CORREO_MODO=simulado` responde qué se enviaría sin enviar nada. Migración `20261218150000` (pendiente en producción), prueba `scripts/correo-comprobante.test.ts`.
+En la venta con boleta o factura aceptada, admin y caja tienen **Enviar por correo**: adjunta el PDF A4 del comprobante (el mismo de la descarga, `generarPdfVenta`) al correo registrado del receptor (el único cliente con el mismo DNI o RUC del comprobante; no el dueño del vehículo, que puede ser otro) y lo copia en oculto al buzón de `SEFTING_CORREO_COPIA`, el Gmail de archivo de facturas que designe el negocio. Hasta 3 envíos por comprobante, nunca dos a la vez; el resultado incierto no se reintenta solo. Con `SEFTING_CORREO_MODO=simulado` responde qué se enviaría sin enviar nada. Migración `20261218150000` (pendiente en producción), prueba `scripts/correo-comprobante.test.ts`.
