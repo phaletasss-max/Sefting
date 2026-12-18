@@ -72,6 +72,14 @@ export async function MaestroArticulos({
     p_desde: (pagina - 1) * POR_PAGINA,
   });
   const filas = z.array(fila).safeParse(data);
+  // PT-11.4: categorías del catálogo como sugerencias; el campo sigue aceptando otra.
+  const catalogo = await client.rpc("categorias_producto_erp");
+  const categorias = z
+    .array(z.object({ nombre: z.string(), activo: z.boolean() }))
+    .catch([])
+    .parse(catalogo.data)
+    .filter((c) => c.activo)
+    .map((c) => c.nombre);
   const total = filas.success ? (filas.data[0]?.total ?? 0) : 0;
   const articulos: Articulo[] = filas.success
     ? filas.data.map((item) => ({
@@ -150,7 +158,7 @@ export async function MaestroArticulos({
           etiquetaAbierta="Cancelar"
         >
           <h2>{servicio ? "Registrar servicio" : "Registrar producto"}</h2>
-          <FormularioArticulo articulo={vacio} nuevo />
+          <FormularioArticulo articulo={vacio} nuevo categorias={categorias} />
         </Desplegable>
       )}
       <section className="erp-panel erp-card">
@@ -227,7 +235,11 @@ export async function MaestroArticulos({
                   >
                     {admin ? (
                       <>
-                        <FormularioArticulo articulo={articulo} nuevo={false} />
+                        <FormularioArticulo
+                          articulo={articulo}
+                          nuevo={false}
+                          categorias={categorias}
+                        />
                         {!servicio && (
                           <div className="mt-4">
                             <h3 className="font-semibold">

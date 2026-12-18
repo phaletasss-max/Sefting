@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useId } from "react";
 import { unidadesSunat } from "@/lib/sistema/catalogo-formulario";
 import { guardarArticulo } from "./actions";
 
@@ -27,10 +27,14 @@ export type Articulo = {
 export function FormularioArticulo({
   articulo,
   nuevo,
+  categorias = [],
 }: {
   articulo: Articulo;
   nuevo: boolean;
+  /** Categorías activas de Configuración → Catálogos, ofrecidas como sugerencia. */
+  categorias?: string[];
 }) {
+  const lista = useId();
   const [estado, action, pending] = useActionState(guardarArticulo, {
     error: "",
     ok: "",
@@ -68,7 +72,15 @@ export function FormularioArticulo({
           maxLength={60}
           placeholder="General"
           defaultValue={articulo.categoria}
+          list={categorias.length ? lista : undefined}
         />
+        {categorias.length > 0 && (
+          <datalist id={lista}>
+            {categorias.map((c) => (
+              <option key={c} value={c} />
+            ))}
+          </datalist>
+        )}
       </label>
       {!servicio && (
         <label>
