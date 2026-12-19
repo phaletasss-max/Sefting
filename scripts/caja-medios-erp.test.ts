@@ -56,7 +56,7 @@ test("Yape y Plin se cobran por separado, con operación, y el turno los suma ap
     await cobrar(7210, 10, "yape", "YP-1001"); // reintento idéntico
     await assert.rejects(
       cobrar(7211, 5, "yape", "yp-1001"),
-      /ya se registró en la venta NV-/,
+      /ya se registró en la venta NV01-/,
     );
     await cobrar(7211, 20, "plin", "YP-1001"); // otro medio, otra operación
     await cobrar(7212, 30, "efectivo", null);

@@ -94,7 +94,7 @@ test("kardex valorizado por periodo: saldo inicial, movimientos con documento y 
       [
         // Saldo inicial del periodo: 2 u a S/ 50 + 2 u a S/ 70 = 4 u por S/ 240.
         ["inicial", null, null, null, null, null, 4, 60, 240],
-        ["movimiento", "01", "NV-1", null, 1, 60, 3, 60, 180],
+        ["movimiento", "01", "NV01-000001", null, 1, 60, 3, 60, 180],
         ["movimiento", "02", "OC-2", 1, null, 90, 4, 67.5, 270],
         ["final", null, null, null, null, null, 4, 67.5, 270],
       ],

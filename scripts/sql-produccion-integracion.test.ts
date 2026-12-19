@@ -87,6 +87,7 @@ test("los paquetes de inventario y taller se aplican en secuencia y actualizan e
     { nombre: "limpieza-intentos-enlace", hasta: "20261218140000" },
     { nombre: "correo-comprobante", hasta: "20261218150000" },
     { nombre: "emision-manual", hasta: "20261219100000" },
+    { nombre: "cuentas-y-facturar", hasta: "20261220110000" },
   ];
   const base = "20261206000400";
   const diagnostico = readFileSync(
@@ -166,7 +167,10 @@ test("el primer paquete pendiente se niega mientras quede la línea abandonada s
   const supabase = new URL("../supabase/", import.meta.url);
   const migraciones = new URL("migrations/", supabase);
   const base = readdirSync(migraciones)
-    .filter((nombre) => nombre.endsWith(".sql") && nombre.slice(0, 14) <= "20261203002300")
+    .filter(
+      (nombre) =>
+        nombre.endsWith(".sql") && nombre.slice(0, 14) <= "20261203002300",
+    )
     .sort();
   const paquete = readFileSync(
     new URL("aplicar-produccion-actas-danos.sql", supabase),
@@ -190,7 +194,9 @@ test("el primer paquete pendiente se niega mientras quede la línea abandonada s
   // Con un objeto que solo deja la línea abandonada (la reconciliación lo borra), no se aplica.
   const conAbandonada = await preparar();
   try {
-    await conAbandonada.exec("create view public.materiales_orden as select 1 as x");
+    await conAbandonada.exec(
+      "create view public.materiales_orden as select 1 as x",
+    );
     await assert.rejects(
       conAbandonada.exec(paquete),
       /reconciliación de la línea abandonada/,
@@ -216,27 +222,48 @@ test("el primer paquete pendiente se niega mientras quede la línea abandonada s
 test("los paquetes recientes contienen exactamente las migraciones fuente en orden", () => {
   const supabase = new URL("../supabase/", import.meta.url);
   const migraciones = new URL("migrations/", supabase);
-  const archivos = readdirSync(migraciones).filter(n => n.endsWith(".sql")).sort();
-  const nombres = readdirSync(supabase).filter(n => /^aplicar-produccion-.*\.sql$/.test(n));
+  const archivos = readdirSync(migraciones)
+    .filter((n) => n.endsWith(".sql"))
+    .sort();
+  const nombres = readdirSync(supabase).filter((n) =>
+    /^aplicar-produccion-.*\.sql$/.test(n),
+  );
   const cubiertas = new Map<string, string>();
-  const separador = "-- ---------------------------------------------------------------------\n";
+  const separador =
+    "-- ---------------------------------------------------------------------\n";
   const inicio = separador + "-- ";
   const fin = separador + "-- Registro en el historial";
   for (const nombre of nombres) {
     const sql = readFileSync(new URL(nombre, supabase), "utf8");
-    const secciones = [...sql.matchAll(/^-- ---------------------------------------------------------------------\n-- (\d{14}_[^\n]+\.sql)\n-- ---------------------------------------------------------------------\n\n/gm)];
+    const secciones = [
+      ...sql.matchAll(
+        /^-- ---------------------------------------------------------------------\n-- (\d{14}_[^\n]+\.sql)\n-- ---------------------------------------------------------------------\n\n/gm,
+      ),
+    ];
     for (const [i, seccion] of secciones.entries()) {
       const archivo = seccion[1];
       if (archivo.slice(0, 14) < "20261210102500") continue;
       assert.ok(archivos.includes(archivo), "Fuente inexistente: " + archivo);
-      assert.equal(cubiertas.has(archivo), false, "Migración repetida en paquetes: " + archivo);
+      assert.equal(
+        cubiertas.has(archivo),
+        false,
+        "Migración repetida en paquetes: " + archivo,
+      );
       cubiertas.set(archivo, nombre);
       const pos = seccion.index + seccion[0].length;
-      const limite = secciones[i+1]?.index ?? sql.indexOf(fin, pos);
+      const limite = secciones[i + 1]?.index ?? sql.indexOf(fin, pos);
       assert.ok(limite >= pos, "Falta final del cuerpo: " + archivo);
       assert.ok(sql.slice(seccion.index, pos).startsWith(inicio));
-      assert.equal(sql.slice(pos, limite).trimEnd(), readFileSync(new URL(archivo, migraciones), "utf8").trimEnd(), "Cuerpo distinto: " + archivo);
+      assert.equal(
+        sql.slice(pos, limite).trimEnd(),
+        readFileSync(new URL(archivo, migraciones), "utf8").trimEnd(),
+        "Cuerpo distinto: " + archivo,
+      );
     }
   }
-  assert.deepEqual([...cubiertas.keys()].sort(), archivos.filter(n => n.slice(0, 14) >= "20261210102500"), "Faltan paquetes recientes");
+  assert.deepEqual(
+    [...cubiertas.keys()].sort(),
+    archivos.filter((n) => n.slice(0, 14) >= "20261210102500"),
+    "Faltan paquetes recientes",
+  );
 });

@@ -4,6 +4,8 @@
 
 > **Aplicado también el 2026-12-19:** diagnóstico 172/172. `20261219100000_emision_manual_sunat` con [aplicar-produccion-emision-manual.sql](../supabase/aplicar-produccion-emision-manual.sql) (modo manual de SUNAT, General y Declaración). Probado en PGlite: se aplica una vez y rechaza la segunda.
 
+> **Pendiente de aplicar:** `20261220100000_cuentas_por_invitacion` y `20261220110000_facturar_y_buscar` (PT-11.7 y PT-14.6) con [aplicar-produccion-cuentas-y-facturar.sql](../supabase/aplicar-produccion-cuentas-y-facturar.sql). Requiere la anterior. El código que las usa se publica después de confirmar el diagnóstico 174/174.
+
 ## Cómo dejar la base al día (2026-12-14)
 
 Un solo comando aplica todo en orden, se detiene al primer error y se puede repetir (salta lo ya aplicado):
