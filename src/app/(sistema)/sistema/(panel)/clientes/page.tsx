@@ -3,12 +3,19 @@ import { notFound } from "next/navigation";
 import { ArrowRight, Search, UserPlus, UsersRound } from "lucide-react";
 import { z } from "zod";
 import { requireAccess } from "@/lib/sistema/auth";
-import { normalizarDocumentoCliente } from "@/lib/sistema/documentos-cliente";
+import { Desplegable } from "@/components/sistema/desplegable";
+import { aplicarBusqueda, textoCliente } from "@/lib/sistema/busqueda";
+import { NuevoCliente } from "./nuevo";
 
 export default async function Clients({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; pagina?: string; etiqueta?: string }>;
+  searchParams: Promise<{
+    q?: string;
+    pagina?: string;
+    etiqueta?: string;
+    estado?: string;
+  }>;
 }) {
   const { client, profile } = await requireAccess();
   if (profile.rol === "mecanico") notFound();
@@ -22,6 +29,11 @@ export default async function Clients({
     .max(30)
     .catch("")
     .parse(params.etiqueta);
+  const estado = z
+    .enum(["activos", "inactivos"])
+    .or(z.literal(""))
+    .catch("")
+    .parse(params.estado);
   const page = z.coerce
     .number()
     .int()
@@ -31,18 +43,17 @@ export default async function Clients({
     .parse(params.pagina);
   const size = 25;
   const canRegister = profile.rol !== "caja";
-  let query = client
-    .from("clientes")
-    .select("id,nombre,documento,activo,etiquetas", { count: "exact" })
+  let query = aplicarBusqueda(
+    client
+      .from("clientes_busqueda_erp")
+      .select("id,nombre,documento,telefono,placas,activo,etiquetas", {
+        count: "exact",
+      }),
+    textoCliente(q),
+  )
     .order("nombre")
     .order("id");
-  if (q) {
-    const documento = normalizarDocumentoCliente(q);
-    if (documento) query = query.eq("documento_normalizado", documento);
-    else if (/^\d+$/.test(q)) query = query.eq("documento", q);
-    else
-      query = query.ilike("nombre", "%" + q.replace(/[\\%_]/g, "\\$&") + "%");
-  }
+  if (estado) query = query.eq("activo", estado === "activos");
   if (etiqueta) query = query.contains("etiquetas", [etiqueta]);
   const [result, enUso] = await Promise.all([
     query.range((page - 1) * size, page * size - 1),
@@ -51,7 +62,7 @@ export default async function Clients({
   const etiquetas = (enUso.data ?? []) as { etiqueta: string }[];
   const pageUrl = (n: number) =>
     "/sistema/clientes?" +
-    new URLSearchParams({ q, etiqueta, pagina: String(n) });
+    new URLSearchParams({ q, etiqueta, estado, pagina: String(n) });
   return (
     <>
       <header className="erp-section-header">
@@ -59,24 +70,30 @@ export default async function Clients({
           <p className="erp-label">OPERACIÓN</p>
           <h1>Clientes</h1>
           <p className="erp-muted">
-            Consulta a los propietarios y sus vehículos registrados en el
+            Busca, registra y actualiza a las personas y empresas que atiende el
             taller.
           </p>
         </div>
         {canRegister && (
           <Link
             href="/sistema/taller?registro=1#registro-vehiculo"
-            className="btn"
+            className="btn btn-outline"
           >
-            <UserPlus size={17} aria-hidden="true" /> Registrar propietario y
-            vehículo
+            <UserPlus size={17} aria-hidden="true" /> Registrar con vehículo
           </Link>
         )}
       </header>
+      {canRegister && (
+        <div className="mb-4">
+          <Desplegable etiqueta="Nuevo cliente" primario panel>
+            <NuevoCliente />
+          </Desplegable>
+        </div>
+      )}
       <section className="erp-panel erp-directory">
         <div className="erp-directory-head">
           <div>
-            <h2>Directorio de propietarios</h2>
+            <h2>Directorio</h2>
             {result.count !== null && (
               <p className="erp-muted text-sm">
                 {result.count} {result.count === 1 ? "resultado" : "resultados"}
@@ -85,13 +102,13 @@ export default async function Clients({
           </div>
           <form action="/sistema/clientes" className="erp-directory-search">
             <label>
-              <span className="sr-only">Nombre o documento</span>
+              <span className="sr-only">Buscar cliente</span>
               <input
                 name="q"
                 type="search"
                 maxLength={80}
                 defaultValue={q}
-                placeholder="Nombre o DNI/RUC"
+                placeholder="Nombre, DNI/RUC, celular o placa"
               />
             </label>
             {etiquetas.length > 0 && (
@@ -107,17 +124,28 @@ export default async function Clients({
                 </select>
               </label>
             )}
+            <label>
+              <span className="sr-only">Estado</span>
+              <select name="estado" defaultValue={estado}>
+                <option value="">Activos e inactivos</option>
+                <option value="activos">Solo activos</option>
+                <option value="inactivos">Solo inactivos</option>
+              </select>
+            </label>
             <button className="btn btn-outline">
               <Search size={16} aria-hidden="true" /> Buscar
             </button>
-            {(q || etiqueta) && (
+            {(q || etiqueta || estado) && (
               <Link className="text-sm underline" href="/sistema/clientes">
                 Limpiar
               </Link>
             )}
             <a
               className="text-sm underline"
-              href={"/sistema/clientes/exportar?" + new URLSearchParams({ q })}
+              href={
+                "/sistema/clientes/exportar?" +
+                new URLSearchParams({ q, etiqueta, estado })
+              }
             >
               Exportar a Excel
             </a>
@@ -132,8 +160,9 @@ export default async function Clients({
             <table className="erp-table">
               <thead>
                 <tr>
-                  <th scope="col">Propietario</th>
+                  <th scope="col">Cliente</th>
                   <th scope="col">Documento</th>
+                  <th scope="col">Teléfono</th>
                   <th scope="col">Estado</th>
                   <th scope="col">Vehículos</th>
                 </tr>
@@ -157,6 +186,7 @@ export default async function Clients({
                         </span>
                       ))}
                     </td>
+                    <td>{row.telefono ?? "—"}</td>
                     <td>
                       <span className="erp-status" data-active={row.activo}>
                         {row.activo ? "Activo" : "Inactivo"}
@@ -167,7 +197,7 @@ export default async function Clients({
                         className="erp-row-link"
                         href={"/sistema/taller?cliente=" + row.id}
                       >
-                        Ver vehículos{" "}
+                        {row.placas || "Sin vehículos"}{" "}
                         <ArrowRight size={15} aria-hidden="true" />
                       </Link>
                       {canRegister && row.activo && (
@@ -198,16 +228,16 @@ export default async function Clients({
               <UsersRound size={25} aria-hidden="true" />
             </span>
             <h3>
-              {q || etiqueta || page > 1
-                ? "No se encontraron propietarios"
-                : "Aún no hay propietarios registrados"}
+              {q || etiqueta || estado || page > 1
+                ? "No se encontraron clientes"
+                : "Aún no hay clientes registrados"}
             </h3>
             <p className="erp-muted">
-              {q || etiqueta || page > 1
+              {q || etiqueta || estado || page > 1
                 ? "Cambia la búsqueda o vuelve a la primera página."
-                : "El propietario aparecerá aquí al registrar su primer vehículo."}
+                : "Usa «Nuevo cliente» para registrar al primero."}
             </p>
-            {(q || etiqueta || page > 1) && (
+            {(q || etiqueta || estado || page > 1) && (
               <Link className="btn btn-outline" href="/sistema/clientes">
                 Ver todos
               </Link>

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { requireAccess } from "@/lib/sistema/auth";
 import { dateTime, sol } from "@/lib/sistema/taller";
 import {
+  aplicarFiltrosCotizaciones,
   estadosCotizacion,
   fechaVigenciaCotizacion,
   filtrosCotizaciones,
@@ -38,23 +39,16 @@ export default async function Quotes({
     );
   const f = filtrosCotizaciones(parametros);
   const rango = rangoCotizaciones(f.pagina);
-  let q = client
-    .from("resumen_cotizaciones_erp")
-    .select(
-      "id,codigo,version,visita_id,cliente,placa,descripcion,creada,vence,subtotal,igv,total,estado,presupuesto_global,motivo_rechazo,reemplazada_por,vendedor_id",
-      { count: "exact" },
-    );
-  if (f.buscar) {
-    q = /^COT-\d+$/i.test(f.buscar)
-      ? q.ilike("codigo", f.buscar)
-      : q.ilike("descripcion", "%" + f.buscar + "%");
-  }
-  if (f.estado === "vigente") q = q.neq("estado", "rechazada");
-  else if (f.estado) q = q.eq("estado", f.estado);
-  if (f.vendedor) q = q.eq("vendedor_id", f.vendedor);
-  if (f.porVencer) q = q.eq("por_vencer", true).order("vence");
-  if (f.desde) q = q.gte("creada", f.desde + "T00:00:00-05:00");
-  if (f.hasta) q = q.lt("creada", f.hastaExclusiva + "T00:00:00-05:00");
+  let q = aplicarFiltrosCotizaciones(
+    client
+      .from("resumen_cotizaciones_erp")
+      .select(
+        "id,codigo,version,visita_id,cliente,placa,descripcion,creada,vence,subtotal,igv,total,estado,presupuesto_global,motivo_rechazo,reemplazada_por,vendedor_id",
+        { count: "exact" },
+      ),
+    f,
+  );
+  if (f.porVencer) q = q.order("vence");
   const result = f.rangoInvalido
     ? null
     : await q
@@ -134,8 +128,14 @@ export default async function Quotes({
         {f.porVencer && <input type="hidden" name="porVencer" value="1" />}
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <label>
-            Descripción o número de cotización
-            <input name="buscar" maxLength={80} defaultValue={f.buscar} />
+            Buscar
+            <input
+              type="search"
+              name="buscar"
+              maxLength={80}
+              defaultValue={f.buscar}
+              placeholder="Número, cliente, DNI/RUC, placa o trabajo"
+            />
           </label>
           {!f.porVencer && (
             <label>

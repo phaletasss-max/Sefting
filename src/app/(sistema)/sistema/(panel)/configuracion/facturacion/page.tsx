@@ -10,6 +10,17 @@ import { leerModoEmision } from "@/lib/sistema/emision-manual";
 import { ModoEmisionSunat } from "./modo";
 import { ProbarConexion } from "./probar";
 
+const mensajeProveedor = `Buenos días. Somos una empresa peruana con taller mecánico y queremos emitir boletas y facturas electrónicas desde nuestro propio sistema. Por favor, confirmen:
+1. ¿Están autorizados por SUNAT como PSE u OSE? ¿Con qué número de registro?
+2. ¿Tienen API JSON con operaciones para generar, consultar y anular comprobantes? Envíen la documentación.
+3. ¿Incluye boletas, facturas, notas de crédito y comunicación de baja?
+4. ¿La API permite informar detracciones (SPOT) y ventas al crédito con cuotas?
+5. ¿Entregan PDF, XML firmado y CDR? ¿Por cuántos años los guardan?
+6. ¿Dan un ambiente de pruebas con su propia ruta y token?
+7. ¿El certificado digital está incluido?
+8. ¿Cuál es el costo mensual, cuántos documentos incluye y cuánto cuesta cada adicional?
+9. ¿Podemos usar nuestras series (F001, B001) y continuar la numeración?`;
+
 const variables = [
   ["CPE_PROVEEDOR", "simulado (para probar) o pse (proveedor real)"],
   ["CPE_AMBIENTE", "pruebas o produccion"],
@@ -95,6 +106,93 @@ export default async function ConfiguracionFacturacion() {
       </section>
 
       <section className="erp-panel erp-card">
+        <h2>Contratar el servicio: guía para la persona encargada</h2>
+        <p>
+          Contrátalo solo si quieren que las boletas y facturas salgan solas
+          desde el sistema. Mientras tanto, el modo manual funciona sin costo en
+          el portal de SUNAT.
+        </p>
+        <ol className="list-decimal pl-5 space-y-3 mt-3">
+          <li>
+            <strong>Busca en los registros oficiales.</strong> SUNAT publica la
+            lista de{" "}
+            <a
+              className="underline"
+              href="https://cpe.sunat.gob.pe/aliados/pse"
+              target="_blank"
+              rel="noreferrer"
+            >
+              proveedores autorizados (PSE)
+            </a>{" "}
+            y de{" "}
+            <a
+              className="underline"
+              href="https://cpe.sunat.gob.pe/aliados/ose"
+              target="_blank"
+              rel="noreferrer"
+            >
+              operadores (OSE)
+            </a>
+            . No contrates a quien no aparezca allí.
+          </li>
+          <li>
+            <strong>Pide cotización a dos o tres</strong> con este mensaje:
+            <textarea
+              className="mt-2 w-full"
+              rows={9}
+              readOnly
+              aria-label="Mensaje para el proveedor"
+              defaultValue={mensajeProveedor}
+            />
+          </li>
+          <li>
+            <strong>Compara las respuestas.</strong> Este sistema se conecta con
+            una API JSON del estilo de Nubefact. Con otro formato hay que
+            adaptar la conexión: pide su documentación antes de pagar.
+          </li>
+          <li>
+            <strong>Firma a nombre de la empresa.</strong> El encargado da de
+            alta al proveedor en SUNAT con la Clave SOL. La Clave SOL y el token
+            no se envían por chat ni por correo.
+          </li>
+          <li>
+            <strong>Prueba primero.</strong> Emite en el ambiente de pruebas una
+            boleta, una factura, una nota de crédito y una baja. Recién con las
+            cuatro aceptadas se pasa a producción.
+          </li>
+        </ol>
+      </section>
+
+      <section className="erp-panel erp-card">
+        <h2>Qué revisa el sistema antes de enviar a SUNAT</h2>
+        <ul className="list-disc pl-5 space-y-1">
+          <li>
+            Emisor con RUC, razón social, dirección fiscal y establecimiento.
+          </li>
+          <li>
+            Factura: RUC del cliente con dígito verificador correcto, razón
+            social y dirección. Boleta de más de S/ 700: DNI del cliente.
+          </li>
+          <li>
+            Serie de 4 caracteres que empieza con F (factura) o B (boleta) y
+            número correlativo, asignado una sola vez.
+          </li>
+          <li>
+            Detalle, unidad, valor sin IGV, IGV de 18 % y total que cuadran
+            entre sí; forma de pago y cuotas si es al crédito.
+          </li>
+          <li>
+            Ventas cobradas, o al crédito con factura, y según el régimen
+            tributario registrado.
+          </li>
+        </ul>
+        <p className="erp-muted text-sm mt-3">
+          La validación final siempre la hace SUNAT: el comprobante vale cuando
+          responde «aceptado». Hasta entonces la venta no entra en Declaración.
+        </p>
+      </section>
+
+      <section className="erp-panel erp-card">
         <h2>Cómo conectar un proveedor, paso a paso</h2>
         <ol className="list-decimal pl-5 space-y-4">
           <li>
@@ -168,10 +266,10 @@ export default async function ConfiguracionFacturacion() {
           </li>
         </ol>
         <p className="erp-notice mt-4" role="note">
-          Las facturas por mantenimiento y reparación de vehículos de más de S/
-          700 pueden estar sujetas a detracción. El sistema todavía no la
-          calcula ni la envía: confirma con tu contador antes de emitir esas
-          facturas.
+          Las facturas con servicio de mantenimiento o reparación de más de S/
+          700 pueden estar sujetas a detracción del 12 %. El envío automático
+          todavía no la informa, así que el sistema no deja enviarlas por el
+          proveedor: se emiten en el portal de SUNAT con el modo manual.
         </p>
         <details className="mt-4">
           <summary>Variables de entorno</summary>

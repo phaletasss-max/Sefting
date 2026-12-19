@@ -40,6 +40,8 @@ export type Profile = {
   debe_cambiar_password: boolean;
   sede_id: string | null;
   max_descuento: number;
+  exige_2fa: boolean;
+  es_raiz: boolean;
 };
 export const session = cache(async () => {
   const client = await authClient();
@@ -50,7 +52,9 @@ export const session = cache(async () => {
   if (!user) return null;
   const { data } = await client
     .from("perfiles")
-    .select("id,nombre,rol,activo,debe_cambiar_password,sede_id,max_descuento")
+    .select(
+      "id,nombre,rol,activo,debe_cambiar_password,sede_id,max_descuento,exige_2fa,es_raiz",
+    )
     .eq("id", user.id)
     .maybeSingle();
   if (!data?.activo) return null;
@@ -69,7 +73,14 @@ export async function requireAccess(admin = false) {
   const state = await session();
   if (!state) redirect("/sistema/login");
   if (state.profile.debe_cambiar_password) redirect("/sistema/contrasena");
-  if (faltaCodigo(state.profile.rol, state.aal, state.aalSiguiente))
+  if (
+    faltaCodigo(
+      state.profile.rol,
+      state.aal,
+      state.aalSiguiente,
+      state.profile.exige_2fa,
+    )
+  )
     redirect("/sistema/mfa");
   if (admin && state.profile.rol !== "admin") redirect("/sistema");
   if (state.profile.rol === "almacen") {

@@ -1,10 +1,12 @@
 import type { ReactNode } from "react";
 import type { ComprobantesPermitidos } from "@/lib/sistema/comprobantes-regimen";
-import type { EmisionManual } from "@/lib/sistema/emision-manual";
+import type { EmisionManual, SerieManual } from "@/lib/sistema/emision-manual";
+import { posibleDetraccion } from "@/lib/sistema/cpe/reglas";
 import { sol } from "@/lib/sistema/taller";
 import {
   CancelarManual,
   CorregirManual,
+  DeshacerManual,
   NotaManual,
   PrepararManual,
   RegistrarManual,
@@ -32,6 +34,7 @@ export function SeccionManual({
   totales,
   hoy,
   correo,
+  series,
 }: {
   venta: string;
   cliente: string;
@@ -50,8 +53,11 @@ export function SeccionManual({
     estado: string;
   } | null;
   tieneNota: boolean;
+  /** Series para elegir al registrar, con el número que sigue. */
+  series: SerieManual[];
   lineas: {
     id: string | number;
+    tipo: string;
     descripcion: string;
     cantidad: number;
     subtotal: number;
@@ -87,6 +93,7 @@ export function SeccionManual({
               fecha={comprobante.fecha_emision}
             />
             <NotaManual venta={venta} factura={factura} hoy={hoy} />
+            <DeshacerManual venta={venta} />
           </div>
         )}
         {tieneNota && !anulada && (
@@ -102,6 +109,11 @@ export function SeccionManual({
     return <p className="erp-muted">Una venta anulada no se factura.</p>;
   if (preparada) {
     const factura = preparada.tipo === "factura";
+    const detraccion = posibleDetraccion(
+      preparada.tipo,
+      Number(totales.total),
+      lineas,
+    );
     return (
       <div className="space-y-4">
         <div>
@@ -176,14 +188,28 @@ export function SeccionManual({
             Base {sol.format(totales.subtotal)} · IGV {sol.format(totales.igv)}{" "}
             · <strong>Total {sol.format(totales.total)}</strong>
           </p>
+          {detraccion !== null && (
+            <p className="erp-notice mt-3" role="note">
+              Esta factura incluye servicio y pasa de S/ 700: puede estar sujeta
+              a detracción del 12 % (unos {sol.format(detraccion)} que el
+              cliente deposita en el Banco de la Nación). Confírmalo con el
+              contador antes de emitirla y, si corresponde, marca «Operación
+              sujeta a detracción» en el portal.
+            </p>
+          )}
         </div>
         <div>
-          <h3>2. Registra los datos que dio SUNAT</h3>
+          <h3>2. Elige la serie y registra el número que dio SUNAT</h3>
           <p className="erp-muted text-sm">
-            Cópialos del comprobante emitido. Después podrás subir su PDF y XML
-            para entregarlos al cliente.
+            Recién aquí la venta entra en Declaración. Después podrás subir el
+            PDF y el XML de SUNAT para entregarlos al cliente.
           </p>
-          <RegistrarManual venta={venta} factura={factura} hoy={hoy} />
+          <RegistrarManual
+            venta={venta}
+            factura={factura}
+            hoy={hoy}
+            series={series}
+          />
         </div>
         <div className="erp-barra">
           <Desplegable etiqueta="Cambiar datos del cliente">
@@ -211,8 +237,9 @@ export function SeccionManual({
   return (
     <>
       <p className="erp-muted">
-        Modo manual: prepara aquí los datos, emite el comprobante en el portal
-        de SUNAT y registra su número.
+        Esta venta es interna: solo está en General y no tiene boleta ni
+        factura. Para que entre en Declaración, pásala a facturar, emite el
+        comprobante en SUNAT y registra su serie y número.
       </p>
       <PrepararManual
         venta={venta}

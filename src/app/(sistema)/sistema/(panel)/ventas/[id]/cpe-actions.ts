@@ -23,7 +23,8 @@ import {
   datosDocumentoVenta,
   ventaParaDocumento,
 } from "@/lib/sistema/documentos-venta/desde-venta";
-import { revisarVenta } from "@/lib/sistema/documentos-venta/modelo";
+import { esRuc, revisarVenta } from "@/lib/sistema/documentos-venta/modelo";
+import { posibleDetraccion } from "@/lib/sistema/cpe/reglas";
 
 export type EstadoCpe = { error: string; ok: string };
 const ruta = (venta: string) => `/sistema/ventas/${venta}`;
@@ -70,6 +71,31 @@ export async function prepararComprobante(
       ok: "",
     };
   const d = datos.data;
+  if (d.tipo === "factura") {
+    if (!esRuc(d.documento))
+      return {
+        error:
+          "Ese RUC no existe: revisa los dígitos, el último no corresponde.",
+        ok: "",
+      };
+    // El envío automático aún no informa la detracción: mejor no emitir una factura incompleta.
+    const [venta, lineas] = await Promise.all([
+      client
+        .from("ventas_taller")
+        .select("total")
+        .eq("id", d.venta)
+        .maybeSingle(),
+      client.from("ventas_taller_items").select("tipo").eq("venta_id", d.venta),
+    ]);
+    if (venta.error || !venta.data || lineas.error)
+      return { error: "No se pudo leer la venta. Inténtalo de nuevo.", ok: "" };
+    if (posibleDetraccion("factura", Number(venta.data.total), lineas.data))
+      return {
+        error:
+          "Esta factura incluye servicio y pasa de S/ 700: puede llevar detracción del 12 % y el envío automático todavía no la informa. Emítela en el portal de SUNAT con el modo manual (Configuración → Facturación electrónica).",
+        ok: "",
+      };
+  }
   const { error } = await client.rpc("preparar_cpe_venta", {
     p_venta: d.venta,
     p_ambiente: estado.config.ambiente,
@@ -153,7 +179,10 @@ async function registrar(
       ok: "",
     };
   const titulo = {
-    aceptado: proveedor === "simulado" ? "Aceptado en simulación; sin validez fiscal." : "Aceptado por SUNAT.",
+    aceptado:
+      proveedor === "simulado"
+        ? "Aceptado en simulación; sin validez fiscal."
+        : "Aceptado por SUNAT.",
     rechazado: "Rechazado.",
     pendiente: "Pendiente de SUNAT.",
     incierto: "Resultado por confirmar.",

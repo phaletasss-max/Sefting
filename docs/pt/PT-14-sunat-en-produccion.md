@@ -60,6 +60,15 @@ La visita y facturación muestran el estado del CPE de la venta vigente, con enl
 - **Límites:** el ERP no verifica ante SUNAT lo registrado a mano. La devolución parcial y la baja de un comprobante manual se resuelven en SUNAT con el contador. La tasa de renta la carga administración; el IGV de compras es estimado.
 - **Hecho cuando:** la migración está en producción y una boleta real emitida en el portal queda registrada con su PDF. Test: `scripts/emision-manual.test.ts`.
 
+### PT-14.6 🟨 Pasar a facturar, numeración y búsquedas
+
+- **Base:** pedido del negocio (2026-12-19): una venta interna se queda en General y entra en Declaración solo al pasarla a facturar; numeración automática; mejores búsquedas y alta de clientes.
+- **Interfaz:** «Pasar a facturar» en la venta; en modo manual se elige la serie (E001/EB01 del portal, la serie propia F/B u otra) y se propone el número que sigue; con proveedor, la serie y el número se asignan solos. «No se emitió: volver a General» deshace un registro hecho por error. Filtros de ventas por texto, cobro y comprobante; cotizaciones por número, cliente, documento, placa o trabajo; clientes por nombre, documento, celular o placa, y «Nuevo cliente» sin vehículo. Guía para contratar al proveedor en Configuración → Facturación electrónica.
+- **Depende de:** PT-14.5
+- **Hecho cuando:** una venta sin facturar no aparece en Declaración, deshacer un registro la saca y libera el número, y las exportaciones usan los mismos filtros que la pantalla.
+- **Hecho:** migración `20261220110000_facturar_y_buscar` (`deshacer_registro_manual_erp`, con copia del registro en la auditoría; `numeracion_manual_erp`, `crear_cliente_erp`, vista `clientes_busqueda_erp`, columnas `situacion` y `busqueda` en los listados). La nota de venta se escribe `NV01-000001` en todo el sistema, igual que en su PDF; las cotizaciones siguen con `COT-000001`. Controles nuevos: dígito verificador del RUC, DNI en boletas de más de S/ 700 también por proveedor, y las facturas con servicio de más de S/ 700 no se envían por el proveedor porque pueden llevar detracción y el adaptador todavía no la informa. Test `scripts/facturar-buscar.test.ts`.
+- **Falta para ✅:** homologar con el proveedor elegido (PT-14.1), incluida la detracción.
+
 ## Al terminar este PT
 
 Cuando todas sus partes estén ✅ (validadas con `npm test`, `npm run typecheck`, `npm run lint`, `npm run build` y su revisión manual), renombra este archivo a `PT-14-sunat-en-produccion-listo.md` con `git mv`, cambia su estado a «✅ listo» y actualiza la tabla de [README.md](README.md).

@@ -446,6 +446,10 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
   align-items: end;
 }
+/* Con textos de ayuda debajo, los campos se alinean por arriba. */
+.erp-fields:has(> label > small) {
+  align-items: start;
+}
 .erp-card details {
   margin-top: 0.5rem;
   border-top: 1px solid var(--erp-line);

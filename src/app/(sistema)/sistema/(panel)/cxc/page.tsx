@@ -1,3 +1,4 @@
+import { numeroVenta } from "@/lib/sistema/ventas";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAccess } from "@/lib/sistema/auth";
@@ -83,7 +84,14 @@ export default async function Cxc({
           >
             Exportar a Excel
           </a>
-          <a className="btn btn-outline" href={"/sistema/cxc/excel?" + (excel ? excel + "&" : "") + "formato=pdf"}>Resumen PDF</a>
+          <a
+            className="btn btn-outline"
+            href={
+              "/sistema/cxc/excel?" + (excel ? excel + "&" : "") + "formato=pdf"
+            }
+          >
+            Resumen PDF
+          </a>
         </div>
       </form>
       {q.estado !== "ok" ? (
@@ -197,7 +205,7 @@ export default async function Cxc({
                           className="underline"
                           href={"/sistema/ventas/" + v.id}
                         >
-                          NV-{v.numero}
+                          {numeroVenta(v.numero)}
                         </Link>
                       </td>
                       <td>

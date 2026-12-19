@@ -13,6 +13,8 @@ export function surfaceRoute(mode: SiteSurface, path: string) {
   if (mode === "landing") return internal ? "not-found" : "pass";
   if (path === "/") return "panel";
   if (path === "/robots.txt") return "robots";
+  // Enlace de un solo uso para crear una cuenta (PT-11.7): sefting.vercel.app/<código>.
+  if (/^\/[A-Za-z0-9_-]{43}$/.test(path)) return "registro";
   if (
     internal ||
     [

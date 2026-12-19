@@ -3,6 +3,7 @@ import Image from "next/image";
 import { session } from "@/lib/sistema/auth";
 import { redirect } from "next/navigation";
 import { LoginForm } from "./login-form";
+import { OpcionesAcceso } from "./opciones";
 import { LimpiarAppMecanico } from "../app-mecanico";
 import { BarChart3, Boxes, FileCheck2, Wrench } from "lucide-react";
 
@@ -59,9 +60,7 @@ export default async function Login({
         <section className="erp-panel erp-auth-card">
           <p className="erp-label">ACCESO INTERNO</p>
           <h1>Ingresa al sistema</h1>
-          <p className="erp-muted">
-            Usa la cuenta asignada por tu administrador.
-          </p>
+          <OpcionesAcceso />
           {!configured && (
             <p role="status" className="erp-notice">
               El acceso está temporalmente inactivo.

@@ -45,10 +45,10 @@ const secciones = [
       "Habilita con motivo las funciones que nacen apagadas: adicionales de la OT, devoluciones parciales y reembolso por banco.",
   },
   {
-    href: "/sistema/seguridad",
-    titulo: "Usuarios y permisos",
+    href: "/sistema/configuracion/cuentas",
+    titulo: "Crear cuenta y accesos",
     detalle:
-      "Crear cuentas con contraseña temporal, roles, contraseñas olvidadas, verificación en dos pasos y permisos por acción.",
+      "Enlaces de un solo uso para crear cuentas, roles, contraseñas olvidadas y Google Authenticator de cada persona.",
   },
   {
     href: "/sistema/cuenta",
@@ -76,9 +76,9 @@ const puestaEnMarcha = [
     "servicios con su precio, y puntos de revisión del acta y del control de calidad.",
   ],
   [
-    "/sistema/seguridad",
-    "Usuarios",
-    "una cuenta por trabajador con su rol; entrégale en persona su contraseña temporal.",
+    "/sistema/configuracion/cuentas",
+    "Cuentas",
+    "una cuenta por trabajador con su rol; envíale su enlace de un solo uso.",
   ],
   [
     "/sistema/configuracion/facturacion",
@@ -88,7 +88,7 @@ const puestaEnMarcha = [
   [
     "/sistema/cuenta",
     "Verificación en dos pasos",
-    "obligatoria para administradores; opcional para los demás.",
+    "obligatoria para administradores; para los demás, según lo que elijas en su cuenta.",
   ],
 ] as const;
 

@@ -1,5 +1,9 @@
 import { requireAccess } from "@/lib/sistema/auth";
-import { aplicarFiltros, filtrosListado } from "@/lib/sistema/demo-ruc";
+import {
+  aplicarFiltrosVentas,
+  comprobantesVenta,
+  filtrosVentas,
+} from "@/lib/sistema/ventas-filtros";
 import {
   errorExportacion,
   fechaLima,
@@ -9,20 +13,19 @@ import {
 } from "@/lib/sistema/exportar";
 import { numeroVenta, rolesVentas } from "@/lib/sistema/ventas";
 
-/** Ventas con los filtros del listado (vista Demo/RUC y fechas). */
+/** Ventas con los mismos filtros del listado. */
 export async function GET(req: Request) {
   const { client, profile } = await requireAccess();
   if (!rolesVentas.includes(profile.rol))
     return new Response(null, { status: 404 });
-  const f = filtrosListado(Object.fromEntries(new URL(req.url).searchParams));
-  const { data, error } = await aplicarFiltros(
+  const f = filtrosVentas(Object.fromEntries(new URL(req.url).searchParams));
+  const { data, error } = await aplicarFiltrosVentas(
     client
       .from("ventas_demo_ruc_erp")
       .select(
-        "numero,cliente,documento,placa,registrada,subtotal,igv,total,saldo,anulada,fiscal,ajuste_parcial,total_neto",
+        "numero,cliente,documento,placa,registrada,subtotal,igv,total,saldo,anulada,situacion,ajuste_parcial,total_neto",
       ),
     f,
-    "registrada",
   )
     .order("registrada", { ascending: false })
     .order("numero", { ascending: false })
@@ -41,7 +44,7 @@ export async function GET(req: Request) {
     numero(v.total_neto),
     numero(v.saldo),
     v.anulada ? "Anulada" : "Vigente",
-    v.fiscal ? "Emitido en SUNAT" : "Sin comprobante",
+    comprobantesVenta[v.situacion as keyof typeof comprobantesVenta],
   ]);
   return respuestaXlsx(
     `ventas-${f.vista}`,
@@ -66,7 +69,7 @@ export async function GET(req: Request) {
           ],
           ...filas,
         ],
-        anchos: [12, 17, 36, 14, 12, 12, 12, 14, 24, 14, 12, 10, 12],
+        anchos: [12, 17, 36, 14, 12, 12, 12, 14, 24, 14, 12, 10, 24],
       },
     ],
     filas.length > limiteExportacion,

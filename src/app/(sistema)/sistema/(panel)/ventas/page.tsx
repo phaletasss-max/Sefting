@@ -3,12 +3,13 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { requireAccess } from "@/lib/sistema/auth";
 import { FiltroListado } from "@/components/sistema/filtro-listado";
+import { parametrosFiltros, rutaExportar } from "@/lib/sistema/demo-ruc";
 import {
-  aplicarFiltros,
-  filtrosListado,
-  parametrosFiltros,
-  rutaExportar,
-} from "@/lib/sistema/demo-ruc";
+  aplicarFiltrosVentas,
+  comprobantesVenta,
+  estadosVenta,
+  filtrosVentas,
+} from "@/lib/sistema/ventas-filtros";
 import { dateTime, sol } from "@/lib/sistema/taller";
 import {
   numeroVenta,
@@ -61,12 +62,15 @@ export default async function Ventas({
     vista?: string;
     desde?: string;
     hasta?: string;
+    buscar?: string;
+    estado?: string;
+    comprobante?: string;
   }>;
 }) {
   const { client, profile } = await requireAccess();
   if (!rolesVentas.includes(profile.rol)) notFound();
   const filtros = await searchParams;
-  const f = filtrosListado(filtros);
+  const f = filtrosVentas(filtros);
   const conFiltros = parametrosFiltros(f).toString();
   const visita = z.uuid().safeParse(filtros.visita);
   const paginaVentas = visita.success ? 1 : pagina.parse(filtros.pagina);
@@ -76,14 +80,13 @@ export default async function Ventas({
   const desdeVentas = (paginaVentas - 1) * porPagina;
   const desdeCotizaciones = (paginaCotizaciones - 1) * porPagina;
   // ventas_demo_ruc_erp: mismas ventas que resumen_ventas_taller con la columna «fiscal».
-  const consultaVentas = aplicarFiltros(
+  const consultaVentas = aplicarFiltrosVentas(
     client
       .from("ventas_demo_ruc_erp")
       .select(
-        "id,numero,cliente,placa,registrada,total,saldo,anulada,fiscal,total_neto,ajuste_parcial",
+        "id,numero,cliente,placa,registrada,total,saldo,anulada,situacion,total_neto,ajuste_parcial",
       ),
     f,
-    "registrada",
   );
   const [ventas, cotizaciones] = await Promise.all([
     (visita.success
@@ -174,9 +177,43 @@ export default async function Ventas({
         )}
         {!visita.success && (
           <FiltroListado
+            key={conFiltros}
             filtros={f}
             exportar={rutaExportar("/sistema/ventas/exportar", f)}
-          />
+          >
+            <label>
+              Buscar{" "}
+              <input
+                type="search"
+                name="buscar"
+                maxLength={80}
+                defaultValue={f.buscar}
+                placeholder="Cliente, DNI/RUC, placa o número"
+              />
+            </label>
+            <label>
+              Cobro{" "}
+              <select name="estado" defaultValue={f.estado}>
+                <option value="">Todos</option>
+                {Object.entries(estadosVenta).map(([valor, texto]) => (
+                  <option key={valor} value={valor}>
+                    {texto}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Comprobante{" "}
+              <select name="comprobante" defaultValue={f.comprobante}>
+                <option value="">Todos</option>
+                {Object.entries(comprobantesVenta).map(([valor, texto]) => (
+                  <option key={valor} value={valor}>
+                    {texto}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </FiltroListado>
         )}
         {ventas.error ? (
           <p role="alert">No se pudo consultar el registro de ventas.</p>
@@ -239,9 +276,22 @@ export default async function Ventas({
                               ? "Por cobrar"
                               : "Sin saldo"}
                         </span>
-                        {venta.fiscal && (
-                          <span className="erp-estado ml-2" data-tono="ok">
-                            Emitida SUNAT
+                        {venta.situacion !== "interno" && (
+                          <span
+                            className="erp-estado ml-2"
+                            data-tono={
+                              venta.situacion === "emitido"
+                                ? "ok"
+                                : venta.situacion === "anulado"
+                                  ? undefined
+                                  : "aviso"
+                            }
+                          >
+                            {
+                              comprobantesVenta[
+                                venta.situacion as keyof typeof comprobantesVenta
+                              ]
+                            }
                           </span>
                         )}
                       </td>
@@ -252,7 +302,18 @@ export default async function Ventas({
             </table>
           </div>
         ) : (
-          <p>Sin ventas registradas.</p>
+          <p className="mt-4">
+            {conFiltros ? (
+              <>
+                Ninguna venta coincide con los filtros.{" "}
+                <Link className="underline" href="/sistema/ventas">
+                  Ver todas
+                </Link>
+              </>
+            ) : (
+              "Sin ventas registradas."
+            )}
+          </p>
         )}
         {!ventas.error && (
           <Paginacion

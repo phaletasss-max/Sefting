@@ -1,24 +1,11 @@
 "use server";
 import { redirect } from "next/navigation";
-import { headers } from "next/headers";
 import { z } from "zod";
-import { authClient, requireAccess, session } from "@/lib/sistema/auth";
-import { adminClient } from "@/lib/sistema/admin";
+import { authClient, session } from "@/lib/sistema/auth";
+import { allowed } from "@/lib/sistema/limite";
 import { acceptablePassword } from "@/lib/sistema/password";
-import { codeSchema, loginSchema, profileSchema } from "@/lib/sistema/schema";
-import { revalidatePath } from "next/cache";
+import { codeSchema, loginSchema } from "@/lib/sistema/schema";
 
-const attempts = new Map<string, { count: number; until: number }>();
-async function allowed() {
-  const now = Date.now();
-  for (const [key, value] of attempts)
-    if (value.until <= now) attempts.delete(key);
-  const ip =
-    (await headers()).get("x-vercel-forwarded-for")?.split(",")[0] || "local";
-  const value = attempts.get(ip) ?? { count: 0, until: now + 60_000 };
-  if (attempts.size < 10_000) attempts.set(ip, value);
-  return ++value.count <= 10;
-}
 const error = (path: string) => redirect(path + "?error=1");
 export async function login(form: FormData) {
   const values = loginSchema.safeParse(Object.fromEntries(form));
@@ -109,47 +96,4 @@ export async function verifyTotp(form: FormData) {
   });
   if (result.error) return error("/sistema/mfa");
   redirect("/sistema");
-}
-function profileData(form: FormData) {
-  return profileSchema.safeParse({
-    ...Object.fromEntries(form),
-    activo: form.get("activo") === "on",
-  });
-}
-export async function editProfile(form: FormData) {
-  const state = await requireAccess(true);
-  const profile = profileData(form);
-  const id = z.uuid().safeParse(form.get("id"));
-  if (!profile.success || !id.success || state.user.id === id.data)
-    return error("/sistema/seguridad");
-  const result = await state.client
-    .from("perfiles")
-    .update(profile.data)
-    .eq("id", id.data)
-    .select("id")
-    .single();
-  if (result.error) return error("/sistema/seguridad");
-  revalidatePath("/sistema/seguridad");
-}
-export async function inviteProfile(form: FormData) {
-  const state = await requireAccess(true);
-  const admin = adminClient(),
-    origin = process.env.SISTEMA_ORIGIN;
-  const profile = profileData(form);
-  const email = z.email().max(254).safeParse(form.get("email"));
-  if (!admin || !origin || !profile.success || !email.success)
-    return error("/sistema/seguridad");
-  const result = await admin.auth.admin.inviteUserByEmail(email.data, {
-    redirectTo: new URL("/sistema/recuperar", origin).href,
-  });
-  if (result.error || !result.data.user) return error("/sistema/seguridad");
-  const id = result.data.user.id;
-  const inserted = await state.client
-    .from("perfiles")
-    .insert({ id, ...profile.data });
-  if (inserted.error) {
-    await admin.auth.admin.deleteUser(id);
-    return error("/sistema/seguridad");
-  }
-  revalidatePath("/sistema/seguridad");
 }

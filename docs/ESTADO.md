@@ -9,7 +9,7 @@ Este documento reemplaza a los cortes anteriores de avance. El detalle de cada p
 | Pieza         | Estado                                                                                                                                                                                  |
 | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Código        | Una sola rama, `main`. Las ramas antiguas están archivadas como tags `archivo/*` y no se retoman.                                                                                       |
-| Base de datos | 172/172 migraciones de `main` aplicadas, confirmado con el diagnóstico en Supabase el 2026-12-19. El plan Free no incluye respaldos. El historial productivo conserva 13 registros adicionales de ramas archivadas; no son migraciones activas de `main`. La línea abandonada de Codex quedó guardada en `archivo_codex`, sin acceso desde la API. |
+| Base de datos | 174/174 migraciones de `main` aplicadas, confirmado con el diagnóstico en Supabase el 2026-12-19. El plan Free no incluye respaldos. El historial productivo conserva 13 registros adicionales de ramas archivadas; no son migraciones activas de `main`. La línea abandonada de Codex quedó guardada en `archivo_codex`, sin acceso desde la API. |
 | Coherencia    | Las 235 funciones RPC y las 68 tablas o vistas que llama el frontend existen en producción, y también los 4 buckets de Storage.                                                         |
 | Demo          | `sefting.vercel.app` sirve `main`. Sin errores de ejecución en las últimas 24 h. 
 

@@ -13,6 +13,7 @@ import {
 } from "@/lib/sistema/cpe/archivo-fiscal";
 import { xmlCorresponde } from "@/lib/sistema/emision-manual";
 import { mensajeBase } from "@/lib/sistema/regimen";
+import { esRuc } from "@/lib/sistema/documentos-venta/modelo";
 
 /** Conserva lo escrito para no perderlo si hay un error. */
 export type EstadoManual = {
@@ -46,7 +47,12 @@ const preparacion = z.discriminatedUnion("tipo", [
     venta,
     tipo: z.literal("factura"),
     receptor: texto.min(2, "Escribe la razón social.").max(120),
-    documento: texto.regex(/^\d{11}$/, "El RUC tiene 11 dígitos."),
+    documento: texto
+      .regex(/^\d{11}$/, "El RUC tiene 11 dígitos.")
+      .refine(
+        esRuc,
+        "Ese RUC no existe: revisa los dígitos, el último no corresponde.",
+      ),
     direccion: texto.min(3, "Escribe la dirección fiscal.").max(200),
   }),
   z.object({
@@ -101,7 +107,7 @@ export async function prepararManual(_prev: EstadoManual, form: FormData) {
       p_documento: d.documento,
       p_direccion: d.direccion,
     }),
-    "Comprobante preparado. Ahora emítelo en SUNAT.",
+    "Listo para emitir. Sigue los pasos para subirlo a SUNAT.",
   );
 }
 
@@ -131,6 +137,21 @@ export async function registrarManual(_prev: EstadoManual, form: FormData) {
       p_fecha: d.fecha,
     }),
     "Comprobante registrado. Ya cuenta en Declaración.",
+  );
+}
+
+/** El comprobante se registró por error, sin emitirlo en SUNAT: la venta vuelve a General. */
+export async function deshacerManual(_prev: EstadoManual, form: FormData) {
+  return ejecutar(
+    z.object({
+      venta,
+      motivo,
+      confirmacion: z.literal("1", "Confirma que no se emitió en SUNAT."),
+    }),
+    form,
+    "deshacer_registro_manual_erp",
+    (d) => ({ p_venta: d.venta, p_motivo: d.motivo }),
+    "La venta salió de Declaración y sigue en General.",
   );
 }
 

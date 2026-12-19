@@ -117,7 +117,7 @@ export function PrepararComprobante({
       </label>
       <div>
         <button className="btn" disabled={pending}>
-          Reservar {tipo}
+          Pasar a facturar como {tipo}
         </button>
       </div>
       <Mensajes estado={estado} />

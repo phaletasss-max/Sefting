@@ -1,3 +1,4 @@
+import { aplicarBusqueda } from "./busqueda.ts";
 import { z } from "zod";
 
 export const estadosCotizacion = {
@@ -306,6 +307,31 @@ export function filtrosCotizaciones(
     columnas: c === "compacta" || c === "importes" ? c : "todas",
     pagina: Number.isSafeInteger(p) && p >= 1 && p <= 100000 ? p : 1,
   };
+}
+
+type ConsultaCotizaciones = {
+  eq: (columna: string, valor: unknown) => ConsultaCotizaciones;
+  neq: (columna: string, valor: string) => ConsultaCotizaciones;
+  gte: (columna: string, valor: string) => ConsultaCotizaciones;
+  lt: (columna: string, valor: string) => ConsultaCotizaciones;
+};
+
+/** Los mismos filtros en la pantalla y en la exportación a Excel (PT-14.6). */
+export function aplicarFiltrosCotizaciones<T>(
+  consulta: T,
+  f: ReturnType<typeof filtrosCotizaciones>,
+): T {
+  let q = aplicarBusqueda(
+    consulta,
+    f.buscar,
+  ) as unknown as ConsultaCotizaciones;
+  if (f.estado === "vigente") q = q.neq("estado", "rechazada");
+  else if (f.estado) q = q.eq("estado", f.estado);
+  if (f.vendedor) q = q.eq("vendedor_id", f.vendedor);
+  if (f.porVencer) q = q.eq("por_vencer", true);
+  if (f.desde) q = q.gte("creada", f.desde + "T00:00:00-05:00");
+  if (f.hasta) q = q.lt("creada", f.hastaExclusiva + "T00:00:00-05:00");
+  return q as unknown as T;
 }
 
 export function rangoCotizaciones(pagina: number) {

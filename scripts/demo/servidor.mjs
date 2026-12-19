@@ -21,7 +21,12 @@ const { db, usar } = await baseErp();
 await poblar(db, usar);
 await db.exec(`reset role;
   -- Como en Supabase: el rol de servicio escribe en el almacenamiento.
-  grant select, insert, update, delete on storage.objects to service_role;`);
+  grant select, insert, update, delete on storage.objects to service_role;
+  alter table auth.users add column email text, add column last_sign_in_at timestamptz;`);
+for (const [correo, sub] of Object.entries(cuentas))
+  await db.query("update auth.users set email=$2 where id=$1", [sub, correo]);
+// Cuentas creadas durante la demo: entran sin código (aal1), como una cuenta nueva real.
+const nuevas = new Map();
 
 const id = (s) => '"' + String(s).replaceAll('"', '""') + '"';
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
@@ -32,7 +37,7 @@ function sesion(sub) {
     sub,
     role: "authenticated",
     aud: "authenticated",
-    aal: "aal2",
+    aal: nuevas.has(sub) ? "aal1" : "aal2",
     session_id: randomUUID(),
     iat: ahora,
     exp: ahora + 86400,
@@ -313,7 +318,9 @@ async function atender(req, res) {
     const sub =
       url.searchParams.get("grant_type") === "refresh_token"
         ? Object.values(cuentas).find((x) => x === c.refresh_token)
-        : c.password === CLAVE && cuentas[c.email];
+        : cuentas[c.email] &&
+          c.password === (nuevas.get(cuentas[c.email]) ?? CLAVE) &&
+          cuentas[c.email];
     return sub
       ? responder(200, sesion(sub))
       : responder(400, {
@@ -326,6 +333,32 @@ async function atender(req, res) {
       ? responder(200, usuario(claims.sub))
       : responder(401, { msg: "Sin sesión" });
   if (ruta === "/auth/v1/logout") return responder(204);
+  if (ruta.startsWith("/auth/v1/admin/users") && token === "demo-servicio") {
+    const sub = ruta.split("/")[5];
+    if (ruta.endsWith("/factors")) return responder(200, []);
+    const c = JSON.parse(datos.toString() || "{}");
+    if (req.method === "POST") {
+      if (cuentas[c.email])
+        return responder(422, { error_code: "email_exists", msg: "already" });
+      const nuevo = randomUUID();
+      await db.query("insert into auth.users (id,email) values ($1,$2)", [
+        nuevo,
+        c.email,
+      ]);
+      cuentas[c.email] = nuevo;
+      nuevas.set(nuevo, c.password);
+      return responder(200, usuario(nuevo));
+    }
+    if (req.method === "PUT") {
+      nuevas.set(sub, c.password);
+      return responder(200, usuario(sub));
+    }
+    if (req.method === "DELETE") {
+      await db.query("delete from auth.users where id=$1", [sub]);
+      for (const k in cuentas) if (cuentas[k] === sub) delete cuentas[k];
+      return responder(200, {});
+    }
+  }
   if (ruta.startsWith("/auth/v1/"))
     return responder(404, { msg: "No disponible en la demo" });
 

@@ -101,3 +101,9 @@ export function xmlCorresponde(
     .matchAll(/<(?:\w+:)?ID(?:\s[^>]*)?>\s*([A-Z0-9]{4})-(\d{1,8})\s*</g);
   return [...ids].some((m) => m[1] === serie && Number(m[2]) === numero);
 }
+
+/** Series que se pueden elegir al registrar y el número que sigue en cada una (PT-14.6). */
+export const seriesManuales = z
+  .array(z.object({ serie: z.string(), siguiente: z.number() }))
+  .catch([]);
+export type SerieManual = z.infer<typeof seriesManuales>[number];

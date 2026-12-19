@@ -1,3 +1,4 @@
+import { numeroVenta } from "@/lib/sistema/ventas";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAccess } from "@/lib/sistema/auth";
@@ -122,7 +123,7 @@ export default async function Moneda() {
                         className="underline"
                         href={`/sistema/ventas/${v.venta_id}`}
                       >
-                        NV-{v.numero}
+                        {numeroVenta(v.numero)}
                       </Link>{" "}
                       · {v.cliente}
                       {v.anulada && " · Anulada"}

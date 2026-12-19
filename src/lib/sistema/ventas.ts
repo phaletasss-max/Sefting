@@ -32,4 +32,6 @@ export const estadosCotizacionAprobada = [
   "listo",
   "entregado",
 ];
-export const numeroVenta = (numero: number) => `NV-${numero}`;
+/** Nota de venta interna, con el mismo formato que su PDF: NV01-000001. */
+export const numeroVenta = (numero: number) =>
+  `NV01-${String(numero).padStart(6, "0")}`;

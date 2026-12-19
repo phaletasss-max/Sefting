@@ -33,7 +33,11 @@ import { TrazabilidadDevolucionTaller } from "./trazabilidad-devolucion";
 import { ArchivosManuales } from "./emision-manual";
 import { SeccionManual } from "./seccion-manual";
 import { bucketFiscal } from "@/lib/sistema/cpe/archivo-fiscal";
-import { emisionManual, leerModoEmision } from "@/lib/sistema/emision-manual";
+import {
+  emisionManual,
+  leerModoEmision,
+  seriesManuales,
+} from "@/lib/sistema/emision-manual";
 
 /** AAAA-MM-DD de hoy en Lima, desplazado en días. */
 function diaLima(dias: number) {
@@ -149,7 +153,9 @@ export default async function Venta({
   const correoComprobante = z
     .object({
       correo: z.string().nullable(),
-      envios: z.array(z.object({ estado: z.string(), registrada: z.string() })).max(10),
+      envios: z
+        .array(z.object({ estado: z.string(), registrada: z.string() }))
+        .max(10),
     })
     .safeParse(consultaCorreo?.data);
   const diasBaja = comprobante?.fecha_emision
@@ -201,9 +207,16 @@ export default async function Venta({
       : null,
   ]);
   const preparada = emisionManual.safeParse(porEmitir?.data).data ?? null;
+  const series = preparada
+    ? seriesManuales.parse(
+        (await client.rpc("numeracion_manual_erp", { p_tipo: preparada.tipo }))
+          .data,
+      )
+    : [];
   const formatos = (r: typeof archivosCpe) =>
     ["pdf", "xml"].filter((f) => r?.data?.some((a) => a.name === f));
-  const usaManual = manual || !!preparada || (!comprobante && modo?.modo === "manual");
+  const usaManual =
+    manual || !!preparada || (!comprobante && modo?.modo === "manual");
   const textoEstado = (d: { estado: string; proveedor: string | null }) =>
     d.proveedor === "manual" && d.estado === "aceptado"
       ? "Emitido en SUNAT (registro manual)"
@@ -355,8 +368,7 @@ export default async function Venta({
           {nota && (
             <li className="flex flex-wrap items-center gap-3">
               <span className="font-semibold">
-                Nota de crédito {nota.serie}-{nota.numero} ·{" "}
-                {textoEstado(nota)}
+                Nota de crédito {nota.serie}-{nota.numero} · {textoEstado(nota)}
               </span>
               {nota.proveedor === "manual" && verFiscal && (
                 <ArchivosManuales
@@ -407,22 +419,22 @@ export default async function Venta({
           !venta.anulada &&
           !comprobante &&
           !preparada && (
-          <>
-            <p className="erp-muted">
-              El taller vende al contado. Usa crédito solo si administración lo
-              autoriza: se emite con factura, el saldo queda en cuentas por
-              cobrar y entregar el vehículo con saldo necesita la autorización
-              de saldo.
-            </p>
-            <CondicionPago
-              venta={id.data}
-              forma={credito ? "credito" : "contado"}
-              vence={creditoVence}
-              minimo={diaLima(1)}
-              maximo={diaLima(365)}
-            />
-          </>
-        )}
+            <>
+              <p className="erp-muted">
+                El taller vende al contado. Usa crédito solo si administración
+                lo autoriza: se emite con factura, el saldo queda en cuentas por
+                cobrar y entregar el vehículo con saldo necesita la autorización
+                de saldo.
+              </p>
+              <CondicionPago
+                venta={id.data}
+                forma={credito ? "credito" : "contado"}
+                vence={creditoVence}
+                minimo={diaLima(1)}
+                maximo={diaLima(365)}
+              />
+            </>
+          )}
       </section>
       {profile.rol === "admin" && (
         <section className="erp-panel erp-card" aria-labelledby="cpe">
@@ -442,8 +454,10 @@ export default async function Venta({
               lineas={lineas.data ?? []}
               totales={venta}
               hoy={diaLima(0)}
+              series={series}
               correo={
-                correoComprobante.success && formatos(archivosCpe).includes("pdf") ? (
+                correoComprobante.success &&
+                formatos(archivosCpe).includes("pdf") ? (
                   <CorreoComprobante
                     venta={id.data}
                     correo={correoComprobante.data.correo}
@@ -478,7 +492,9 @@ export default async function Venta({
                   Ambiente de {conexion.config.ambiente}
                   {conexion.config.proveedor === "simulado" &&
                     " · modo simulado, sin validez tributaria"}
-                  . Se reservará el siguiente número de la serie.
+                  . Al pasar a facturar, el sistema asigna la serie y el número
+                  que sigue; con la aceptación de SUNAT la venta entra en
+                  Declaración.
                 </p>
                 <PrepararComprobante
                   venta={id.data}

@@ -196,7 +196,8 @@ export function fechaLocal(date: Date) {
   return { dia, hora };
 }
 
-function esRuc(doc: string) {
+/** RUC de 11 dígitos con su dígito verificador correcto (módulo 11). */
+export function esRuc(doc: string) {
   if (!/^\d{11}$/.test(doc)) return false;
   const pesos = [5, 4, 3, 2, 7, 6, 5, 4, 3, 2];
   const verificador =

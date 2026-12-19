@@ -68,6 +68,14 @@ Código actual de la zona:
 - **Hecho cuando:** un administrador configura el proveedor siguiendo la pantalla y «Probar conexión» confirma la ruta y el token.
 - **Hecho:** página `configuracion/facturacion` con `probarConexionSunat` (consulta de solo lectura del comprobante 1 de la serie de boletas; no emite) y `src/lib/sistema/cpe/prueba-conexion.ts`, que dice si revisar la URL, el token, la cuenta o el proveedor sin mostrar el token; una URL que responde sin el formato del proveedor (`errors` o `codigo`) no cuenta como conexión correcta. Estado compartido en `src/components/sistema/estado-conexion-sunat.tsx`, con las series de Parámetros. Test `scripts/conexion-sunat.test.ts` con transporte simulado. Sin migración. Falta probarlo con el ambiente demo de un proveedor real (PT-14.1).
 
+### PT-11.7 🟨 Cuentas por invitación y administrador principal
+
+- **Base:** pedido del negocio (2026-12-19): el administrador principal crea un enlace de un solo uso (`sefting.vercel.app/<código>`) y la persona crea su cuenta con Gmail, nombre, apellido, teléfono y contraseña, con o sin Google Authenticator.
+- **Interfaz:** «Configuración → Crear cuenta y accesos» (`configuracion/cuentas`): crear y anular enlaces, buscar y filtrar cuentas, rol, sede, descuento, activar o desactivar, exigir Google Authenticator, contraseña temporal y reinicio del código. El acceso ofrece «Ingresar» o «Crear cuenta» (`/sistema/registro`), que solo funciona con un código vigente. Reemplaza la invitación por correo; Seguridad queda para la auditoría.
+- **Depende de:** PT-11.5
+- **Hecho cuando:** una persona crea su cuenta con el enlace, el enlace no sirve otra vez y nadie más que el principal cambia accesos.
+- **Hecho:** migración `20261220100000_cuentas_por_invitacion`. `perfiles.es_raiz` marca un único administrador principal (el primer administrador registrado); solo él escribe en `perfiles` y en `invitaciones_cuenta_erp`, y nadie puede desactivarlo ni cambiarle el rol. De la invitación solo se guarda la huella SHA-256; el uso bloquea la fila, así que dos registros simultáneos no pueden gastar el mismo enlace. `perfiles.exige_2fa` obliga a la verificación por cuenta; para el rol administrador siempre es obligatoria. Test `scripts/cuentas-invitacion.test.ts`; recorrido completo en la demostración local. Falta la prueba con Supabase Auth real tras publicar.
+
 ## Al terminar este PT
 
 Cuando todas sus partes estén ✅ (validadas con `npm test`, `npm run typecheck`, `npm run lint`, `npm run build` y su revisión manual), renombra este archivo a `PT-11-configuracion-listo.md` con `git mv`, cambia su estado a «✅ listo» y actualiza la tabla de [README.md](README.md).

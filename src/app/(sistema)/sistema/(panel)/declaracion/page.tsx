@@ -59,7 +59,7 @@ export default async function Declaracion({
           <p className="erp-muted">
             {declaracion
               ? "Boletas y facturas emitidas en SUNAT durante el mes, con el IGV y la renta estimados."
-              : "Todas las ventas del mes, con o sin comprobante."}
+              : "Todas las ventas del mes. Las internas se quedan aquí hasta que las pases a facturar."}
           </p>
         </div>
         <nav className="erp-segmentado" aria-label="Vista de ventas">
@@ -173,13 +173,13 @@ export default async function Declaracion({
             ))}
           </dl>
 
-          {d.general.sin_emitir > 0 && (
+          {!declaracion && d.general.sin_emitir > 0 && (
             <p className="erp-notice mt-4" role="note">
               {d.general.sin_emitir} ventas por{" "}
-              {sol.format(d.general.total_sin_emitir)} no tienen comprobante
-              emitido. El IGV y la renta se calculan por ley sobre todas las
-              ventas, no solo las emitidas: revisa con el contador cuáles faltan
-              emitir.
+              {sol.format(d.general.total_sin_emitir)} son internas y no están
+              en Declaración. Abre una venta y usa «Pasar a facturar» para
+              emitirla. Por ley, el IGV y la renta se calculan sobre todas las
+              ventas: revisa con el contador cuáles faltan emitir.
             </p>
           )}
 

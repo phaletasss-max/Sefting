@@ -7,10 +7,11 @@ import {
   type ComprobantesPermitidos,
 } from "@/lib/sistema/comprobantes-regimen";
 import { tiposNotaCredito } from "@/lib/sistema/cpe/pse";
-import type { EmisionManual } from "@/lib/sistema/emision-manual";
+import type { EmisionManual, SerieManual } from "@/lib/sistema/emision-manual";
 import {
   cancelarManual,
   corregirManual,
+  deshacerManual,
   prepararManual,
   registrarManual,
   registrarNotaManual,
@@ -65,34 +66,75 @@ function CamposNumeracion({
   factura,
   hoy,
   valores,
+  series = [],
 }: {
   factura: boolean;
   hoy: string;
   valores: Record<string, string>;
+  /** Series para elegir, cada una con el número que sigue. */
+  series?: SerieManual[];
 }) {
+  const inicial =
+    valores.serie ?? series[0]?.serie ?? (factura ? "E001" : "EB01");
+  const [serie, setSerie] = useState(inicial);
+  const [otra, setOtra] = useState(!series.some((s) => s.serie === inicial));
+  const siguiente = series.find((s) => s.serie === serie)?.siguiente;
   return (
     <>
-      <label>
-        Serie
-        <input
-          name="serie"
-          required
-          maxLength={4}
-          autoCapitalize="characters"
-          placeholder={factura ? "E001" : "EB01"}
-          defaultValue={valores.serie ?? (factura ? "E001" : "EB01")}
-        />
-      </label>
+      {series.length > 0 && (
+        <label>
+          Serie
+          <select
+            value={otra ? "" : serie}
+            onChange={(e) => {
+              setOtra(!e.target.value);
+              setSerie(e.target.value);
+            }}
+          >
+            {series.map((s) => (
+              <option key={s.serie} value={s.serie}>
+                {s.serie}
+                {/^E/.test(s.serie)
+                  ? " · portal de SUNAT"
+                  : " · sistema propio o proveedor"}
+              </option>
+            ))}
+            <option value="">Otra serie</option>
+          </select>
+        </label>
+      )}
+      {otra || !series.length ? (
+        <label>
+          {series.length ? "Escribe la serie" : "Serie"}
+          <input
+            name="serie"
+            required
+            maxLength={4}
+            autoCapitalize="characters"
+            placeholder={factura ? "F002" : "B002"}
+            value={serie}
+            onChange={(e) => setSerie(e.target.value.toUpperCase())}
+          />
+        </label>
+      ) : (
+        <input type="hidden" name="serie" value={serie} />
+      )}
       <label>
         Número
         <input
+          key={serie}
           name="numero"
           required
           inputMode="numeric"
           pattern="[0-9]{1,8}"
           maxLength={8}
-          defaultValue={valores.numero}
+          defaultValue={valores.serie === serie ? valores.numero : siguiente}
         />
+        {siguiente && (
+          <small className="erp-muted">
+            Sigue el {siguiente}. Si SUNAT dio otro número, escribe el de SUNAT.
+          </small>
+        )}
       </label>
       <label>
         Fecha de emisión
@@ -157,7 +199,7 @@ export function PrepararManual({
     <Formulario
       accion={prepararManual}
       venta={venta}
-      boton={actual ? "Guardar cambios" : `Preparar ${tipo}`}
+      boton={actual ? "Guardar cambios" : `Pasar a facturar como ${tipo}`}
       secundario={!!actual}
     >
       {(v) => (
@@ -226,10 +268,12 @@ export function RegistrarManual({
   venta,
   factura,
   hoy,
+  series,
 }: {
   venta: string;
   factura: boolean;
   hoy: string;
+  series: SerieManual[];
 }) {
   return (
     <Formulario
@@ -239,7 +283,12 @@ export function RegistrarManual({
     >
       {(v) => (
         <>
-          <CamposNumeracion factura={factura} hoy={hoy} valores={v} />
+          <CamposNumeracion
+            factura={factura}
+            hoy={hoy}
+            valores={v}
+            series={series}
+          />
           <Confirmacion>
             Ya lo emití en SUNAT y estos son sus datos oficiales.
           </Confirmacion>
@@ -269,6 +318,45 @@ export function CancelarManual({ venta }: { venta: string }) {
               defaultValue={v.motivo}
             />
           </label>
+        )}
+      </Formulario>
+    </Desplegable>
+  );
+}
+
+/** Saca de Declaración un comprobante que se registró sin haberlo emitido en SUNAT. */
+export function DeshacerManual({ venta }: { venta: string }) {
+  return (
+    <Desplegable
+      etiqueta="No se emitió: volver a General"
+      etiquetaAbierta="Cerrar"
+    >
+      <p className="erp-muted text-sm">
+        Úsalo solo si registraste el comprobante por error o como prueba. Si
+        SUNAT sí lo emitió, se anula con una nota de crédito.
+      </p>
+      <Formulario
+        accion={deshacerManual}
+        venta={venta}
+        boton="Quitar de Declaración"
+        secundario
+      >
+        {(v) => (
+          <>
+            <label className="erp-fila-completa">
+              Motivo
+              <input
+                name="motivo"
+                required
+                minLength={3}
+                maxLength={200}
+                defaultValue={v.motivo}
+              />
+            </label>
+            <Confirmacion>
+              Revisé en SUNAT y este comprobante no existe.
+            </Confirmacion>
+          </>
         )}
       </Formulario>
     </Desplegable>
