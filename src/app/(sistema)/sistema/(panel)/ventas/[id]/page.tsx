@@ -30,6 +30,10 @@ import { AccionBaja, PrepararBaja } from "./baja";
 import { CorreoComprobante } from "./correo-comprobante";
 import { configCorreo } from "@/lib/sistema/correo-cotizacion";
 import { TrazabilidadDevolucionTaller } from "./trazabilidad-devolucion";
+import { ArchivosManuales } from "./emision-manual";
+import { SeccionManual } from "./seccion-manual";
+import { bucketFiscal } from "@/lib/sistema/cpe/archivo-fiscal";
+import { emisionManual, leerModoEmision } from "@/lib/sistema/emision-manual";
 
 /** AAAA-MM-DD de hoy en Lima, desplazado en días. */
 function diaLima(dias: number) {
@@ -95,14 +99,14 @@ export default async function Venta({
       client
         .from("cpe_ventas_erp")
         .select(
-          "tipo,serie,numero,estado,pdf,ambiente,mensaje,proveedor,fecha_emision",
+          "id,tipo,serie,numero,estado,pdf,ambiente,mensaje,proveedor,fecha_emision",
         )
         .eq("venta_id", id.data)
         .maybeSingle(),
       client
         .from("notas_credito_erp")
         .select(
-          "serie,numero,estado,pdf,ambiente,mensaje,tipo_nota,motivo,proveedor",
+          "id,serie,numero,estado,pdf,ambiente,mensaje,tipo_nota,motivo,proveedor",
         )
         .eq("venta_id", id.data)
         .maybeSingle(),
@@ -175,6 +179,35 @@ export default async function Venta({
     comprobante.estado === "rechazado" ||
     comprobante.estado === "anulado" ||
     nota?.estado === "aceptado";
+  // PT-14.5: emisión manual en el portal de SUNAT. Sin la migración 20261219100000, modo es
+  // null y la pantalla se comporta como antes (solo proveedor).
+  const verFiscal = profile.rol === "admin" || profile.rol === "caja";
+  const manual = comprobante?.proveedor === "manual";
+  const [modo, porEmitir, archivosCpe, archivosNota] = await Promise.all([
+    verFiscal ? leerModoEmision(client) : null,
+    verFiscal && !comprobante
+      ? client
+          .from("emisiones_manuales_erp")
+          .select("tipo,receptor,documento,direccion,creada")
+          .eq("venta_id", id.data)
+          .eq("estado", "pendiente")
+          .maybeSingle()
+      : null,
+    verFiscal && manual
+      ? client.storage.from(bucketFiscal).list(`cpe/${comprobante.id}`)
+      : null,
+    verFiscal && manual && nota
+      ? client.storage.from(bucketFiscal).list(`nota/${nota.id}`)
+      : null,
+  ]);
+  const preparada = emisionManual.safeParse(porEmitir?.data).data ?? null;
+  const formatos = (r: typeof archivosCpe) =>
+    ["pdf", "xml"].filter((f) => r?.data?.some((a) => a.name === f));
+  const usaManual = manual || !!preparada || (!comprobante && modo?.modo === "manual");
+  const textoEstado = (d: { estado: string; proveedor: string | null }) =>
+    d.proveedor === "manual" && d.estado === "aceptado"
+      ? "Emitido en SUNAT (registro manual)"
+      : (estadosCpe[d.estado] ?? d.estado);
   const tieneParcial = Number(venta.ajuste_parcial ?? 0) > 0;
   const cobradoBruto = Number(venta.cobrado_bruto ?? venta.cobrado);
   const cobroConfirmado = cobros.data?.some(
@@ -249,8 +282,16 @@ export default async function Venta({
               <span className="font-semibold">
                 {comprobante.tipo === "factura" ? "Factura" : "Boleta"}{" "}
                 {comprobante.serie}-{comprobante.numero} ·{" "}
-                {estadosCpe[comprobante.estado] ?? comprobante.estado}
+                {textoEstado(comprobante)}
               </span>
+              {manual && verFiscal && (
+                <ArchivosManuales
+                  venta={id.data}
+                  tipo="cpe"
+                  admin={profile.rol === "admin"}
+                  guardados={formatos(archivosCpe)}
+                />
+              )}
               {comprobante.estado === "aceptado" &&
                 comprobante.proveedor === "pse" &&
                 ["admin", "caja"].includes(profile.rol) && (
@@ -260,7 +301,7 @@ export default async function Venta({
                     admin={profile.rol === "admin"}
                   />
                 )}
-              {comprobante.pdf?.startsWith("https://") ? (
+              {manual ? null : comprobante.pdf?.startsWith("https://") ? (
                 <a
                   className="btn"
                   href={comprobante.pdf}
@@ -289,12 +330,42 @@ export default async function Venta({
               )}
             </li>
           )}
+          {preparada && (
+            <li className="flex flex-wrap items-center gap-3">
+              <span className="font-semibold">
+                {preparada.tipo === "factura" ? "Factura" : "Boleta"} por emitir
+                en SUNAT
+              </span>
+              <a
+                className="btn btn-outline"
+                href={`/sistema/ventas/${id.data}/pdf?doc=${preparada.tipo}&formato=a4`}
+                target="_blank"
+              >
+                Borrador A4
+              </a>
+              <a
+                className="btn btn-outline"
+                href={`/sistema/ventas/${id.data}/pdf?doc=${preparada.tipo}&formato=ticket`}
+                target="_blank"
+              >
+                Borrador ticket
+              </a>
+            </li>
+          )}
           {nota && (
             <li className="flex flex-wrap items-center gap-3">
               <span className="font-semibold">
                 Nota de crédito {nota.serie}-{nota.numero} ·{" "}
-                {estadosCpe[nota.estado] ?? nota.estado}
+                {textoEstado(nota)}
               </span>
+              {nota.proveedor === "manual" && verFiscal && (
+                <ArchivosManuales
+                  venta={id.data}
+                  tipo="nota"
+                  admin={profile.rol === "admin"}
+                  guardados={formatos(archivosNota)}
+                />
+              )}
               {nota.estado === "aceptado" &&
                 nota.proveedor === "pse" &&
                 ["admin", "caja"].includes(profile.rol) && (
@@ -319,8 +390,8 @@ export default async function Venta({
         </ul>
         <p className="erp-muted text-sm mt-3">
           La nota de venta es un documento interno sin validez tributaria. La
-          boleta o factura con validez es la que devuelve el proveedor
-          electrónico una vez aceptada por SUNAT; mientras tanto se imprime como
+          boleta o factura con validez es la que emite SUNAT (en su portal o
+          mediante el proveedor electrónico); mientras tanto se imprime como
           borrador.
         </p>
       </section>
@@ -332,7 +403,10 @@ export default async function Venta({
             creditoVence &&
             ` · el cliente paga el saldo hasta el ${fechaCorta(creditoVence)}`}
         </p>
-        {profile.rol === "admin" && !venta.anulada && !comprobante && (
+        {profile.rol === "admin" &&
+          !venta.anulada &&
+          !comprobante &&
+          !preparada && (
           <>
             <p className="erp-muted">
               El taller vende al contado. Usa crédito solo si administración lo
@@ -353,7 +427,32 @@ export default async function Venta({
       {profile.rol === "admin" && (
         <section className="erp-panel erp-card" aria-labelledby="cpe">
           <h2 id="cpe">Comprobante electrónico (SUNAT)</h2>
-          {!conexion.listo ? (
+          {usaManual ? (
+            <SeccionManual
+              venta={id.data}
+              cliente={venta.cliente}
+              documento={venta.documento}
+              anulada={!!venta.anulada}
+              saldo={Number(venta.saldo)}
+              credito={credito}
+              permitidos={permitidos}
+              preparada={preparada}
+              comprobante={manual ? comprobante : null}
+              tieneNota={!!nota}
+              lineas={lineas.data ?? []}
+              totales={venta}
+              hoy={diaLima(0)}
+              correo={
+                correoComprobante.success && formatos(archivosCpe).includes("pdf") ? (
+                  <CorreoComprobante
+                    venta={id.data}
+                    correo={correoComprobante.data.correo}
+                    envios={correoComprobante.data.envios}
+                  />
+                ) : null
+              }
+            />
+          ) : !conexion.listo ? (
             <p className="erp-muted">
               La emisión electrónica aún no está configurada.{" "}
               <Link

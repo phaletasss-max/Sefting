@@ -16,7 +16,7 @@ const modulos = [
   ["reportes", "Indicadores y cierres mensuales"],
   ["documentos_internos", "Documentos internos"],
   ["catalogo", "Catálogo de productos y servicios"],
-  ["dashboard", "Vista general (Demo/RUC)"],
+  ["dashboard", "Vista general (General/Declaración)"],
   ["facturacion_electronica", "PDF de ventas y emisión SUNAT"],
   ["correcciones", "Corrección de clientes, cotizaciones, ventas y compras"],
   ["notas_credito", "Notas de crédito electrónicas"],

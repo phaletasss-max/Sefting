@@ -5,7 +5,7 @@
 | Estado    | 🟨 en curso; homologación pendiente  |
 | Prioridad | Fase 5 · Administración y plataforma |
 | Zona      | Zona 4 · Caja y facturación          |
-| Partes    | 4                                    |
+| Partes    | 5                                    |
 
 Índice de todos los PT y orden de trabajo: [README.md](README.md) · Estándar: [ESTANDAR_ERP.md](../ESTANDAR_ERP.md) · Reglas del repositorio: [AGENTS.md](../../AGENTS.md)
 
@@ -52,6 +52,13 @@ La visita y facturación muestran el estado del CPE de la venta vigente, con enl
 - **Base:** reintento automático de comprobantes pendientes y alerta de rechazados en el dashboard.
 - **Depende de:** PT-14.1
 - **Hecho cuando:** un pendiente se reenvía sin intervención.
+
+### PT-14.5 🟨 Emisión manual en SUNAT, General y Declaración
+
+- **Base:** migración `20261219100000_emision_manual_sunat`: modo de emisión (`manual` o `proveedor`), comprobantes por emitir (`emisiones_manuales_erp`), registro de la serie, el número y la fecha que dio SUNAT, corrección auditada, nota de crédito total y `declaracion_mensual_erp`.
+- **Interfaz:** Configuración → Facturación electrónica elige el modo; la venta guía los pasos (preparar, emitir con Clave SOL, registrar, subir PDF y XML); Finanzas → General y declaración compara todas las ventas del mes con lo emitido. Las vistas «Demo» y «RUC» se llaman ahora «General» y «Declaración».
+- **Límites:** el ERP no verifica ante SUNAT lo registrado a mano. La devolución parcial y la baja de un comprobante manual se resuelven en SUNAT con el contador. La tasa de renta la carga administración; el IGV de compras es estimado.
+- **Hecho cuando:** la migración está en producción y una boleta real emitida en el portal queda registrada con su PDF. Test: `scripts/emision-manual.test.ts`.
 
 ## Al terminar este PT
 

@@ -19,7 +19,7 @@ export default async function Mecanicos({searchParams}:{searchParams:Promise<{vi
     <p className="erp-muted">{criterioMecanicos}</p>
     <form method="get" className="erp-form erp-fields">
       <label>Periodo <input type="month" name="periodo" min="2000-01" max={periodoActualLima()} defaultValue={f.periodo} required/></label>
-      <label>Vista <select name="vista" defaultValue={f.vista}><option value="demo">Demo</option><option value="ruc">RUC</option></select></label>
+      <label>Vista <select name="vista" defaultValue={f.vista}><option value="demo">General</option><option value="ruc">Declaración</option></select></label>
       <button className="btn">Consultar</button>
     </form>
     {!r?<p role="alert" className="erp-notice">Reporte no disponible o sin conciliación.</p>:<section className="erp-panel erp-card">

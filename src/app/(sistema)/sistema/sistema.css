@@ -455,6 +455,58 @@
   cursor: pointer;
 }
 
+/* Datos para copiar y opciones excluyentes */
+.erp-fields > .erp-fila-completa {
+  grid-column: 1 / -1;
+}
+.erp-datos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0.75rem 1.25rem;
+}
+.erp-datos dt {
+  font-size: 0.76rem;
+  color: var(--erp-muted);
+}
+.erp-datos dd {
+  font-weight: 600;
+  user-select: all;
+}
+.erp-opciones {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 0.75rem;
+  margin-bottom: 0.85rem;
+}
+.erp .erp-form .erp-opcion {
+  display: flex;
+  width: 100%;
+  max-width: none;
+  align-items: flex-start;
+  gap: 0.65rem;
+  padding: 0.85rem;
+  border: 1px solid var(--erp-line);
+  border-radius: var(--erp-radio);
+  cursor: pointer;
+}
+.erp-opcion:has(input:checked) {
+  background: var(--erp-sutil);
+  outline: 2px solid var(--erp-marca);
+  outline-offset: -1px;
+}
+.erp-opcion input {
+  flex-shrink: 0;
+  margin-top: 0.15rem;
+}
+.erp-opcion small {
+  display: block;
+  margin-top: 0.3rem;
+  color: var(--erp-muted);
+  font-size: 0.85rem;
+  font-weight: 400;
+  line-height: 1.45;
+}
+
 /* Tablas */
 .erp-table-wrap {
   overflow: auto;

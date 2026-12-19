@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { adminClient } from "@/lib/sistema/admin";
 import { requireAccess } from "@/lib/sistema/auth";
+import { bucketFiscal, rutaFiscal } from "@/lib/sistema/cpe/archivo-fiscal";
 import {
   configCorreo,
   correoValido,
@@ -41,7 +42,7 @@ export async function enviarCorreoComprobante(
   const [cpe, estado] = await Promise.all([
     client
       .from("cpe_ventas_erp")
-      .select("tipo,estado")
+      .select("id,tipo,estado,serie,numero,proveedor")
       .eq("venta_id", d.data.venta)
       .maybeSingle(),
     client.rpc("estado_correo_comprobante_erp", { p_venta: d.data.venta }),
@@ -55,6 +56,15 @@ export async function enviarCorreoComprobante(
   )
     return error("Cambió el correo del cliente; recarga la página.");
   const r = await generarPdfVenta(client, d.data.venta, tipo, "a4");
+  // Emitido en el portal de SUNAT: se envía la copia oficial, nunca el borrador del ERP.
+  if (r.ok && cpe.data.proveedor === "manual") {
+    const oficial = await client.storage
+      .from(bucketFiscal)
+      .download(rutaFiscal("cpe", cpe.data.id, "pdf"));
+    if (oficial.error || !oficial.data)
+      return error("Sube primero el PDF que descargaste de SUNAT.");
+    r.pdf = new Uint8Array(await oficial.data.arrayBuffer());
+  }
   if (!r.ok)
     return error(r.mensaje ?? "No se pudo generar el PDF del comprobante.");
   if (!r.numeracion) return error("El comprobante no tiene numeración.");

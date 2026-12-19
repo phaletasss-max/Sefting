@@ -41,7 +41,7 @@ export async function enviarPdfCotizacion(config:ConfigCorreo,d:{id:string;to:st
 // PT-26.3: comprobante aceptado (boleta o factura) al correo registrado del cliente.
 export async function enviarPdfComprobante(config:ConfigCorreo,d:{id:string;to:string;numeracion:string;tipo:"boleta"|"factura";text:string;pdf:Uint8Array},transport:typeof fetch=fetch){
  const id=z.uuid().safeParse(d.id);
- if(!id.success||!correo.safeParse(d.to).success||!/^[BF][A-Z0-9]{3}-\d{1,8}$/.test(d.numeracion)||
+ if(!id.success||!correo.safeParse(d.to).success||!/^(?:[BF][A-Z0-9]{3}|E\d{3}|EB\d{2})-\d{1,8}$/.test(d.numeracion)||
  !d.text.trim()||d.text.length>2000||d.pdf.length<5||d.pdf.length>5*1024*1024||Buffer.from(d.pdf.subarray(0,5)).toString()!=="%PDF-")return null;
  if(config.modo!=="resend")return null;
  const nombre=d.tipo==="factura"?"Factura electrónica":"Boleta de venta electrónica";

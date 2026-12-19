@@ -19,7 +19,9 @@ const cuentas = Object.fromEntries(
 
 const { db, usar } = await baseErp();
 await poblar(db, usar);
-await db.exec("reset role");
+await db.exec(`reset role;
+  -- Como en Supabase: el rol de servicio escribe en el almacenamiento.
+  grant select, insert, update, delete on storage.objects to service_role;`);
 
 const id = (s) => '"' + String(s).replaceAll('"', '""') + '"';
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
@@ -327,6 +329,24 @@ async function atender(req, res) {
   if (ruta.startsWith("/auth/v1/"))
     return responder(404, { msg: "No disponible en la demo" });
 
+  if (ruta.startsWith("/storage/v1/object/list/")) {
+    const bucket = ruta.slice("/storage/v1/object/list/".length);
+    const { prefix = "" } = JSON.parse(datos.toString() || "{}");
+    const base = prefix ? prefix.replace(/\/$/, "") + "/" : "";
+    const r = await conRol(claims, token, (tx) =>
+      tx.query("select name from storage.objects where bucket_id = $1", [
+        bucket,
+      ]),
+    );
+    return responder(
+      200,
+      JSON.stringify(
+        r.rows
+          .filter((o) => o.name.startsWith(base))
+          .map((o) => ({ name: o.name.slice(base.length) })),
+      ),
+    );
+  }
   if (ruta.startsWith("/storage/v1/object/")) {
     const clave = ruta
       .replace("/storage/v1/object/", "")

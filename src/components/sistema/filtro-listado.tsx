@@ -36,8 +36,8 @@ export function FiltroListado({
           <label>
             Vista{" "}
             <select name="vista" defaultValue={filtros.vista ?? "demo"}>
-              <option value="demo">Demo (todas las ventas)</option>
-              <option value="ruc">RUC (aceptadas por SUNAT)</option>
+              <option value="demo">General (todas las ventas)</option>
+              <option value="ruc">Declaración (emitidas en SUNAT)</option>
             </select>
           </label>
         )}

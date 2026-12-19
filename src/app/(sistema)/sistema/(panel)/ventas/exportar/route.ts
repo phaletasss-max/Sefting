@@ -41,13 +41,13 @@ export async function GET(req: Request) {
     numero(v.total_neto),
     numero(v.saldo),
     v.anulada ? "Anulada" : "Vigente",
-    v.fiscal ? "RUC" : "Interna",
+    v.fiscal ? "Emitido en SUNAT" : "Sin comprobante",
   ]);
   return respuestaXlsx(
     `ventas-${f.vista}`,
     [
       {
-        nombre: f.vista === "ruc" ? "Ventas RUC" : "Ventas",
+        nombre: f.vista === "ruc" ? "Declaración" : "General",
         filas: [
           [
             "Venta",

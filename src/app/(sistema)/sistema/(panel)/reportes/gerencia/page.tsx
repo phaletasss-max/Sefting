@@ -28,7 +28,7 @@ export default async function Gerencia({ searchParams }: {
       <form method="get" className="erp-form erp-fields">
         <label>Periodo <input name="periodo" type="month" min="2000-01" max={periodoActualLima()} defaultValue={f.periodo} required /></label>
         <label>Vista <select name="vista" defaultValue={f.vista}>
-          <option value="demo">Demo — ventas vigentes</option>
+          <option value="demo">General — ventas vigentes</option>
           <option value="ruc">RUC — ventas fiscales vigentes</option>
         </select></label>
         <button className="btn">Consultar</button>

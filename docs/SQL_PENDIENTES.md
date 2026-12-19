@@ -2,7 +2,7 @@
 
 > **Aplicado en producción el 2026-12-19:** diagnóstico 171/171, sin paquetes pendientes. Los 10 últimos van de `20261214190000_vistas_seguras_invocador` a `20261218150000_correo_comprobante`. Estado general en [ESTADO.md](ESTADO.md).
 
-> **Pendiente de aplicar:** `20261219100000_emision_manual_sunat` con [aplicar-produccion-emision-manual.sql](../supabase/aplicar-produccion-emision-manual.sql) (modo manual de SUNAT, General y Declaración). Probado en PGlite: se aplica una vez y rechaza la segunda. El código que lo usa se publica después de aplicarlo.
+> **Aplicado también el 2026-12-19:** diagnóstico 172/172. `20261219100000_emision_manual_sunat` con [aplicar-produccion-emision-manual.sql](../supabase/aplicar-produccion-emision-manual.sql) (modo manual de SUNAT, General y Declaración). Probado en PGlite: se aplica una vez y rechaza la segunda.
 
 ## Cómo dejar la base al día (2026-12-14)
 

@@ -10,7 +10,7 @@ export async function GET(_req: Request, {params}: {params:Promise<{id:string;ti
   const {id,tipo,formato}=d.data;
   const r=await client.from(tipo==="cpe"?"cpe_ventas_erp":"notas_credito_erp")
     .select("id,estado,proveedor,serie,numero").eq("venta_id",id).maybeSingle();
-  if (r.error || !r.data || r.data.estado!=="aceptado" || r.data.proveedor!=="pse")
+  if (r.error || !r.data || r.data.estado!=="aceptado" || !["pse","manual"].includes(r.data.proveedor))
     return new Response(null,{status:404,headers});
   const archivo=await client.storage.from(bucketFiscal).download(rutaFiscal(tipo,r.data.id,formato));
   if (archivo.error || !archivo.data || archivo.data.size>maxArchivoFiscal)

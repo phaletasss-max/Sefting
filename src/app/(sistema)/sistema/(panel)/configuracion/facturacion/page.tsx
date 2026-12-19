@@ -6,6 +6,8 @@ import {
   conSeriesConfiguradas,
   leerParametros,
 } from "@/lib/sistema/parametros";
+import { leerModoEmision } from "@/lib/sistema/emision-manual";
+import { ModoEmisionSunat } from "./modo";
 import { ProbarConexion } from "./probar";
 
 const variables = [
@@ -45,6 +47,7 @@ export default async function ConfiguracionFacturacion() {
     leerConfigCpe(),
     await leerParametros(client),
   );
+  const modo = await leerModoEmision(client);
   return (
     <>
       <header className="erp-section-header">
@@ -52,9 +55,8 @@ export default async function ConfiguracionFacturacion() {
           <p className="erp-label">CONFIGURACIÓN</p>
           <h1>Facturación electrónica (SUNAT)</h1>
           <p className="erp-muted">
-            Las boletas y facturas se envían a SUNAT mediante un proveedor
-            PSE/OSE autorizado. Esta página muestra el estado de la conexión, la
-            prueba y los pasos para configurarla.
+            Elige cómo se emiten las boletas y facturas: a mano en el portal de
+            SUNAT o automáticamente con un proveedor autorizado (PSE/OSE).
           </p>
         </div>
         <Link className="btn btn-outline" href="/sistema/configuracion">
@@ -62,8 +64,23 @@ export default async function ConfiguracionFacturacion() {
         </Link>
       </header>
 
+      {modo && (
+        <section className="erp-panel erp-card">
+          <h2>Modo de emisión</h2>
+          <ModoEmisionSunat modo={modo.modo} proveedorListo={estado.listo} />
+          {modo.pendientes > 0 && (
+            <p className="erp-notice mt-3" role="status">
+              {modo.pendientes} comprobante(s) preparado(s) por emitir en SUNAT.{" "}
+              <Link className="underline" href="/sistema/declaracion">
+                Verlos
+              </Link>
+            </p>
+          )}
+        </section>
+      )}
+
       <section className="erp-panel erp-card">
-        <h2>Estado actual</h2>
+        <h2>Conexión con el proveedor</h2>
         <EstadoConexionSunat estado={estado} />
         <div className="mt-4">
           <ProbarConexion />
@@ -78,7 +95,7 @@ export default async function ConfiguracionFacturacion() {
       </section>
 
       <section className="erp-panel erp-card">
-        <h2>Cómo conectar SUNAT, paso a paso</h2>
+        <h2>Cómo conectar un proveedor, paso a paso</h2>
         <ol className="list-decimal pl-5 space-y-4">
           <li>
             <strong>Con tu contador, antes de conectar.</strong> Confirma que la

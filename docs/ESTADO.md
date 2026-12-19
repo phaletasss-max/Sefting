@@ -9,7 +9,7 @@ Este documento reemplaza a los cortes anteriores de avance. El detalle de cada p
 | Pieza         | Estado                                                                                                                                                                                  |
 | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Código        | Una sola rama, `main`. Las ramas antiguas están archivadas como tags `archivo/*` y no se retoman.                                                                                       |
-| Base de datos | 171/171 migraciones de `main` aplicadas, confirmado con el diagnóstico en Supabase el 2026-12-19. El plan Free no incluye respaldos. El historial productivo conserva 13 registros adicionales de ramas archivadas; no son migraciones activas de `main`. La línea abandonada de Codex quedó guardada en `archivo_codex`, sin acceso desde la API. |
+| Base de datos | 172/172 migraciones de `main` aplicadas, confirmado con el diagnóstico en Supabase el 2026-12-19. El plan Free no incluye respaldos. El historial productivo conserva 13 registros adicionales de ramas archivadas; no son migraciones activas de `main`. La línea abandonada de Codex quedó guardada en `archivo_codex`, sin acceso desde la API. |
 | Coherencia    | Las 235 funciones RPC y las 68 tablas o vistas que llama el frontend existen en producción, y también los 4 buckets de Storage.                                                         |
 | Demo          | `sefting.vercel.app` sirve `main`. Sin errores de ejecución en las últimas 24 h. 
 
@@ -58,7 +58,7 @@ Diagnóstico y solicitud → cotización desglosada → autorización del client
 ### Del responsable del proyecto (configuración, una vez)
 
 1. ✅ **Rama de producción en Vercel:** comprobado el 2026-12-19, producción sigue `main` y cada push se publica solo.
-2. **Vercel → Environment Variables (Production):** agregar `SUPABASE_SERVICE_ROLE_KEY` como variable sensible. Sin ella no funcionan: crear usuarios y contraseñas temporales, portal del cliente, enlaces de aprobación, correo, archivo de firmas y facturación electrónica. Agregar también `CRON_SECRET` (aleatorio, 32 caracteres o más) para las tareas diarias. Comprobado el 2026-12-19: ninguna de las dos está configurada. Los enlaces de aprobación necesitan además `SEFTING_ENLACES_CLIENTE=1` y `SEFTING_CLIENTE_ORIGIN` con un dominio público separado.
+2. **Vercel → Environment Variables (Production):** agregar `SUPABASE_SERVICE_ROLE_KEY` como variable sensible. Sin ella no funcionan: crear usuarios y contraseñas temporales, portal del cliente, enlaces de aprobación, correo, archivo de firmas y facturación electrónica. Agregar también `CRON_SECRET` (aleatorio, 32 caracteres o más) para las tareas diarias. Comprobado el 2026-12-19: la clave de servicio ya está cargada; falta `CRON_SECRET`. Los enlaces de aprobación necesitan además `SEFTING_ENLACES_CLIENTE=1` y `SEFTING_CLIENTE_ORIGIN` con un dominio público separado.
 3. **Usuarios de prueba por rol:** hoy solo existe el administrador. Con la clave anterior, desde Seguridad → Crear usuario: vendedor, mecánico, caja y almacén.
 4. **Revocar** el token personal de Supabase que se usó para aplicar el SQL.
 
@@ -66,7 +66,7 @@ Diagnóstico y solicitud → cotización desglosada → autorización del client
 
 | Tema                    | Decisión pendiente                                                                                       | Bloquea                                 |
 | ----------------------- | -------------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| Facturación electrónica | Elegir el proveedor PSE/OSE y entregar URL y token de pruebas                                            | 14.1–14.4, 09.3 y boleta/factura reales |
+| Facturación electrónica | Opcional desde el modo manual (PT-14.5): elegir el proveedor PSE/OSE y entregar URL y token de pruebas                                            | 14.1–14.4, 09.3 y boleta/factura reales |
 | Contabilidad            | Que el contador confirme el formato 12.1 o 13.1 y apruebe un mes exportado                               | 07.3                                    |
 | Crédito                 | Límite por cliente, cuotas, mora y castigo, si se van a usar                                             | 19.1–19.3                               |
 | Mensajería              | Si se contrata WhatsApp Business API y qué proveedor de correo y remitente se usan                       | 26.3 y 26.4                             |

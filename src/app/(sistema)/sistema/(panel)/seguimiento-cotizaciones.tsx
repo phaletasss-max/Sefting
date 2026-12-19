@@ -35,7 +35,7 @@ export async function SeguimientoCotizaciones({
         Indicadores comerciales por mes de envío en Lima, con resultados
         registrados al día de consulta. Incluye cada versión enviada, incluso
         las reemplazadas; excluye presupuestos globales históricos. No depende
-        de Demo/RUC.
+        de General/Declaración.
       </p>
       <form
         method="get"

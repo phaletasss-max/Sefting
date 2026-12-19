@@ -109,8 +109,8 @@ export async function TopesRegimen({
           )}
           <p className="erp-muted text-sm">
             {vista === "ruc"
-              ? "Vista RUC: cuenta solo ventas con comprobante aceptado por SUNAT."
-              : "Vista Demo: cuenta todas las ventas vigentes."}{" "}
+              ? "Vista Declaración: cuenta solo ventas con comprobante emitido en SUNAT."
+              : "Vista General: cuenta todas las ventas vigentes."}{" "}
             Topes confirmados por el contador
             {datos.pendientes_confirmar > 0 &&
               ` · ${datos.pendientes_confirmar} valor(es) por confirmar`}

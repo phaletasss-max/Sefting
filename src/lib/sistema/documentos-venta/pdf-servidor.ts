@@ -4,6 +4,8 @@ import {
   documentosDisponibles,
   ventaParaDocumento,
 } from "./desde-venta";
+import { emisionManual } from "../emision-manual";
+import { fechaLocal } from "./modelo";
 import { renderBoleta, renderFactura, renderNota } from "./pdf";
 
 type Cliente = Awaited<ReturnType<typeof requireAccess>>["client"];
@@ -41,6 +43,26 @@ export async function generarPdfVenta(
       status: 422,
       mensaje: "La venta tiene datos incompletos.",
     };
+  // PT-14.5: boleta o factura preparada que aún no se emitió en el portal de SUNAT.
+  if (doc !== "nota" && !datos.data.cpe) {
+    const { data: fila } = await client
+      .from("emisiones_manuales_erp")
+      .select("tipo,receptor,documento,direccion,creada")
+      .eq("venta_id", id)
+      .eq("estado", "pendiente")
+      .maybeSingle();
+    const preparada = emisionManual.safeParse(fila);
+    if (preparada.success)
+      datos.data.cpe = {
+        ...preparada.data,
+        serie: "",
+        numero: 0,
+        estado: "preparado",
+        ambiente: "produccion",
+        fecha_emision: fechaLocal(new Date(preparada.data.creada)).dia,
+        pdf: null,
+      };
+  }
   if (!documentosDisponibles(datos.data).includes(doc))
     return { ok: false, status: 404, mensaje: null };
   const venta = ventaParaDocumento(datos.data, doc, {
@@ -53,7 +75,7 @@ export async function generarPdfVenta(
   return {
     ok: true,
     pdf,
-    numeracion: venta.numeracion,
+    numeracion: venta.numeracion ?? null,
     cliente: venta.cliente.nombre,
   };
 }

@@ -20,6 +20,7 @@ import {
   LogOut,
   PackageSearch,
   ReceiptText,
+  Scale,
   Search,
   Settings,
   ShieldCheck,
@@ -43,6 +44,7 @@ const iconos: Record<string, LucideIcon> = {
   compras: ShoppingCart,
   cxp: HandCoins,
   facturacion: FileCheck2,
+  declaracion: Scale,
   caja: Wallet,
   reportes: BarChart3,
   seguridad: ShieldCheck,
@@ -96,7 +98,9 @@ export default async function Panel({
                 ([id, , section]) =>
                   section === group &&
                   modulosHabilitados.has(id) &&
-                  (!["facturacion", "caja", "cxp"].includes(id) ||
+                  (!["facturacion", "declaracion", "caja", "cxp"].includes(
+                    id,
+                  ) ||
                     ["admin", "caja"].includes(profile.rol)) &&
                   (profile.rol === "admin" ||
                     (profile.rol === "almacen" && id === "compras") ||

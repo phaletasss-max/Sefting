@@ -2,6 +2,13 @@
 
 En el sistema, Configuración → Facturación electrónica (SUNAT) muestra el estado de la conexión, la prueba de conexión y los pasos para cargar la ruta y el token del proveedor. Usa esta lista con la administradora y la contabilidad de Sefting. Confirma requisitos, plazos, catálogos y formatos vigentes en la modalidad elegida antes de activar el envío. El módulo debe poder operar en modo interno mientras se resuelven estos puntos.
 
+## Dos modos de emisión (PT-14.5)
+
+- **Manual en SUNAT (predeterminado):** la venta prepara la boleta o factura, la persona la emite con la Clave SOL en el portal de SUNAT y registra en el ERP la serie, el número, la fecha, el PDF y el XML. No necesita proveedor ni variables. El borrador del ERP no tiene validez tributaria: al cliente se le entrega el PDF de SUNAT.
+- **Proveedor autorizado (API):** el resto de esta guía.
+
+Finanzas → General y declaración compara todas las ventas del mes con lo emitido. La tasa del pago a cuenta de renta la indica el contador.
+
 ## Confirmar antes de integrar
 
 | Información                                           | Quién valida                  | Acción                                                                                                                                                          |

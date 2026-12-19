@@ -28,7 +28,7 @@ export async function GET(
   headers.set("Content-Type", "application/pdf");
   headers.set(
     "Content-Disposition",
-    `inline; filename="sefting-${r.numeracion}-${formato}.pdf"`,
+    `inline; filename="sefting-${r.numeracion ?? `borrador-${doc}`}-${formato}.pdf"`,
   );
   return new Response(Buffer.from(r.pdf), { headers });
 }

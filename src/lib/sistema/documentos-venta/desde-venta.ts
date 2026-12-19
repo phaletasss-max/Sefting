@@ -115,7 +115,9 @@ export function ventaParaDocumento(
         ? new Date(`${cpe.fecha_emision}T12:00:00-05:00`)
         : new Date(venta.registrada),
     numeracion: fiscal
-      ? `${cpe.serie}-${cpe.numero}`
+      ? cpe.serie
+        ? `${cpe.serie}-${cpe.numero}`
+        : null
       : `NV01-${String(venta.numero).padStart(6, "0")}`,
     estado: fiscal ? "borrador" : "interno",
     emisor: {

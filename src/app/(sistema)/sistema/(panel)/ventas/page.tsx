@@ -239,7 +239,11 @@ export default async function Ventas({
                               ? "Por cobrar"
                               : "Sin saldo"}
                         </span>
-                        {venta.fiscal && " RUC"}
+                        {venta.fiscal && (
+                          <span className="erp-estado ml-2" data-tono="ok">
+                            Emitida SUNAT
+                          </span>
+                        )}
                       </td>
                     </tr>
                   );

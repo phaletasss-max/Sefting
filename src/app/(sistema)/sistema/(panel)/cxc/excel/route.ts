@@ -37,7 +37,7 @@ export async function GET(req: Request) {
         ["Corte", "Vista", "Moneda", "Saldo total", "Saldo filtrado"],
         [
           r.corte,
-          r.vista === "ruc" ? "RUC" : "Demo",
+          r.vista === "ruc" ? "Declaración" : "General",
           "PEN",
           r.total,
           r.total_filtrado,

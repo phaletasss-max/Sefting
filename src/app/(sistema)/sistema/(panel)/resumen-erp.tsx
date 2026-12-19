@@ -105,16 +105,16 @@ export async function ResumenErp({
           </h2>
           <p className="erp-muted">
             {vista === "demo"
-              ? "Sefting Demo: ventas vigentes netas por fecha original; no es un registro fiscal histórico."
-              : "Sefting RUC: solo ventas con comprobante aceptado por SUNAT."}
+              ? "General: todas las ventas vigentes, netas, por fecha original; no es un registro fiscal histórico."
+              : "Declaración: solo ventas con comprobante emitido en SUNAT."}
           </p>
         </div>
         <div className="erp-resumen-controles">
           <nav className="erp-segmentado" aria-label="Vista del dashboard">
             {(
               [
-                ["demo", "Demo · todo"],
-                ["ruc", "RUC · SUNAT"],
+                ["demo", "General"],
+                ["ruc", "Declaración"],
               ] as const
             ).map(([valor, etiqueta]) => (
               <Link

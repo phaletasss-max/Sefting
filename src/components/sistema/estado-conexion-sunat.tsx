@@ -26,8 +26,8 @@ export function EstadoConexionSunat({ estado }: { estado: EstadoConfigCpe }) {
             </dd>
             <dd className="erp-muted text-sm">
               {estado.config.ambiente === "produccion"
-                ? "Los comprobantes cuentan en la vista RUC."
-                : "No cuentan en la vista RUC."}
+                ? "Los comprobantes cuentan en Declaración."
+                : "No cuentan en Declaración."}
             </dd>
           </div>
           <div className="erp-panel erp-kpi">

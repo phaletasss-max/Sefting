@@ -87,7 +87,7 @@ export function hojasDashboard(datos: ResumenDashboard): Hoja[] {
     : String(datos.anio);
   const vista =
     datos.vista === "demo"
-      ? "Demo: ventas vigentes netas por fecha original (no registro fiscal histórico)"
+      ? "General: ventas vigentes netas por fecha original (no registro fiscal histórico)"
       : "RUC: solo ventas aceptadas por SUNAT";
   return [
     {

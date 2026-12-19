@@ -40,7 +40,7 @@ export default async function Cxc({
           <label>
             Vista
             <select name="vista" defaultValue={f.vista}>
-              <option value="demo">Demo (todas las ventas)</option>
+              <option value="demo">General (todas las ventas)</option>
               <option value="ruc">RUC (aceptadas por SUNAT)</option>
             </select>
           </label>
