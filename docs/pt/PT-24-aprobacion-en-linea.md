@@ -80,8 +80,8 @@ Candidato: `/c/[token]` solo en landing, emisión de 32 bytes aleatorios en serv
 
 ## Interruptor en pantalla (2026-12-18)
 
-El envío de adicionales (`privado.control_adicionales_ot`) ya no requiere SQL: Configuración → **Interruptores operativos** lo habilita o deshabilita el administrador con motivo, con historial inmutable (migración `20261218100000`, pendiente en producción; prueba `interruptores-operativos`). Sigue pendiente la revisión manual con una OT de prueba antes de habilitarlo.
+El envío de adicionales (`privado.control_adicionales_ot`) ya no requiere SQL: Configuración → **Interruptores operativos** lo habilita o deshabilita el administrador con motivo, con historial inmutable (migración `20261218100000`, aplicada en producción el 2026-12-19; prueba `interruptores-operativos`). Sigue pendiente la revisión manual con una OT de prueba antes de habilitarlo.
 
 ## Limpieza de intentos (2026-12-18)
 
-`public.limpiar_intentos_enlace_servicio()` (migración `20261218140000`, pendiente en producción, solo clave de servicio) borra los contadores de `privado.intentos_enlace_cliente` con más de una hora: son técnicos, solo sirven al límite de 20 intentos por minuto. La llama `/api/cron/limpieza` con `CRON_SECRET`; su programación en Vercel queda para la etapa de configuración. Prueba `scripts/limpieza-intentos-enlace.test.ts`. La evidencia de las respuestas (nombre, IP, agente) **no** se borra: su plazo de conservación queda como decisión del negocio.
+`public.limpiar_intentos_enlace_servicio()` (migración `20261218140000`, aplicada en producción el 2026-12-19, solo clave de servicio) borra los contadores de `privado.intentos_enlace_cliente` con más de una hora: son técnicos, solo sirven al límite de 20 intentos por minuto. La llama `/api/cron/limpieza` con `CRON_SECRET`; su programación en Vercel queda para la etapa de configuración. Prueba `scripts/limpieza-intentos-enlace.test.ts`. La evidencia de las respuestas (nombre, IP, agente) **no** se borra: su plazo de conservación queda como decisión del negocio.

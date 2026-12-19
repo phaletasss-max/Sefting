@@ -47,7 +47,7 @@ Las cuatro verificaciones deben pasar antes de cada commit.
 | Ruta | Qué hay |
 |---|---|
 | `supabase/migrations/` | Migraciones en orden (`AAAAMMDDhhmmss_nombre.sql`). Son la fuente de verdad de la base. |
-| `supabase/aplicar-produccion-*.sql` | Paquetes de SQL para producción, generados con `scripts/sql-produccion.mjs`. Corte verificado: 161 migraciones de `main` aplicadas y 13 registros históricos adicionales de ramas archivadas; la migración `20261214190000_vistas_seguras_invocador` está preparada en `main`, pero pendiente de autorización y aplicación en Supabase. Consulta `docs/SQL_PENDIENTES.md` y el diagnóstico antes de cualquier cambio. |
+| `supabase/aplicar-produccion-*.sql` | Paquetes de SQL para producción, generados con `scripts/sql-produccion.mjs`. Corte verificado el 2026-12-19: 171 migraciones de `main` aplicadas y 13 registros históricos adicionales de ramas archivadas. Consulta `docs/SQL_PENDIENTES.md` y el diagnóstico antes de cualquier cambio. |
 | `supabase/diagnostico-migraciones.sql` | Dice qué migraciones tiene una base. Una fila por migración. |
 | `scripts/*.test.ts` | Tests PGlite por módulo. `scripts/sistema-auth-fixture.ts` simula Auth. |
 | `src/app/(sistema)/sistema/(panel)/` | Pantallas del panel, una carpeta por módulo, con su `actions.ts` (server actions). |

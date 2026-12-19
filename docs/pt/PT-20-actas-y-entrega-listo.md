@@ -58,7 +58,7 @@ Límite técnico: no se archivan los bytes exactos que vio el firmante antes de 
 
 ## Recepción preliminar antes de autorizar (2026-12-16, no cierra el PT)
 
-Migración `20261216120000_recepcion_preliminar` (paquete `aplicar-produccion-recepcion-preliminar.sql`, **pendiente de aplicar en producción**).
+Migración `20261216120000_recepcion_preliminar` (paquete `aplicar-produccion-recepcion-preliminar.sql`, aplicado en producción el 2026-12-19).
 
 - **Recepción:** el formulario del vehículo registra solo kilometraje, combustible, motivo, fallas, observaciones y fotos obligatorias («Registrar recepción»). No lleva lista de control, daños, llaves, firmante ni firmas.
 - **Emisión del acta de ingreso:** en la visita, «Emitir acta de ingreso» (`completar_acta`) aparece solo con la cotización aprobada. La base lo exige con un trigger, con el mismo criterio que `avanzar_visita` usa para generar la orden: visita abierta (`aprobado`, `en_proceso` o `listo`, sin salida), cotización vigente aprobada o convertida y OT no cancelada (no basta `visitas.estado`, que puede quedar en `aprobado` tras cancelar la OT). La hora de emisión queda en `actas.revisada_en`, la fija la base y no cambia.
@@ -72,7 +72,7 @@ Pendiente: acta firmada inmutable (bytes exactos del PDF al firmar) y aceptació
 
 ## Acta firmada inmutable (2026-12-16)
 
-Migración `20261216130000_presentacion_firma_acta` (paquete `aplicar-produccion-presentacion-firma-acta.sql`, **pendiente de aplicar en producción**).
+Migración `20261216130000_presentacion_firma_acta` (paquete `aplicar-produccion-presentacion-firma-acta.sql`, aplicado en producción el 2026-12-19).
 
 - **Documento presentado:** «Firmar en pantalla» → «Preparar documento para firmar». El servidor genera el PDF vigente con la misma función que la ruta del acta (`src/lib/sistema/acta-documento.ts`), en modo estricto: si falta una foto, una firma o una consulta, o hay más de 30 fotos, no genera nada en vez de imprimirlo incompleto. Lo guarda tal cual en `privado.presentaciones_firma_acta` con `presentar_acta_firma_servicio`, que solo puede llamar el servidor con la clave de servicio (en nombre del usuario, que debe ser admin o vendedor activo): ningún usuario puede subir un PDF propio. Se guarda con su SHA-256 y la huella de todo lo que imprime el acta: el contenido que conserva cada firma más la hora de emisión, las firmas vigentes, la aprobación de la cotización y la venta con su comprobante. El servidor compara la huella antes y después de generar el PDF. Es inmutable y pesa hasta 8 MiB.
 - **Firma sobre ese documento:** `registrar_firmas_acta(visita, tipo, firmas, presentación)` registra la firma en la misma transacción y rechaza la presentación de otra acta, la que preparó otro usuario, la vencida (más de 30 minutos) o la de un acta que cambió desde que se generó. Un trigger exige presentación a toda firma nueva; la versión anterior de la función y las firmas al entregar quedan rechazadas.
