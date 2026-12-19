@@ -38,8 +38,27 @@ test("la landing requiere activación explícita y queda separada del panel", ()
   assert.equal(surfaceRoute("landing", "/sistema/login"), "not-found");
 });
 
-test("cron fiscal: excepción exacta solo en superficie admin; el endpoint exige su propio secreto",()=>{
- assert.equal(surfaceRoute("admin","/api/cron/consulta-fiscal"),"pass");
- assert.equal(surfaceRoute("landing","/api/cron/consulta-fiscal"),"not-found");
- for(const p of ["/api/cron","/api/cron/consulta-fiscal/otro","/api/cron/otro"])assert.equal(surfaceRoute("admin",p),"not-found");
+test("cron fiscal: excepción exacta solo en superficie admin; el endpoint exige su propio secreto", () => {
+  assert.equal(surfaceRoute("admin", "/api/cron/consulta-fiscal"), "pass");
+  assert.equal(
+    surfaceRoute("landing", "/api/cron/consulta-fiscal"),
+    "not-found",
+  );
+  for (const p of [
+    "/api/cron",
+    "/api/cron/consulta-fiscal/otro",
+    "/api/cron/otro",
+  ])
+    assert.equal(surfaceRoute("admin", p), "not-found");
+});
+test("cada tarea programada en vercel.json pasa el bloqueo del panel", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const { crons } = JSON.parse(
+    await readFile(new URL("../vercel.json", import.meta.url), "utf8"),
+  ) as { crons: { path: string }[] };
+  assert.ok(crons.length > 0);
+  for (const { path } of crons) {
+    assert.equal(surfaceRoute("admin", path), "pass", path);
+    assert.equal(surfaceRoute("landing", path), "not-found", path);
+  }
 });

@@ -1,0 +1,2 @@
+# El SQL se aplica y se prueba con LF también en Windows.
+*.sql text eol=lf
