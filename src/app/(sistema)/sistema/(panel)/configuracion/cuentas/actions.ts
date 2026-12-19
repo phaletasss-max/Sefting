@@ -27,7 +27,7 @@ const fallo = (error: string): EstadoCuenta => ({
   temporal: "",
 });
 const sinClave =
-  "Falta la clave de servicio de Supabase en el servidor (SUPABASE_SERVICE_ROLE_KEY).";
+  "Falta o está mal pegada la clave SUPABASE_SERVICE_ROLE_KEY en Vercel.";
 
 const soloPrincipal = "Solo el administrador principal administra accesos.";
 

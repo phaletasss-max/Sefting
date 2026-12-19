@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { z } from "zod";
 import { Desplegable, FilaEditable } from "@/components/sistema/desplegable";
+import { revisarClaveServicio } from "@/lib/sistema/admin";
 import { requireAccess } from "@/lib/sistema/auth";
 import { palabrasBusqueda } from "@/lib/sistema/busqueda";
+import { mensajesClave } from "@/lib/sistema/clave-servicio";
 import { nombresRol, roles } from "@/lib/sistema/schema";
 import {
   AccionesCuenta,
@@ -180,7 +182,7 @@ export default async function Cuentas({
   const estado = ["activas", "inactivas"].includes(uno("estado"))
     ? uno("estado")
     : "";
-  const [cuentas, sedes, invitaciones] = await Promise.all([
+  const [cuentas, sedes, invitaciones, clave] = await Promise.all([
     client.rpc("cuentas_sistema_erp"),
     client.from("sedes").select("id,nombre").eq("activo", true).order("nombre"),
     client
@@ -190,6 +192,7 @@ export default async function Cuentas({
       )
       .order("creada", { ascending: false })
       .limit(20),
+    revisarClaveServicio(),
   ]);
   const todas = cuentasSchema.safeParse(cuentas.data).data;
   if (cuentas.error || !todas || sedes.error || invitaciones.error)
@@ -224,20 +227,48 @@ export default async function Cuentas({
           su Gmail, nombre, apellido, teléfono y contraseña; el rol y los
           permisos son los que eliges aquí.
         </p>
-        <CrearInvitacion>
-          <Permisos sedes={sedes.data} />
-        </CrearInvitacion>
-        <div className="mt-4">
-          <Desplegable etiqueta="Crear la cuenta yo mismo">
-            <p className="erp-muted">
-              Para quien no puede abrir un enlace. Se crea con una contraseña
-              temporal que entregas en persona y que deberá cambiar al entrar.
+        {clave ? (
+          <div className="erp-notice" role="alert">
+            <p>
+              <strong>Todavía no se pueden crear cuentas.</strong>{" "}
+              {mensajesClave[clave]}
             </p>
-            <CrearUsuario>
-              <Perfil sedes={sedes.data} />
-            </CrearUsuario>
-          </Desplegable>
-        </div>
+            <ol className="mt-2 list-decimal pl-5">
+              <li>
+                En Supabase: Project Settings → API Keys. Copia la clave secreta
+                con su botón de copiar, sin seleccionarla con el mouse.
+              </li>
+              <li>
+                En Vercel: Settings → Environment Variables →
+                SUPABASE_SERVICE_ROLE_KEY → Edit. Borra el valor, pega la clave
+                y guarda.
+              </li>
+              <li>
+                En Vercel: Deployments → el último → Redeploy. Luego vuelve a
+                abrir esta página.
+              </li>
+            </ol>
+            <p>No envíes esa clave por chat ni por correo.</p>
+          </div>
+        ) : (
+          <>
+            <CrearInvitacion>
+              <Permisos sedes={sedes.data} />
+            </CrearInvitacion>
+            <div className="mt-4">
+              <Desplegable etiqueta="Crear la cuenta yo mismo">
+                <p className="erp-muted">
+                  Para quien no puede abrir un enlace. Se crea con una
+                  contraseña temporal que entregas en persona y que deberá
+                  cambiar al entrar.
+                </p>
+                <CrearUsuario>
+                  <Perfil sedes={sedes.data} />
+                </CrearUsuario>
+              </Desplegable>
+            </div>
+          </>
+        )}
       </section>
 
       <section className="erp-panel erp-card">

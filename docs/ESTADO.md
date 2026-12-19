@@ -58,7 +58,7 @@ Diagnóstico y solicitud → cotización desglosada → autorización del client
 ### Del responsable del proyecto (configuración, una vez)
 
 1. ✅ **Rama de producción en Vercel:** comprobado el 2026-12-19, producción sigue `main` y cada push se publica solo.
-2. **Vercel → Environment Variables (Production):** agregar `SUPABASE_SERVICE_ROLE_KEY` como variable sensible. Sin ella no funcionan: crear usuarios y contraseñas temporales, portal del cliente, enlaces de aprobación, correo, archivo de firmas y facturación electrónica. Agregar también `CRON_SECRET` (aleatorio, 32 caracteres o más) para las tareas diarias. Comprobado el 2026-12-19: la clave de servicio ya está cargada; falta `CRON_SECRET`. Los enlaces de aprobación necesitan además `SEFTING_ENLACES_CLIENTE=1` y `SEFTING_CLIENTE_ORIGIN` con un dominio público separado.
+2. **Vercel → Environment Variables (Production):** agregar `SUPABASE_SERVICE_ROLE_KEY` como variable sensible. Sin ella no funcionan: crear usuarios y contraseñas temporales, portal del cliente, enlaces de aprobación, correo, archivo de firmas y facturación electrónica. Agregar también `CRON_SECRET` (aleatorio, 32 caracteres o más) para las tareas diarias. Comprobado el 2026-12-19: la clave de servicio está cargada, pero el servidor no la puede usar (la petición falla antes de salir): hay que volver a copiarla; falta `CRON_SECRET`. Los enlaces de aprobación necesitan además `SEFTING_ENLACES_CLIENTE=1` y `SEFTING_CLIENTE_ORIGIN` con un dominio público separado.
 3. **Usuarios de prueba por rol:** hoy solo existe el administrador. Con la clave anterior, desde Seguridad → Crear usuario: vendedor, mecánico, caja y almacén.
 4. **Revocar** el token personal de Supabase que se usó para aplicar el SQL.
 
