@@ -5,6 +5,7 @@ import {
   ClipboardList,
   FileCheck2,
   PackageSearch,
+  Plus,
   ReceiptText,
   ShieldCheck,
   ShoppingCart,
@@ -115,16 +116,38 @@ export default async function Dashboard({
       visible: profile.rol === "admin",
     },
   ];
+  const hoy = new Intl.DateTimeFormat("es-PE", {
+    timeZone: "America/Lima",
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  }).format(new Date());
   return (
     <>
       <header className="erp-section-header">
         <div>
-          <p className="erp-label">PANEL INTERNO</p>
-          <h1>Dashboard</h1>
-          <p className="erp-muted">
-            Accede a las herramientas de trabajo de Sefting.
-          </p>
+          <p className="erp-muted first-letter:uppercase">{hoy}</p>
+          <h1>Hola, {profile.nombre.trim().split(/\s+/)[0]}</h1>
         </div>
+        {["admin", "vendedor"].includes(profile.rol) && (
+          <nav className="erp-barra" aria-label="Acciones rápidas">
+            <Link
+              className="btn btn-outline"
+              href="/sistema/taller?registro=1#registro-vehiculo"
+            >
+              <Plus size={16} aria-hidden="true" /> Registrar vehículo
+            </Link>
+            <Link
+              className="btn btn-outline"
+              href="/sistema/cotizaciones/nueva"
+            >
+              <Plus size={16} aria-hidden="true" /> Cotización
+            </Link>
+            <Link className="btn" href="/sistema/ventas/mostrador">
+              <Plus size={16} aria-hidden="true" /> Nueva venta
+            </Link>
+          </nav>
+        )}
       </header>
       {finanzas && (
         <ResumenErp

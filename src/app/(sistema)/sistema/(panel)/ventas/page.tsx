@@ -79,7 +79,9 @@ export default async function Ventas({
   const consultaVentas = aplicarFiltros(
     client
       .from("ventas_demo_ruc_erp")
-      .select("id,numero,cliente,placa,registrada,total,saldo,anulada,fiscal,total_neto,ajuste_parcial"),
+      .select(
+        "id,numero,cliente,placa,registrada,total,saldo,anulada,fiscal,total_neto,ajuste_parcial",
+      ),
     f,
     "registrada",
   );
@@ -104,22 +106,27 @@ export default async function Ventas({
   return (
     <>
       <header className="erp-section-header">
-        <h1>Ventas</h1>
-        {canCreate && (
-          <Link className="btn" href="/sistema/ventas/mostrador">
-            Nueva venta de mostrador
+        <div>
+          <p className="erp-label">OPERACIÓN</p>
+          <h1>Ventas</h1>
+        </div>
+        <nav className="erp-barra" aria-label="Opciones de ventas">
+          <Link className="btn btn-outline" href="/sistema/cxc">
+            Cuentas por cobrar
           </Link>
-        )}
+          <Link className="btn btn-outline" href="/sistema/ventas/moneda">
+            Dólares
+          </Link>
+          <Link className="btn btn-outline" href="/sistema/ventas/adelantos">
+            Adelantos
+          </Link>
+          {canCreate && (
+            <Link className="btn" href="/sistema/ventas/mostrador">
+              Nueva venta de mostrador
+            </Link>
+          )}
+        </nav>
       </header>
-      <Link className="btn btn-outline" href="/sistema/cxc">
-        Cuentas por cobrar
-      </Link>
-      <Link className="btn btn-outline" href="/sistema/ventas/moneda">
-        Dólares
-      </Link>
-      <Link className="btn btn-outline" href="/sistema/ventas/adelantos">
-        Adelantos
-      </Link>
       {canCreate && (
         <section className="erp-panel erp-card">
           <h2>Cotizaciones aprobadas pendientes de venta</h2>
@@ -174,27 +181,72 @@ export default async function Ventas({
         {ventas.error ? (
           <p role="alert">No se pudo consultar el registro de ventas.</p>
         ) : ventas.data?.length ? (
-          <ul className="space-y-3">
-            {ventas.data.slice(0, porPagina).map((venta) => (
-              <li key={venta.id}>
-                <Link
-                  className="underline font-semibold"
-                  href={`/sistema/ventas/${venta.id}`}
-                >
-                  {numeroVenta(venta.numero)} · {venta.cliente} ·{" "}
-                  {venta.placa ?? "Mostrador"}
-                </Link>
-                <p>
-                  {dateTime.format(new Date(venta.registrada))} · Total{" "}
-                  {sol.format(venta.total_neto ?? venta.total)} neto ·{" "}
-                  {venta.anulada
-                    ? "Anulada"
-                    : `Saldo ${sol.format(venta.saldo)}`}
-                  {venta.fiscal && " · RUC"}
-                </p>
-              </li>
-            ))}
-          </ul>
+          <div className="erp-table-wrap mt-4">
+            <table className="erp-table">
+              <thead>
+                <tr>
+                  <th scope="col">Número</th>
+                  <th scope="col">Cliente</th>
+                  <th scope="col">Placa</th>
+                  <th scope="col">Fecha</th>
+                  <th scope="col" className="erp-num">
+                    Total neto
+                  </th>
+                  <th scope="col" className="erp-num">
+                    Saldo
+                  </th>
+                  <th scope="col">Estado</th>
+                </tr>
+              </thead>
+              <tbody>
+                {ventas.data.slice(0, porPagina).map((venta) => {
+                  const porCobrar = !venta.anulada && Number(venta.saldo) > 0;
+                  return (
+                    <tr key={venta.id}>
+                      <th scope="row">
+                        <Link
+                          className="underline whitespace-nowrap"
+                          href={`/sistema/ventas/${venta.id}`}
+                        >
+                          {numeroVenta(venta.numero)}
+                        </Link>
+                      </th>
+                      <td>{venta.cliente}</td>
+                      <td>{venta.placa ?? "Mostrador"}</td>
+                      <td className="whitespace-nowrap">
+                        {dateTime.format(new Date(venta.registrada))}
+                      </td>
+                      <td className="erp-num">
+                        {sol.format(venta.total_neto ?? venta.total)}
+                      </td>
+                      <td className="erp-num">
+                        {venta.anulada ? "—" : sol.format(venta.saldo)}
+                      </td>
+                      <td className="whitespace-nowrap">
+                        <span
+                          className="erp-estado"
+                          data-tono={
+                            venta.anulada
+                              ? undefined
+                              : porCobrar
+                                ? "aviso"
+                                : "ok"
+                          }
+                        >
+                          {venta.anulada
+                            ? "Anulada"
+                            : porCobrar
+                              ? "Por cobrar"
+                              : "Sin saldo"}
+                        </span>
+                        {venta.fiscal && " RUC"}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         ) : (
           <p>Sin ventas registradas.</p>
         )}

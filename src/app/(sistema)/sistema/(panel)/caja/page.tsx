@@ -68,12 +68,17 @@ export default async function Caja({
     paginas = Math.max(1, Math.ceil(total / porPagina));
   return (
     <>
-      <h1>Caja y arqueo</h1>
-      {profile.rol === "admin" && (
-        <Link href="/sistema/caja/bancos" className="btn btn-outline">
-          Cuentas bancarias y conciliación
-        </Link>
-      )}
+      <header className="erp-section-header">
+        <div>
+          <p className="erp-label">FINANZAS</p>
+          <h1>Caja y arqueo</h1>
+        </div>
+        {profile.rol === "admin" && (
+          <Link href="/sistema/caja/bancos" className="btn btn-outline">
+            Cuentas bancarias y conciliación
+          </Link>
+        )}
+      </header>
       <section className="erp-panel erp-card">
         <h2>Mi turno</h2>
         {propio.error ? (

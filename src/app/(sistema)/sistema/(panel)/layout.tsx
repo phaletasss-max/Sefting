@@ -6,8 +6,63 @@ import { FormEventTheme } from "../theme";
 import { menu, modulosAlmacen, modulosHabilitados } from "@/lib/sistema/menu";
 import { requireAccess } from "@/lib/sistema/auth";
 import { logout } from "../actions";
-import { Search, LogOut } from "lucide-react";
+import {
+  BarChart3,
+  BookOpen,
+  Boxes,
+  ClipboardList,
+  FileCheck2,
+  FileSignature,
+  Hammer,
+  HandCoins,
+  Landmark,
+  LayoutDashboard,
+  LogOut,
+  PackageSearch,
+  ReceiptText,
+  Search,
+  Settings,
+  ShieldCheck,
+  ShoppingCart,
+  UsersRound,
+  Wallet,
+  Wrench,
+  type LucideIcon,
+} from "lucide-react";
 import { AppMecanico } from "../app-mecanico";
+
+const iconos: Record<string, LucideIcon> = {
+  dashboard: LayoutDashboard,
+  cotizaciones: ClipboardList,
+  ventas: ReceiptText,
+  clientes: UsersRound,
+  taller: Wrench,
+  inventario: Boxes,
+  productos: PackageSearch,
+  servicios: Hammer,
+  compras: ShoppingCart,
+  cxp: HandCoins,
+  facturacion: FileCheck2,
+  caja: Wallet,
+  reportes: BarChart3,
+  seguridad: ShieldCheck,
+  regimen: Landmark,
+  configuracion: Settings,
+};
+const nombresRol: Record<string, string> = {
+  admin: "Administración",
+  vendedor: "Ventas",
+  mecanico: "Mecánica",
+  caja: "Caja",
+  almacen: "Almacén",
+};
+const iniciales = (nombre: string) =>
+  nombre
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((parte) => parte.charAt(0).toUpperCase())
+    .join("");
 
 export default async function Panel({
   children,
@@ -28,8 +83,11 @@ export default async function Panel({
       )}
       <aside className="erp-sidebar">
         <Link href="/sistema" className="erp-brand">
-          <Image src="/media/logo-sefting.webp" alt="" width={32} height={32} />
-          SEFTING
+          <Image src="/media/logo-sefting.webp" alt="" width={36} height={36} />
+          <span>
+            SEFTING
+            <small>Gestión del taller</small>
+          </span>
         </Link>
         <MobileNav>
           <nav aria-label="Módulos del sistema">
@@ -56,33 +114,38 @@ export default async function Panel({
                 items.length > 0 && (
                   <section key={group}>
                     <h2>{group}</h2>
-                    {items.map(([id, label]) => (
-                      <PanelLink
-                        key={id}
-                        href={
-                          id === "dashboard" ? "/sistema" : "/sistema/" + id
-                        }
-                      >
-                        {label}
-                      </PanelLink>
-                    ))}
+                    {items.map(([id, label]) => {
+                      const Icono = iconos[id] ?? LayoutDashboard;
+                      return (
+                        <PanelLink
+                          key={id}
+                          href={
+                            id === "dashboard" ? "/sistema" : "/sistema/" + id
+                          }
+                        >
+                          <Icono size={17} aria-hidden="true" />
+                          {label}
+                        </PanelLink>
+                      );
+                    })}
+                    {group === "Operación" &&
+                      !["mecanico", "almacen"].includes(profile.rol) && (
+                        <PanelLink href="/sistema/actas">
+                          <FileSignature size={17} aria-hidden="true" />
+                          Actas
+                        </PanelLink>
+                      )}
                   </section>
                 )
               );
             })}
-            <section><h2>Ayuda</h2><Link href="/sistema/cuenta/guia">Guía de trabajo</Link></section>
-            {profile.rol !== "almacen" && (
-              <section>
-                <h2>Nuevos módulos</h2>
-                {profile.rol !== "mecanico" && (
-                  <Link href="/sistema/taller#vehiculos">Vehículos</Link>
-                )}
-                <Link href="/sistema/taller#tablero">Taller</Link>
-                {profile.rol !== "mecanico" && (
-                  <Link href="/sistema/actas">Actas</Link>
-                )}
-              </section>
-            )}
+            <section>
+              <h2>Ayuda</h2>
+              <PanelLink href="/sistema/cuenta/guia">
+                <BookOpen size={17} aria-hidden="true" />
+                Guía de trabajo
+              </PanelLink>
+            </section>
           </nav>
         </MobileNav>
       </aside>
@@ -90,19 +153,30 @@ export default async function Panel({
         <header className="erp-top">
           {profile.rol !== "mecanico" && profile.rol !== "almacen" && (
             <form className="erp-search" action="/sistema/buscar" method="get">
-              <Search size={18} aria-hidden="true" />
+              <Search size={16} aria-hidden="true" />
               <input
                 aria-label="Buscar en el sistema"
                 name="q"
                 minLength={2}
                 maxLength={80}
-                placeholder="Placa, cliente o repuesto"
+                placeholder="Buscar placa, cliente o repuesto"
               />
             </form>
           )}
           <div className="erp-account">
-            <Link href="/sistema/cuenta" title="Mi cuenta">
-              {profile.nombre}
+            <Link
+              href="/sistema/cuenta"
+              title="Mi cuenta"
+              aria-label={`Mi cuenta: ${profile.nombre}`}
+              className="erp-usuario"
+            >
+              <span className="erp-avatar" aria-hidden="true">
+                {iniciales(profile.nombre)}
+              </span>
+              <span>
+                {profile.nombre}
+                <small>{nombresRol[profile.rol] ?? profile.rol}</small>
+              </span>
             </Link>
             <FormEventTheme />
             <form action={logout}>

@@ -19,9 +19,31 @@ export default async function Reports() {
   const canRegisterVisit = ["admin", "vendedor"].includes(profile.rol);
   return (
     <>
-      <p className="erp-label">GESTIÓN</p>
-      <h1>Reporte del taller</h1>
-      <p>Visitas registradas por estado.</p>
+      <header className="erp-section-header">
+        <div>
+          <p className="erp-label">GESTIÓN</p>
+          <h1>Reporte del taller</h1>
+          <p>Visitas registradas por estado.</p>
+        </div>
+        <nav className="erp-barra" aria-label="Otros reportes">
+          <Link href="/sistema/taller#tablero" className="btn btn-outline">
+            Ver tablero del taller
+          </Link>
+          {["admin", "caja"].includes(profile.rol) && (
+            <Link
+              href="/sistema/reportes/registros"
+              className="btn btn-outline"
+            >
+              Registro de Ventas y de Compras
+            </Link>
+          )}
+          {profile.rol === "admin" && (
+            <Link href="/sistema/reportes/gerencia" className="btn">
+              Reportes gerenciales de ventas
+            </Link>
+          )}
+        </nav>
+      </header>
       {unavailable && (
         <p className="erp-notice" role="alert">
           No se pudo consultar uno de los totales.
@@ -47,41 +69,34 @@ export default async function Reports() {
           )}
         </div>
       )}
-      <div className="erp-grid">
+      <dl className="erp-kpis">
         {states.map((state, index) => (
-          <section key={state} className="erp-panel erp-card">
-            <h2>{labels[state]}</h2>
-            <p className="text-2xl font-semibold">
+          <div key={state} className="erp-panel erp-kpi">
+            <dt>{labels[state]}</dt>
+            <dd className="erp-kpi-valor">
               {totals[index].count?.toLocaleString("es-PE") ?? "Sin datos"}
-            </p>
-          </section>
+            </dd>
+          </div>
         ))}
-      </div>
-      <Link href="/sistema/taller#tablero" className="btn btn-outline mt-5">
-        Ver tablero del taller
-      </Link>
-      {profile.rol === "admin" && (
-        <Link href="/sistema/reportes/gerencia" className="btn btn-outline mt-5 ml-3">
-          Reportes gerenciales de ventas
-        </Link>
-      )}
+      </dl>
       {profile.rol === "admin" && (
         <section className="erp-panel erp-card mt-5">
           <h2>Inventario mensual · revisión 12.1 y 13.1</h2>
-          <p>Excel de revisión para contabilidad, no apto para envío al PLE. Selecciona un mes cerrado.</p>
-          <form action="/sistema/reportes/inventario-revision/exportar" method="get" className="erp-form">
-            <label>Periodo <input type="month" name="mes" required /></label>
+          <p>
+            Excel de revisión para contabilidad, no apto para envío al PLE.
+            Selecciona un mes cerrado.
+          </p>
+          <form
+            action="/sistema/reportes/inventario-revision/exportar"
+            method="get"
+            className="erp-form"
+          >
+            <label>
+              Periodo <input type="month" name="mes" required />
+            </label>
             <button className="btn">Descargar Excel de revisión</button>
           </form>
         </section>
-      )}
-      {["admin", "caja"].includes(profile.rol) && (
-        <Link
-          href="/sistema/reportes/registros"
-          className="btn btn-outline mt-5 ml-3"
-        >
-          Registro de Ventas y de Compras
-        </Link>
       )}
     </>
   );

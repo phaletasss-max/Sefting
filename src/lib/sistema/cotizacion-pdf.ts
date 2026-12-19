@@ -1,4 +1,5 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont } from "pdf-lib";
+import { unidadPdf } from "./formatos-pdf.ts";
 import { marcaAguaEmpresa } from "./marca-agua-pdf.ts";
 export type EmpresaCotizacion = {
   nombre: string;
@@ -192,7 +193,7 @@ export async function renderCotizacion(
       texto(fila, m + 5, y - 12);
       if (primero) {
         derecha(l.cantidad, m + 267, y - 12, 8);
-        derecha(l.unidad, m + 267, y - 23, 7);
+        derecha(unidadPdf(l.unidad), m + 267, y - 23, 7);
         derecha(moneda(l.precio), m + 347, y - 12, 8);
         derecha(moneda(l.descuento), m + 427, y - 12, 8);
         derecha(moneda(l.total), w - m - 5, y - 12, 8, bold);

@@ -43,42 +43,54 @@ export default async function Inventory({
     "/sistema/inventario?" + new URLSearchParams({ q, pagina: String(n) });
   return (
     <>
-      <p className="erp-label">LOGÍSTICA Y STOCK</p>
-      <h1>Existencias del taller</h1>
-      <p>
-        Consulta el saldo físico de repuestos e insumos sumado entre los
-        almacenes (sin lo que está en tránsito), lo reservado por cotizaciones
-        aprobadas y órdenes de trabajo, y lo disponible para vender o usar
-        (físico − reservado).
-      </p>
-      <Link className="btn btn-outline" href="/sistema/inventario/kardex">
-        Ver Kardex y stock por almacén
-      </Link>{" "}
-      <Link
-        className="btn btn-outline"
-        href={bajo ? "/sistema/inventario" : "/sistema/inventario?bajo=1"}
-      >
-        {bajo ? "Ver todas las existencias" : "Bajo mínimo"}
-      </Link>{" "}
-      <Link
-        className="btn btn-outline"
-        href="/sistema/inventario/transferencias"
-      >
-        Transferencias
-      </Link>{" "}
-      <Link className="btn btn-outline" href="/sistema/inventario/conteos">
-        Conteo físico
-      </Link>{" "}
-      {profile.rol === "admin" && (
-        <Link className="btn btn-outline" href="/sistema/inventario/almacenes">
-          Almacenes
-        </Link>
-      )}{" "}
-      {profile.rol === "admin" && (
-        <Link className="btn btn-outline" href="/sistema/inventario/valorizado">
-          Inventario valorizado
-        </Link>
-      )}
+      <header className="erp-section-header">
+        <div>
+          <p className="erp-label">LOGÍSTICA Y STOCK</p>
+          <h1>Existencias del taller</h1>
+          <p>
+            Consulta el saldo físico de repuestos e insumos sumado entre los
+            almacenes (sin lo que está en tránsito), lo reservado por
+            cotizaciones aprobadas y órdenes de trabajo, y lo disponible para
+            vender o usar (físico − reservado).
+          </p>
+        </div>
+      </header>
+      <nav className="erp-barra" aria-label="Opciones de inventario">
+        <Link className="btn btn-outline" href="/sistema/inventario/kardex">
+          Ver Kardex y stock por almacén
+        </Link>{" "}
+        <Link
+          className="btn btn-outline"
+          href={bajo ? "/sistema/inventario" : "/sistema/inventario?bajo=1"}
+        >
+          {bajo ? "Ver todas las existencias" : "Bajo mínimo"}
+        </Link>{" "}
+        <Link
+          className="btn btn-outline"
+          href="/sistema/inventario/transferencias"
+        >
+          Transferencias
+        </Link>{" "}
+        <Link className="btn btn-outline" href="/sistema/inventario/conteos">
+          Conteo físico
+        </Link>{" "}
+        {profile.rol === "admin" && (
+          <Link
+            className="btn btn-outline"
+            href="/sistema/inventario/almacenes"
+          >
+            Almacenes
+          </Link>
+        )}{" "}
+        {profile.rol === "admin" && (
+          <Link
+            className="btn btn-outline"
+            href="/sistema/inventario/valorizado"
+          >
+            Inventario valorizado
+          </Link>
+        )}
+      </nav>
       {bajo && (
         <section className="erp-panel erp-card">
           <h2>Repuestos bajo el stock mínimo</h2>

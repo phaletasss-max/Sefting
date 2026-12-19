@@ -1,6 +1,17 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { Download } from "lucide-react";
+import {
+  ArrowLeftRight,
+  Boxes,
+  Download,
+  FileCheck2,
+  HandCoins,
+  Percent,
+  ReceiptText,
+  ShoppingCart,
+  Wallet,
+  type LucideIcon,
+} from "lucide-react";
 import { Desplegable } from "@/components/sistema/desplegable";
 import type { requireAccess } from "@/lib/sistema/auth";
 import {
@@ -168,18 +179,25 @@ function Comparacion({
   actual,
   anterior,
   periodo,
+  crecerEsBueno = false,
 }: {
   actual: number;
   anterior: number;
   periodo: string;
+  crecerEsBueno?: boolean;
 }) {
   const valor = variacion(actual, anterior);
   if (valor === null) return <>Sin datos para comparar con {periodo}</>;
   const flecha = valor > 0 ? "▲" : valor < 0 ? "▼" : "＝";
   return (
     <>
-      <span aria-hidden="true">{flecha}</span> {cambio.format(valor)} frente a{" "}
-      {periodo} ({sol.format(anterior)})
+      <span
+        className="erp-delta"
+        data-signo={crecerEsBueno && valor > 0 ? "sube" : undefined}
+      >
+        <span aria-hidden="true">{flecha}</span> {cambio.format(valor)}
+      </span>{" "}
+      frente a {periodo} ({sol.format(anterior)})
     </>
   );
 }
@@ -206,9 +224,17 @@ function Contenido({
   );
   const cobrosHoy = Object.values(datos.cobros_hoy).reduce((a, b) => a + b, 0);
   const reembolsosHoy = datos.reembolsos_parciales_hoy ?? 0;
-  const tarjetas: { titulo: string; valor: string; detalle: ReactNode }[] = [
+  const tarjetas: {
+    titulo: string;
+    valor: string;
+    detalle: ReactNode;
+    icono: LucideIcon;
+    principal?: boolean;
+  }[] = [
     {
       titulo: `Ventas ${nombreAnio}`,
+      icono: ReceiptText,
+      principal: true,
       valor: sol.format(datos.ventas_anio),
       detalle: (
         <>
@@ -218,6 +244,7 @@ function Contenido({
           <Comparacion
             actual={datos.ventas_anio}
             anterior={datos.ventas_anio_anterior}
+            crecerEsBueno
             periodo={periodoAnterior}
           />
         </>
@@ -225,6 +252,8 @@ function Contenido({
     },
     {
       titulo: `Compras ${nombreAnio}`,
+      icono: ShoppingCart,
+      principal: true,
       valor: sol.format(datos.compras_anio),
       detalle: (
         <>
@@ -240,6 +269,8 @@ function Contenido({
     },
     {
       titulo: `Diferencia ${nombreAnio}`,
+      icono: ArrowLeftRight,
+      principal: true,
       valor: sol.format(diferenciaAnio),
       detalle: (
         <>
@@ -252,6 +283,8 @@ function Contenido({
     },
     {
       titulo: "Efectivo en caja hoy",
+      icono: Wallet,
+      principal: true,
       valor: sol.format(datos.caja_efectivo),
       detalle: datos.caja_turnos_abiertos
         ? `${datos.caja_turnos_abiertos} turno(s) abierto(s) · cobros de hoy ${sol.format(cobrosHoy)}`
@@ -259,6 +292,7 @@ function Contenido({
     },
     {
       titulo: "Enviados a SUNAT",
+      icono: FileCheck2,
       valor: entero.format(aceptados),
       detalle: pendientesCpe
         ? `Aceptados en ${datos.anio} · ${pendientesCpe} en trámite`
@@ -266,18 +300,30 @@ function Contenido({
     },
     {
       titulo: "Cuentas por pagar",
+      icono: HandCoins,
       valor: sol.format(datos.cxp_pendiente),
-      detalle: datos.cxp_manual === undefined ? "Saldo de compras recibidas a la fecha (esquema anterior)" : "Compras " + sol.format(datos.cxp_compras ?? 0) + " · Manuales " + sol.format(datos.cxp_manual) + " · A favor " + sol.format(datos.cxp_saldo_favor ?? 0) + " (sin compensar)",
+      detalle:
+        datos.cxp_manual === undefined
+          ? "Saldo de compras recibidas a la fecha (esquema anterior)"
+          : "Compras " +
+            sol.format(datos.cxp_compras ?? 0) +
+            " · Manuales " +
+            sol.format(datos.cxp_manual) +
+            " · A favor " +
+            sol.format(datos.cxp_saldo_favor ?? 0) +
+            " (sin compensar)",
     },
     {
       titulo: "Catálogo",
+      icono: Boxes,
       valor: entero.format(datos.productos_activos),
       detalle: `Productos activos · ${entero.format(datos.servicios_activos)} servicios`,
     },
   ];
   if (datos.vista === "demo")
-    tarjetas.splice(1, 0, {
+    tarjetas.push({
       titulo: "Facturado o boleteado",
+      icono: Percent,
       valor: datos.ventas_totales_anio
         ? porcentaje.format(
             datos.ventas_fiscales_anio / datos.ventas_totales_anio,
@@ -285,17 +331,29 @@ function Contenido({
         : "—",
       detalle: `${sol.format(datos.ventas_fiscales_anio)} de ${sol.format(datos.ventas_totales_anio)} brutos`,
     });
+  const tarjeta = ({
+    titulo,
+    valor,
+    detalle,
+    icono: Icono,
+  }: (typeof tarjetas)[number]) => (
+    <div className="erp-panel erp-kpi" key={titulo}>
+      <dt>
+        {titulo}
+        <Icono size={16} aria-hidden="true" />
+      </dt>
+      <dd className="erp-kpi-valor">{valor}</dd>
+      <dd className="erp-muted text-sm">{detalle}</dd>
+    </div>
+  );
 
   return (
     <>
+      <dl className="erp-kpis erp-kpis-principales">
+        {tarjetas.filter((t) => t.principal).map(tarjeta)}
+      </dl>
       <dl className="erp-kpis">
-        {tarjetas.map(({ titulo, valor, detalle }) => (
-          <div className="erp-panel erp-kpi" key={titulo}>
-            <dt>{titulo}</dt>
-            <dd className="erp-kpi-valor">{valor}</dd>
-            <dd className="erp-muted text-sm">{detalle}</dd>
-          </div>
-        ))}
+        {tarjetas.filter((t) => !t.principal).map(tarjeta)}
         <div className="erp-panel erp-kpi">
           <dt>Régimen tributario</dt>
           <dd className="erp-kpi-valor erp-kpi-texto">
@@ -330,9 +388,9 @@ function Contenido({
         <MasVendidos datos={datos} />
         <section className="erp-panel erp-card">
           <h3>Comprobantes SUNAT de {datos.anio}</h3>
-          <ul className="space-y-2">
+          <ul className="erp-lista-datos">
             {estadosCpeDashboard.map(([estado, etiqueta]) => (
-              <li key={estado} className="flex justify-between gap-3">
+              <li key={estado}>
                 <span>{etiqueta}</span>
                 <span className="font-semibold">
                   {entero.format(datos.cpe[estado]?.cantidad ?? 0)} ·{" "}
@@ -342,12 +400,19 @@ function Contenido({
             ))}
           </ul>
           <h3 className="mt-4">Cobros de hoy por medio</h3>
-          <p>Reembolsos parciales en efectivo hoy: {sol.format(reembolsosHoy)} (separados de los cobros brutos).</p>
-          {datos.cxc_pendiente !== undefined && <p>Cuentas por cobrar vigentes: {sol.format(datos.cxc_pendiente)}</p>}
+          <p>
+            Reembolsos parciales en efectivo hoy: {sol.format(reembolsosHoy)}{" "}
+            (separados de los cobros brutos).
+          </p>
+          {datos.cxc_pendiente !== undefined && (
+            <p>
+              Cuentas por cobrar vigentes: {sol.format(datos.cxc_pendiente)}
+            </p>
+          )}
           {Object.keys(datos.cobros_hoy).length ? (
-            <ul className="space-y-2">
+            <ul className="erp-lista-datos">
               {Object.entries(datos.cobros_hoy).map(([medio, importe]) => (
-                <li key={medio} className="flex justify-between gap-3">
+                <li key={medio}>
                   <span>{medios[medio] ?? medio}</span>
                   <span className="font-semibold">{sol.format(importe)}</span>
                 </li>

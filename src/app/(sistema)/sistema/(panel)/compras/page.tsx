@@ -95,7 +95,10 @@ export default async function Compras({
   return (
     <>
       <header className="erp-section-header">
-        <h1>Compras y proveedores</h1>
+        <div>
+          <p className="erp-label">ABASTECIMIENTO</p>
+          <h1>Compras y proveedores</h1>
+        </div>
         <Link href="/sistema/cxp" className="btn btn-outline">
           Cuentas por pagar
         </Link>
@@ -191,29 +194,62 @@ export default async function Compras({
         {ordenes.error ? (
           <p role="alert">No se pudieron cargar las órdenes.</p>
         ) : ordenes.data.length ? (
-          <ul className="space-y-3">
-            {ordenes.data.slice(0, 30).map((orden) => (
-              <li key={orden.id}>
-                <Link
-                  href={`/sistema/compras/${orden.id}`}
-                  className="underline font-semibold"
-                >
-                  OC-{orden.numero} · {orden.proveedor_nombre}
-                </Link>
-                <p>
-                  {dateTime.format(new Date(orden.creada_en))} ·{" "}
-                  {sol.format(orden.total)} ·{" "}
-                  {orden.anulada
-                    ? "Anulada"
-                    : orden.recibida_en
-                      ? "Recibida"
-                      : orden.recepcion_iniciada_en ? "Recibida parcialmente" : estadosAprobacion[
-                          orden.aprobacion as keyof typeof estadosAprobacion
-                        ]}
-                </p>
-              </li>
-            ))}
-          </ul>
+          <div className="erp-table-wrap">
+            <table className="erp-table">
+              <thead>
+                <tr>
+                  <th scope="col">Orden</th>
+                  <th scope="col">Proveedor</th>
+                  <th scope="col">Fecha</th>
+                  <th scope="col" className="erp-num">
+                    Total
+                  </th>
+                  <th scope="col">Estado</th>
+                </tr>
+              </thead>
+              <tbody>
+                {ordenes.data.slice(0, 30).map((orden) => (
+                  <tr key={orden.id}>
+                    <th scope="row">
+                      <Link
+                        href={`/sistema/compras/${orden.id}`}
+                        className="underline whitespace-nowrap"
+                      >
+                        OC-{orden.numero}
+                      </Link>
+                    </th>
+                    <td>{orden.proveedor_nombre}</td>
+                    <td className="whitespace-nowrap">
+                      {dateTime.format(new Date(orden.creada_en))}
+                    </td>
+                    <td className="erp-num">{sol.format(orden.total)}</td>
+                    <td>
+                      <span
+                        className="erp-estado"
+                        data-tono={
+                          orden.anulada
+                            ? undefined
+                            : orden.recibida_en
+                              ? "ok"
+                              : "aviso"
+                        }
+                      >
+                        {orden.anulada
+                          ? "Anulada"
+                          : orden.recibida_en
+                            ? "Recibida"
+                            : orden.recepcion_iniciada_en
+                              ? "Recibida parcialmente"
+                              : estadosAprobacion[
+                                  orden.aprobacion as keyof typeof estadosAprobacion
+                                ]}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         ) : (
           <p>Sin órdenes en esta página.</p>
         )}

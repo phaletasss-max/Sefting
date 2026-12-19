@@ -12,6 +12,11 @@ import {
 
 type Vendedor = { id: string; nombre: string };
 
+const tonosCotizacion: Record<string, "ok" | "aviso" | undefined> = {
+  enviada: "aviso",
+  aprobada: "ok",
+};
+
 export default async function Quotes({
   searchParams,
 }: {
@@ -84,32 +89,41 @@ export default async function Quotes({
   }
   return (
     <>
-      <p className="erp-label">COMERCIAL</p>
-      <h1>Cotizaciones</h1>
-      {profile.rol==="admin"&&<Link className="btn btn-outline" href="/sistema/cotizaciones/descuentos">Autorizaciones de descuentos</Link>}
-      <div className="flex flex-wrap gap-3">
-        {puedeGestionarCotizaciones(profile.rol) && (
-          <>
-            <Link className="btn" href="/sistema/cotizaciones/nueva">
-              Nueva cotización de mostrador
+      <header className="erp-section-header">
+        <div>
+          <p className="erp-label">COMERCIAL</p>
+          <h1>Cotizaciones</h1>
+        </div>
+        <nav className="erp-barra" aria-label="Opciones de cotizaciones">
+          {profile.rol === "admin" && (
+            <Link
+              className="btn btn-outline"
+              href="/sistema/cotizaciones/descuentos"
+            >
+              Autorizaciones de descuentos
             </Link>
-            <Link className="btn btn-outline" href="/sistema/taller">
-              Cotizar desde una visita
-            </Link>
-          </>
-        )}
-      </div>
-      <nav aria-label="Vistas de cotizaciones" className="flex flex-wrap gap-2">
+          )}
+          {puedeGestionarCotizaciones(profile.rol) && (
+            <>
+              <Link className="btn btn-outline" href="/sistema/taller">
+                Cotizar desde una visita
+              </Link>
+              <Link className="btn" href="/sistema/cotizaciones/nueva">
+                Nueva cotización de mostrador
+              </Link>
+            </>
+          )}
+        </nav>
+      </header>
+      <nav aria-label="Vistas de cotizaciones" className="erp-segmentado">
         <Link
           href={href(1, false)}
-          className={f.porVencer ? "btn btn-outline" : "btn"}
           aria-current={f.porVencer ? undefined : "page"}
         >
           Todas las cotizaciones
         </Link>
         <Link
           href={href(1, true)}
-          className={f.porVencer ? "btn" : "btn btn-outline"}
           aria-current={f.porVencer ? "page" : undefined}
         >
           Por vencer
@@ -242,11 +256,11 @@ export default async function Quotes({
                       <th>Descripción</th>
                       {f.columnas !== "compacta" && (
                         <>
-                          <th>Subtotal</th>
-                          <th>IGV</th>
+                          <th className="erp-num">Subtotal</th>
+                          <th className="erp-num">IGV</th>
                         </>
                       )}
-                      <th>Total</th>
+                      <th className="erp-num">Total</th>
                       {f.columnas !== "importes" && <th>Estado</th>}
                       <th>Acciones</th>
                     </tr>
@@ -287,18 +301,25 @@ export default async function Quotes({
                         </td>
                         {f.columnas !== "compacta" && (
                           <>
-                            <td>{sol.format(x.subtotal)}</td>
-                            <td>{sol.format(x.igv)}</td>
+                            <td className="erp-num">
+                              {sol.format(x.subtotal)}
+                            </td>
+                            <td className="erp-num">{sol.format(x.igv)}</td>
                           </>
                         )}
-                        <td>{sol.format(x.total)}</td>
+                        <td className="erp-num">{sol.format(x.total)}</td>
                         {f.columnas !== "importes" && (
                           <td>
-                            {
-                              estadosCotizacion[
-                                x.estado as keyof typeof estadosCotizacion
-                              ]
-                            }
+                            <span
+                              className="erp-estado"
+                              data-tono={tonosCotizacion[x.estado]}
+                            >
+                              {
+                                estadosCotizacion[
+                                  x.estado as keyof typeof estadosCotizacion
+                                ]
+                              }
+                            </span>
                             {x.motivo_rechazo && <p>{x.motivo_rechazo}</p>}
                           </td>
                         )}
@@ -308,7 +329,7 @@ export default async function Quotes({
                               className="underline"
                               href={"/sistema/taller/visita/" + x.visita_id}
                             >
-                              Ver visita
+                              Visita
                             </Link>
                           )}
                           {
@@ -319,7 +340,7 @@ export default async function Quotes({
                                 target="_blank"
                                 rel="noopener"
                               >
-                                Ver / imprimir PDF
+                                Ver PDF
                               </a>
                               <a
                                 className="underline"
@@ -330,7 +351,7 @@ export default async function Quotes({
                                   "?descargar=1"
                                 }
                               >
-                                Descargar PDF
+                                Descargar
                               </a>
                             </div>
                           }

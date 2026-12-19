@@ -84,15 +84,27 @@ export default async function Taller({
 
   return (
     <>
-      <p className="erp-label">OPERACIÓN</p>
-      <h1>Taller y vehículos</h1>
-      {profile.rol === "admin" && (
-        <p>
-          <Link className="underline" href="/sistema/taller/intervalos">
-            Intervalos de mantenimiento
-          </Link>
-        </p>
-      )}
+      <header className="erp-section-header">
+        <div>
+          <p className="erp-label">OPERACIÓN</p>
+          <h1>Taller y vehículos</h1>
+        </div>
+        <nav className="erp-barra" aria-label="Opciones del taller">
+          {profile.rol === "admin" && (
+            <Link className="btn btn-outline" href="/sistema/taller/intervalos">
+              Intervalos de mantenimiento
+            </Link>
+          )}
+          {writable && (
+            <Link
+              className="btn"
+              href="/sistema/taller?registro=1#registro-vehiculo"
+            >
+              <Plus size={16} aria-hidden="true" /> Registrar vehículo
+            </Link>
+          )}
+        </nav>
+      </header>
       {(params.error || vehicles.error) && (
         <p className="erp-notice" role="alert">
           {typeof params.error === "string" &&
@@ -101,6 +113,11 @@ export default async function Taller({
             : "No se pudo completar la operación. Revisa los datos."}
         </p>
       )}
+      <TableroTaller
+        client={client}
+        bahia={params.bahia}
+        admin={profile.rol === "admin"}
+      />
       <section id="vehiculos" className="erp-panel erp-card">
         <h2>Vehículos</h2>
         <form className="erp-form erp-fields" action="/sistema/taller">
@@ -124,18 +141,35 @@ export default async function Taller({
           </label>
           <button className="btn">Buscar</button>
         </form>
-        <ul className="mt-4 space-y-2">
-          {vehicles.data?.map((vehicle) => (
-            <li key={vehicle.id}>
-              <Link
-                className="underline"
-                href={"/sistema/taller/vehiculo/" + vehicle.id}
-              >
-                {vehicle.placa} · {vehicle.marca} {vehicle.modelo}
-              </Link>
-            </li>
-          ))}
-        </ul>
+        {!!vehicles.data?.length && (
+          <div className="erp-table-wrap mt-4">
+            <table className="erp-table">
+              <thead>
+                <tr>
+                  <th scope="col">Placa</th>
+                  <th scope="col">Marca</th>
+                  <th scope="col">Modelo</th>
+                </tr>
+              </thead>
+              <tbody>
+                {vehicles.data.map((vehicle) => (
+                  <tr key={vehicle.id}>
+                    <th scope="row">
+                      <Link
+                        className="underline erp-placa"
+                        href={"/sistema/taller/vehiculo/" + vehicle.id}
+                      >
+                        {vehicle.placa}
+                      </Link>
+                    </th>
+                    <td>{vehicle.marca}</td>
+                    <td>{vehicle.modelo}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
         {!vehicles.data?.length && (
           <p className="mt-3">Sin vehículos para esta búsqueda.</p>
         )}
@@ -187,11 +221,6 @@ export default async function Taller({
           </form>
         </Desplegable>
       )}
-      <TableroTaller
-        client={client}
-        bahia={params.bahia}
-        admin={profile.rol === "admin"}
-      />
       <AlertasVehiculos
         alertas={(alertas.data ?? []) as AlertaVehiculo[]}
         error={!!alertas.error}

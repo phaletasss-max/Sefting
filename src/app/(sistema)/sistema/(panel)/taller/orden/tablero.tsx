@@ -216,7 +216,7 @@ export async function TableroTaller({
               return (
                 <section className="erp-kanban-column" key={estado}>
                   <h3>
-                    {etiquetasOrden[estado]} ({filas.length})
+                    {etiquetasOrden[estado]} <span>{filas.length}</span>
                   </h3>
                   <ul>
                     {filas.map((item) => (
@@ -225,8 +225,9 @@ export async function TableroTaller({
                           className="underline"
                           href={"/sistema/taller/visita/" + item.visita_id}
                         >
-                          {item.codigo} · {item.placa}
-                        </Link>
+                          <span className="erp-placa">{item.placa}</span>
+                        </Link>{" "}
+                        <span className="erp-muted text-xs">{item.codigo}</span>
                         <p className="erp-muted text-xs">
                           {dateTime.format(new Date(item.ingreso))} ·{" "}
                           {textoDias(
