@@ -86,6 +86,7 @@ test("los paquetes de inventario y taller se aplican en secuencia y actualizan e
     { nombre: "nota-credito-parcial", hasta: "20261218130000" },
     { nombre: "limpieza-intentos-enlace", hasta: "20261218140000" },
     { nombre: "correo-comprobante", hasta: "20261218150000" },
+    { nombre: "emision-manual", hasta: "20261219100000" },
   ];
   const base = "20261206000400";
   const diagnostico = readFileSync(

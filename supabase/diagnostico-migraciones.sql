@@ -199,6 +199,7 @@ select migracion, aplicada from (values
   ('20261218120000_bajas_pendientes_servicio', to_regprocedure('public.bajas_pendientes_servicio(text)') is not null),
   ('20261218130000_nota_credito_parcial', to_regprocedure('public.preparar_nota_credito_parcial(uuid,text,text,integer,text)') is not null),
   ('20261218140000_limpieza_intentos_enlace', to_regprocedure('public.limpiar_intentos_enlace_servicio()') is not null),
-  ('20261218150000_correo_comprobante', to_regprocedure('public.estado_correo_comprobante_erp(uuid)') is not null)
+  ('20261218150000_correo_comprobante', to_regprocedure('public.estado_correo_comprobante_erp(uuid)') is not null),
+  ('20261219100000_emision_manual_sunat', to_regprocedure('public.registrar_emision_manual_erp(uuid,text,integer,date)') is not null and to_regprocedure('public.declaracion_mensual_erp(text)') is not null)
 ) as m(migracion, aplicada)
 order by migracion;
