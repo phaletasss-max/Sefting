@@ -2,7 +2,7 @@
 
 |           |                         |
 | --------- | ----------------------- |
-| Estado    | ⬜ pendiente            |
+| Estado    | 🟨 en curso             |
 | Prioridad | Fase 6 · Automatización |
 | Partes    | 3                       |
 
@@ -14,7 +14,7 @@
 
 ## Partes
 
-### PT-38.1 ⬜ Mismas tablas en todo el sistema
+### PT-38.1 🟨 Mismas tablas en todo el sistema
 
 - **Qué hace:** selector de columnas en cuentas por pagar, cotizaciones, kardex, servicios y actas.
 - **Supabase:** no necesita cambios.
@@ -34,6 +34,10 @@
 - **Supabase:** migración nueva. Importación en una sola operación, con registro.
 - **Depende de:** —
 - **Hecho cuando:** un archivo con errores no guarda nada y uno correcto se carga completo.
+
+## Construido el 2026-12-23
+
+- **38.1:** tabla con filtros, columnas y exportación en Cuentas por pagar; selector de columnas en el Kardex. Cotizaciones y Actas ya tenían el suyo.
 
 ## Al terminar este PT
 

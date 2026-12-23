@@ -2,7 +2,7 @@
 
 |           |                         |
 | --------- | ----------------------- |
-| Estado    | ⬜ pendiente            |
+| Estado    | 🟨 en curso             |
 | Prioridad | Fase 6 · Automatización |
 | Partes    | 3                       |
 
@@ -15,7 +15,7 @@
 
 ## Partes
 
-### PT-36.1 ⬜ Bandeja «Por hacer»
+### PT-36.1 🟨 Bandeja «Por hacer»
 
 - **Qué hace:** una lista por rol con lo urgente primero: cotizaciones por vencer, cobros y pagos vencidos, stock crítico, mantenimientos por avisar, comprobantes sin emitir, gastos sin clasificar y mes por cerrar. Cada fila lleva a donde se resuelve.
 - **Supabase:** no necesita cambios.
@@ -29,12 +29,17 @@
 - **Depende de:** PT-32
 - **Hecho cuando:** el próximo vencimiento coincide con el cronograma de SUNAT.
 
-### PT-36.3 ⬜ Resumen diario por correo
+### PT-36.3 🟨 Resumen diario por correo
 
 - **Qué hace:** un correo por la mañana con ventas de ayer, caja sin cerrar y pendientes de la bandeja. Cada administrador lo activa o apaga.
 - **Supabase:** migración nueva.
 - **Depende de:** PT-36.1, PT-35.4
 - **Hecho cuando:** llega un resumen al día y no llega si no hay nada que informar.
+
+## Construido el 2026-12-23
+
+- **36.1:** `/sistema/pendientes` (`src/lib/sistema/pendientes.ts`), sin SQL. Si una consulta falla, la pantalla dice cuál. No incluye todavía comprobantes rechazados por SUNAT ni compras por aprobar.
+- **36.3:** es el reporte «Resumen del día» de PT-35.3; comparte su migración, **sin aplicar**. No llega si no hay nada que informar.
 
 ## Al terminar este PT
 

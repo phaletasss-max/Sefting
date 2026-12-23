@@ -15,6 +15,7 @@ Este documento reemplaza a los cortes anteriores de avance. El detalle de cada p
 
 ### Trabajo técnico posterior al corte
 
+- PT-35, 36.1, 36.3, 37.1, 37.5 y 38.1 (2026-12-23): centro de reportes, «Por hacer», factura XML y flujo de caja funcionan sin SQL. Los reportes programados por correo necesitan `aplicar-produccion-reportes-programados.sql` (1 migración, **pendiente de aplicar**, después de contabilidad) y Gmail conectado.
 - PT-34.1 (2026-12-23): envío de cotizaciones y comprobantes por Gmail, sin SQL. Falta autorizar la cuenta y cargar las variables en Vercel ([pt/PT-34-gmail-y-mensajes.md](pt/PT-34-gmail-y-mensajes.md)). Planes nuevos PT-34 a PT-38 en [pt/README.md](pt/README.md).
 - PT-33 (2026-12-23): contabilidad completa en código con `aplicar-produccion-contabilidad.sql` (3 migraciones) **pendiente de aplicar**. Detalle y puntos por confirmar con el contador en [pt/PT-33-contabilidad.md](pt/PT-33-contabilidad.md).
 - PT-20: la pantalla de historial de firmas consulta en una sola RPC el estado de archivo de hasta 50 firmas, en lugar de lanzar una consulta por cada firma. La RPC devuelve únicamente metadatos; los bytes PDF siguen protegidos por la ruta individual autenticada.

@@ -2,7 +2,7 @@
 
 |           |                         |
 | --------- | ----------------------- |
-| Estado    | ⬜ pendiente            |
+| Estado    | 🟨 en curso             |
 | Prioridad | Fase 6 · Automatización |
 | Partes    | 6                       |
 
@@ -16,7 +16,7 @@
 
 ## Partes
 
-### PT-37.1 ⬜ Leer la factura del proveedor (XML)
+### PT-37.1 🟨 Leer la factura del proveedor (XML)
 
 - **Qué hace:** subir el XML de SUNAT y completar proveedor, RUC, serie, fechas, base, IGV y líneas; avisa si el comprobante ya existe o el RUC no es el de la empresa.
 - **Supabase:** no necesita cambios. Solo prellena los formularios actuales.
@@ -44,7 +44,7 @@
 - **Depende de:** PT-33
 - **Hecho cuando:** los asientos fijos del mes se registran sin escribirlos.
 
-### PT-37.5 ⬜ Flujo de caja proyectado
+### PT-37.5 🟨 Flujo de caja proyectado
 
 - **Qué hace:** saldo actual más cobros y pagos por vencer en 30, 60 y 90 días, en pantalla y Excel. Separa lo vencido.
 - **Supabase:** no necesita cambios.
@@ -57,6 +57,11 @@
 - **Supabase:** no necesita cambios. Compara archivos en pantalla.
 - **Depende de:** un archivo real del contador para confirmar el formato
 - **Hecho cuando:** las diferencias de un mes real se explican una por una.
+
+## Construido el 2026-12-23
+
+- **37.1:** `/sistema/cxp/xml` (`src/lib/sistema/factura-xml.ts`), sin SQL. Lee facturas UBL 2.1, bloquea las repetidas, las de otra moneda y las de otro RUC, y completa la cuenta por pagar. Falta que llene sola las líneas de una orden de compra: por ahora abre la orden con el proveedor elegido. Falta probarlo con XML reales de proveedores.
+- **37.5:** `/sistema/reportes/flujo` (`flujo-caja.ts`), sin SQL. Lo vencido por pagar se descuenta ya; lo atrasado por cobrar se muestra aparte y no se suma.
 
 ## Al terminar este PT
 
