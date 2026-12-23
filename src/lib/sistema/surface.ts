@@ -5,7 +5,11 @@ export function siteSurface(value: string | undefined): SiteSurface {
 }
 
 // Rutas que llama Vercel según vercel.json; cada una exige su propio CRON_SECRET.
-const CRONS = ["/api/cron/consulta-fiscal", "/api/cron/limpieza"];
+const CRONS = [
+  "/api/cron/consulta-fiscal",
+  "/api/cron/limpieza",
+  "/api/cron/reportes",
+];
 
 export function surfaceRoute(mode: SiteSurface, path: string) {
   const internal = path === "/sistema" || path.startsWith("/sistema/");

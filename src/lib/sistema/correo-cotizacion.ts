@@ -72,27 +72,28 @@ export async function conectarCorreo(
 type Envio = {
   id: string;
   /** Prefijo de la clave que evita duplicados en Resend. */
-  clase: "cotizacion" | "comprobante";
+  clase: "cotizacion" | "comprobante" | "reporte";
   to: string;
   asunto: string;
   text: string;
-  archivo: string;
-  pdf: Uint8Array;
+  adjunto?: { nombre: string; tipo: string; datos: Uint8Array };
 };
 
-async function enviarPdf(
+const pdfValido = (pdf: Uint8Array) =>
+  pdf.length >= 5 && Buffer.from(pdf.subarray(0, 5)).toString() === "%PDF-";
+
+/** Código del proveedor, o nulo si no aceptó el correo o no se sabe. */
+export async function enviarCorreo(
   config: ConfigCorreo,
   d: Envio,
-  transport: typeof fetch,
+  transport: typeof fetch = fetch,
 ) {
   if (
     !z.uuid().safeParse(d.id).success ||
     !correo.safeParse(d.to).success ||
     !d.text.trim() ||
     d.text.length > 2000 ||
-    d.pdf.length < 5 ||
-    d.pdf.length > 5 * 1024 * 1024 ||
-    Buffer.from(d.pdf.subarray(0, 5)).toString() !== "%PDF-"
+    (d.adjunto && d.adjunto.datos.length > 5 * 1024 * 1024)
   )
     return null;
   if (config.modo === "gmail")
@@ -106,11 +107,7 @@ async function enviarPdf(
             copia: config.copia,
             asunto: d.asunto,
             texto: d.text,
-            adjunto: {
-              nombre: d.archivo,
-              tipo: "application/pdf",
-              datos: d.pdf,
-            },
+            adjunto: d.adjunto,
           },
           transport,
         )
@@ -135,12 +132,16 @@ async function enviarPdf(
           : {}),
         subject: d.asunto,
         text: d.text,
-        attachments: [
-          {
-            filename: d.archivo,
-            content: Buffer.from(d.pdf).toString("base64"),
-          },
-        ],
+        ...(d.adjunto
+          ? {
+              attachments: [
+                {
+                  filename: d.adjunto.nombre,
+                  content: Buffer.from(d.adjunto.datos).toString("base64"),
+                },
+              ],
+            }
+          : {}),
       }),
     });
     if (!res.ok) return null;
@@ -166,16 +167,21 @@ export async function enviarPdfCotizacion(
   if (
     !/^COT-\d+$/.test(d.codigo) ||
     !Number.isSafeInteger(d.version) ||
-    d.version < 1
+    d.version < 1 ||
+    !pdfValido(d.pdf)
   )
     return null;
-  return enviarPdf(
+  return enviarCorreo(
     config,
     {
       ...d,
       clase: "cotizacion",
       asunto: `${d.codigo} · versión ${d.version}`,
-      archivo: `${d.codigo}-v${d.version}.pdf`,
+      adjunto: {
+        nombre: `${d.codigo}-v${d.version}.pdf`,
+        tipo: "application/pdf",
+        datos: d.pdf,
+      },
     },
     transport,
   );
@@ -194,15 +200,22 @@ export async function enviarPdfComprobante(
   },
   transport: typeof fetch = fetch,
 ) {
-  if (!/^(?:[BF][A-Z0-9]{3}|E\d{3}|EB\d{2})-\d{1,8}$/.test(d.numeracion))
+  if (
+    !/^(?:[BF][A-Z0-9]{3}|E\d{3}|EB\d{2})-\d{1,8}$/.test(d.numeracion) ||
+    !pdfValido(d.pdf)
+  )
     return null;
-  return enviarPdf(
+  return enviarCorreo(
     config,
     {
       ...d,
       clase: "comprobante",
       asunto: `${d.tipo === "factura" ? "Factura electrónica" : "Boleta de venta electrónica"} ${d.numeracion}`,
-      archivo: `${d.numeracion}.pdf`,
+      adjunto: {
+        nombre: `${d.numeracion}.pdf`,
+        tipo: "application/pdf",
+        datos: d.pdf,
+      },
     },
     transport,
   );

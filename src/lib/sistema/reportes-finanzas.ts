@@ -1,7 +1,8 @@
 import { z } from "zod";
 import type { Hoja } from "./xlsx.ts";
 import { documentPdf } from "./pdf.ts";
-import type { ReporteCxc } from "./cxc.ts";
+import { diaLima, tramos, type ReporteCxc } from "./cxc.ts";
+import { numeroVenta } from "./ventas.ts";
 
 const monto = z.number().finite();
 export const reporteCxp = z.object({
@@ -84,4 +85,61 @@ export function renderCxc(r: ReporteCxc) {
     ...r.clientes.map(c => c.cliente + " | " + c.ventas + " ventas | Saldo: " + sol(c.total) + " | A favor: " + sol(c.saldo_favor)),
     "Documento informativo interno; el detalle de las ventas se encuentra en el Excel.",
   ]);
+}
+
+/** Resumen por cliente y ventas pendientes. */
+export function hojasCxc(r: ReporteCxc): Hoja[] {
+  return [
+      {
+        nombre: "Resumen",
+        filas: [
+          ["Corte", "Vista", "Moneda", "Saldo total", "Saldo filtrado"],
+          [
+            r.corte,
+            r.vista === "ruc" ? "Declaración" : "General",
+            "PEN",
+            r.total,
+            r.total_filtrado,
+          ],
+          ["Antigüedad desde la fecha de venta (Lima)"],
+          ["Cliente", "Documento", ...tramos, "Total", "Saldo a favor"],
+          ...r.clientes.map((c) => [
+            c.cliente + (c.cliente_id ? "" : " (sin cliente registrado)"),
+            c.documento,
+            ...c.tramos,
+            c.total,
+            c.saldo_favor,
+          ]),
+        ],
+        anchos: [42, 16, 16, 16, 16, 16, 16, 16],
+      },
+      {
+        nombre: "Ventas pendientes",
+        filas: [
+          [
+            "Venta",
+            "Cliente",
+            "Documento",
+            "Placa",
+            "Fecha Lima",
+            "Días",
+            "Tramo",
+            "Total PEN",
+            "Saldo PEN",
+          ],
+          ...r.ventas.map((v) => [
+            numeroVenta(v.numero),
+            v.cliente,
+            v.documento,
+            v.placa,
+            diaLima(new Date(v.registrada)),
+            v.dias,
+            tramos[v.tramo],
+            v.total,
+            v.saldo,
+          ]),
+        ],
+        anchos: [15, 40, 20, 14, 15, 10, 12, 16, 16],
+      },
+  ];
 }

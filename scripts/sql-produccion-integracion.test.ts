@@ -89,6 +89,7 @@ test("los paquetes de inventario y taller se aplican en secuencia y actualizan e
     { nombre: "emision-manual", hasta: "20261219100000" },
     { nombre: "cuentas-y-facturar", hasta: "20261220110000" },
     { nombre: "contabilidad", hasta: "20261223120000" },
+    { nombre: "reportes-programados", hasta: "20261223130000" },
   ];
   const base = "20261206000400";
   const diagnostico = readFileSync(
