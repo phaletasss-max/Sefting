@@ -3,7 +3,7 @@ import {randomUUID,createHash} from "node:crypto";
 import {z} from "zod";
 import {requireAccess} from "@/lib/sistema/auth";
 import {adminClient} from "@/lib/sistema/admin";
-import {configCorreo,correoValido,enviarPdfCotizacion} from "@/lib/sistema/correo-cotizacion";
+import {conectarCorreo,configCorreo,correoValido,enviarPdfCotizacion} from "@/lib/sistema/correo-cotizacion";
 import {respuestaPdfCotizacion} from "@/lib/sistema/pdf-cotizacion-servidor";
 import {armarMensaje} from "@/lib/sistema/plantillas";
 import {hoyLima} from "@/lib/sistema/seguimiento-cotizaciones";
@@ -28,10 +28,12 @@ export async function enviarCorreoCotizacion(_prev:{mensaje:string},form:FormDat
  const texto=armarMensaje(plantilla.data.cuerpo,{cliente:cl.data.nombre})+"\n\nAdjuntamos la cotización "+c.codigo+" · versión "+c.version+".";
  // Modo simulado: todo verificado (versión, contacto, plantilla y PDF), pero no se reserva ni envía.
  if(config.modo==="simulado")return {mensaje:"Simulación: se enviaría a "+d.data.correo+(config.copia?" con copia a "+config.copia:"")+" el PDF de "+Math.ceil(pdf.length/1024)+" KB ("+texto.length+" caracteres de mensaje). No se envió ningún correo."};
+ const conexion=await conectarCorreo(config);
+ if(!conexion)return {mensaje:"Gmail no aceptó la conexión. No se envió nada: revisa Configuración → Correo."};
  const id=randomUUID(),sha=createHash("sha256").update(pdf).digest("hex");
  const reserva=await servicio.rpc("reservar_correo_cotizacion_servicio",{p_id:id,p_cotizacion:c.id,p_actor:profile.id,p_revision:c.revision,p_correo:d.data.correo,p_sha256:sha});
  if(reserva.error||reserva.data!==id)return {mensaje:"No se reservó el envío. La versión o contacto puede haber cambiado, o ya existe un intento."};
- const proveedor=await enviarPdfCotizacion(config,{id,to:d.data.correo,codigo:c.codigo,version:c.version,text:texto,pdf});
+ const proveedor=await enviarPdfCotizacion(conexion,{id,to:d.data.correo,codigo:c.codigo,version:c.version,text:texto,pdf});
  const fin=await servicio.rpc("resolver_correo_cotizacion_servicio",{p_id:id,p_proveedor_id:proveedor});
  revalidatePath("/sistema/cotizaciones/"+c.id);
  if(fin.error||fin.data!==true)return {mensaje:"Resultado pendiente de conciliación. No repitas el envío."};

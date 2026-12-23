@@ -33,6 +33,12 @@ const secciones = [
       "Textos de WhatsApp y correo para el cliente: vehículo recibido, cotización lista, avance, listo para recoger y recordatorio.",
   },
   {
+    href: "/sistema/configuracion/correo",
+    titulo: "Correo (Gmail)",
+    detalle:
+      "Conecta el Gmail del negocio para enviar cotizaciones y comprobantes en PDF, y prueba la conexión.",
+  },
+  {
     href: "/sistema/configuracion/facturacion",
     titulo: "Facturación electrónica (SUNAT)",
     detalle:

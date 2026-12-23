@@ -11,6 +11,7 @@
     "catalogo:export": "node --experimental-strip-types scripts/export-catalogo.ts",
     "test": "node --experimental-strip-types --test scripts/*.test.ts",
     "import:legacy": "node --experimental-strip-types scripts/import-legacy.ts",
+    "gmail:conectar": "node --experimental-strip-types scripts/conectar-gmail.ts",
     "admin:crear": "node --experimental-strip-types scripts/crear-admin.ts"
   },
   "dependencies": {

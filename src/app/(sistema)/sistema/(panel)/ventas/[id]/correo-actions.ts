@@ -7,6 +7,7 @@ import { adminClient } from "@/lib/sistema/admin";
 import { requireAccess } from "@/lib/sistema/auth";
 import { bucketFiscal, rutaFiscal } from "@/lib/sistema/cpe/archivo-fiscal";
 import {
+  conectarCorreo,
   configCorreo,
   correoValido,
   enviarPdfComprobante,
@@ -82,6 +83,11 @@ export async function enviarCorreoComprobante(
     };
   if (!servicio)
     return error("Falta la clave de servicio para registrar el envío.");
+  const conexion = await conectarCorreo(config);
+  if (!conexion)
+    return error(
+      "Gmail no aceptó la conexión. No se envió nada: avisa al administrador.",
+    );
   const id = randomUUID(),
     sha = createHash("sha256").update(r.pdf).digest("hex");
   const reserva = await servicio.rpc("reservar_correo_comprobante_servicio", {
@@ -97,7 +103,7 @@ export async function enviarCorreoComprobante(
         ? `${reserva.error.message}.`
         : "No se reservó el envío. Revisa el estado antes de intentarlo de nuevo.",
     );
-  const proveedor = await enviarPdfComprobante(config, {
+  const proveedor = await enviarPdfComprobante(conexion, {
     id,
     to: d.data.correo,
     numeracion: numeracion,

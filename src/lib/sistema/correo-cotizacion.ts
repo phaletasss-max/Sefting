@@ -1,59 +1,209 @@
-import {z} from "zod";
-const correo=z.email().max(120).refine(s=>!/[\r\n,;<>]/.test(s));
-export const correoValido=correo;
-export const estadoCorreo=z.object({estado:z.enum(["reservado","aceptado","incierto"]),registrada:z.string(),resuelta:z.string().nullable()});
-// SEFTING_CORREO_MODO=simulado: arma y verifica el envío sin llamar al proveedor ni reservarlo.
+import { z } from "zod";
+import {
+  enviarGmail,
+  leerCredencialesGmail,
+  tokenGmail,
+  type CredencialesGmail,
+} from "./gmail.ts";
+
+const correo = z
+  .email()
+  .max(120)
+  .refine((s) => !/[\r\n,;<>"]/.test(s));
+export const correoValido = correo;
+export const estadoCorreo = z.object({
+  estado: z.enum(["reservado", "aceptado", "incierto"]),
+  registrada: z.string(),
+  resuelta: z.string().nullable(),
+});
+
+// SEFTING_CORREO_MODO: «gmail» (cuenta del negocio), «simulado» o vacío (Resend).
+// Simulado arma y verifica el envío sin llamar al proveedor ni reservarlo.
 // SEFTING_CORREO_COPIA: buzón de archivo (el Gmail que designe el negocio) en copia oculta.
-export type ConfigCorreo={modo:"resend";from:string;key:string;copia:string|null}|{modo:"simulado";from:string;key:null;copia:string|null};
-export function configCorreo(env:Record<string,string|undefined>):ConfigCorreo|null{
- if(env.SEFTING_CORREO_HABILITADO!=="1")return null;
- const from=correo.safeParse(env.SEFTING_CORREO_FROM);
- if(!from.success)return null;
- let copia:string|null=null;
- if(env.SEFTING_CORREO_COPIA){
-  const c=correo.safeParse(env.SEFTING_CORREO_COPIA);
-  if(!c.success)return null;
-  copia=c.data;
- }
- if(env.SEFTING_CORREO_MODO==="simulado")return {modo:"simulado",from:from.data,key:null,copia};
- const key=env.SEFTING_CORREO_API_KEY;
- if(!key||!/^re_[A-Za-z0-9_-]{8,200}$/.test(key))return null;
- return {modo:"resend",from:from.data,key,copia};
+export type ConfigCorreo =
+  | { modo: "resend"; from: string; key: string; copia: string | null }
+  | { modo: "simulado"; from: string; key: null; copia: string | null }
+  | {
+      modo: "gmail";
+      from: string;
+      key: null;
+      copia: string | null;
+      gmail: CredencialesGmail;
+      /** Lo agrega `conectarCorreo`; sin él no se envía. */
+      token?: string;
+    };
+
+export function configCorreo(
+  env: Record<string, string | undefined>,
+): ConfigCorreo | null {
+  if (env.SEFTING_CORREO_HABILITADO !== "1") return null;
+  const from = correo.safeParse(env.SEFTING_CORREO_FROM);
+  if (!from.success) return null;
+  let copia: string | null = null;
+  if (env.SEFTING_CORREO_COPIA) {
+    const c = correo.safeParse(env.SEFTING_CORREO_COPIA);
+    if (!c.success) return null;
+    copia = c.data;
+  }
+  if (env.SEFTING_CORREO_MODO === "simulado")
+    return { modo: "simulado", from: from.data, key: null, copia };
+  if (env.SEFTING_CORREO_MODO === "gmail") {
+    const gmail = leerCredencialesGmail(env);
+    return gmail && { modo: "gmail", from: from.data, key: null, copia, gmail };
+  }
+  const key = env.SEFTING_CORREO_API_KEY;
+  if (!key || !/^re_[A-Za-z0-9_-]{8,200}$/.test(key)) return null;
+  return { modo: "resend", from: from.data, key, copia };
 }
-export async function enviarPdfCotizacion(config:ConfigCorreo,d:{id:string;to:string;codigo:string;version:number;text:string;pdf:Uint8Array},transport:typeof fetch=fetch){
- const id=z.uuid().safeParse(d.id);
- if(!id.success||!correo.safeParse(d.to).success||!/^COT-\d+$/.test(d.codigo)||!Number.isSafeInteger(d.version)||d.version<1||
- !d.text.trim()||d.text.length>2000||d.pdf.length<5||d.pdf.length>5*1024*1024||Buffer.from(d.pdf.subarray(0,5)).toString()!=="%PDF-")return null;
- if(config.modo!=="resend")return null;
- try{
-  const res=await transport("https://api.resend.com/emails",{
-    method:"POST",headers:{"Authorization":"Bearer "+config.key,"Content-Type":"application/json","Idempotency-Key":"sefting-cotizacion/"+id.data},
-    redirect:"error",cache:"no-store",signal:AbortSignal.timeout(10000),
-    body:JSON.stringify({from:config.from,to:[d.to],...(config.copia&&config.copia!==d.to?{bcc:[config.copia]}:{}),subject:d.codigo+" · versión "+d.version,text:d.text,
-      attachments:[{filename:d.codigo+"-v"+d.version+".pdf",content:Buffer.from(d.pdf).toString("base64")}]})
-  });
-  if(!res.ok)return null;
-  const p=z.object({id:z.uuid()}).safeParse(await res.json());
-  return p.success?p.data.id:null;
- }catch{return null;}
+
+/**
+ * Comprueba la conexión antes de reservar el envío: si Google rechaza el permiso, no se
+ * gasta el intento de esa cotización o comprobante. Nulo si no hay conexión.
+ */
+export async function conectarCorreo(
+  config: ConfigCorreo,
+  transport: typeof fetch = fetch,
+): Promise<ConfigCorreo | null> {
+  if (config.modo !== "gmail") return config;
+  const token = await tokenGmail(config.gmail, transport);
+  return token ? { ...config, token } : null;
+}
+
+type Envio = {
+  id: string;
+  /** Prefijo de la clave que evita duplicados en Resend. */
+  clase: "cotizacion" | "comprobante";
+  to: string;
+  asunto: string;
+  text: string;
+  archivo: string;
+  pdf: Uint8Array;
+};
+
+async function enviarPdf(
+  config: ConfigCorreo,
+  d: Envio,
+  transport: typeof fetch,
+) {
+  if (
+    !z.uuid().safeParse(d.id).success ||
+    !correo.safeParse(d.to).success ||
+    !d.text.trim() ||
+    d.text.length > 2000 ||
+    d.pdf.length < 5 ||
+    d.pdf.length > 5 * 1024 * 1024 ||
+    Buffer.from(d.pdf.subarray(0, 5)).toString() !== "%PDF-"
+  )
+    return null;
+  if (config.modo === "gmail")
+    return config.token
+      ? enviarGmail(
+          config.token,
+          {
+            id: d.id,
+            from: config.from,
+            to: d.to,
+            copia: config.copia,
+            asunto: d.asunto,
+            texto: d.text,
+            adjunto: {
+              nombre: d.archivo,
+              tipo: "application/pdf",
+              datos: d.pdf,
+            },
+          },
+          transport,
+        )
+      : null;
+  if (config.modo !== "resend") return null;
+  try {
+    const res = await transport("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + config.key,
+        "Content-Type": "application/json",
+        "Idempotency-Key": `sefting-${d.clase}/${d.id}`,
+      },
+      redirect: "error",
+      cache: "no-store",
+      signal: AbortSignal.timeout(10000),
+      body: JSON.stringify({
+        from: config.from,
+        to: [d.to],
+        ...(config.copia && config.copia !== d.to
+          ? { bcc: [config.copia] }
+          : {}),
+        subject: d.asunto,
+        text: d.text,
+        attachments: [
+          {
+            filename: d.archivo,
+            content: Buffer.from(d.pdf).toString("base64"),
+          },
+        ],
+      }),
+    });
+    if (!res.ok) return null;
+    const p = z.object({ id: z.uuid() }).safeParse(await res.json());
+    return p.success ? p.data.id : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function enviarPdfCotizacion(
+  config: ConfigCorreo,
+  d: {
+    id: string;
+    to: string;
+    codigo: string;
+    version: number;
+    text: string;
+    pdf: Uint8Array;
+  },
+  transport: typeof fetch = fetch,
+) {
+  if (
+    !/^COT-\d+$/.test(d.codigo) ||
+    !Number.isSafeInteger(d.version) ||
+    d.version < 1
+  )
+    return null;
+  return enviarPdf(
+    config,
+    {
+      ...d,
+      clase: "cotizacion",
+      asunto: `${d.codigo} · versión ${d.version}`,
+      archivo: `${d.codigo}-v${d.version}.pdf`,
+    },
+    transport,
+  );
 }
 
 // PT-26.3: comprobante aceptado (boleta o factura) al correo registrado del cliente.
-export async function enviarPdfComprobante(config:ConfigCorreo,d:{id:string;to:string;numeracion:string;tipo:"boleta"|"factura";text:string;pdf:Uint8Array},transport:typeof fetch=fetch){
- const id=z.uuid().safeParse(d.id);
- if(!id.success||!correo.safeParse(d.to).success||!/^(?:[BF][A-Z0-9]{3}|E\d{3}|EB\d{2})-\d{1,8}$/.test(d.numeracion)||
- !d.text.trim()||d.text.length>2000||d.pdf.length<5||d.pdf.length>5*1024*1024||Buffer.from(d.pdf.subarray(0,5)).toString()!=="%PDF-")return null;
- if(config.modo!=="resend")return null;
- const nombre=d.tipo==="factura"?"Factura electrónica":"Boleta de venta electrónica";
- try{
-  const res=await transport("https://api.resend.com/emails",{
-    method:"POST",headers:{"Authorization":"Bearer "+config.key,"Content-Type":"application/json","Idempotency-Key":"sefting-comprobante/"+id.data},
-    redirect:"error",cache:"no-store",signal:AbortSignal.timeout(10000),
-    body:JSON.stringify({from:config.from,to:[d.to],...(config.copia&&config.copia!==d.to?{bcc:[config.copia]}:{}),subject:nombre+" "+d.numeracion,text:d.text,
-      attachments:[{filename:d.numeracion+".pdf",content:Buffer.from(d.pdf).toString("base64")}]})
-  });
-  if(!res.ok)return null;
-  const p=z.object({id:z.uuid()}).safeParse(await res.json());
-  return p.success?p.data.id:null;
- }catch{return null;}
+export async function enviarPdfComprobante(
+  config: ConfigCorreo,
+  d: {
+    id: string;
+    to: string;
+    numeracion: string;
+    tipo: "boleta" | "factura";
+    text: string;
+    pdf: Uint8Array;
+  },
+  transport: typeof fetch = fetch,
+) {
+  if (!/^(?:[BF][A-Z0-9]{3}|E\d{3}|EB\d{2})-\d{1,8}$/.test(d.numeracion))
+    return null;
+  return enviarPdf(
+    config,
+    {
+      ...d,
+      clase: "comprobante",
+      asunto: `${d.tipo === "factura" ? "Factura electrónica" : "Boleta de venta electrónica"} ${d.numeracion}`,
+      archivo: `${d.numeracion}.pdf`,
+    },
+    transport,
+  );
 }
