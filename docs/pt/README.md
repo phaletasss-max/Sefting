@@ -2,7 +2,7 @@
 
 Fecha: 2026-12-14 · Estándar que los origina: [ESTANDAR_ERP.md](../ESTANDAR_ERP.md) · Avance por módulo: [PLAN_ERP.md](../PLAN_ERP.md) · Reglas del repositorio: [AGENTS.md](../../AGENTS.md)
 
-Hay **32 planes de trabajo** (PT-01 a PT-32), con **111 partes** en total. **15 PT están terminados en `main`** y 72 de las 111 partes están cerradas formalmente (64.86 %, redondeado a 65 %). El avance técnico construido se mide por separado en [ESTADO.md](../ESTADO.md): backend 92 % y frontend 91 %; no equivale a aceptación formal. Los paquetes pendientes de aplicación están en [SQL_PENDIENTES.md](../SQL_PENDIENTES.md).
+Hay **33 planes de trabajo** (PT-01 a PT-33), con **116 partes** en total. Los porcentajes de este párrafo cuentan las 111 partes anteriores a PT-33. **15 PT están terminados en `main`** y 72 de las 111 partes están cerradas formalmente (64.86 %, redondeado a 65 %). El avance técnico construido se mide por separado en [ESTADO.md](../ESTADO.md): backend 92 % y frontend 91 %; no equivale a aceptación formal. Los paquetes pendientes de aplicación están en [SQL_PENDIENTES.md](../SQL_PENDIENTES.md).
 
 Cada PT es un archivo. Cada parte de un PT es el trabajo de una sesión: se programa, se prueba y se valida sola, con su propio commit.
 
@@ -29,6 +29,7 @@ El taller necesita primero lo que mueve el dinero y los documentos: **cotizació
 4. **Ventas:** PT-09.1 (ventas suspendidas).
 5. **Compras:** PT-08.1 (orden de compra con aprobación) → PT-08.4 (CxP manual e historial de precios).
 6. **Régimen tributario:** PT-32.1 → 32.2 → 32.3 → 32.4 → 32.5.
+7. **Contabilidad:** PT-33.1 → 33.2 → 33.3 → 33.4 → 33.5.
 
 Las partes de estos PT que dependen del kardex valorizado (PT-08.2, 08.3, 09.2 y 09.3) se hacen en la Fase 2, después de PT-01.3.
 
@@ -77,6 +78,7 @@ Dentro de cada fase, una parte solo se empieza si las de su línea «Depende de�
 | [PT-30 · App del mecánico](PT-30-app-del-mecanico.md)                                             | 5     |      2 |   0 | 🟨     |
 | [PT-31 · Rol de almacén](PT-31-rol-de-almacen-listo.md)                                           | 5     |      1 |   1 | ✅     |
 | [PT-32 · Régimen tributario en todo el ERP](PT-32-regimen-tributario-listo.md)                    | 1     |      5 |   5 | ✅     |
+| [PT-33 · Contabilidad y reportes para el contador](PT-33-contabilidad.md)                         | 1     |      5 |   0 | 🟨     |
 
 Estados: ⬜ pendiente · 🟨 en curso · ✅ listo · ⏸ en espera de una decisión del negocio
 

@@ -10,6 +10,7 @@ import {
   BarChart3,
   BookOpen,
   Boxes,
+  Calculator,
   ClipboardList,
   FileCheck2,
   FileSignature,
@@ -46,6 +47,7 @@ const iconos: Record<string, LucideIcon> = {
   facturacion: FileCheck2,
   declaracion: Scale,
   caja: Wallet,
+  contabilidad: Calculator,
   reportes: BarChart3,
   seguridad: ShieldCheck,
   regimen: Landmark,
@@ -105,6 +107,7 @@ export default async function Panel({
                   (profile.rol === "admin" ||
                     (profile.rol === "almacen" && id === "compras") ||
                     ![
+                      "contabilidad",
                       "seguridad",
                       "configuracion",
                       "compras",

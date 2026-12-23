@@ -15,6 +15,7 @@ Este documento reemplaza a los cortes anteriores de avance. El detalle de cada p
 
 ### Trabajo técnico posterior al corte
 
+- PT-33 (2026-12-23): contabilidad completa en código con `aplicar-produccion-contabilidad.sql` (3 migraciones) **pendiente de aplicar**. Detalle y puntos por confirmar con el contador en [pt/PT-33-contabilidad.md](pt/PT-33-contabilidad.md).
 - PT-20: la pantalla de historial de firmas consulta en una sola RPC el estado de archivo de hasta 50 firmas, en lugar de lanzar una consulta por cada firma. La RPC devuelve únicamente metadatos; los bytes PDF siguen protegidos por la ruta individual autenticada.
 - La migración y el paquete SQL de producción están en `main`, con prueba PGlite de metadatos vacíos, archivo confirmado y denegación al rol mecánico. No se aplican a producción sin autorización explícita.
 - Este cambio mejora el rendimiento y cobertura de pruebas; no modifica por sí mismo el porcentaje global de frontend/backend hasta validar el ciclo completo en producción.

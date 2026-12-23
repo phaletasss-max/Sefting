@@ -64,6 +64,8 @@ La auditoría del 2026-12-04 estimó un avance ponderado de ~59 %, con peso dobl
 
 **Régimen tributario (PT-32, completo en código):** historial y parámetros por año, comprobantes permitidos, alerta de topes en el dashboard, Registro de Ventas y de Compras exportables y obligaciones del régimen. Los valores los confirma el contador antes de usarlos. Ventas suspendidas guardadas en la base (PT-09.1); compras con aprobación sobre tope (PT-08.1) y CxP manual con historial de costos (PT-08.4).
 
+**Contabilidad (PT-33, construida; falta aplicarla en producción y la revisión del contador):** asientos automáticos, libro diario y mayor, balance de comprobación, estados financieros, clasificación de gastos, asientos manuales, cierre de mes, paquete en Excel y borrador del PLE. Tablas con filtros, columnas y exportación en Contabilidad, Declaración y Registros.
+
 ## Historial de avances al 2026-12-04
 
 En rama de desarrollo: inspección gráfica de 11 zonas, tipo y nota por daño; historial independiente de ingreso/salida, PDF con mapa, descarga y plantillas manuales. Las 26 pruebas, typecheck, lint y build pasaron. Se generó y probó `supabase/aplicar-produccion-actas-danos.sql`. No se incrementa el porcentaje del taller ni se declara terminado el PT hasta revisar visualmente el formulario/PDF; faltan fotos, firmas táctiles y la puesta en producción. No ejecutar la publicación antes de aplicar el SQL.
