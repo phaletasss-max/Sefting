@@ -20,7 +20,13 @@ export type Linea = Producto & { cantidad: string; costo: string };
 const idLinea = (producto: Producto) =>
   JSON.stringify([producto.producto_id, producto.almacen]);
 
-export function FormularioProveedor({ solicitud }: { solicitud: string }) {
+export function FormularioProveedor({
+  solicitud,
+  iniciales,
+}: {
+  solicitud: string;
+  iniciales?: { nombre: string; ruc: string };
+}) {
   const [id] = useState(solicitud);
   const [estado, action, pending] = useActionState(crearProveedor, {
     error: "",
@@ -30,7 +36,13 @@ export function FormularioProveedor({ solicitud }: { solicitud: string }) {
       <input type="hidden" name="id" value={id} />
       <label>
         Nombre o razón social{" "}
-        <input name="nombre" required minLength={2} maxLength={120} />
+        <input
+          name="nombre"
+          required
+          minLength={2}
+          maxLength={120}
+          defaultValue={iniciales?.nombre}
+        />
       </label>
       <label>
         RUC{" "}
@@ -40,6 +52,7 @@ export function FormularioProveedor({ solicitud }: { solicitud: string }) {
           autoComplete="off"
           pattern="[0-9]{11}"
           maxLength={11}
+          defaultValue={iniciales?.ruc}
         />
       </label>
       <label>

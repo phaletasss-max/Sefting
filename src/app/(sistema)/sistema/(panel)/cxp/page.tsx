@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Plus } from "lucide-react";
 import { z } from "zod";
 import { Desplegable, FilaEditable } from "@/components/sistema/desplegable";
+import { TablaDatos } from "@/components/sistema/tabla-datos";
 import { requireAccess } from "@/lib/sistema/auth";
 import { dateTime, sol } from "@/lib/sistema/taller";
 import { ConciliacionProveedor } from "./conciliacion-proveedor";
@@ -94,6 +95,11 @@ export default async function CuentasPorPagar({
             Ver compras
           </Link>
         )}
+        {admin && (
+          <Link href="/sistema/cxp/xml" className="btn">
+            Leer factura XML
+          </Link>
+        )}
         <a
           className="btn btn-outline"
           href={"/sistema/cxp/exportar?estado=" + estado}
@@ -182,6 +188,49 @@ export default async function CuentasPorPagar({
           </nav>
         )}
       </section>
+      {resumen && resumen.filas.length > 0 && (
+        <section className="erp-panel erp-card">
+          <h2>Todas en una tabla</h2>
+          <TablaDatos
+            id="cuentas-por-pagar"
+            titulo="Cuentas por pagar"
+            archivo={`sefting-cuentas-por-pagar-${hoy}`}
+            columnas={[
+              { id: "referencia", titulo: "Cuenta", enlace: "ruta" },
+              { id: "acreedor", titulo: "Acreedor", ancho: 36 },
+              { id: "concepto", titulo: "Concepto", ancho: 36 },
+              { id: "origen", titulo: "Origen", tipo: "opcion" },
+              { id: "fecha", titulo: "Fecha", tipo: "fecha", oculta: true },
+              { id: "vence", titulo: "Vence", tipo: "fecha" },
+              { id: "total", titulo: "Total", tipo: "dinero", total: true },
+              { id: "pagado", titulo: "Pagado", tipo: "dinero", total: true },
+              { id: "saldo", titulo: "Saldo", tipo: "dinero", total: true },
+            ]}
+            filas={resumen.filas.map((f) => ({
+              referencia: f.referencia,
+              acreedor: f.acreedor,
+              concepto: f.concepto,
+              origen: f.anulada
+                ? "Anulada"
+                : f.origen === "compra"
+                  ? "Compra"
+                  : "Sin compra",
+              fecha: f.fecha,
+              vence: f.vence,
+              total: f.total,
+              pagado: f.pagado,
+              saldo: f.saldo,
+              ruta: f.origen === "compra" ? `/sistema/compras/${f.id}#pagos` : null,
+            }))}
+          />
+          {resumen.cantidad > resumen.filas.length && (
+            <p className="erp-muted text-sm">
+              Se muestran las primeras {resumen.filas.length} de{" "}
+              {resumen.cantidad}.
+            </p>
+          )}
+        </section>
+      )}
       {admin && <ConciliacionProveedor client={client} />}
       <section className="erp-panel erp-card" id="manuales">
         <h2>Cuentas sin compra</h2>

@@ -21,15 +21,18 @@ export function FormularioCxpManual({
   solicitud,
   proveedores,
   hoy,
+  iniciales,
 }: {
   solicitud: string;
   proveedores: { id: string; nombre: string }[];
   hoy: string;
+  /** Datos leídos de la factura XML del proveedor. */
+  iniciales?: EstadoCxp["valores"];
 }) {
   const [id] = useState(solicitud);
   const inicial: EstadoCxp = {
     error: "",
-    valores: {
+    valores: iniciales ?? {
       proveedor: "",
       acreedor: "",
       concepto: "",

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { Desplegable } from "@/components/sistema/desplegable";
+import { TablaColumnas } from "@/components/sistema/tabla-columnas";
 import { requireAccess } from "@/lib/sistema/auth";
 import { misPermisos } from "@/lib/sistema/acceso-accion";
 import { dateTime } from "@/lib/sistema/taller";
@@ -204,34 +205,46 @@ export default async function Kardex({
             No se pudo consultar el Kardex.
           </p>
         ) : filas.length ? (
-          <div className="erp-table-wrap mt-4">
-            <table className="erp-table">
-              <thead>
-                <tr>
-                  <th scope="col">Fecha</th>
-                  <th scope="col">Repuesto</th>
-                  <th scope="col">Almacén</th>
-                  <th scope="col">Tipo</th>
-                  <th scope="col">Variación</th>
-                  <th scope="col">Referencia</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filas.slice(0, 25).map((fila) => (
-                  <tr key={fila.id}>
-                    <td>{dateTime.format(new Date(fila.registrado))}</td>
-                    <td>{fila.producto}</td>
-                    <td>{etiquetaAlmacen(fila.almacen)}</td>
-                    <td>{tipos[fila.tipo]}</td>
-                    <td>
-                      {variacion.format(fila.variacion)} {fila.unidad}
-                    </td>
-                    <td>{fila.referencia}</td>
+          <TablaColumnas
+            id="kardex"
+            columnas={[
+              "Fecha",
+              "Repuesto",
+              "Almacén",
+              "Tipo",
+              "Variación",
+              "Referencia",
+            ]}
+          >
+            <div className="erp-table-wrap mt-4">
+              <table className="erp-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Fecha</th>
+                    <th scope="col">Repuesto</th>
+                    <th scope="col">Almacén</th>
+                    <th scope="col">Tipo</th>
+                    <th scope="col">Variación</th>
+                    <th scope="col">Referencia</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {filas.slice(0, 25).map((fila) => (
+                    <tr key={fila.id}>
+                      <td>{dateTime.format(new Date(fila.registrado))}</td>
+                      <td>{fila.producto}</td>
+                      <td>{etiquetaAlmacen(fila.almacen)}</td>
+                      <td>{tipos[fila.tipo]}</td>
+                      <td>
+                        {variacion.format(fila.variacion)} {fila.unidad}
+                      </td>
+                      <td>{fila.referencia}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </TablaColumnas>
         ) : (
           <p>Sin movimientos para este filtro.</p>
         )}
