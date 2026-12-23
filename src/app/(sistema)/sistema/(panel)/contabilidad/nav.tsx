@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 const secciones = [
   ["", "Resumen y cierre"],
   ["estados", "Estados financieros"],
+  ["comparativo", "Comparativo"],
   ["balance", "Comprobación"],
   ["diario", "Diario"],
   ["mayor", "Mayor"],

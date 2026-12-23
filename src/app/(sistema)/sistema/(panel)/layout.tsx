@@ -18,6 +18,7 @@ import {
   HandCoins,
   Landmark,
   LayoutDashboard,
+  ListTodo,
   LogOut,
   PackageSearch,
   ReceiptText,
@@ -35,6 +36,7 @@ import { AppMecanico } from "../app-mecanico";
 
 const iconos: Record<string, LucideIcon> = {
   dashboard: LayoutDashboard,
+  pendientes: ListTodo,
   cotizaciones: ClipboardList,
   ventas: ReceiptText,
   clientes: UsersRound,

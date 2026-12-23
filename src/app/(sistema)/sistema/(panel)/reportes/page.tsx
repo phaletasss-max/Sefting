@@ -1,11 +1,29 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAccess } from "@/lib/sistema/auth";
+import { centroReportes } from "@/lib/sistema/centro-reportes";
+import { diaLima } from "@/lib/sistema/cxc";
+import {
+  nombrePeriodo,
+  periodoActualLima,
+  periodoElegido,
+} from "@/lib/sistema/regimen";
 import { labels, states } from "@/lib/sistema/taller";
 
-export default async function Reports() {
+/** PT-35.1: todos los reportes en un solo lugar, con un solo selector de mes. */
+export default async function Reports({
+  searchParams,
+}: {
+  searchParams: Promise<{ periodo?: string | string[] }>;
+}) {
   const { client, profile } = await requireAccess();
   if (profile.rol === "mecanico") notFound();
+  const pedido = (await searchParams).periodo;
+  const actual = periodoActualLima();
+  const periodo = periodoElegido(
+    typeof pedido === "string" ? pedido : undefined,
+    actual,
+  );
   const totals = await Promise.all(
     states.map((estado) =>
       client
@@ -15,72 +33,113 @@ export default async function Reports() {
     ),
   );
   const unavailable = totals.some((total) => total.error);
-  const empty = !unavailable && totals.every((total) => total.count === 0);
-  const canRegisterVisit = ["admin", "vendedor"].includes(profile.rol);
+  const admin = profile.rol === "admin";
+  const cuentas = admin
+    ? await client.from("cuentas_contables").select("codigo").limit(1)
+    : null;
+  const grupos = centroReportes(
+    periodo,
+    profile.rol,
+    diaLima(new Date()),
+    !["PGRST205", "42P01"].includes(cuentas?.error?.code ?? ""),
+  );
   return (
     <>
       <header className="erp-section-header">
         <div>
           <p className="erp-label">GESTIÓN</p>
-          <h1>Reporte del taller</h1>
-          <p>Visitas registradas por estado.</p>
+          <h1>Reportes</h1>
+          <p className="erp-muted">
+            Elige el mes y descarga. Mes elegido: {nombrePeriodo(periodo)}.
+          </p>
         </div>
-        <nav className="erp-barra" aria-label="Otros reportes">
-          <Link href="/sistema/taller#tablero" className="btn btn-outline">
-            Ver tablero del taller
-          </Link>
-          {["admin", "caja"].includes(profile.rol) && (
-            <Link
-              href="/sistema/reportes/registros"
-              className="btn btn-outline"
-            >
-              Registro de Ventas y de Compras
-            </Link>
-          )}
-          {profile.rol === "admin" && (
-            <Link href="/sistema/reportes/gerencia" className="btn">
-              Reportes gerenciales de ventas
-            </Link>
-          )}
-        </nav>
+        <form className="erp-form erp-inline-form" method="get">
+          <label>
+            Mes{" "}
+            <input
+              key={periodo}
+              type="month"
+              name="periodo"
+              defaultValue={periodo}
+              min="2000-01"
+              max={actual}
+              required
+            />
+          </label>
+          <button className="btn btn-outline">Ver</button>
+        </form>
       </header>
-      {unavailable && (
-        <p className="erp-notice" role="alert">
-          No se pudo consultar uno de los totales.
+      {admin && (
+        <p className="erp-notice mb-5">
+          Los reportes también pueden llegar solos por correo.{" "}
+          <Link className="underline" href="/sistema/reportes/programados">
+            Programar envíos
+          </Link>
         </p>
       )}
-      {empty && (
-        <div className="erp-notice">
-          <p>No hay visitas visibles para tu cuenta.</p>
-          {canRegisterVisit && (
-            <p>
-              <Link href="/sistema/taller#vehiculos" className="underline">
-                Buscar un vehículo para registrar su ingreso
-              </Link>
-              {" o "}
-              <Link
-                href="/sistema/taller?registro=1#registro-vehiculo"
-                className="underline"
+      {grupos.map((g) => (
+        <section key={g.titulo} className="erp-panel erp-card mb-5">
+          <h2>{g.titulo}</h2>
+          <p className="erp-muted text-sm">{g.nota}</p>
+          <ul className="erp-filas">
+            {g.reportes.map((r) => (
+              <li
+                key={r.titulo}
+                className="py-3 flex flex-wrap items-center justify-between gap-3"
               >
-                dar de alta un vehículo
-              </Link>
-              .
-            </p>
-          )}
+                <div>
+                  {r.ruta ? (
+                    <Link className="underline" href={r.ruta}>
+                      <strong>{r.titulo}</strong>
+                    </Link>
+                  ) : (
+                    <strong>{r.titulo}</strong>
+                  )}
+                  <p className="erp-muted text-sm">{r.detalle}</p>
+                </div>
+                <div className="erp-barra">
+                  {r.formatos.map((f) => (
+                    <a
+                      key={f.nombre}
+                      className="btn btn-outline"
+                      href={f.href}
+                      aria-label={`Descargar ${r.titulo} en ${f.nombre}`}
+                      download
+                    >
+                      {f.nombre}
+                    </a>
+                  ))}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+      <section className="erp-panel erp-card mb-5">
+        <div className="erp-barra justify-between">
+          <h2>Taller ahora</h2>
+          <Link href="/sistema/taller#tablero" className="btn btn-outline">
+            Ver tablero
+          </Link>
         </div>
-      )}
-      <dl className="erp-kpis">
-        {states.map((state, index) => (
-          <div key={state} className="erp-panel erp-kpi">
-            <dt>{labels[state]}</dt>
-            <dd className="erp-kpi-valor">
-              {totals[index].count?.toLocaleString("es-PE") ?? "Sin datos"}
-            </dd>
-          </div>
-        ))}
-      </dl>
-      {profile.rol === "admin" && (
-        <section className="erp-panel erp-card mt-5">
+        {unavailable && (
+          <p className="erp-notice" role="alert">
+            No se pudo consultar uno de los totales.
+          </p>
+        )}
+        <dl className="erp-kpis mt-4">
+          {states.map((state, index) => (
+            <div key={state} className="erp-panel erp-kpi">
+              <dt>{labels[state]}</dt>
+              <dd className="erp-kpi-valor">
+                {totals[index].count?.toLocaleString("es-PE") ?? "Sin datos"}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+      {admin && (
+        <section className="erp-panel erp-card">
           <h2>Inventario mensual · revisión 12.1 y 13.1</h2>
           <p>
             Excel de revisión para contabilidad, no apto para envío al PLE.

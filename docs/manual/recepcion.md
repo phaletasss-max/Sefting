@@ -2,7 +2,7 @@
 
 Volver al [índice del manual](README.md).
 
-Tu menú: Dashboard, Cotizaciones de servicio, Ventas, Clientes, Taller y vehículos, Existencias, Repuestos e insumos, Servicios y Reporte del taller.
+Tu menú: Dashboard, Por hacer, Cotizaciones de servicio, Ventas, Clientes, Taller y vehículos, Existencias, Repuestos e insumos, Servicios y Reportes.
 
 ## 1. Recibir un vehículo
 

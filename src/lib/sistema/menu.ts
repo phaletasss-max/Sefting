@@ -1,5 +1,6 @@
 export const menu = [
   ["dashboard", "Dashboard", "Operación"],
+  ["pendientes", "Por hacer", "Operación"],
   ["cotizaciones", "Cotizaciones de servicio", "Operación"],
   ["ventas", "Ventas", "Operación"],
   ["clientes", "Clientes", "Operación"],
@@ -13,7 +14,7 @@ export const menu = [
   ["declaracion", "General y declaración", "Finanzas"],
   ["caja", "Caja y tesorería", "Finanzas"],
   ["contabilidad", "Contabilidad", "Finanzas"],
-  ["reportes", "Reporte del taller", "Gestión"],
+  ["reportes", "Reportes", "Gestión"],
   ["promociones", "Promociones", "Finanzas"],
   ["seguridad", "Seguridad y auditoría", "Sistema"],
   ["regimen", "Régimen tributario", "Sistema"],
@@ -22,6 +23,7 @@ export const menu = [
 
 /** Módulos del rol almacén (PT-31.1): stock, productos y recepción de compras, sin dinero. */
 export const modulosAlmacen = new Set<string>([
+  "pendientes",
   "inventario",
   "productos",
   "compras",
@@ -32,6 +34,7 @@ export function rutaPermitidaAlmacen(ruta: string) {
   const dentro = (base: string) => ruta === base || ruta.startsWith(base + "/");
   return (
     [
+      "/sistema/pendientes",
       "/sistema/inventario",
       "/sistema/productos",
       "/sistema/compras",
@@ -42,6 +45,7 @@ export function rutaPermitidaAlmacen(ruta: string) {
 
 export const modulosHabilitados = new Set<string>([
   "dashboard",
+  "pendientes",
   "cotizaciones",
   "ventas",
   "clientes",
