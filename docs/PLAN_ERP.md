@@ -66,6 +66,8 @@ La auditoría del 2026-12-04 estimó un avance ponderado de ~59 %, con peso dobl
 
 **Contabilidad (PT-33, construida; falta aplicarla en producción y la revisión del contador):** asientos automáticos, libro diario y mayor, balance de comprobación, estados financieros, clasificación de gastos, asientos manuales, cierre de mes, paquete en Excel y borrador del PLE. Tablas con filtros, columnas y exportación en Contabilidad, Declaración y Registros.
 
+**Automatización (PT-34 a PT-38, 22 partes):** Gmail, reportes automáticos, pendientes, contabilidad asistida y comodidad. Orden y dependencias en [pt/README.md](pt/README.md#fase-6--automatización-pedido-del-2026-12-23). Construido: el envío por Gmail (PT-34.1), sin conectar todavía.
+
 ## Historial de avances al 2026-12-04
 
 En rama de desarrollo: inspección gráfica de 11 zonas, tipo y nota por daño; historial independiente de ingreso/salida, PDF con mapa, descarga y plantillas manuales. Las 26 pruebas, typecheck, lint y build pasaron. Se generó y probó `supabase/aplicar-produccion-actas-danos.sql`. No se incrementa el porcentaje del taller ni se declara terminado el PT hasta revisar visualmente el formulario/PDF; faltan fotos, firmas táctiles y la puesta en producción. No ejecutar la publicación antes de aplicar el SQL.

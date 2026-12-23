@@ -2,7 +2,7 @@
 
 Fecha: 2026-12-14 · Estándar que los origina: [ESTANDAR_ERP.md](../ESTANDAR_ERP.md) · Avance por módulo: [PLAN_ERP.md](../PLAN_ERP.md) · Reglas del repositorio: [AGENTS.md](../../AGENTS.md)
 
-Hay **33 planes de trabajo** (PT-01 a PT-33), con **116 partes** en total. Los porcentajes de este párrafo cuentan las 111 partes anteriores a PT-33. **15 PT están terminados en `main`** y 72 de las 111 partes están cerradas formalmente (64.86 %, redondeado a 65 %). El avance técnico construido se mide por separado en [ESTADO.md](../ESTADO.md): backend 92 % y frontend 91 %; no equivale a aceptación formal. Los paquetes pendientes de aplicación están en [SQL_PENDIENTES.md](../SQL_PENDIENTES.md).
+Hay **38 planes de trabajo** (PT-01 a PT-38), con **141 partes** en total según la tabla. Los porcentajes de este párrafo son del corte del 2026-12-19, sobre 111 partes. **15 PT están terminados en `main`** y 72 de las 111 partes están cerradas formalmente (64.86 %, redondeado a 65 %). El avance técnico construido se mide por separado en [ESTADO.md](../ESTADO.md): backend 92 % y frontend 91 %; no equivale a aceptación formal. Los paquetes pendientes de aplicación están en [SQL_PENDIENTES.md](../SQL_PENDIENTES.md).
 
 Cada PT es un archivo. Cada parte de un PT es el trabajo de una sesión: se programa, se prueba y se valida sola, con su propio commit.
 
@@ -39,6 +39,25 @@ Las partes de estos PT que dependen del kardex valorizado (PT-08.2, 08.3, 09.2 y
 - **Fase 3 · Taller:** PT-21 → PT-16 → PT-22 → PT-23 → PT-27 → PT-17.
 - **Fase 4 · Cliente y comunicación:** PT-24 → PT-25 → PT-26.
 - **Fase 5 · Administración y plataforma:** PT-11, PT-12, PT-13, PT-14, PT-15.1, PT-18, PT-29, PT-30, PT-31 y PT-19 (en espera de que el negocio confirme si vende al crédito).
+
+### Fase 6 · Automatización (pedido del 2026-12-23)
+
+Reportes automáticos, Gmail, avisos y trabajo de contador. Por decisión del negocio, **Supabase va al final**: primero lo que funciona con la base actual.
+
+| Orden | Partes | Resultado | Supabase |
+| ----: | ------ | --------- | -------- |
+| 1 | PT-34.1 | Gmail conectado para cotizaciones y comprobantes | No |
+| 2 | PT-35.1 → 36.1 | Centro de reportes y bandeja «Por hacer» | No |
+| 3 | PT-37.1 → 37.5 | Leer facturas XML y flujo de caja proyectado | No |
+| 4 | PT-38.1 | Columnas en todos los listados | No |
+| 5 | Aplicar PT-33 | Se activa la contabilidad; después, PT-35.2 (comparativo) | **Sí** |
+| 6 | PT-34.2 → 34.3 → 34.4 | Más documentos, bandeja de correos y avisos al cliente | **Sí** |
+| 7 | PT-35.3 → 35.4 → 35.5 → 36.3 | Reportes programados, paquete al contador y resumen diario | **Sí** |
+| 8 | PT-37.2 → 37.3 → 37.4 → 36.2 | Extracto bancario, activos, asientos fijos y calendario tributario | **Sí** |
+| 9 | PT-38.2 → 38.3 | Vistas guardadas e importación desde Excel | **Sí** |
+| — | PT-37.6 y 34.5 | SIRE (falta un archivo real) y lectura de Gmail (falta decisión) | 37.6 no, 34.5 sí |
+
+El SQL de los pasos 6 a 9 se escribe y prueba en el repositorio, y se aplica en paquetes cuando el responsable lo autorice.
 
 Dentro de cada fase, una parte solo se empieza si las de su línea «Depende de» ya están ✅.
 
@@ -79,6 +98,11 @@ Dentro de cada fase, una parte solo se empieza si las de su línea «Depende de�
 | [PT-31 · Rol de almacén](PT-31-rol-de-almacen-listo.md)                                           | 5     |      1 |   1 | ✅     |
 | [PT-32 · Régimen tributario en todo el ERP](PT-32-regimen-tributario-listo.md)                    | 1     |      5 |   5 | ✅     |
 | [PT-33 · Contabilidad y reportes para el contador](PT-33-contabilidad.md)                         | 1     |      5 |   0 | 🟨     |
+| [PT-34 · Gmail y mensajes automáticos](PT-34-gmail-y-mensajes.md) | 6 | 5 | 0 | 🟨 |
+| [PT-35 · Reportes automáticos](PT-35-reportes-automaticos.md) | 6 | 5 | 0 | ⬜ |
+| [PT-36 · Pendientes y avisos internos](PT-36-pendientes-y-avisos.md) | 6 | 3 | 0 | ⬜ |
+| [PT-37 · Contabilidad asistida](PT-37-contabilidad-asistida.md) | 6 | 6 | 0 | ⬜ |
+| [PT-38 · Comodidad del ERP](PT-38-comodidad-del-erp.md) | 6 | 3 | 0 | ⬜ |
 
 Estados: ⬜ pendiente · 🟨 en curso · ✅ listo · ⏸ en espera de una decisión del negocio
 

@@ -52,6 +52,8 @@ Código relacionado: `src/proxy.ts` (separación entre el sistema y el sitio pú
 - **Depende de:** decisión del negocio
 - **Hecho cuando:** el aviso de «listo para recoger» se envía solo al pasar a Terminado.
 
+El envío con el Gmail del negocio y los avisos automáticos por correo continúan en [PT-34](PT-34-gmail-y-mensajes.md).
+
 ## Al terminar este PT
 
 Cuando todas sus partes estén ✅ (validadas con `npm test`, `npm run typecheck`, `npm run lint`, `npm run build` y su revisión manual), renombra este archivo a `PT-26-whatsapp-y-correo-listo.md` con `git mv`, cambia su estado a «✅ listo» y actualiza la tabla de [README.md](README.md).
