@@ -1301,3 +1301,190 @@ path.erp-diferencia-contra {
   font-size: 0.78rem;
   font-weight: 600;
 }
+/* Tablas de datos y contabilidad (PT-33). */
+.erp-tabla-controles {
+  margin-block: 0.75rem;
+}
+.erp .erp-tabla-controles > input[type="search"] {
+  width: min(100%, 17rem);
+}
+.erp-tabla-exportar {
+  display: inline-flex;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+.erp .erp-menu-columnas {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.erp-menu-columnas > summary {
+  list-style: none;
+  cursor: pointer;
+}
+.erp-menu-columnas > summary::-webkit-details-marker {
+  display: none;
+}
+.erp-menu-columnas > fieldset {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 0.3rem);
+  left: 0;
+  display: grid;
+  gap: 0.45rem;
+  width: max-content;
+  max-width: min(20rem, 80vw);
+  max-height: 60vh;
+  overflow: auto;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--erp-line);
+  border-radius: var(--erp-radio);
+  background: var(--erp-panel);
+  box-shadow: 0 8px 24px rgb(23 32 51 / 18%);
+}
+.erp-menu-columnas label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.88rem;
+}
+.erp .erp-menu-columnas input {
+  width: auto;
+}
+.erp .erp-orden {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.erp .erp-orden:hover {
+  color: var(--erp-ink);
+}
+.erp-tabla-filtros td {
+  background: var(--erp-sutil);
+  vertical-align: top;
+}
+.erp-tabla-filtros span {
+  display: grid;
+  gap: 0.25rem;
+}
+.erp .erp-tabla-filtros :is(input, select) {
+  width: 100%;
+  min-width: 6.5rem;
+  min-height: 2rem;
+  padding: 0.2rem 0.4rem;
+  font-size: 0.8rem;
+}
+.erp-table :is(tfoot td, tr[data-nivel="total"] > *) {
+  font-weight: 700;
+  border-top: 2px solid var(--erp-borde);
+}
+.erp-table tr[data-nivel="subtotal"] > * {
+  font-weight: 600;
+  background: var(--erp-sutil);
+}
+.erp-tabla-pie {
+  justify-content: space-between;
+  margin-top: 0.6rem;
+}
+.erp-subnav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-block: 0.75rem 1.25rem;
+  border-bottom: 1px solid var(--erp-line);
+}
+.erp-subnav a {
+  padding: 0.5rem 0.75rem;
+  border-bottom: 2px solid transparent;
+  color: var(--erp-muted);
+  font-size: 0.88rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.erp-subnav a[aria-current="page"] {
+  border-color: var(--erp-marca);
+  color: var(--erp-ink);
+}
+.erp-controles {
+  display: grid;
+  margin-top: 0.5rem;
+}
+.erp-controles > li {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  align-items: start;
+  padding: 0.7rem 0;
+  border-bottom: 1px solid var(--erp-line);
+}
+.erp-controles > li:last-child {
+  border-bottom: 0;
+}
+.erp-estado[data-tono="bloqueo"] {
+  background: var(--erp-tint);
+  color: var(--erp-enlace);
+}
+.erp-dos-columnas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+  gap: 1.25rem;
+  align-items: start;
+}
+.erp-lineas-asiento {
+  display: grid;
+  gap: 0.5rem;
+}
+.erp-lineas-asiento > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 8rem 8rem auto;
+  gap: 0.5rem;
+  align-items: end;
+}
+@media (max-width: 640px) {
+  .erp-lineas-asiento > div {
+    grid-template-columns: 1fr 1fr auto;
+  }
+  .erp-lineas-asiento > div > :first-child {
+    grid-column: 1 / -1;
+  }
+  .erp-controles > li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.3rem;
+  }
+  .erp-tabla-exportar {
+    margin-left: 0;
+  }
+}
+@media print {
+  .erp-shell {
+    display: block;
+  }
+  .erp :is(
+      .erp-sidebar,
+      .erp-top,
+      .erp-subnav,
+      .erp-tabla-controles,
+      .erp-tabla-pie nav,
+      .erp-no-imprimir
+    ) {
+    display: none;
+  }
+  .erp-table-wrap {
+    overflow: visible;
+  }
+  .erp-table :is(th, td) {
+    padding: 0.25rem 0.4rem;
+    font-size: 9pt;
+  }
+  .erp-table tr {
+    break-inside: avoid;
+  }
+}

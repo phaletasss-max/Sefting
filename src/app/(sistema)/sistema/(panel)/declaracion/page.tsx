@@ -1,12 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAccess } from "@/lib/sistema/auth";
+import { TablaDatos } from "@/components/sistema/tabla-datos";
 import { rutaExportar } from "@/lib/sistema/demo-ruc";
-import {
-  datosDeclaracion,
-  situaciones,
-  type Situacion,
-} from "@/lib/sistema/emision-manual";
+import { datosDeclaracion, situaciones } from "@/lib/sistema/emision-manual";
 import {
   nombrePeriodo,
   nombreRegimen,
@@ -16,13 +13,6 @@ import {
 import { sol } from "@/lib/sistema/taller";
 import { numeroVenta } from "@/lib/sistema/ventas";
 import { TasaRenta } from "./tasa-renta";
-
-const maximoEnPantalla = 200;
-const tonos: Partial<Record<Situacion, string>> = {
-  emitido: "ok",
-  por_emitir: "aviso",
-  en_tramite: "aviso",
-};
 
 /** PT-14.5: todas las ventas del mes (General) y solo lo emitido en SUNAT (Declaración). */
 export default async function Declaracion({
@@ -247,62 +237,32 @@ export default async function Declaracion({
                   : "Sin ventas en este mes."}
               </p>
             ) : (
-              <div className="erp-table-wrap">
-                <table className="erp-table">
-                  <thead>
-                    <tr>
-                      <th scope="col">Venta</th>
-                      <th scope="col">Fecha</th>
-                      <th scope="col">Cliente</th>
-                      <th scope="col">Documento</th>
-                      <th scope="col" className="erp-num">
-                        Base
-                      </th>
-                      <th scope="col" className="erp-num">
-                        IGV
-                      </th>
-                      <th scope="col" className="erp-num">
-                        Total
-                      </th>
-                      <th scope="col">Situación</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filas.slice(0, maximoEnPantalla).map((f) => (
-                      <tr key={f.id}>
-                        <th scope="row">
-                          <Link
-                            className="underline whitespace-nowrap"
-                            href={`/sistema/ventas/${f.id}#cpe`}
-                          >
-                            {numeroVenta(f.numero)}
-                          </Link>
-                        </th>
-                        <td>{f.fecha.split("-").reverse().join("/")}</td>
-                        <td>{f.cliente}</td>
-                        <td>{f.comprobante ?? "Otros · nota de venta"}</td>
-                        <td className="erp-num">{sol.format(f.base)}</td>
-                        <td className="erp-num">{sol.format(f.igv)}</td>
-                        <td className="erp-num">{sol.format(f.total)}</td>
-                        <td className="whitespace-nowrap">
-                          <span
-                            className="erp-estado"
-                            data-tono={tonos[f.situacion]}
-                          >
-                            {situaciones[f.situacion]}
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-            {filas.length > maximoEnPantalla && (
-              <p className="erp-muted text-sm">
-                Se muestran {maximoEnPantalla} de {filas.length} ventas; el
-                Excel las incluye todas.
-              </p>
+              <TablaDatos
+                id={declaracion ? "declaracion" : "general"}
+                titulo={declaracion ? "Ventas emitidas" : "Ventas del mes"}
+                archivo={`sefting-${declaracion ? "declaracion" : "general"}-${periodo}`}
+                columnas={[
+                  { id: "venta", titulo: "Venta", enlace: "ruta", ancho: 14 },
+                  { id: "fecha", titulo: "Fecha", tipo: "fecha" },
+                  { id: "cliente", titulo: "Cliente", ancho: 36 },
+                  { id: "documento", titulo: "Documento" },
+                  { id: "base", titulo: "Base", tipo: "dinero", total: true },
+                  { id: "igv", titulo: "IGV", tipo: "dinero", total: true },
+                  { id: "total", titulo: "Total", tipo: "dinero", total: true },
+                  { id: "situacion", titulo: "Situación", tipo: "opcion" },
+                ]}
+                filas={filas.map((f) => ({
+                  venta: numeroVenta(f.numero),
+                  fecha: f.fecha,
+                  cliente: f.cliente,
+                  documento: f.comprobante ?? "Otros · nota de venta",
+                  base: f.base,
+                  igv: f.igv,
+                  total: f.total,
+                  situacion: situaciones[f.situacion],
+                  ruta: `/sistema/ventas/${f.id}#cpe`,
+                }))}
+              />
             )}
           </section>
           <p className="erp-muted text-sm mt-3">

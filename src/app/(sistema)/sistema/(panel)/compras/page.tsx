@@ -5,6 +5,7 @@ import { z } from "zod";
 import { Desplegable } from "@/components/sistema/desplegable";
 import { redirect } from "next/navigation";
 import { requireAccess } from "@/lib/sistema/auth";
+import { TablaColumnas } from "@/components/sistema/tabla-columnas";
 import { misPermisos } from "@/lib/sistema/acceso-accion";
 import { FiltroListado } from "@/components/sistema/filtro-listado";
 import {
@@ -194,62 +195,67 @@ export default async function Compras({
         {ordenes.error ? (
           <p role="alert">No se pudieron cargar las órdenes.</p>
         ) : ordenes.data.length ? (
-          <div className="erp-table-wrap">
-            <table className="erp-table">
-              <thead>
-                <tr>
-                  <th scope="col">Orden</th>
-                  <th scope="col">Proveedor</th>
-                  <th scope="col">Fecha</th>
-                  <th scope="col" className="erp-num">
-                    Total
-                  </th>
-                  <th scope="col">Estado</th>
-                </tr>
-              </thead>
-              <tbody>
-                {ordenes.data.slice(0, 30).map((orden) => (
-                  <tr key={orden.id}>
-                    <th scope="row">
-                      <Link
-                        href={`/sistema/compras/${orden.id}`}
-                        className="underline whitespace-nowrap"
-                      >
-                        OC-{orden.numero}
-                      </Link>
+          <TablaColumnas
+            id="compras"
+            columnas={["Orden", "Proveedor", "Fecha", "Total", "Estado"]}
+          >
+            <div className="erp-table-wrap">
+              <table className="erp-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Orden</th>
+                    <th scope="col">Proveedor</th>
+                    <th scope="col">Fecha</th>
+                    <th scope="col" className="erp-num">
+                      Total
                     </th>
-                    <td>{orden.proveedor_nombre}</td>
-                    <td className="whitespace-nowrap">
-                      {dateTime.format(new Date(orden.creada_en))}
-                    </td>
-                    <td className="erp-num">{sol.format(orden.total)}</td>
-                    <td>
-                      <span
-                        className="erp-estado"
-                        data-tono={
-                          orden.anulada
-                            ? undefined
-                            : orden.recibida_en
-                              ? "ok"
-                              : "aviso"
-                        }
-                      >
-                        {orden.anulada
-                          ? "Anulada"
-                          : orden.recibida_en
-                            ? "Recibida"
-                            : orden.recepcion_iniciada_en
-                              ? "Recibida parcialmente"
-                              : estadosAprobacion[
-                                  orden.aprobacion as keyof typeof estadosAprobacion
-                                ]}
-                      </span>
-                    </td>
+                    <th scope="col">Estado</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {ordenes.data.slice(0, 30).map((orden) => (
+                    <tr key={orden.id}>
+                      <th scope="row">
+                        <Link
+                          href={`/sistema/compras/${orden.id}`}
+                          className="underline whitespace-nowrap"
+                        >
+                          OC-{orden.numero}
+                        </Link>
+                      </th>
+                      <td>{orden.proveedor_nombre}</td>
+                      <td className="whitespace-nowrap">
+                        {dateTime.format(new Date(orden.creada_en))}
+                      </td>
+                      <td className="erp-num">{sol.format(orden.total)}</td>
+                      <td>
+                        <span
+                          className="erp-estado"
+                          data-tono={
+                            orden.anulada
+                              ? undefined
+                              : orden.recibida_en
+                                ? "ok"
+                                : "aviso"
+                          }
+                        >
+                          {orden.anulada
+                            ? "Anulada"
+                            : orden.recibida_en
+                              ? "Recibida"
+                              : orden.recepcion_iniciada_en
+                                ? "Recibida parcialmente"
+                                : estadosAprobacion[
+                                    orden.aprobacion as keyof typeof estadosAprobacion
+                                  ]}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </TablaColumnas>
         ) : (
           <p>Sin órdenes en esta página.</p>
         )}

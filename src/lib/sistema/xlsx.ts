@@ -1,10 +1,23 @@
 /**
  * Genera un libro de Excel (.xlsx) mínimo, sin dependencias: varias hojas, texto y números,
- * primera fila en negrita. El ZIP se arma sin compresión (método «stored»), que Excel admite.
+ * primera fila en negrita y fija. Con «formatos» las columnas salen con separador de miles o
+ * como fecha real de Excel; con «filtro», con autofiltro. El ZIP se arma sin compresión (método «stored»), que Excel admite.
  */
 
 export type Celda = string | number | null;
-export type Hoja = { nombre: string; filas: Celda[][]; anchos?: number[] };
+export type FormatoCelda = "texto" | "numero" | "dinero" | "fecha";
+export type Hoja = {
+  nombre: string;
+  filas: Celda[][];
+  anchos?: number[];
+  /** Formato por columna. «fecha» convierte AAAA-MM-DD en fecha de Excel. */
+  formatos?: (FormatoCelda | undefined)[];
+  /** Filas en negrita además del encabezado (índices desde 0), por ejemplo los totales. */
+  negritas?: number[];
+  /** Autofiltro sobre el encabezado; «filtroHasta» deja fuera las filas de totales. */
+  filtro?: boolean;
+  filtroHasta?: number;
+};
 
 const xml = (texto: string) =>
   texto
@@ -22,7 +35,27 @@ function columna(indice: number) {
   return nombre;
 }
 
-function hojaXml({ filas, anchos }: Hoja) {
+/** Número de serie de Excel de una fecha AAAA-MM-DD, o null si no lo es. */
+function serieFecha(valor: Celda) {
+  if (typeof valor !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(valor))
+    return null;
+  const ms = Date.parse(`${valor}T00:00:00Z`);
+  return Number.isNaN(ms) ? null : Math.round(ms / 86_400_000) + 25_569;
+}
+
+// Índices de cellXfs en styles.xml: 0 normal, 1 negrita, 2 dinero, 3 fecha, 4 dinero en negrita.
+function hojaXml(hoja: Hoja) {
+  const { filas, anchos, formatos, filtro } = hoja;
+  const negritas = new Set(hoja.negritas);
+  const columnas = filas[0]?.length ?? 0;
+  const ultima = hoja.filtroHasta ?? filas.length;
+  const vista = filas.length
+    ? '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'
+    : "";
+  const auto =
+    filtro && columnas > 0
+      ? `<autoFilter ref="A1:${columna(columnas - 1)}${Math.max(ultima, 1)}"/>`
+      : "";
   const cols = anchos?.length
     ? `<cols>${anchos.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join("")}</cols>`
     : "";
@@ -32,7 +65,13 @@ function hojaXml({ filas, anchos }: Hoja) {
         .map((valor, c) => {
           if (valor === null || valor === "") return "";
           const ref = `${columna(c)}${f + 1}`;
-          const estilo = f === 0 ? ' s="1"' : "";
+          const formato = f > 0 ? formatos?.[c] : undefined;
+          const serie = formato === "fecha" ? serieFecha(valor) : null;
+          if (serie !== null) return `<c r="${ref}" s="3"><v>${serie}</v></c>`;
+          const negrita = f === 0 || negritas.has(f);
+          const dinero = formato === "dinero" && typeof valor === "number";
+          const s = dinero ? (negrita ? 4 : 2) : negrita ? 1 : 0;
+          const estilo = s ? ` s="${s}"` : "";
           return typeof valor === "number" && Number.isFinite(valor)
             ? `<c r="${ref}"${estilo}><v>${valor}</v></c>`
             : `<c r="${ref}" t="inlineStr"${estilo}><is><t xml:space="preserve">${xml(String(valor))}</t></is></c>`;
@@ -41,7 +80,7 @@ function hojaXml({ filas, anchos }: Hoja) {
       return `<row r="${f + 1}">${celdas}</row>`;
     })
     .join("");
-  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${cols}<sheetData>${cuerpo}</sheetData></worksheet>`;
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${vista}${cols}<sheetData>${cuerpo}</sheetData>${auto}</worksheet>`;
 }
 
 const tablaCrc = (() => {
@@ -143,7 +182,7 @@ export function crearXlsx(hojas: Hoja[]): Uint8Array<ArrayBuffer> {
     },
     {
       nombre: "xl/styles.xml",
-      contenido: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="${ns}/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs></styleSheet>`,
+      contenido: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="${ns}/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="dd/mm/yyyy"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="4" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="4" fontId="1" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/></cellXfs></styleSheet>`,
     },
     ...hojas.map((hoja, i) => ({
       nombre: `xl/worksheets/sheet${i + 1}.xml`,

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { requireAccess } from "@/lib/sistema/auth";
+import { TablaColumnas } from "@/components/sistema/tabla-columnas";
 import { leerStockCritico } from "@/lib/sistema/stock-critico";
 
 const quantity = new Intl.NumberFormat("es-PE", { maximumFractionDigits: 4 });
@@ -170,45 +171,59 @@ export default async function Inventory({
             No se pudo consultar el inventario.
           </p>
         ) : rows.length ? (
-          <div className="erp-table-wrap mt-4">
-            <table className="erp-table">
-              <thead>
-                <tr>
-                  <th scope="col">Repuesto o insumo</th>
-                  <th scope="col">Categoría</th>
-                  <th scope="col">Marca</th>
-                  <th scope="col">Físico</th>
-                  <th scope="col">Reservado</th>
-                  <th scope="col">Disponible</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.slice(0, 25).map((row) => (
-                  <tr key={row.producto_id}>
-                    <td>
-                      {row.nombre}
-                      <br />
-                      <span className="erp-muted">{row.producto_id}</span>
-                    </td>
-                    <td>{row.categoria}</td>
-                    <td>{row.marca}</td>
-                    <td>
-                      {quantity.format(Number(row.fisico))} {row.unidad}
-                    </td>
-                    <td>
-                      {Number(row.reservado) > 0
-                        ? quantity.format(Number(row.reservado))
-                        : "—"}
-                    </td>
-                    <td>
-                      <strong>{quantity.format(Number(row.disponible))}</strong>{" "}
-                      {row.unidad}
-                    </td>
+          <TablaColumnas
+            id="existencias"
+            columnas={[
+              "Repuesto o insumo",
+              "Categoría",
+              "Marca",
+              "Físico",
+              "Reservado",
+              "Disponible",
+            ]}
+          >
+            <div className="erp-table-wrap mt-4">
+              <table className="erp-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Repuesto o insumo</th>
+                    <th scope="col">Categoría</th>
+                    <th scope="col">Marca</th>
+                    <th scope="col">Físico</th>
+                    <th scope="col">Reservado</th>
+                    <th scope="col">Disponible</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {rows.slice(0, 25).map((row) => (
+                    <tr key={row.producto_id}>
+                      <td>
+                        {row.nombre}
+                        <br />
+                        <span className="erp-muted">{row.producto_id}</span>
+                      </td>
+                      <td>{row.categoria}</td>
+                      <td>{row.marca}</td>
+                      <td>
+                        {quantity.format(Number(row.fisico))} {row.unidad}
+                      </td>
+                      <td>
+                        {Number(row.reservado) > 0
+                          ? quantity.format(Number(row.reservado))
+                          : "—"}
+                      </td>
+                      <td>
+                        <strong>
+                          {quantity.format(Number(row.disponible))}
+                        </strong>{" "}
+                        {row.unidad}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </TablaColumnas>
         ) : (
           <p className="mt-3">
             {q ? "Sin coincidencias." : "Aún no hay existencias en esta base."}

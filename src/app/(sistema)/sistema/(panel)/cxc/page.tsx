@@ -2,6 +2,7 @@ import { numeroVenta } from "@/lib/sistema/ventas";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAccess } from "@/lib/sistema/auth";
+import { TablaColumnas } from "@/components/sistema/tabla-columnas";
 import { consultarCxc } from "@/lib/sistema/cxc-consulta";
 import { diaLima, filtrosCxc, parametrosCxc, tramos } from "@/lib/sistema/cxc";
 import { sol, dateTime } from "@/lib/sistema/taller";
@@ -128,53 +129,60 @@ export default async function Cxc({
           </section>
           <section className="erp-panel erp-card">
             <h2>Por cliente</h2>
-            <div className="erp-table-wrap">
-              <table className="erp-table">
-                <thead>
-                  <tr>
-                    <th>Cliente</th>
-                    {tramos.map((t) => (
-                      <th key={t}>{t}</th>
-                    ))}
-                    <th>Total</th>
-                    <th>Saldo a favor</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {q.reporte.clientes.map((c, i) => (
-                    <tr key={c.cliente_id ?? "sin-" + i}>
-                      <td>
-                        {c.cliente_id ? (
-                          <Link
-                            className="underline"
-                            href={
-                              "/sistema/clientes/" +
-                              c.cliente_id +
-                              "/estado-cuenta"
-                            }
-                          >
-                            {c.cliente}
-                          </Link>
-                        ) : (
-                          c.cliente + " (sin cliente registrado)"
-                        )}
-                        <span className="erp-muted block text-sm">
-                          {c.ventas} ventas
-                          {c.documento ? " · " + c.documento : ""}
-                        </span>
-                      </td>
-                      {c.tramos.map((v, j) => (
-                        <td key={j}>{sol.format(v)}</td>
+            <TablaColumnas
+              id="cxc-clientes"
+              columnas={["Cliente", ...tramos, "Total", "Saldo a favor"]}
+            >
+              <div className="erp-table-wrap">
+                <table className="erp-table">
+                  <thead>
+                    <tr>
+                      <th>Cliente</th>
+                      {tramos.map((t) => (
+                        <th key={t}>{t}</th>
                       ))}
-                      <td>
-                        <strong>{sol.format(c.total)}</strong>
-                      </td>
-                      <td>{c.saldo_favor ? sol.format(c.saldo_favor) : ""}</td>
+                      <th>Total</th>
+                      <th>Saldo a favor</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {q.reporte.clientes.map((c, i) => (
+                      <tr key={c.cliente_id ?? "sin-" + i}>
+                        <td>
+                          {c.cliente_id ? (
+                            <Link
+                              className="underline"
+                              href={
+                                "/sistema/clientes/" +
+                                c.cliente_id +
+                                "/estado-cuenta"
+                              }
+                            >
+                              {c.cliente}
+                            </Link>
+                          ) : (
+                            c.cliente + " (sin cliente registrado)"
+                          )}
+                          <span className="erp-muted block text-sm">
+                            {c.ventas} ventas
+                            {c.documento ? " · " + c.documento : ""}
+                          </span>
+                        </td>
+                        {c.tramos.map((v, j) => (
+                          <td key={j}>{sol.format(v)}</td>
+                        ))}
+                        <td>
+                          <strong>{sol.format(c.total)}</strong>
+                        </td>
+                        <td>
+                          {c.saldo_favor ? sol.format(c.saldo_favor) : ""}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </TablaColumnas>
             {!q.reporte.clientes.length && (
               <p>No hay saldos pendientes para estos filtros.</p>
             )}
@@ -185,41 +193,46 @@ export default async function Cxc({
               {q.reporte.cantidad} ventas · Página {f.pagina} de{" "}
               {Math.max(1, Math.ceil(q.reporte.cantidad / porPagina))}
             </p>
-            <div className="erp-table-wrap">
-              <table className="erp-table">
-                <thead>
-                  <tr>
-                    <th>Venta</th>
-                    <th>Cliente</th>
-                    <th>Fecha</th>
-                    <th>Días</th>
-                    <th>Total</th>
-                    <th>Saldo</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {q.reporte.ventas.map((v) => (
-                    <tr key={v.id}>
-                      <td>
-                        <Link
-                          className="underline"
-                          href={"/sistema/ventas/" + v.id}
-                        >
-                          {numeroVenta(v.numero)}
-                        </Link>
-                      </td>
-                      <td>
-                        {v.cliente} · {v.placa ?? "Mostrador"}
-                      </td>
-                      <td>{dateTime.format(new Date(v.registrada))}</td>
-                      <td>{v.dias}</td>
-                      <td>{sol.format(v.total)}</td>
-                      <td>{sol.format(v.saldo)}</td>
+            <TablaColumnas
+              id="cxc-ventas"
+              columnas={["Venta", "Cliente", "Fecha", "Días", "Total", "Saldo"]}
+            >
+              <div className="erp-table-wrap">
+                <table className="erp-table">
+                  <thead>
+                    <tr>
+                      <th>Venta</th>
+                      <th>Cliente</th>
+                      <th>Fecha</th>
+                      <th>Días</th>
+                      <th>Total</th>
+                      <th>Saldo</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {q.reporte.ventas.map((v) => (
+                      <tr key={v.id}>
+                        <td>
+                          <Link
+                            className="underline"
+                            href={"/sistema/ventas/" + v.id}
+                          >
+                            {numeroVenta(v.numero)}
+                          </Link>
+                        </td>
+                        <td>
+                          {v.cliente} · {v.placa ?? "Mostrador"}
+                        </td>
+                        <td>{dateTime.format(new Date(v.registrada))}</td>
+                        <td>{v.dias}</td>
+                        <td>{sol.format(v.total)}</td>
+                        <td>{sol.format(v.saldo)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </TablaColumnas>
             <nav className="flex gap-2" aria-label="Paginación">
               {f.pagina > 1 && <Link href={url(f.pagina - 1)}>Anterior</Link>}
               {f.pagina * porPagina < q.reporte.cantidad && (

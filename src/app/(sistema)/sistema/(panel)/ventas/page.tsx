@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { requireAccess } from "@/lib/sistema/auth";
+import { TablaColumnas } from "@/components/sistema/tabla-columnas";
 import { FiltroListado } from "@/components/sistema/filtro-listado";
 import { parametrosFiltros, rutaExportar } from "@/lib/sistema/demo-ruc";
 import {
@@ -218,89 +219,102 @@ export default async function Ventas({
         {ventas.error ? (
           <p role="alert">No se pudo consultar el registro de ventas.</p>
         ) : ventas.data?.length ? (
-          <div className="erp-table-wrap mt-4">
-            <table className="erp-table">
-              <thead>
-                <tr>
-                  <th scope="col">Número</th>
-                  <th scope="col">Cliente</th>
-                  <th scope="col">Placa</th>
-                  <th scope="col">Fecha</th>
-                  <th scope="col" className="erp-num">
-                    Total neto
-                  </th>
-                  <th scope="col" className="erp-num">
-                    Saldo
-                  </th>
-                  <th scope="col">Estado</th>
-                </tr>
-              </thead>
-              <tbody>
-                {ventas.data.slice(0, porPagina).map((venta) => {
-                  const porCobrar = !venta.anulada && Number(venta.saldo) > 0;
-                  return (
-                    <tr key={venta.id}>
-                      <th scope="row">
-                        <Link
-                          className="underline whitespace-nowrap"
-                          href={`/sistema/ventas/${venta.id}`}
-                        >
-                          {numeroVenta(venta.numero)}
-                        </Link>
-                      </th>
-                      <td>{venta.cliente}</td>
-                      <td>{venta.placa ?? "Mostrador"}</td>
-                      <td className="whitespace-nowrap">
-                        {dateTime.format(new Date(venta.registrada))}
-                      </td>
-                      <td className="erp-num">
-                        {sol.format(venta.total_neto ?? venta.total)}
-                      </td>
-                      <td className="erp-num">
-                        {venta.anulada ? "—" : sol.format(venta.saldo)}
-                      </td>
-                      <td className="whitespace-nowrap">
-                        <span
-                          className="erp-estado"
-                          data-tono={
-                            venta.anulada
-                              ? undefined
-                              : porCobrar
-                                ? "aviso"
-                                : "ok"
-                          }
-                        >
-                          {venta.anulada
-                            ? "Anulada"
-                            : porCobrar
-                              ? "Por cobrar"
-                              : "Sin saldo"}
-                        </span>
-                        {venta.situacion !== "interno" && (
+          <TablaColumnas
+            id="ventas"
+            columnas={[
+              "Número",
+              "Cliente",
+              "Placa",
+              "Fecha",
+              "Total neto",
+              "Saldo",
+              "Estado",
+            ]}
+          >
+            <div className="erp-table-wrap mt-4">
+              <table className="erp-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Número</th>
+                    <th scope="col">Cliente</th>
+                    <th scope="col">Placa</th>
+                    <th scope="col">Fecha</th>
+                    <th scope="col" className="erp-num">
+                      Total neto
+                    </th>
+                    <th scope="col" className="erp-num">
+                      Saldo
+                    </th>
+                    <th scope="col">Estado</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {ventas.data.slice(0, porPagina).map((venta) => {
+                    const porCobrar = !venta.anulada && Number(venta.saldo) > 0;
+                    return (
+                      <tr key={venta.id}>
+                        <th scope="row">
+                          <Link
+                            className="underline whitespace-nowrap"
+                            href={`/sistema/ventas/${venta.id}`}
+                          >
+                            {numeroVenta(venta.numero)}
+                          </Link>
+                        </th>
+                        <td>{venta.cliente}</td>
+                        <td>{venta.placa ?? "Mostrador"}</td>
+                        <td className="whitespace-nowrap">
+                          {dateTime.format(new Date(venta.registrada))}
+                        </td>
+                        <td className="erp-num">
+                          {sol.format(venta.total_neto ?? venta.total)}
+                        </td>
+                        <td className="erp-num">
+                          {venta.anulada ? "—" : sol.format(venta.saldo)}
+                        </td>
+                        <td className="whitespace-nowrap">
                           <span
-                            className="erp-estado ml-2"
+                            className="erp-estado"
                             data-tono={
-                              venta.situacion === "emitido"
-                                ? "ok"
-                                : venta.situacion === "anulado"
-                                  ? undefined
-                                  : "aviso"
+                              venta.anulada
+                                ? undefined
+                                : porCobrar
+                                  ? "aviso"
+                                  : "ok"
                             }
                           >
-                            {
-                              comprobantesVenta[
-                                venta.situacion as keyof typeof comprobantesVenta
-                              ]
-                            }
+                            {venta.anulada
+                              ? "Anulada"
+                              : porCobrar
+                                ? "Por cobrar"
+                                : "Sin saldo"}
                           </span>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                          {venta.situacion !== "interno" && (
+                            <span
+                              className="erp-estado ml-2"
+                              data-tono={
+                                venta.situacion === "emitido"
+                                  ? "ok"
+                                  : venta.situacion === "anulado"
+                                    ? undefined
+                                    : "aviso"
+                              }
+                            >
+                              {
+                                comprobantesVenta[
+                                  venta.situacion as keyof typeof comprobantesVenta
+                                ]
+                              }
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </TablaColumnas>
         ) : (
           <p className="mt-4">
             {conFiltros ? (

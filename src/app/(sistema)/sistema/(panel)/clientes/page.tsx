@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { ArrowRight, Search, UserPlus, UsersRound } from "lucide-react";
 import { z } from "zod";
 import { requireAccess } from "@/lib/sistema/auth";
+import { TablaColumnas } from "@/components/sistema/tabla-columnas";
 import { Desplegable } from "@/components/sistema/desplegable";
 import { aplicarBusqueda, textoCliente } from "@/lib/sistema/busqueda";
 import { NuevoCliente } from "./nuevo";
@@ -156,72 +157,83 @@ export default async function Clients({
             No se pudo consultar a los clientes.
           </p>
         ) : result.data.length ? (
-          <div className="erp-table-wrap">
-            <table className="erp-table">
-              <thead>
-                <tr>
-                  <th scope="col">Cliente</th>
-                  <th scope="col">Documento</th>
-                  <th scope="col">Teléfono</th>
-                  <th scope="col">Estado</th>
-                  <th scope="col">Vehículos</th>
-                </tr>
-              </thead>
-              <tbody>
-                {result.data.map((row) => (
-                  <tr key={row.id}>
-                    <th scope="row" className="font-semibold">
-                      <Link
-                        className="underline"
-                        href={`/sistema/clientes/${row.id}`}
-                      >
-                        {row.nombre}
-                      </Link>
-                    </th>
-                    <td>
-                      {row.documento ?? "Sin documento"}
-                      {(row.etiquetas as string[] | null)?.map((e) => (
-                        <span key={e} className="erp-etiqueta ml-1">
-                          {e}
-                        </span>
-                      ))}
-                    </td>
-                    <td>{row.telefono ?? "—"}</td>
-                    <td>
-                      <span className="erp-status" data-active={row.activo}>
-                        {row.activo ? "Activo" : "Inactivo"}
-                      </span>
-                    </td>
-                    <td>
-                      <Link
-                        className="erp-row-link"
-                        href={"/sistema/taller?cliente=" + row.id}
-                      >
-                        {row.placas || "Sin vehículos"}{" "}
-                        <ArrowRight size={15} aria-hidden="true" />
-                      </Link>
-                      {canRegister && row.activo && (
-                        <Link
-                          className="erp-row-link ml-3"
-                          href={`/sistema/taller?cliente=${row.id}&registro=1#registro-vehiculo`}
-                        >
-                          Registrar vehículo
-                        </Link>
-                      )}
-                      {canRegister && row.activo && (
-                        <Link
-                          className="erp-row-link ml-3"
-                          href={`/sistema/ventas/mostrador?cliente=${row.id}`}
-                        >
-                          Nueva venta
-                        </Link>
-                      )}
-                    </td>
+          <TablaColumnas
+            id="clientes"
+            columnas={[
+              "Cliente",
+              "Documento",
+              "Teléfono",
+              "Estado",
+              "Vehículos",
+            ]}
+          >
+            <div className="erp-table-wrap">
+              <table className="erp-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Cliente</th>
+                    <th scope="col">Documento</th>
+                    <th scope="col">Teléfono</th>
+                    <th scope="col">Estado</th>
+                    <th scope="col">Vehículos</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {result.data.map((row) => (
+                    <tr key={row.id}>
+                      <th scope="row" className="font-semibold">
+                        <Link
+                          className="underline"
+                          href={`/sistema/clientes/${row.id}`}
+                        >
+                          {row.nombre}
+                        </Link>
+                      </th>
+                      <td>
+                        {row.documento ?? "Sin documento"}
+                        {(row.etiquetas as string[] | null)?.map((e) => (
+                          <span key={e} className="erp-etiqueta ml-1">
+                            {e}
+                          </span>
+                        ))}
+                      </td>
+                      <td>{row.telefono ?? "—"}</td>
+                      <td>
+                        <span className="erp-status" data-active={row.activo}>
+                          {row.activo ? "Activo" : "Inactivo"}
+                        </span>
+                      </td>
+                      <td>
+                        <Link
+                          className="erp-row-link"
+                          href={"/sistema/taller?cliente=" + row.id}
+                        >
+                          {row.placas || "Sin vehículos"}{" "}
+                          <ArrowRight size={15} aria-hidden="true" />
+                        </Link>
+                        {canRegister && row.activo && (
+                          <Link
+                            className="erp-row-link ml-3"
+                            href={`/sistema/taller?cliente=${row.id}&registro=1#registro-vehiculo`}
+                          >
+                            Registrar vehículo
+                          </Link>
+                        )}
+                        {canRegister && row.activo && (
+                          <Link
+                            className="erp-row-link ml-3"
+                            href={`/sistema/ventas/mostrador?cliente=${row.id}`}
+                          >
+                            Nueva venta
+                          </Link>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </TablaColumnas>
         ) : (
           <div className="erp-directory-empty">
             <span className="erp-feature-icon">

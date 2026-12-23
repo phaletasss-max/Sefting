@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Download } from "lucide-react";
 import { requireAccess } from "@/lib/sistema/auth";
+import { TablaDatos } from "@/components/sistema/tabla-datos";
 import {
   nombrePeriodo,
   nombreRegimen,
@@ -14,12 +15,6 @@ import {
   tiposComprobante,
 } from "@/lib/sistema/registros-tributarios";
 import { sol } from "@/lib/sistema/taller";
-
-const maximoEnPantalla = 200;
-const fecha = (texto: string) =>
-  new Intl.DateTimeFormat("es-PE", { timeZone: "UTC" }).format(
-    new Date(`${texto.slice(0, 10)}T00:00:00Z`),
-  );
 
 export default async function RegistrosTributarios({
   searchParams,
@@ -124,59 +119,49 @@ export default async function RegistrosTributarios({
             {ventas.data.filas.length === 0 ? (
               <p>Sin comprobantes emitidos en producción en este periodo.</p>
             ) : (
-              <div className="erp-table-wrap">
-                <table className="erp-table">
-                  <thead>
-                    <tr>
-                      <th scope="col">Fecha</th>
-                      <th scope="col">Comprobante</th>
-                      <th scope="col">Cliente</th>
-                      <th scope="col">Base</th>
-                      <th scope="col">IGV</th>
-                      <th scope="col">Total</th>
-                      <th scope="col">Estado</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {ventas.data.filas.slice(0, maximoEnPantalla).map((f) => (
-                      <tr key={`${f.tipo}-${f.serie}-${f.numero}`}>
-                        <td>{fecha(f.fecha)}</td>
-                        <th scope="row">
-                          {tiposComprobante[f.tipo]} {f.serie}-{f.numero}
-                          {f.modifica && (
-                            <span className="erp-muted text-sm">
-                              {" "}
-                              · modifica {f.modifica}
-                            </span>
-                          )}
-                          {f.nota_credito && (
-                            <span className="erp-muted text-sm">
-                              {" "}
-                              · NC {f.nota_credito}
-                            </span>
-                          )}
-                        </th>
-                        <td>
-                          {f.receptor}
-                          <span className="erp-muted text-sm">
-                            {" "}
-                            · {f.documento}
-                          </span>
-                        </td>
-                        <td>{sol.format(f.base)}</td>
-                        <td>{sol.format(f.igv)}</td>
-                        <td>{sol.format(f.total)}</td>
-                        <td>{f.estado}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <TablaDatos
+                id="registro-ventas"
+                titulo="Registro de Ventas"
+                archivo={`sefting-registro-ventas-${periodo}`}
+                columnas={[
+                  { id: "fecha", titulo: "Fecha", tipo: "fecha" },
+                  { id: "tipo", titulo: "Tipo", tipo: "opcion" },
+                  { id: "comprobante", titulo: "Comprobante", ancho: 18 },
+                  { id: "cliente", titulo: "Cliente", ancho: 36 },
+                  { id: "documento", titulo: "RUC o DNI" },
+                  { id: "base", titulo: "Base", tipo: "dinero", total: true },
+                  { id: "igv", titulo: "IGV", tipo: "dinero", total: true },
+                  { id: "total", titulo: "Total", tipo: "dinero", total: true },
+                  { id: "estado", titulo: "Estado", tipo: "opcion" },
+                  { id: "modifica", titulo: "Modifica a", oculta: true },
+                  { id: "nota", titulo: "Nota de crédito", oculta: true },
+                  {
+                    id: "venta",
+                    titulo: "Venta",
+                    tipo: "numero",
+                    oculta: true,
+                  },
+                ]}
+                filas={ventas.data.filas.map((f) => ({
+                  fecha: f.fecha,
+                  tipo: tiposComprobante[f.tipo],
+                  comprobante: `${f.serie}-${f.numero}`,
+                  cliente: f.receptor,
+                  documento: f.documento,
+                  base: f.base,
+                  igv: f.igv,
+                  total: f.total,
+                  estado: f.estado,
+                  modifica: f.modifica,
+                  nota: f.nota_credito,
+                  venta: f.venta,
+                }))}
+              />
             )}
-            {ventas.data.filas.length > maximoEnPantalla && (
+            {ventas.data.no_aceptados > 0 && (
               <p className="erp-muted text-sm">
-                Se muestran {maximoEnPantalla} de {ventas.data.filas.length}{" "}
-                filas; el Excel las incluye todas.
+                El total de la tabla suma todas las filas visibles: filtra el
+                estado «aceptado» para comparar con el resumen.
               </p>
             )}
           </section>
@@ -213,42 +198,33 @@ export default async function RegistrosTributarios({
             {compras.data.filas.length === 0 ? (
               <p>Sin compras recibidas en este periodo.</p>
             ) : (
-              <div className="erp-table-wrap">
-                <table className="erp-table">
-                  <thead>
-                    <tr>
-                      <th scope="col">Fecha</th>
-                      <th scope="col">Orden</th>
-                      <th scope="col">Proveedor</th>
-                      <th scope="col">Comprobante</th>
-                      <th scope="col">Base</th>
-                      <th scope="col">IGV</th>
-                      <th scope="col">Total</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {compras.data.filas.slice(0, maximoEnPantalla).map((f) => (
-                      <tr key={f.orden}>
-                        <td>{fecha(f.fecha)}</td>
-                        <th scope="row">OC-{f.orden}</th>
-                        <td>
-                          {f.proveedor}
-                          {f.documento && (
-                            <span className="erp-muted text-sm">
-                              {" "}
-                              · RUC {f.documento}
-                            </span>
-                          )}
-                        </td>
-                        <td>{f.referencia ?? "Sin registrar"}</td>
-                        <td>{sol.format(f.base)}</td>
-                        <td>{sol.format(f.igv)}</td>
-                        <td>{sol.format(f.total)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <TablaDatos
+                id="registro-compras"
+                titulo="Registro de Compras"
+                archivo={`sefting-registro-compras-${periodo}`}
+                columnas={[
+                  { id: "fecha", titulo: "Fecha", tipo: "fecha" },
+                  { id: "orden", titulo: "Orden" },
+                  { id: "proveedor", titulo: "Proveedor", ancho: 36 },
+                  { id: "ruc", titulo: "RUC" },
+                  { id: "referencia", titulo: "Comprobante" },
+                  { id: "vence", titulo: "Vence", tipo: "fecha", oculta: true },
+                  { id: "base", titulo: "Base", tipo: "dinero", total: true },
+                  { id: "igv", titulo: "IGV", tipo: "dinero", total: true },
+                  { id: "total", titulo: "Total", tipo: "dinero", total: true },
+                ]}
+                filas={compras.data.filas.map((f) => ({
+                  fecha: f.fecha,
+                  orden: `OC-${f.orden}`,
+                  proveedor: f.proveedor,
+                  ruc: f.documento,
+                  referencia: f.referencia,
+                  vence: f.vence,
+                  base: f.base,
+                  igv: f.igv,
+                  total: f.total,
+                }))}
+              />
             )}
           </section>
         </>
