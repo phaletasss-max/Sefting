@@ -47,7 +47,7 @@
 ## Construido el 2026-12-23
 
 - **36.1:** `/sistema/pendientes` (`src/lib/sistema/pendientes.ts`), sin SQL. Si una consulta falla, la pantalla dice cuál. Desde el 2026-12-24 incluye los correos sin confirmar.
-- **Falta en código (36.1):** comprobantes rechazados por SUNAT, compras por aprobar y gastos sin clasificar.
+- **36.1, completada en código el 2026-12-24:** comprobantes y notas rechazados o sin respuesta (solo producción y ventas vigentes; una nota rechazada deja de contar si otra posterior avanzó), compras por aprobar con su filtro en Compras, y gastos sin clasificar del mes anterior y el actual. Test: `scripts/por-revisar.test.ts`. Falta la revisión de cada rol con un usuario real.
 - **36.3:** es el reporte «Resumen del día» de PT-35.3; comparte su migración, **sin aplicar**. No llega si no hay nada que informar.
 
 ## Al terminar este PT

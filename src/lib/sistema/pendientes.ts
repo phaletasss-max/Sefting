@@ -1,8 +1,9 @@
 import "server-only";
 import { z } from "zod";
 import type { requireAccess } from "./auth";
-import { controlContable } from "./contabilidad";
+import { clasificacionContable, controlContable } from "./contabilidad";
 import { bandejaCorreos } from "./correos-enviados";
+import { ventasPorRevisar } from "./cpe/por-revisar";
 import { consultarCxc } from "./cxc-consulta";
 import { diaLima, filtrosCxc } from "./cxc";
 import { inicioDiaLima } from "./demo-ruc";
@@ -44,6 +45,10 @@ export async function consultarPendientes(client: Client, rol: string) {
     return r.count ? [armar(r.count)] : [];
   };
   const cabecera = { count: "exact", head: true } as const;
+  const [anio, mes] = hoy.split("-").map(Number);
+  const mesAnterior = new Date(Date.UTC(anio, mes - 2, 1))
+    .toISOString()
+    .slice(0, 7);
 
   const revisiones: Revision[] = [
     {
@@ -120,6 +125,66 @@ export async function consultarPendientes(client: Client, rol: string) {
             prioridad: 0,
             href: "/sistema/ventas?comprobante=por_emitir",
             accion: "Emitir",
+          }),
+        ),
+    },
+    {
+      nombre: "Respuestas de SUNAT",
+      roles: ["admin", "caja"],
+      consultar: async () => {
+        // Solo producción y ventas vigentes: anular la venta también resuelve el rechazo.
+        const de = (tabla: string) =>
+          client
+            .from(tabla)
+            .select(
+              "venta_id,estado,actualizada,venta:ventas_taller!inner(anulada)",
+            )
+            .eq("ambiente", "produccion")
+            .is("venta.anulada", null);
+        const [c, n, p] = await Promise.all([
+          de("cpe_ventas_erp").in("estado", ["rechazado", "incierto"]),
+          de("notas_credito_erp"),
+          de("notas_credito_parciales_erp"),
+        ]);
+        if (c.error || n.error || p.error) return "falla";
+        const ventas = ventasPorRevisar(c.data, n.data, p.data);
+        if (!ventas) return "falla";
+        return ventas.length
+          ? [
+              {
+                titulo: "Comprobantes rechazados o sin respuesta",
+                detalle: `${plural(ventas.length, "venta tiene", "ventas tienen")} un comprobante o nota que SUNAT no aceptó o no confirmó.`,
+                cantidad: ventas.length,
+                prioridad: 0,
+                href:
+                  ventas.length === 1
+                    ? `/sistema/ventas/${ventas[0]}#cpe`
+                    : rol === "admin"
+                      ? "/sistema/facturacion/sunat"
+                      : "/sistema/facturacion",
+                accion: "Revisar",
+              },
+            ]
+          : [];
+      },
+    },
+    {
+      nombre: "Compras por aprobar",
+      roles: ["admin"],
+      consultar: () =>
+        contar(
+          client
+            .from("compras_erp")
+            .select("id", cabecera)
+            .eq("aprobacion", "por_aprobar")
+            .is("anulada", null),
+          (cantidad) => ({
+            titulo: "Compras por aprobar",
+            detalle: `${plural(cantidad, "orden espera", "órdenes esperan")} tu aprobación para poder recibirse.`,
+            cantidad,
+            prioridad: 1,
+            href: "/sistema/compras?aprobacion=por_aprobar#ordenes",
+            accion: "Aprobar",
           }),
         ),
     },
@@ -265,13 +330,46 @@ export async function consultarPendientes(client: Client, rol: string) {
       },
     },
     {
+      nombre: "Gastos sin clasificar",
+      roles: ["admin"],
+      consultar: async () => {
+        const meses = [mesAnterior, hoy.slice(0, 7)];
+        const r = await Promise.all(
+          meses.map((p_periodo) =>
+            client.rpc("clasificacion_contable_erp", { p_periodo }),
+          ),
+        );
+        const error = r.find((q) => q.error)?.error;
+        if (error)
+          return ["PGRST202", "42883"].includes(error.code)
+            ? "sin_activar"
+            : "falla";
+        const lista: Pendiente[] = [];
+        for (const [i, q] of r.entries()) {
+          const c = clasificacionContable.safeParse(q.data);
+          if (!c.success) return "falla";
+          const cantidad = c.data.cerrado
+            ? 0
+            : c.data.filas.filter((f) => f.fuente === "pendiente").length;
+          if (cantidad)
+            lista.push({
+              titulo: `Clasificar gastos e ingresos de ${nombrePeriodo(meses[i])}`,
+              detalle: `${plural(cantidad, "movimiento", "movimientos")} sin cuenta contable.`,
+              cantidad,
+              // El mes anterior no se puede cerrar hasta clasificarlos.
+              prioridad: i === 0 ? 1 : 2,
+              href: `/sistema/contabilidad/clasificar?periodo=${meses[i]}`,
+              accion: "Clasificar",
+            });
+        }
+        return lista;
+      },
+    },
+    {
       nombre: "Contabilidad",
       roles: ["admin"],
       consultar: async () => {
-        const [a, m] = hoy.split("-").map(Number);
-        const anterior = new Date(Date.UTC(a, m - 2, 1))
-          .toISOString()
-          .slice(0, 7);
+        const anterior = mesAnterior;
         const q = await client.rpc("control_contable_erp", {
           p_periodo: anterior,
         });

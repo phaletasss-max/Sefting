@@ -36,6 +36,7 @@ export default async function Compras({
     hasta?: string;
     sugeridas?: string;
     recibida?: string;
+    aprobacion?: string;
   }>;
 }) {
   const { client, profile } = await requireAccess();
@@ -46,7 +47,10 @@ export default async function Compras({
     return <ComprasPorRecibir recibida={filtros.recibida === "1"} />;
   }
   const f = filtrosListado(filtros);
-  const conFiltros = parametrosFiltros({ desde: f.desde, hasta: f.hasta });
+  const porAprobar = filtros.aprobacion === "por_aprobar";
+  const conFiltros =
+    parametrosFiltros({ desde: f.desde, hasta: f.hasta }) +
+    (porAprobar ? "&aprobacion=por_aprobar" : "");
   const pagina = z.coerce
     .number()
     .int()
@@ -55,21 +59,25 @@ export default async function Compras({
     .catch(1)
     .parse(filtros.pagina);
   const desde = (pagina - 1) * 30;
+  const consultaOrdenes = aplicarFiltros(
+    client
+      .from("compras_erp")
+      .select(
+        "id,numero,proveedor_nombre,total,creada_en,recibida_en,recepcion_iniciada_en,anulada,aprobacion",
+      ),
+    f,
+    "creada_en",
+    false,
+  );
   const [proveedores, ordenes, topes] = await Promise.all([
     client
       .from("proveedores_erp")
       .select("id,nombre,ruc")
       .order("nombre")
       .order("id"),
-    aplicarFiltros(
-      client
-        .from("compras_erp")
-        .select(
-          "id,numero,proveedor_nombre,total,creada_en,recibida_en,recepcion_iniciada_en,anulada,aprobacion",
-        ),
-      f,
-      "creada_en",
-      false,
+    (porAprobar
+      ? consultaOrdenes.eq("aprobacion", "por_aprobar").is("anulada", null)
+      : consultaOrdenes
     )
       .order("creada_en", { ascending: false })
       .order("numero", { ascending: false })
@@ -182,8 +190,16 @@ export default async function Compras({
           <p>Registra un proveedor para crear la primera orden.</p>
         )}
       </section>
-      <section className="erp-panel erp-card">
+      <section id="ordenes" className="erp-panel erp-card">
         <h2>Órdenes de compra</h2>
+        {porAprobar && (
+          <p className="erp-notice" role="status">
+            Se muestran solo las órdenes por aprobar.{" "}
+            <Link className="underline" href="/sistema/compras#ordenes">
+              Ver todas
+            </Link>
+          </p>
+        )}
         <FiltroListado
           filtros={f}
           demoRuc={false}
