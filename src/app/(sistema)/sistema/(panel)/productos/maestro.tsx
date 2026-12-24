@@ -6,6 +6,7 @@ import { Desplegable, FilaEditable } from "@/components/sistema/desplegable";
 import { requireAccess } from "@/lib/sistema/auth";
 import { dateTime, sol } from "@/lib/sistema/taller";
 import { type Articulo, FormularioArticulo } from "./formulario";
+import { TablaCatalogo } from "./tabla";
 
 const POR_PAGINA = 30;
 
@@ -39,7 +40,12 @@ const costoProveedor = z.object({
   compras: z.coerce.number(),
 });
 
-export type FiltrosMaestro = { q?: string; pagina?: string; creado?: string };
+export type FiltrosMaestro = {
+  q?: string;
+  pagina?: string;
+  creado?: string;
+  vista?: string;
+};
 
 export async function MaestroArticulos({
   tipo,
@@ -52,6 +58,7 @@ export async function MaestroArticulos({
   const admin = profile.rol === "admin";
   const servicio = tipo === "servicio";
   const ruta = servicio ? "/sistema/servicios" : "/sistema/productos";
+  const enTabla = filtros.vista === "tabla";
   const termino = z
     .string()
     .trim()
@@ -177,11 +184,18 @@ export async function MaestroArticulos({
               defaultValue={termino}
             />
           </label>
+          {enTabla && <input type="hidden" name="vista" value="tabla" />}
           <div>
             <button className="btn">Buscar</button>
           </div>
         </form>
         <div className="flex flex-wrap gap-2">
+          <Link
+            className="btn btn-outline"
+            href={`${ruta}?${new URLSearchParams({ ...(termino ? { q: termino } : {}), ...(enTabla ? {} : { vista: "tabla" }) })}`}
+          >
+            {enTabla ? "Ver como lista para editar" : "Ver como tabla"}
+          </Link>
           <a
             className="btn btn-outline"
             href={
@@ -198,7 +212,9 @@ export async function MaestroArticulos({
             {servicio ? "Ver repuestos" : "Ver servicios"}
           </Link>
         </div>
-        {error || !filas.success ? (
+        {enTabla ? (
+          <TablaCatalogo tipo={tipo} termino={termino} />
+        ) : error || !filas.success ? (
           <p role="alert">
             No se pudo cargar el catálogo. Si el error continúa, revisa en
             Diagnóstico que las migraciones estén aplicadas.
@@ -293,7 +309,7 @@ export async function MaestroArticulos({
                 : "Aún no hay productos registrados."}
           </p>
         )}
-        {(pagina > 1 || pagina * POR_PAGINA < total) && (
+        {!enTabla && (pagina > 1 || pagina * POR_PAGINA < total) && (
           <nav
             aria-label="Páginas del catálogo"
             className="flex flex-wrap gap-3 mt-4"

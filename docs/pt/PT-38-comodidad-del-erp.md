@@ -51,7 +51,7 @@
 ## Construido el 2026-12-23
 
 - **38.1:** tabla con filtros, columnas y exportación en Cuentas por pagar; selector de columnas en el Kardex. Cotizaciones y Actas ya tenían el suyo.
-- **Falta en código (38.1):** el listado de Servicios no tiene selector de columnas ni filtros por columna.
+- **38.1, completada en código el 2026-12-24:** «Ver como tabla» en Servicios y en Repuestos, con filtros por columna, columnas a elegir y exportación de lo visible. La lista de siempre queda para editar. Test: `scripts/catalogo-completo.test.ts`. Falta la revisión en navegador.
 
 ## Al terminar este PT
 

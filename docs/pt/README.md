@@ -73,7 +73,7 @@ Se comparó cada archivo con la tabla de abajo, y las migraciones y archivos que
 | ⬜ Esperan al proveedor de facturación | 1 | 14.1 |
 | ⏸ Esperan una decisión o al responsable | 11 | 18.2, 19.1, 19.2, 19.3, 26.4, 34.5, 43.2, 44.2, 44.3, 44.4 y 45.3 |
 
-De las 55 en curso, tres tienen además código pendiente conocido, anotado en su PT: 36.1, 37.1 y 38.1.
+De las 55 en curso, una tiene además código pendiente conocido, anotado en su PT: 37.1 (pasar las líneas del XML a la orden de compra).
 
 ### Fase 7 · Lo encontrado en la auditoría
 
@@ -88,7 +88,7 @@ De las 55 en curso, tres tienen además código pendiente conocido, anotado en s
 
 **Orden recomendado para lo que falta de la Fase 6:**
 
-1. Completar 38.1, 36.1 y 37.1. No necesitan Supabase.
+1. Completar 37.1. No necesita Supabase. (38.1 y 36.1 se completaron en código el 2026-12-24.)
 2. PT-37.4 → 37.3 → 36.2: contabilidad del mes. No esperan archivos de nadie para programarse.
 3. PT-38.2 → 38.3: vistas guardadas e importación. La 38.3 crea el lector de Excel que usa la 37.2.
 4. PT-34.4: avisos al cliente. Conviene tener antes Gmail conectado y los textos aprobados.
