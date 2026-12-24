@@ -26,14 +26,14 @@
 - **Hecho cuando:** una cotización real llega desde el Gmail del negocio.
 - **Avance:** 2026-12-23: código y pruebas (`scripts/gmail.test.ts`) listos con un Google simulado. Falta que el responsable autorice la cuenta y cargue las variables en Vercel.
 
-### PT-34.2 ⬜ Más documentos por correo
+### PT-34.2 🟨 Más documentos por correo
 
 - **Qué hace:** botón «Enviar por correo» en estado de cuenta, actas de ingreso y salida, y orden de compra al proveedor.
 - **Supabase:** migración nueva. Registro de envíos común, con el mismo patrón de reserva.
 - **Depende de:** PT-34.1
 - **Hecho cuando:** cada documento se envía desde su pantalla y queda en el historial.
 
-### PT-34.3 ⬜ Bandeja de correos enviados
+### PT-34.3 🟨 Bandeja de correos enviados
 
 - **Qué hace:** lista con filtros de qué se envió, a quién, quién lo pidió y su estado; permite resolver los inciertos después de mirar Enviados.
 - **Supabase:** migración nueva.
@@ -53,6 +53,13 @@
 - **Supabase:** migración nueva.
 - **Depende de:** PT-37.1 y decisión del negocio
 - **Hecho cuando:** una factura recibida aparece como compra por confirmar.
+
+## Construido el 2026-12-24
+
+- **34.2:** «Enviar por correo» en el estado de cuenta, en las actas y en la orden de compra (`correo-documento.tsx` y `correo-documento-actions.ts`). Envía el mismo PDF que se descarga, al correo registrado. Hasta 3 veces al día por documento y nunca dos a la vez. No se envía una recepción preliminar ni una orden sin aprobar. La orden de compra la envía solo administración, que registra el correo del proveedor en la misma pantalla.
+- **34.3:** `/sistema/configuracion/correo/enviados`, solo administración. Reúne cotizaciones, comprobantes, documentos y reportes. Un envío sin confirmación, o que quedó a medias más de 10 minutos, se revisa a mano: si no salió, se puede enviar otra vez. También aparece en «Por hacer». Los envíos anteriores a esta migración no guardaron su destinatario.
+- Migración `20261224100000_correo_documentos`, **sin aplicar**: paquete `supabase/aplicar-produccion-correo-documentos.sql`. Hasta aplicarla, el botón no aparece y la bandeja dice «Por activar».
+- **Falta para cerrar:** aplicar el SQL, conectar Gmail y enviar un documento real de cada tipo. Probado con la base local y un proveedor simulado; las pantallas no se revisaron con datos.
 
 ## Al terminar este PT
 

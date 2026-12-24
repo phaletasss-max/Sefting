@@ -2,6 +2,7 @@ import "server-only";
 import { z } from "zod";
 import type { requireAccess } from "./auth";
 import { controlContable } from "./contabilidad";
+import { bandejaCorreos } from "./correos-enviados";
 import { consultarCxc } from "./cxc-consulta";
 import { diaLima, filtrosCxc } from "./cxc";
 import { inicioDiaLima } from "./demo-ruc";
@@ -230,6 +231,38 @@ export async function consultarPendientes(client: Client, rol: string) {
             accion: "Ubicar",
           }),
         ),
+    },
+    {
+      nombre: "Correos",
+      roles: ["admin"],
+      consultar: async () => {
+        // La bandeja trae siempre los inciertos, sean de la fecha que sean.
+        const q = await client.rpc("correos_enviados_erp", {
+          p_desde: hoy,
+          p_hasta: hoy,
+        });
+        if (q.error)
+          return ["PGRST202", "42883"].includes(q.error.code)
+            ? "sin_activar"
+            : "falla";
+        const r = bandejaCorreos.safeParse(q.data);
+        if (!r.success) return "falla";
+        const cantidad = r.data.filas.filter(
+          (f) => f.estado === "incierto",
+        ).length;
+        return cantidad
+          ? [
+              {
+                titulo: "Correos sin confirmar",
+                detalle: `${plural(cantidad, "envío", "envíos")} por buscar en la carpeta Enviados.`,
+                cantidad,
+                prioridad: 1,
+                href: "/sistema/configuracion/correo/enviados",
+                accion: "Revisar",
+              },
+            ]
+          : [];
+      },
     },
     {
       nombre: "Contabilidad",

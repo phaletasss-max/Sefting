@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requireAccess } from "@/lib/sistema/auth";
 import { configCorreo } from "@/lib/sistema/correo-cotizacion";
 import { ProbarGmail } from "./probar";
@@ -18,8 +19,15 @@ export default async function ConfiguracionCorreo() {
       <p className="erp-label">CONFIGURACIÓN</p>
       <h1>Correo (Gmail)</h1>
       <p className="erp-muted">
-        Envía cotizaciones y comprobantes en PDF desde el Gmail del negocio.
+        Envía cotizaciones, comprobantes, actas, estados de cuenta y órdenes de
+        compra en PDF desde el Gmail del negocio.
       </p>
+      <Link
+        className="btn btn-outline"
+        href="/sistema/configuracion/correo/enviados"
+      >
+        Ver correos enviados
+      </Link>
       <section className="erp-panel erp-card mt-5">
         <h2>Estado</h2>
         <p>

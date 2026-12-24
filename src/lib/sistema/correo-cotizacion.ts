@@ -72,7 +72,7 @@ export async function conectarCorreo(
 type Envio = {
   id: string;
   /** Prefijo de la clave que evita duplicados en Resend. */
-  clase: "cotizacion" | "comprobante" | "reporte";
+  clase: "cotizacion" | "comprobante" | "reporte" | "documento";
   to: string;
   asunto: string;
   text: string;
@@ -182,6 +182,35 @@ export async function enviarPdfCotizacion(
         tipo: "application/pdf",
         datos: d.pdf,
       },
+    },
+    transport,
+  );
+}
+
+// PT-34.2: estado de cuenta, actas y orden de compra.
+export async function enviarPdfDocumento(
+  config: ConfigCorreo,
+  d: {
+    id: string;
+    to: string;
+    asunto: string;
+    archivo: string;
+    text: string;
+    pdf: Uint8Array;
+  },
+  transport: typeof fetch = fetch,
+) {
+  if (!/^[A-Za-z0-9-]{1,80}\.pdf$/.test(d.archivo) || !pdfValido(d.pdf))
+    return null;
+  return enviarCorreo(
+    config,
+    {
+      id: d.id,
+      clase: "documento",
+      to: d.to,
+      asunto: d.asunto,
+      text: d.text,
+      adjunto: { nombre: d.archivo, tipo: "application/pdf", datos: d.pdf },
     },
     transport,
   );

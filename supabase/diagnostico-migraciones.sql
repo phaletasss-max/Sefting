@@ -206,6 +206,7 @@ select migracion, aplicada from (values
   ('20261223100000_contabilidad_base', to_regclass('public.cuentas_contables') is not null and to_regprocedure('public.registrar_asiento_manual_erp(uuid,date,text,text,jsonb)') is not null),
   ('20261223130000_reportes_programados', to_regclass('public.reportes_enviados_erp') is not null and to_regprocedure('public.datos_reporte_servicio(uuid)') is not null),
   ('20261223110000_contabilidad_libros', to_regprocedure('public.libro_diario_erp(text,text)') is not null and to_regprocedure('public.cerrar_periodo_contable_erp(text)') is not null),
-  ('20261223120000_registro_ventas_notas_parciales', exists(select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='registro_ventas_erp' and strpos(p.prosrc,'notas_credito_parciales_erp')>0))
+  ('20261223120000_registro_ventas_notas_parciales', exists(select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='registro_ventas_erp' and strpos(p.prosrc,'notas_credito_parciales_erp')>0)),
+  ('20261224100000_correo_documentos', to_regprocedure('public.correos_enviados_erp(date,date)') is not null and to_regprocedure('public.reservar_correo_documento_servicio(uuid,text,uuid,uuid,text,text)') is not null)
 ) as m(migracion, aplicada)
 order by migracion;

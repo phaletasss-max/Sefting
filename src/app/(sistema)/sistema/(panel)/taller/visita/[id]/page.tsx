@@ -39,6 +39,7 @@ import {
   EditarCotizacion,
   RetirarSinTrabajo,
 } from "./correcciones";
+import { CorreoDocumento } from "../../../correo-documento";
 import { PortalCliente, type DatosMensajes } from "./portal";
 import { clavesPlantilla } from "@/lib/sistema/plantillas";
 
@@ -593,6 +594,13 @@ export default async function Visit({
             >
               Acta detallada
             </a>
+            {!preliminar && (
+              <CorreoDocumento
+                client={client}
+                clase={act.tipo === "ingreso" ? "acta_ingreso" : "acta_salida"}
+                referencia={visit.id}
+              />
+            )}
             <p>
               {dateTime.format(new Date(act.registrada))} · {act.kilometraje} km
               {act.combustible && <> · Combustible {act.combustible}</>}

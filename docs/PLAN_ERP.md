@@ -66,7 +66,7 @@ La auditoría del 2026-12-04 estimó un avance ponderado de ~59 %, con peso dobl
 
 **Contabilidad (PT-33, construida; falta aplicarla en producción y la revisión del contador):** asientos automáticos, libro diario y mayor, balance de comprobación, estados financieros, clasificación de gastos, asientos manuales, cierre de mes, paquete en Excel y borrador del PLE. Tablas con filtros, columnas y exportación en Contabilidad, Declaración y Registros.
 
-**Automatización (PT-34 a PT-38, 22 partes):** Gmail, reportes automáticos, pendientes, contabilidad asistida y comodidad. Orden y dependencias en [pt/README.md](pt/README.md#fase-6--automatización-pedido-del-2026-12-23). Construido: envío por Gmail (PT-34.1), centro de reportes, comparativo y reportes programados (PT-35), bandeja «Por hacer» y resumen diario (PT-36.1 y 36.3), factura XML y flujo de caja (PT-37.1 y 37.5) y tablas (PT-38.1). Falta conectar Gmail y aplicar `aplicar-produccion-contabilidad.sql` y `aplicar-produccion-reportes-programados.sql`.
+**Automatización (PT-34 a PT-38, 22 partes):** Gmail, reportes automáticos, pendientes, contabilidad asistida y comodidad. Orden y dependencias en [pt/README.md](pt/README.md#fase-6--automatización-pedido-del-2026-12-23). Construido: envío por Gmail (PT-34.1), documentos por correo y bandeja de enviados (PT-34.2 y 34.3), centro de reportes, comparativo y reportes programados (PT-35), bandeja «Por hacer» y resumen diario (PT-36.1 y 36.3), factura XML y flujo de caja (PT-37.1 y 37.5) y tablas (PT-38.1). Falta conectar Gmail y aplicar `aplicar-produccion-contabilidad.sql` y `aplicar-produccion-reportes-programados.sql`.
 
 ## Historial de avances al 2026-12-04
 

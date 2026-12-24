@@ -10,6 +10,7 @@ import {
 } from "@/lib/sistema/estado-cuenta-consulta";
 import { parametrosFiltros } from "@/lib/sistema/demo-ruc";
 import { dateTime, sol } from "@/lib/sistema/taller";
+import { CorreoDocumento } from "../../../correo-documento";
 
 const porPagina = 50;
 
@@ -93,6 +94,12 @@ export default async function Estado({
           Descargar PDF
         </a>
       </div>
+      <CorreoDocumento
+        client={client}
+        clase="estado_cuenta"
+        referencia={id.data}
+        campos={f}
+      />
       <section className="erp-panel erp-card">
         <h2>Saldo actual</h2>
         <dl className="grid gap-3 sm:grid-cols-3">

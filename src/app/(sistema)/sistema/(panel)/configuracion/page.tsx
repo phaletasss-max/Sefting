@@ -39,6 +39,12 @@ const secciones = [
       "Conecta el Gmail del negocio para enviar cotizaciones y comprobantes en PDF, y prueba la conexión.",
   },
   {
+    href: "/sistema/configuracion/correo/enviados",
+    titulo: "Correos enviados",
+    detalle:
+      "Qué se envió, a quién y quién lo pidió. Aquí se revisan los envíos sin confirmar.",
+  },
+  {
     href: "/sistema/configuracion/facturacion",
     titulo: "Facturación electrónica (SUNAT)",
     detalle:

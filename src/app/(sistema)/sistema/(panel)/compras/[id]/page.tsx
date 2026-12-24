@@ -6,6 +6,7 @@ import { Desplegable } from "@/components/sistema/desplegable";
 import { requireAccess } from "@/lib/sistema/auth";
 import { dateTime, sol } from "@/lib/sistema/taller";
 import { mediosCobro } from "@/lib/sistema/ventas";
+import { CorreoDocumento } from "../../correo-documento";
 import { AccionAprobacion, FormularioDevolverBorrador } from "../aprobacion";
 import { pendientesRecepcion,historialRecepciones,claveRecepcion } from "@/lib/sistema/recepcion-parcial";
 import { FormularioRecepcionParcial } from "../recepcion-parcial";
@@ -115,6 +116,14 @@ export default async function Orden({
             Descargar PDF
           </a>
         </div>
+      )}
+      {profile.rol === "admin" && (
+        <CorreoDocumento
+          client={client}
+          clase="orden_compra"
+          referencia={orden.id}
+          proveedor={orden.proveedor_id}
+        />
       )}
       {profile.rol === "admin" && !orden.anulada && (
         <section className="erp-panel erp-card">

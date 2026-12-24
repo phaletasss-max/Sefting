@@ -57,7 +57,7 @@ Reportes automáticos, Gmail, avisos y trabajo de contador. Por decisión del ne
 | 9 | PT-38.2 → 38.3 | Vistas guardadas e importación desde Excel | **Sí** |
 | — | PT-37.6 y 34.5 | SIRE (falta un archivo real) y lectura de Gmail (falta decisión) | 37.6 no, 34.5 sí |
 
-Construidos el 2026-12-23: los pasos 1 a 4 y el 7 completos, y el comparativo del paso 5. Los que usan Supabase esperan que se aplique su SQL.
+Construidos el 2026-12-23: los pasos 1 a 4 y el 7 completos, y el comparativo del paso 5. El 2026-12-24: PT-34.2 y 34.3, del paso 6. Los que usan Supabase esperan que se aplique su SQL.
 
 El SQL de los pasos 6 a 9 se escribe y prueba en el repositorio, y se aplica en paquetes cuando el responsable lo autorice.
 
