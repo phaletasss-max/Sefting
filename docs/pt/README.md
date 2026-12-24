@@ -2,7 +2,7 @@
 
 Fecha: 2026-12-24 · Estándar que los origina: [ESTANDAR_ERP.md](../ESTANDAR_ERP.md) · Avance por módulo: [PLAN_ERP.md](../PLAN_ERP.md) · Reglas del repositorio: [AGENTS.md](../../AGENTS.md)
 
-Hay **38 planes de trabajo** (PT-01 a PT-38), con **141 partes** en total según la tabla. **15 PT están terminados** y 72 de las 141 partes están cerradas formalmente (51 %). En el corte del 2026-12-19 eran 72 de 111 (65 %): desde entonces se agregaron partes nuevas y ninguna se cerró. El avance técnico de ese corte se mide por separado en [ESTADO.md](../ESTADO.md): backend 92 % y frontend 91 %; no equivale a aceptación formal. Los paquetes pendientes de aplicación están en [SQL_PENDIENTES.md](../SQL_PENDIENTES.md).
+Hay **46 planes de trabajo** (PT-01 a PT-46), con **167 partes** en total según la tabla. **15 PT están terminados** y 72 de las 167 partes están cerradas formalmente (43 %; el porcentaje baja porque la auditoría agregó 26 partes). En el corte del 2026-12-19 eran 72 de 111 (65 %): desde entonces se agregaron partes nuevas y ninguna se cerró. El avance técnico de ese corte se mide por separado en [ESTADO.md](../ESTADO.md): backend 92 % y frontend 91 %; no equivale a aceptación formal. Los paquetes pendientes de aplicación están en [SQL_PENDIENTES.md](../SQL_PENDIENTES.md).
 
 Cada PT es un archivo. Cada parte de un PT es el trabajo de una sesión: se programa, se prueba y se valida sola, con su propio commit.
 
@@ -63,19 +63,30 @@ El SQL de los pasos 6 a 9 se escribe y prueba en el repositorio, y se aplica en 
 
 ## Revisión de los PT del 2026-12-24
 
-Se comparó cada archivo con la tabla de abajo, y las migraciones y archivos que cita con el código. Las 141 partes coinciden con la tabla. Todas las abiertas dicen cuándo se dan por hechas y de qué dependen.
+Se comparó cada archivo con la tabla de abajo, y las migraciones y archivos que cita con el código. Después se comparó el sistema con el estándar: lo que ningún PT cubría pasó a PT-39 a PT-46. Las 167 partes coinciden con la tabla. Todas las abiertas dicen cuándo se dan por hechas y de qué dependen.
 
 | Situación | Partes | Cuáles |
 | --------- | -----: | ------ |
 | ✅ Cerradas | 72 | 15 PT completos y partes de otros 10 |
 | 🟨 En curso: código hecho o a medias, sin cerrar | 54 | Falta aplicar SQL, probar con una persona o que confirme el contador o el proveedor |
-| ⬜ Por programar | 8 | 34.4, 36.2, 37.2, 37.3, 37.4, 37.6, 38.2 y 38.3 |
+| ⬜ Por programar | 29 | 34.4, 36.2, 37.2, 37.3, 37.4, 37.6, 38.2, 38.3 y 21 de los PT nuevos |
 | ⬜ Esperan al proveedor de facturación | 1 | 14.1 |
-| ⏸ Esperan una decisión o al responsable | 6 | 18.2, 19.1, 19.2, 19.3, 26.4 y 34.5 |
+| ⏸ Esperan una decisión o al responsable | 11 | 18.2, 19.1, 19.2, 19.3, 26.4, 34.5, 43.2, 44.2, 44.3, 44.4 y 45.3 |
 
 De las 54 en curso, tres tienen además código pendiente conocido, anotado en su PT: 36.1, 37.1 y 38.1.
 
-**Orden recomendado para lo que falta programar:**
+### Fase 7 · Lo encontrado en la auditoría
+
+| Orden | PT | Por qué |
+| ----: | -- | ------- |
+| 1 | PT-39 | Errores y vacíos que afectan el trabajo diario. Empezar por 39.2, que no necesita SQL |
+| 2 | PT-46.1 | Permite cerrar muchas partes 🟨 que esperan un recorrido |
+| 3 | PT-40 | Seis permisos que se ven en pantalla y todavía no se pueden cambiar |
+| 4 | PT-44.1 | Detracción, cuando el contador confirme sus valores |
+| 5 | PT-41 y PT-42 | Citas y garantías |
+| 6 | PT-45, PT-46.2, PT-46.3 y PT-43 | Cumplimiento, revisión visual, rendimiento e imágenes |
+
+**Orden recomendado para lo que falta de la Fase 6:**
 
 1. Completar 38.1, 36.1 y 37.1. No necesitan Supabase.
 2. PT-37.4 → 37.3 → 36.2: contabilidad del mes. No esperan archivos de nadie para programarse.
@@ -127,6 +138,14 @@ Dentro de cada fase, una parte solo se empieza si las de su línea «Depende de�
 | [PT-36 · Pendientes y avisos internos](PT-36-pendientes-y-avisos.md) | 6 | 3 | 0 | 🟨 |
 | [PT-37 · Contabilidad asistida](PT-37-contabilidad-asistida.md) | 6 | 6 | 0 | 🟨 |
 | [PT-38 · Comodidad del ERP](PT-38-comodidad-del-erp.md) | 6 | 3 | 0 | 🟨 |
+| [PT-39 · Correcciones de la auditoría](PT-39-correcciones-de-la-auditoria.md) | 7 | 5 | 0 | ⬜ |
+| [PT-40 · Permisos completos y auditoría consultable](PT-40-permisos-y-auditoria-consultable.md) | 7 | 3 | 0 | ⬜ |
+| [PT-41 · Citas y agenda del taller](PT-41-citas-y-agenda.md) | 7 | 3 | 0 | ⬜ |
+| [PT-42 · Garantías y reingresos](PT-42-garantias-y-reingresos.md) | 7 | 3 | 0 | ⬜ |
+| [PT-43 · Catálogo con imágenes y promociones](PT-43-catalogo-con-imagenes.md) | 7 | 2 | 0 | ⬜ |
+| [PT-44 · Casos tributarios pendientes](PT-44-casos-tributarios-pendientes.md) | 7 | 4 | 0 | ⬜ |
+| [PT-45 · Cumplimiento, datos personales e historial](PT-45-cumplimiento-y-datos.md) | 7 | 3 | 0 | ⬜ |
+| [PT-46 · Aceptación en navegador y rendimiento](PT-46-aceptacion-en-navegador.md) | 7 | 3 | 0 | ⬜ |
 
 Estados: ⬜ pendiente · 🟨 en curso · ✅ listo · ⏸ en espera de una decisión del negocio
 

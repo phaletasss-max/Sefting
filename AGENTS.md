@@ -12,7 +12,7 @@ ERP interno del taller mecánico Sefting E.I.R.L. (Huancayo, Perú): taller (vis
 
 ## Dónde está el trabajo pendiente
 
-1. [docs/pt/README.md](docs/pt/README.md): los 38 planes de trabajo (un archivo por PT, divididos en partes que se validan solas) y el orden de trabajo. **Empieza aquí.** La prioridad es la Fase 1: cotización, caja, bancos, ventas, compras y régimen tributario.
+1. [docs/pt/README.md](docs/pt/README.md): los 46 planes de trabajo (un archivo por PT, divididos en partes que se validan solas) y el orden de trabajo. **Empieza aquí.** La prioridad es la Fase 1: cotización, caja, bancos, ventas, compras y régimen tributario.
 2. [docs/ESTANDAR_ERP.md](docs/ESTANDAR_ERP.md): qué significa que un módulo esté al 100 % (definición de terminado).
 3. [docs/PLAN_ERP.md](docs/PLAN_ERP.md): avance por módulo y estado de la base de producción.
 4. [docs/REFERENCIA_SISTEMA_ANTERIOR.md](docs/REFERENCIA_SISTEMA_ANTERIOR.md): qué tenía el sistema anterior de Sefting (Apps Script) y dónde queda cada función en el ERP nuevo.

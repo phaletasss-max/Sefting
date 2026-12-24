@@ -166,6 +166,8 @@ El 2026-12-04 se comparó el sistema con un pedido de ERP de taller completo (re
 
 **Orden vigente:** el de [docs/pt/README.md](pt/README.md), que empieza por el núcleo (PT-03, PT-10, PT-28, PT-09, PT-08 y PT-32). Ruta técnica del inventario: PT-01 → PT-02 → PT-03 → PT-04 → PT-07. Con esos cinco, cotizaciones, inventario y kardex quedan al estándar. Para la experiencia del taller, la ruta siguiente es PT-21 → PT-22 → PT-24 → PT-25 → PT-26. Los demás pueden avanzar en paralelo.
 
+**Auditoría del 2026-12-24:** lo que este estándar pide y ningún paquete cubría está en PT-39 a PT-46 (correcciones, permisos y auditoría, citas, garantías, imágenes, casos tributarios, cumplimiento y aceptación en navegador). Ver [docs/pt/README.md](pt/README.md).
+
 ## 7. Revisiones periódicas
 
 Cada cierre de mes se revisa:
