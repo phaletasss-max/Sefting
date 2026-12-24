@@ -1,3 +1,4 @@
+import { AvisoCorte } from "@/components/sistema/aviso-corte";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
@@ -41,7 +42,7 @@ export default async function Transferencias({
       .order("nombre"),
     client
       .from("transferencias_erp")
-      .select(columnasCabecera)
+      .select(columnasCabecera, { count: "exact" })
       .eq("estado", estado)
       .order("enviada", { ascending: false })
       .limit(50),
@@ -100,6 +101,11 @@ export default async function Transferencias({
           </Link>
         ))}
       </nav>
+      <AvisoCorte
+        total={cabeceras.count}
+        mostrados={cabeceras.data?.length ?? 0}
+        detalle="Son las más recientes en este estado."
+      />
       {error ? (
         <p className="erp-notice mt-3" role="alert">
           No se pudieron consultar las transferencias.

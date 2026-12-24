@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { BuscarCliente } from "../../buscar-cliente";
 import {
   cambiarPropietario,
   desvincularCliente,
@@ -9,7 +10,6 @@ import {
 } from "./propietarios-actions";
 
 const inicial: EstadoVinculo = { error: "", ok: "", valores: null };
-type Cliente = { id: string; nombre: string };
 
 function Estado({ estado }: { estado: EstadoVinculo }) {
   if (estado.error)
@@ -21,37 +21,13 @@ function Estado({ estado }: { estado: EstadoVinculo }) {
   return estado.ok ? <p role="status">{estado.ok}</p> : null;
 }
 
-function ElegirCliente({
-  clientes,
-  etiqueta,
-  valor,
-}: {
-  clientes: Cliente[];
-  etiqueta: string;
-  valor?: string;
-}) {
-  return (
-    <label>
-      {etiqueta}
-      <select name="cliente" required defaultValue={valor ?? ""}>
-        <option value="">Elige un cliente</option>
-        {clientes.map((c) => (
-          <option key={c.id} value={c.id}>
-            {c.nombre}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-}
-
 /** Reemplaza al propietario principal (compraventa, paso a una flota, corrección). */
 export function CambiarPropietario({
   vehiculo,
-  clientes,
+  propietario,
 }: {
   vehiculo: string;
-  clientes: Cliente[];
+  propietario: string;
 }) {
   const [estado, action, pending] = useActionState(cambiarPropietario, inicial);
   const v = estado.valores;
@@ -62,10 +38,11 @@ export function CambiarPropietario({
       className="erp-form erp-fields"
     >
       <input type="hidden" name="vehiculo" value={vehiculo} />
-      <ElegirCliente
-        clientes={clientes}
+      <BuscarCliente
+        name="cliente"
         etiqueta="Nuevo propietario principal"
-        valor={v?.cliente}
+        excluir={propietario}
+        requerido
       />
       <label>
         Desde
@@ -95,13 +72,7 @@ export function CambiarPropietario({
 }
 
 /** Agrega a un conductor o encargado del vehículo. */
-export function VincularCliente({
-  vehiculo,
-  clientes,
-}: {
-  vehiculo: string;
-  clientes: Cliente[];
-}) {
+export function VincularCliente({ vehiculo }: { vehiculo: string }) {
   const [estado, action, pending] = useActionState(vincularCliente, inicial);
   const v = estado.valores;
   return (
@@ -111,11 +82,7 @@ export function VincularCliente({
       className="erp-form erp-fields"
     >
       <input type="hidden" name="vehiculo" value={vehiculo} />
-      <ElegirCliente
-        clientes={clientes}
-        etiqueta="Cliente"
-        valor={v?.cliente}
-      />
+      <BuscarCliente name="cliente" etiqueta="Cliente" requerido />
       <label>
         Relación
         <select name="relacion" defaultValue={v?.relacion ?? "conductor"}>

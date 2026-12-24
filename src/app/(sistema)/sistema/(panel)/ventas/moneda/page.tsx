@@ -1,3 +1,4 @@
+import { AvisoCorte } from "@/components/sistema/aviso-corte";
 import { numeroVenta } from "@/lib/sistema/ventas";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -21,6 +22,7 @@ export default async function Moneda() {
       .from("resumen_moneda_ventas")
       .select(
         "venta_id,numero,cliente,registrada,tipo_cambio,total,total_moneda,cobrado_moneda,saldo_moneda,diferencia_cambio,anulada",
+        { count: "exact" },
       )
       .order("registrada", { ascending: false })
       .limit(50),
@@ -97,6 +99,11 @@ export default async function Moneda() {
       </section>
       <section className="erp-panel erp-card">
         <h2>Ventas en dólares</h2>
+        <AvisoCorte
+          total={ventas.count}
+          mostrados={ventas.data?.length ?? 0}
+          detalle="Son las más recientes."
+        />
         {ventas.error ? (
           <p role="alert">No se pudieron cargar las ventas.</p>
         ) : !ventas.data.length ? (

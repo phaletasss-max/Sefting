@@ -23,17 +23,21 @@ export async function MisOrdenes({
   profile: Acceso["profile"];
   error?: boolean;
 }) {
-  const { data, error } = await client
-    .from("ordenes_trabajo")
-    .select(
-      "id,codigo,visita_id,vehiculo_id,placa,estado,descripcion,motivo_ingreso",
-    )
-    .order("creada", { ascending: false })
-    .limit(60);
-  const ordenes = [...(data ?? [])].sort(
-    (a, b) =>
-      Number(cerradas.includes(a.estado)) - Number(cerradas.includes(b.estado)),
-  );
+  const consulta = () =>
+    client
+      .from("ordenes_trabajo")
+      .select(
+        "id,codigo,visita_id,vehiculo_id,placa,estado,descripcion,motivo_ingreso",
+      )
+      .order("creada", { ascending: false });
+  // Las abiertas se piden aparte: una antigua no debe quedar fuera por las ya cerradas.
+  const lista = `(${cerradas.join(",")})`;
+  const [abiertas, recientes] = await Promise.all([
+    consulta().not("estado", "in", lista),
+    consulta().in("estado", cerradas).limit(30),
+  ]);
+  const error = abiertas.error || recientes.error;
+  const ordenes = [...(abiertas.data ?? []), ...(recientes.data ?? [])];
   return (
     <>
       <h1>Mis órdenes de trabajo</h1>

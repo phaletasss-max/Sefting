@@ -1,3 +1,4 @@
+import { AvisoCorte } from "@/components/sistema/aviso-corte";
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { z } from "zod";
@@ -97,7 +98,9 @@ export default async function Bancos({
       .order("nombre"),
     client
       .from("operaciones_banco_pendientes")
-      .select("origen,id,fecha,naturaleza,importe,medio,referencia,concepto")
+      .select("origen,id,fecha,naturaleza,importe,medio,referencia,concepto", {
+        count: "exact",
+      })
       .order("fecha", { ascending: false })
       .limit(50),
   ]);
@@ -117,13 +120,14 @@ export default async function Bancos({
           .from("movimientos_bancarios")
           .select(
             "id,fecha,tipo,naturaleza,importe,concepto,operacion,conciliado,anulado,motivo_anulacion",
+            { count: "exact" },
           )
           .eq("cuenta_id", elegida.id)
           .gte("fecha", mes + "-01")
           .lte("fecha", finMes)
           .order("fecha", { ascending: false })
           .order("registrado", { ascending: false })
-          .limit(500),
+          .limit(1000),
         client
           .from("conciliaciones_bancarias")
           .select(
@@ -258,6 +262,11 @@ export default async function Bancos({
             {mes}: ingresos {sol.format(ingresosMes)} · egresos{" "}
             {sol.format(egresosMes)} · {vigentes.length} movimientos vigentes
           </p>
+          <AvisoCorte
+            total={movimientosR?.count}
+            mostrados={movimientos.length}
+            detalle="Los importes del mes suman solo los que se muestran; el saldo de la cuenta sí está completo."
+          />
           {movimientosR?.error ? (
             <p role="alert" className="erp-notice">
               No se pudieron consultar los movimientos.
@@ -403,6 +412,11 @@ export default async function Bancos({
           Cobros y pagos que no fueron en efectivo y todavía no están en una
           cuenta. Los cobros por un medio con cuenta asignada entran solos.
         </p>
+        <AvisoCorte
+          total={pendientesR.count}
+          mostrados={pendientes.length}
+          detalle="Al llevarlos a una cuenta aparecen los siguientes."
+        />
         {pendientesR.error ? (
           <p role="alert" className="erp-notice">
             No se pudieron consultar las operaciones pendientes.

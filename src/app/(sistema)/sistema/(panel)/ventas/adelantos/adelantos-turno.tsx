@@ -1,3 +1,4 @@
+import { AvisoCorte } from "@/components/sistema/aviso-corte";
 import Link from "next/link";
 import type { requireAccess } from "@/lib/sistema/auth";
 import { nombresMedioAdelanto } from "@/lib/sistema/adelantos";
@@ -16,12 +17,15 @@ export async function AdelantosTurno({
   client: Client;
   turno: string;
 }) {
-  const { data, error } = await client
+  const { data, count, error } = await client
     .from("adelantos_erp")
-    .select("id,codigo,documento,cliente,importe,medio,referencia,registrado")
+    .select(
+      "id,codigo,documento,cliente,importe,medio,referencia,registrado",
+      { count: "exact" },
+    )
     .eq("turno_caja_id", turno)
     .order("registrado", { ascending: false })
-    .limit(100);
+    .limit(1000);
   if (!error && !data?.length) return null;
   const total = (data ?? []).reduce(
     (s, a) => s + Math.round(a.importe * 100),
@@ -40,6 +44,11 @@ export async function AdelantosTurno({
             {data.length} adelantos · Total {sol.format(total / 100)}. Los de
             efectivo ya están en los ingresos del turno.
           </p>
+          <AvisoCorte
+            total={count}
+            mostrados={data.length}
+            detalle="El total de arriba suma solo los que se muestran."
+          />
           <ul className="space-y-2">
             {data.map((a) => (
               <li key={a.id}>

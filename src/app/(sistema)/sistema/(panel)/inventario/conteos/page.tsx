@@ -1,3 +1,4 @@
+import { AvisoCorte } from "@/components/sistema/aviso-corte";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Desplegable } from "@/components/sistema/desplegable";
@@ -14,10 +15,32 @@ type Conteo = {
   abierto: string;
 };
 
+/** Categorías con repuestos activos. La API entrega hasta 1000 filas por consulta. */
+async function categoriasEnUso(
+  client: Awaited<ReturnType<typeof requireAccess>>["client"],
+) {
+  const usadas = new Set<string>();
+  for (let desde = 0; desde < 50_000; desde += 1000) {
+    const { data } = await client
+      .from("productos")
+      .select("categoria")
+      .eq("tipo", "almacenable")
+      .eq("activo", true)
+      .order("legacy_id")
+      .range(desde, desde + 999);
+    for (const p of data ?? []) {
+      const categoria = String(p.categoria ?? "").trim();
+      if (categoria) usadas.add(categoria);
+    }
+    if ((data?.length ?? 0) < 1000) break;
+  }
+  return [...usadas].sort((a, b) => a.localeCompare(b, "es"));
+}
+
 export default async function Conteos() {
   const { client, profile } = await requireAccess();
   if (profile.rol === "mecanico") notFound();
-  const [almacenes, conteos, productos] = await Promise.all([
+  const [almacenes, conteos, categorias] = await Promise.all([
     client
       .from("almacenes")
       .select("codigo,nombre")
@@ -26,23 +49,11 @@ export default async function Conteos() {
       .order("nombre"),
     client
       .from("conteos_erp")
-      .select("id,numero,almacen,categoria,estado,abierto")
+      .select("id,numero,almacen,categoria,estado,abierto", { count: "exact" })
       .order("abierto", { ascending: false })
       .limit(50),
-    client
-      .from("productos")
-      .select("categoria")
-      .eq("tipo", "almacenable")
-      .eq("activo", true)
-      .limit(5000),
+    categoriasEnUso(client),
   ]);
-  const categorias = [
-    ...new Set(
-      (productos.data ?? [])
-        .map((p) => String(p.categoria ?? "").trim())
-        .filter(Boolean),
-    ),
-  ].sort((a, b) => a.localeCompare(b, "es"));
   const lista = (conteos.data ?? []) as Conteo[];
   const nombres = Object.fromEntries(
     (almacenes.data ?? []).map((a) => [a.codigo, a.nombre]),
@@ -67,6 +78,11 @@ export default async function Conteos() {
         />
       </Desplegable>
       <section className="erp-panel erp-card">
+        <AvisoCorte
+          total={conteos.count}
+          mostrados={lista.length}
+          detalle="Son los más recientes."
+        />
         {conteos.error ? (
           <p className="erp-notice" role="alert">
             No se pudieron consultar los conteos.

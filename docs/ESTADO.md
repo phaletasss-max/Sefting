@@ -15,7 +15,7 @@ Este documento reemplaza a los cortes anteriores de avance. El detalle de cada p
 
 ### Trabajo técnico posterior al corte
 
-- Auditoría de los PT (2026-12-24): se crearon PT-39 a PT-46 con lo que el estándar pide y ningún PT cubría; no se programó nada de ellos. Total: 46 PT y 167 partes, 72 cerradas, 54 en curso, 30 pendientes y 11 en espera. Lo que falta de la Fase 6 quedó detallado en PT-34, 36, 37 y 38, con su orden en [pt/README.md](pt/README.md).
+- Auditoría de los PT (2026-12-24): se crearon PT-39 a PT-46 con lo que el estándar pide y ningún PT cubría; ya está programada la 39.2 (elegir propietario entre todos los clientes). Total: 46 PT y 167 partes, 72 cerradas, 55 en curso, 29 pendientes y 11 en espera. Lo que falta de la Fase 6 quedó detallado en PT-34, 36, 37 y 38, con su orden en [pt/README.md](pt/README.md).
 - PT-34.2 y 34.3 (2026-12-24): estado de cuenta, actas y orden de compra por correo, y bandeja de correos enviados. Necesitan `aplicar-produccion-correo-documentos.sql` (1 migración, **pendiente de aplicar**, después de reportes programados) y Gmail conectado.
 - PT-35, 36.1, 36.3, 37.1, 37.5 y 38.1 (2026-12-23): centro de reportes, «Por hacer», factura XML y flujo de caja funcionan sin SQL. Los reportes programados por correo necesitan `aplicar-produccion-reportes-programados.sql` (1 migración, **pendiente de aplicar**, después de contabilidad) y Gmail conectado.
 - PT-34.1 (2026-12-23): envío de cotizaciones y comprobantes por Gmail, sin SQL. Falta autorizar la cuenta y cargar las variables en Vercel ([pt/PT-34-gmail-y-mensajes.md](pt/PT-34-gmail-y-mensajes.md)). Planes nuevos PT-34 a PT-38 en [pt/README.md](pt/README.md).

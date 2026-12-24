@@ -1,3 +1,4 @@
+import { AvisoCorte } from "@/components/sistema/aviso-corte";
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -60,6 +61,7 @@ export default async function CuentasPorPagar({
     .from("resumen_cxp_manual_erp")
     .select(
       "id,numero,acreedor,concepto,documento,emitida,vence,total,pagado,saldo,anulada,motivo_anulacion",
+      { count: "exact" },
     );
   const [manuales, proveedores, reporte] = await Promise.all([
     (estado === "pendientes" ? consultaManual.gt("saldo", 0) : consultaManual)
@@ -262,6 +264,11 @@ export default async function CuentasPorPagar({
             )}
           </Desplegable>
         )}
+        <AvisoCorte
+          total={manuales.count}
+          mostrados={manuales.data?.length ?? 0}
+          detalle="Se muestran primero las que vencen antes."
+        />
         {manuales.error ? (
           <p role="alert">
             No se pudieron consultar las cuentas sin compra. Si el error

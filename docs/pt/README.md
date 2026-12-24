@@ -68,18 +68,18 @@ Se comparó cada archivo con la tabla de abajo, y las migraciones y archivos que
 | Situación | Partes | Cuáles |
 | --------- | -----: | ------ |
 | ✅ Cerradas | 72 | 15 PT completos y partes de otros 10 |
-| 🟨 En curso: código hecho o a medias, sin cerrar | 54 | Falta aplicar SQL, probar con una persona o que confirme el contador o el proveedor |
-| ⬜ Por programar | 29 | 34.4, 36.2, 37.2, 37.3, 37.4, 37.6, 38.2, 38.3 y 21 de los PT nuevos |
+| 🟨 En curso: código hecho o a medias, sin cerrar | 55 | Falta aplicar SQL, probar con una persona o que confirme el contador o el proveedor |
+| ⬜ Por programar | 28 | 34.4, 36.2, 37.2, 37.3, 37.4, 37.6, 38.2, 38.3 y 20 de los PT nuevos |
 | ⬜ Esperan al proveedor de facturación | 1 | 14.1 |
 | ⏸ Esperan una decisión o al responsable | 11 | 18.2, 19.1, 19.2, 19.3, 26.4, 34.5, 43.2, 44.2, 44.3, 44.4 y 45.3 |
 
-De las 54 en curso, tres tienen además código pendiente conocido, anotado en su PT: 36.1, 37.1 y 38.1.
+De las 55 en curso, tres tienen además código pendiente conocido, anotado en su PT: 36.1, 37.1 y 38.1.
 
 ### Fase 7 · Lo encontrado en la auditoría
 
 | Orden | PT | Por qué |
 | ----: | -- | ------- |
-| 1 | PT-39 | Errores y vacíos que afectan el trabajo diario. Empezar por 39.2, que no necesita SQL |
+| 1 | PT-39 | Errores y vacíos que afectan el trabajo diario. La 39.2 ya está programada; sigue la 39.1 |
 | 2 | PT-46.1 | Permite cerrar muchas partes 🟨 que esperan un recorrido |
 | 3 | PT-40 | Seis permisos que se ven en pantalla y todavía no se pueden cambiar |
 | 4 | PT-44.1 | Detracción, cuando el contador confirme sus valores |
@@ -138,7 +138,7 @@ Dentro de cada fase, una parte solo se empieza si las de su línea «Depende de�
 | [PT-36 · Pendientes y avisos internos](PT-36-pendientes-y-avisos.md) | 6 | 3 | 0 | 🟨 |
 | [PT-37 · Contabilidad asistida](PT-37-contabilidad-asistida.md) | 6 | 6 | 0 | 🟨 |
 | [PT-38 · Comodidad del ERP](PT-38-comodidad-del-erp.md) | 6 | 3 | 0 | 🟨 |
-| [PT-39 · Correcciones de la auditoría](PT-39-correcciones-de-la-auditoria.md) | 7 | 5 | 0 | ⬜ |
+| [PT-39 · Correcciones de la auditoría](PT-39-correcciones-de-la-auditoria.md) | 7 | 5 | 0 | 🟨 |
 | [PT-40 · Permisos completos y auditoría consultable](PT-40-permisos-y-auditoria-consultable.md) | 7 | 3 | 0 | ⬜ |
 | [PT-41 · Citas y agenda del taller](PT-41-citas-y-agenda.md) | 7 | 3 | 0 | ⬜ |
 | [PT-42 · Garantías y reingresos](PT-42-garantias-y-reingresos.md) | 7 | 3 | 0 | ⬜ |

@@ -50,7 +50,7 @@ export default async function Vehicle({
   if (!vehicle.data) notFound();
   const item = vehicle.data;
   const edita = profile.rol !== "caja";
-  const [owner, vinculos, clientes] = await Promise.all([
+  const [owner, vinculos] = await Promise.all([
     client
       .from("clientes")
       .select("nombre")
@@ -65,14 +65,6 @@ export default async function Vehicle({
       .order("hasta", { ascending: false, nullsFirst: true })
       .order("principal", { ascending: false })
       .order("desde", { ascending: false }),
-    edita
-      ? client
-          .from("clientes")
-          .select("id,nombre")
-          .eq("activo", true)
-          .order("nombre")
-          .limit(250)
-      : null,
   ]);
   const listaVinculos = (vinculos.data ?? []).map((v) => ({
     ...v,
@@ -209,10 +201,7 @@ export default async function Vehicle({
               etiqueta="Agregar conductor o encargado"
               etiquetaAbierta="Cerrar"
             >
-              <VincularCliente
-                vehiculo={item.id}
-                clientes={clientes?.data ?? []}
-              />
+              <VincularCliente vehiculo={item.id} />
             </Desplegable>
             <Desplegable
               etiqueta="Cambiar propietario"
@@ -220,9 +209,7 @@ export default async function Vehicle({
             >
               <CambiarPropietario
                 vehiculo={item.id}
-                clientes={(clientes?.data ?? []).filter(
-                  (c) => c.id !== item.cliente_id,
-                )}
+                propietario={item.cliente_id}
               />
             </Desplegable>
           </>

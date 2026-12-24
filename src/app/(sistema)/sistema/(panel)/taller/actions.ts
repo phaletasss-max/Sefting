@@ -8,6 +8,10 @@ import {
   type EstadoActa,
 } from "@/lib/sistema/actas";
 import { requireAccess } from "@/lib/sistema/auth";
+import {
+  buscarClientes,
+  type ResultadoClientes,
+} from "@/lib/sistema/buscar-cliente";
 import { normalizarDocumentoCliente } from "@/lib/sistema/documentos-cliente";
 import { subirFirmasFormulario } from "@/lib/sistema/evidencias-subida";
 import { datosTecnicos, hayDatosTecnicos } from "@/lib/sistema/vehiculo-ficha";
@@ -98,26 +102,17 @@ export async function register(form: FormData) {
   redirect("/sistema/taller/vehiculo/" + result.data);
 }
 
-export async function buscarPropietariosPorDocumento(value: string) {
+/** Busca clientes en todo el directorio; caja solo consulta (PT-39.2). */
+export async function buscarPropietarios(
+  texto: string,
+  inactivos = false,
+): Promise<ResultadoClientes> {
   const { client, profile } = await requireAccess();
-  if (profile.rol !== "admin" && profile.rol !== "vendedor")
-    return { estado: "error" } as const;
-  const documento =
-    typeof value === "string" && value.length <= 25
-      ? normalizarDocumentoCliente(value)
-      : null;
-  if (!documento) return { estado: "invalido" } as const;
-
-  const result = await client
-    .from("clientes")
-    .select("id,nombre,documento,activo")
-    .eq("documento_normalizado", documento)
-    .order("nombre")
-    .order("id")
-    .limit(25);
-  if (result.error) return { estado: "error" } as const;
-  return { estado: "consultado", propietarios: result.data } as const;
+  if (!["admin", "vendedor", "caja"].includes(profile.rol))
+    return { estado: "error" };
+  return buscarClientes(client, texto, inactivos === true);
 }
+
 /** Mensaje de la base si es de validación o permiso; si no, el genérico. */
 function mensajeBase(error: { code?: string; message: string }, otro: string) {
   return error.code === "22023" || error.code === "42501"

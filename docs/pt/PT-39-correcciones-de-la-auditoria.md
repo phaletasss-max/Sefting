@@ -2,14 +2,14 @@
 
 | | |
 |---|---|
-| Estado | ⬜ pendiente |
+| Estado | 🟨 en curso |
 | Prioridad | Alta: afecta el trabajo diario |
 | Zona | Zonas 2, 4 y 5 · Compras, caja y clientes |
 | Partes | 5 |
 
 Índice de todos los PT y orden de trabajo: [README.md](README.md) · Estándar: [ESTANDAR_ERP.md](../ESTANDAR_ERP.md) · Reglas del repositorio: [AGENTS.md](../../AGENTS.md)
 
-Creado en la auditoría del 2026-12-24. No hay nada programado. Los nombres de tablas y funciones nuevas son una propuesta: compruébalos contra el código antes de empezar.
+Creado en la auditoría del 2026-12-24. Programada la 39.2. Los nombres de tablas y funciones nuevas son una propuesta: compruébalos contra el código antes de empezar.
 
 ## Qué se encontró
 
@@ -31,7 +31,7 @@ Creado en la auditoría del 2026-12-24. No hay nada programado. Los nombres de t
 - **Depende de:** —
 - **Hecho cuando:** un RUC mal escrito se corrige desde la pantalla y queda en auditoría.
 
-### PT-39.2 ⬜ Elegir propietario entre todos los clientes
+### PT-39.2 🟨 Elegir propietario entre todos los clientes
 
 - **Qué hace:** Buscar al propietario por nombre, documento o teléfono al registrar un vehículo, y avisar en cualquier lista que se corte.
 - **Base:** Sin cambios: usa la vista `clientes_busqueda_erp`.
@@ -40,6 +40,9 @@ Creado en la auditoría del 2026-12-24. No hay nada programado. Los nombres de t
 - **Test:** Con 300 clientes se encuentra el último; un cliente inactivo no aparece.
 - **Depende de:** —
 - **Hecho cuando:** se registra un vehículo de un cliente que está más allá del puesto 250.
+- **Avance 2026-12-24 (sin SQL):** `taller/buscar-cliente.tsx` busca en todo el directorio por nombre, documento, teléfono o placa. Reemplaza la lista de 250 en el registro del vehículo, el filtro de vehículos, «Cambiar propietario» y «Agregar conductor»; las dos últimas tenían la misma falla. Test: `scripts/buscar-cliente.test.ts`, con 300 clientes.
+- **Listas cortadas:** `AvisoCorte` dice cuántos registros hay en vehículos, bancos, adelantos del turno, transferencias, conteos, cuentas sin compra y ventas en dólares. «Mis órdenes» trae las abiertas del mecánico aparte de las cerradas: antes miraba solo las 60 últimas. El conteo físico lee las categorías de todos los repuestos.
+- **Falta para ✅:** registrar un vehículo en el navegador con un usuario real.
 
 ### PT-39.3 ⬜ Stock crítico que resta lo reservado
 

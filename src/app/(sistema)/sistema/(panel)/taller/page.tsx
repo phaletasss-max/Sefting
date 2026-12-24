@@ -8,6 +8,8 @@ import { VehiculoMarcaModelo } from "./vehiculo-marca-modelo";
 import { CamposTecnicos } from "./datos-tecnicos";
 import { AlertasVehiculos } from "./alertas-vehiculos";
 import { diasAlerta, type AlertaVehiculo } from "@/lib/sistema/vencimientos";
+import { AvisoCorte } from "@/components/sistema/aviso-corte";
+import { BuscarCliente } from "./buscar-cliente";
 import { PropietarioVehiculo } from "./propietario-vehiculo";
 import { MisOrdenes } from "./orden/mis-ordenes";
 import { TableroTaller } from "./orden/tablero";
@@ -15,7 +17,7 @@ import { TableroTaller } from "./orden/tablero";
 const erroresRegistro: Record<string, string> = {
   datos: "Revisa los datos del propietario y del vehículo.",
   "documento-duplicado":
-    "Hay varias fichas activas para ese documento. Busca el documento y elige el propietario.",
+    "Hay varias fichas activas para ese documento. Búscalo en «Propietario registrado» y elige la ficha correcta.",
   "cliente-inactivo": "El documento pertenece a un propietario inactivo.",
   "nombre-requerido": "Ingresa el nombre del nuevo propietario.",
 };
@@ -47,19 +49,15 @@ export default async function Taller({
     .safeParse(params.placa);
   let query = client
     .from("vehiculos")
-    .select("id,placa,marca,modelo,cliente:clientes(id,nombre)")
+    .select("id,placa,marca,modelo,cliente:clientes(id,nombre)", {
+      count: "exact",
+    })
     .order("placa")
     .limit(30);
   if (owner.success) query = query.eq("cliente_id", owner.data);
   if (plate.success) query = query.ilike("placa", plate.data + "%");
-  const [vehicles, owners, requestedOwner, alertas] = await Promise.all([
+  const [vehicles, requestedOwner, alertas] = await Promise.all([
     query,
-    client
-      .from("clientes")
-      .select("id,nombre")
-      .eq("activo", true)
-      .order("nombre")
-      .limit(250),
     owner.success
       ? client
           .from("clientes")
@@ -70,16 +68,7 @@ export default async function Taller({
     // PT-27.5: SOAT, revisión técnica y mantenimientos de los próximos 30 días.
     client.rpc("alertas_vehiculos", { p_dias: diasAlerta }),
   ]);
-  const opciones = owners.data ?? [];
   const propietario = requestedOwner?.data;
-  const propietarios =
-    propietario && !opciones.some((item) => item.id === propietario.id)
-      ? [...opciones, propietario]
-      : opciones;
-  const propietariosActivos =
-    propietario?.activo === false
-      ? propietarios.filter((item) => item.id !== propietario.id)
-      : propietarios;
   const writable = profile.rol !== "caja";
 
   return (
@@ -125,22 +114,20 @@ export default async function Taller({
             Placa
             <input name="placa" maxLength={12} defaultValue={params.placa} />
           </label>
-          <label>
-            Propietario
-            <select
-              name="cliente"
-              defaultValue={owner.success ? owner.data : ""}
-            >
-              <option value="">Todos</option>
-              {propietarios.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.nombre}
-                </option>
-              ))}
-            </select>
-          </label>
+          <BuscarCliente
+            key={propietario?.id ?? "todos"}
+            name="cliente"
+            etiqueta="Propietario"
+            inicial={propietario}
+            inactivos
+          />
           <button className="btn">Buscar</button>
         </form>
+        <AvisoCorte
+          total={vehicles.count}
+          mostrados={vehicles.data?.length ?? 0}
+          detalle="Busca por placa o propietario para ver los demás."
+        />
         {!!vehicles.data?.length && (
           <div className="erp-table-wrap mt-4">
             <table className="erp-table">
@@ -192,8 +179,7 @@ export default async function Taller({
           <form action={register} className="erp-form erp-fields">
             <PropietarioVehiculo
               key={propietario?.id ?? "nuevo"}
-              propietarios={propietariosActivos}
-              inicial={propietario?.activo ? propietario.id : ""}
+              inicial={propietario?.activo ? propietario : null}
             />
             <label>
               Placa
