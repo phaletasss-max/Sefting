@@ -21,7 +21,8 @@ Ves todo el menú. Además de lo que hacen los demás puestos, te corresponde:
 - **Autorizar entrega con saldo pendiente** en la visita, cuando el cliente se lleva el vehículo sin pagar todo.
 - **Emitir nota de crédito** para corregir una venta con comprobante.
 - **Comunicar baja** para anular ante SUNAT una boleta o factura aceptada sin nota de crédito, dentro de los 7 días desde su emisión: reserva la baja, **Enviar baja a SUNAT** y, si queda pendiente, **Consultar estado de la baja**. Aceptada, anula la venta para regresar repuestos y dinero.
-- **Enviar por correo** (en la venta con comprobante aceptado, también caja): manda el PDF al correo registrado del cliente, con copia al buzón de archivo. Hasta 3 veces por comprobante.
+- **Enviar por correo** (en la venta con comprobante aceptado, también caja): manda el PDF al correo registrado del cliente, con copia al buzón de archivo. Hasta 3 veces por comprobante. El estado de cuenta, las actas y la orden de compra tienen el mismo botón cuando el correo está conectado, hasta 3 veces al día cada uno.
+- **Configuración → Correos enviados**: qué salió, a quién y quién lo pidió. Si un envío dice **Por revisar**, búscalo en la carpeta Enviados y marca **Sí salió** o **No está en Enviados**; en ese caso se puede enviar otra vez.
 - **Devolución parcial de una venta con boleta o factura**: en cada propuesta, **Preparar nota de crédito parcial** (el motivo viene de la propuesta), **Enviar nota a SUNAT** y, si queda pendiente, **Consultar estado de la nota**. Cuando SUNAT la acepta aparece **Confirmar devolución**. Mientras haya notas parciales no se emite nota total ni baja.
 - **Configuración → Interruptores operativos**: habilita con motivo las funciones que nacen apagadas (adicionales de la OT, devoluciones parciales, de taller y por banco). Cada cambio queda en el historial.
 - Reabrir un turno de caja cerrado.

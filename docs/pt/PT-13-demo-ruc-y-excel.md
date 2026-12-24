@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Estado | ⬜ pendiente |
+| Estado | 🟨 en curso |
 | Prioridad | Fase 5 · Administración y plataforma |
 | Zona | Zona 6 · Administración y plataforma |
 | Partes | 3 |

@@ -24,8 +24,16 @@
 
 ### PT-36.2 ⬜ Calendario tributario
 
-- **Qué hace:** muestra cuándo vence la declaración del mes y avisa antes. Los plazos se copian del cronograma oficial de cada año; no se calculan.
-- **Supabase:** migración nueva. Tabla anual por último dígito del RUC, cargada y confirmada por el administrador.
+- **Qué hace:** muestra cuándo vence la declaración de cada mes, avisa antes y anota cuándo se presentó.
+- **Base (migración nueva):**
+  - `vencimientos_tributarios_erp`: periodo, último dígito del RUC (o el grupo que indique el cronograma), fecha y fuente. Se carga por año y no se calcula. Administración confirma la carga con el nombre del contador, igual que en `parametros_tributarios`.
+  - `declaraciones_presentadas_erp`: periodo, fecha, número de orden y quién lo anotó; se anula con motivo.
+  - `proximos_vencimientos_erp()`: toma el último dígito del RUC de la empresa y devuelve los periodos sin presentar.
+- **Interfaz:** Régimen → Calendario: pegar la tabla del año desde Excel, revisarla y confirmarla. El próximo vencimiento también se ve en Contabilidad y en General y declaración, con el botón «Ya la presenté».
+- **Avisos:** en «Por hacer», 7 días antes y en rojo si venció. En el resumen diario por correo, 3 días antes. Si falta el cronograma del año, lo dice; no supone fechas.
+- **Reglas:** solo el cronograma confirmado genera avisos. Un año cargado se corrige con otra carga y la anterior queda como historial.
+- **Test:** la fecha corresponde al dígito del RUC; una tabla incompleta o con fechas fuera de orden se rechaza; sin confirmar no avisa; presentar un mes lo quita de la lista.
+- **Decide el contador:** el cronograma que aplica y si la empresa está en el grupo de buenos contribuyentes.
 - **Depende de:** PT-32
 - **Hecho cuando:** el próximo vencimiento coincide con el cronograma de SUNAT.
 
@@ -38,7 +46,8 @@
 
 ## Construido el 2026-12-23
 
-- **36.1:** `/sistema/pendientes` (`src/lib/sistema/pendientes.ts`), sin SQL. Si una consulta falla, la pantalla dice cuál. No incluye todavía comprobantes rechazados por SUNAT ni compras por aprobar.
+- **36.1:** `/sistema/pendientes` (`src/lib/sistema/pendientes.ts`), sin SQL. Si una consulta falla, la pantalla dice cuál. Desde el 2026-12-24 incluye los correos sin confirmar.
+- **Falta en código (36.1):** comprobantes rechazados por SUNAT, compras por aprobar y gastos sin clasificar.
 - **36.3:** es el reporte «Resumen del día» de PT-35.3; comparte su migración, **sin aplicar**. No llega si no hay nada que informar.
 
 ## Al terminar este PT

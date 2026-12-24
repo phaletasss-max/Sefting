@@ -68,7 +68,7 @@ Candidato transaccional en PEN, solo servicios con IGV y precio unitario represe
 
 Candidato: productos de líneas realizadas con consumo neto exacto, una línea por producto, respeto de vínculos a la principal, costo neto por producto incluyendo devoluciones y recálculo de kardex. No crea una segunda salida de stock. Bloquea cambios de consumo después de cierre y guarda snapshot histórico. Los casos ambiguos, cantidades parciales, importes no representables y moneda/fiscal/reversión quedan pendientes. Prueba integral de adicional con consumo y devolución, costo y venta. Control sigue apagado; CI y aceptación manual pendientes.
 
-### PT-24.2 — Núcleo de enlaces de cliente
+### Núcleo de enlaces de cliente (PT-24.2)
 
 Candidato: huella SHA-256, rotación y revocación, vencimiento hasta 72 h limitado por la propuesta, respuesta única por línea, actor externo diferenciado del empleado, IP y agente en evidencia privada. Lectura/respuesta solo service_role vía servidor público; ninguna función de consulta con token está habilitada a anon/authenticated. Límite de 20 intentos/minuto/IP compartido. Pendiente ruta pública, emisión aleatoria de 32 bytes en servidor, IP de confianza, política de retención y limpieza, CI y prueba desde móvil. Control de adicionales sigue deshabilitado. CI 47922791849 validó 225 pruebas del cierre comercial anterior.
 

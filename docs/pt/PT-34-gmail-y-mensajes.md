@@ -42,15 +42,32 @@
 
 ### PT-34.4 ⬜ Avisos automáticos al cliente
 
-- **Qué hace:** una vez al día envía recordatorios de mantenimiento, SOAT o revisión técnica por vencer, cotización por vencer y saldo pendiente. Nace apagado y no repite un aviso.
-- **Supabase:** migración nueva. Cola diaria, interruptor por tipo de aviso y consentimiento en la ficha del cliente.
+- **Qué hace:** una vez al día avisa por correo al cliente que lo aceptó: mantenimiento por tocar, SOAT o revisión técnica por vencer, cotización por vencer y saldo pendiente. Nace apagado.
+- **Base (migración nueva):**
+  - Consentimiento en `clientes`: acepta o no, fecha, medio por el que lo dijo y quién lo anotó. Por defecto, no. Cambia solo por función y queda en auditoría.
+  - `avisos_config_erp`: por tipo de aviso, encendido o apagado, días de anticipación y texto. Solo administración.
+  - `avisos_cliente_erp`: un registro por aviso, con el mismo ciclo de los correos (reservado, aceptado, incierto). Es único por tipo, documento y vencimiento: si cambia la fecha del SOAT, es otro aviso; si no cambia, no se repite.
+  - Funciones de servicio para la cola del día, la reserva y el resultado, como en `20261223130000_reportes_programados`.
+  - `privado.envios_correo_erp` suma la clase `aviso`, para verlo en Correos enviados y poder revisar los inciertos.
+- **De dónde sale cada aviso:** `mantenimientos_por_avisar_erp` (mismo criterio), `vehiculos.soat_vence` y `revision_tecnica_vence`, `resumen_cotizaciones_erp.por_vencer` y las ventas vigentes con saldo.
+- **Interfaz:** casilla «Acepta avisos por correo» en la ficha del cliente; Configuración → Avisos al cliente con cada tipo, su texto, una vista previa y cuántos saldrían hoy.
+- **Tarea diaria:** ruta `/api/cron/avisos` con `CRON_SECRET`; agregarla a `vercel.json` y a la lista `CRONS` de `surface.ts`.
+- **Reglas:** no avisa a clientes inactivos, fusionados, sin correo o sin consentimiento. Junta en un solo correo lo que toca al mismo cliente ese día. Tope diario propio, para no agotar el límite de Gmail que usan los comprobantes.
+- **No recibir más:** el correo lo dice y ventas lo apaga en la ficha. El enlace de baja con un clic necesita el dominio público (`SEFTING_CLIENTE_ORIGIN`), que todavía no está configurado.
+- **Test:** sin consentimiento no sale nada; dos ejecuciones el mismo día envían uno solo; una fecha nueva genera otro aviso; retirar el consentimiento saca al cliente de la cola; un tipo apagado no envía.
+- **Decide el negocio:** los textos, los días de anticipación y si se avisa el saldo pendiente.
 - **Depende de:** PT-34.3, PT-17.2
 - **Hecho cuando:** un cliente con consentimiento recibe un solo recordatorio y puede pedir no recibir más.
 
 ### PT-34.5 ⏸ Leer facturas que llegan por Gmail
 
-- **Qué hace:** buscar XML y PDF de proveedores en el buzón y proponer la compra. Leer correos exige un permiso restringido y una revisión más estricta de Google; mientras tanto se sube el XML a mano (PT-37.1).
-- **Supabase:** migración nueva.
+- **Qué hace:** busca en el buzón los XML de proveedores y propone la cuenta por pagar, que una persona confirma.
+- **Por qué espera:** leer correos exige un permiso restringido de Google, con una revisión más estricta que la de enviar. Mientras tanto se sube el XML a mano (PT-37.1).
+- **Alternativa sin leer el Gmail principal:** un buzón solo para facturas, que limita lo que el sistema puede ver. Es lo recomendado si se decide hacerlo.
+- **Base (migración nueva):** `facturas_recibidas_erp`: código del mensaje, huella del XML, datos leídos y estado (por confirmar, registrada, descartada con motivo). Única por emisor, tipo, serie y número.
+- **Interfaz:** lista «Facturas recibidas» en Cuentas por pagar; cada una abre el formulario de PT-37.1 ya completo.
+- **Reglas:** reutiliza `leerFacturaXml` y `revisarFactura` con sus límites. Nunca registra una deuda sola ni borra correos.
+- **Test:** un mensaje leído dos veces no se duplica; un XML dañado se marca y no detiene los demás; otro RUC se descarta.
 - **Depende de:** PT-37.1 y decisión del negocio
 - **Hecho cuando:** una factura recibida aparece como compra por confirmar.
 

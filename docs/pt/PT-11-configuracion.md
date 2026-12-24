@@ -5,7 +5,7 @@
 | Estado    | 🟨 en curso                          |
 | Prioridad | Fase 5 · Administración y plataforma |
 | Zona      | Zona 6 · Administración y plataforma |
-| Partes    | 6                                    |
+| Partes    | 7                                    |
 
 Índice de todos los PT y orden de trabajo: [README.md](README.md) · Estándar: [ESTANDAR_ERP.md](../ESTANDAR_ERP.md) · Reglas del repositorio: [AGENTS.md](../../AGENTS.md)
 

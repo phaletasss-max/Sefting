@@ -30,21 +30,36 @@
 
 Plan inicial basado en el PCGE, cuenta de cada operación, reglas por palabra para gastos e ingresos, y asientos manuales con plantillas (planilla, depreciación, provisiones, apertura) que se repiten o anulan con motivo.
 
+- **Depende de:** PT-32, PT-07.1
+- **Hecho cuando:** el contador confirma el plan de cuentas y la cuenta de cada operación.
+
 ### PT-33.2 🟨 Asientos automáticos y libros
 
 El libro diario se arma desde ventas, cobros, adelantos, devoluciones, compras, pagos, cuentas por pagar, caja, bancos y kardex. De él salen el mayor, el balance de comprobación, el estado de resultados y la situación financiera.
+
+- **Depende de:** PT-33.1, PT-10.3
+- **Hecho cuando:** el balance de comprobación de un mes real cuadra con caja, bancos, CxC, CxP y kardex.
 
 ### PT-33.3 🟨 Control y cierre del mes
 
 Revisión con bloqueos y avisos. El cierre guarda una copia numerada que no cambia; solo se reabre el último mes, con motivo. Si una operación cambia después del cierre, se avisa.
 
+- **Depende de:** PT-33.2
+- **Hecho cuando:** el contador cierra un mes real sin bloqueos y un cambio posterior aparece como aviso.
+
 ### PT-33.4 🟨 Paquete para el contador
 
 Un Excel mensual con los estados, el diario y los registros de ventas y compras. Borrador en texto de los libros 5.1, 5.3 y 6.1 del PLE, solo de meses cerrados. El Registro de Ventas ahora incluye las notas de crédito parciales.
 
+- **Depende de:** PT-33.3, PT-32.4
+- **Hecho cuando:** el contador revisa el paquete de un mes y valida los archivos en el programa del PLE.
+
 ### PT-33.5 🟨 Tablas de datos
 
 `TablaDatos` busca, filtra por columna, ordena, elige columnas (se recuerdan en el navegador), suma y exporta a Excel o CSV exactamente lo visible. Está en Contabilidad, General y declaración, y Registros. `TablaColumnas` agrega el selector de columnas a Ventas, Compras, Clientes, Existencias y Cuentas por cobrar, que conservan sus filtros y su exportación.
+
+- **Depende de:** —
+- **Hecho cuando:** administración filtra, elige columnas y exporta un listado real, y el archivo coincide con la pantalla.
 
 ## Por confirmar con el contador
 

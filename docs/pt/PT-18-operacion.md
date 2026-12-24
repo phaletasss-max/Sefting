@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Estado | ⬜ pendiente |
+| Estado | 🟨 en curso |
 | Prioridad | Fase 5 · Administración y plataforma |
 | Zona | Zona 6 · Administración y plataforma |
 | Partes | 5 |
@@ -28,6 +28,7 @@ Código actual de la zona:
 - **Depende de:** decisión del responsable del proyecto ⏸
 - **Hecho cuando:** un merge a la rama de producción publica solo.
 - **Avance 2026-12-14:** decidido: `main` es la única rama y es producción (sefting.vercel.app); las demás quedaron como tags `archivo/*`. Falta que el responsable cambie en Vercel el Branch Tracking de Production a `main` (hoy apunta a `feat/sistema-fase-2`, ya borrada); mientras tanto se publica a mano.
+- **Avance 2026-12-19:** comprobado: producción sigue `main` y cada push se publica solo. Falta decidir la protección de la rama en GitHub, porque hoy se trabaja directo en `main`.
 
 ### PT-18.2 ⏸ Respaldo verificado
 

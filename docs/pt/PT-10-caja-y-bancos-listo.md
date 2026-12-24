@@ -2,7 +2,7 @@
 
 |           |                                                                      |
 | --------- | -------------------------------------------------------------------- |
-| Estado    | 🟨 adelanto web                                                      |
+| Estado    | ✅ listo                                                             |
 | Prioridad | Fase 1 · Núcleo: cotización, caja, bancos, ventas, compras y régimen |
 | Zona      | Zona 4 · Caja y facturación                                          |
 | Partes    | 4                                                                    |

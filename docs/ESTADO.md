@@ -9,12 +9,13 @@ Este documento reemplaza a los cortes anteriores de avance. El detalle de cada p
 | Pieza         | Estado                                                                                                                                                                                  |
 | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Código        | Una sola rama, `main`. Las ramas antiguas están archivadas como tags `archivo/*` y no se retoman.                                                                                       |
-| Base de datos | 174/174 migraciones de `main` aplicadas, confirmado con el diagnóstico en Supabase el 2026-12-19. El plan Free no incluye respaldos. El historial productivo conserva 13 registros adicionales de ramas archivadas; no son migraciones activas de `main`. La línea abandonada de Codex quedó guardada en `archivo_codex`, sin acceso desde la API. |
+| Base de datos | 174 migraciones aplicadas, confirmado con el diagnóstico en Supabase el 2026-12-19. `main` tiene 179: faltan 5, en 3 paquetes (contabilidad, reportes programados y correo de documentos). El responsable las aplicará otro día. El plan Free no incluye respaldos. El historial productivo conserva 13 registros adicionales de ramas archivadas; no son migraciones activas de `main`. La línea abandonada de Codex quedó guardada en `archivo_codex`, sin acceso desde la API. |
 | Coherencia    | Las 235 funciones RPC y las 68 tablas o vistas que llama el frontend existen en producción, y también los 4 buckets de Storage.                                                         |
 | Demo          | `sefting.vercel.app` sirve `main`. Sin errores de ejecución en las últimas 24 h. 
 
 ### Trabajo técnico posterior al corte
 
+- Revisión de los 38 PT (2026-12-24): 141 partes, 72 cerradas, 54 en curso, 9 pendientes y 6 en espera. Lo que falta programar quedó detallado en PT-34, 36, 37 y 38, con su orden en [pt/README.md](pt/README.md).
 - PT-34.2 y 34.3 (2026-12-24): estado de cuenta, actas y orden de compra por correo, y bandeja de correos enviados. Necesitan `aplicar-produccion-correo-documentos.sql` (1 migración, **pendiente de aplicar**, después de reportes programados) y Gmail conectado.
 - PT-35, 36.1, 36.3, 37.1, 37.5 y 38.1 (2026-12-23): centro de reportes, «Por hacer», factura XML y flujo de caja funcionan sin SQL. Los reportes programados por correo necesitan `aplicar-produccion-reportes-programados.sql` (1 migración, **pendiente de aplicar**, después de contabilidad) y Gmail conectado.
 - PT-34.1 (2026-12-23): envío de cotizaciones y comprobantes por Gmail, sin SQL. Falta autorizar la cuenta y cargar las variables en Vercel ([pt/PT-34-gmail-y-mensajes.md](pt/PT-34-gmail-y-mensajes.md)). Planes nuevos PT-34 a PT-38 en [pt/README.md](pt/README.md).

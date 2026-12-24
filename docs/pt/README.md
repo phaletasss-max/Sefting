@@ -1,8 +1,8 @@
 # Planes de trabajo (PT) del ERP Sefting
 
-Fecha: 2026-12-14 · Estándar que los origina: [ESTANDAR_ERP.md](../ESTANDAR_ERP.md) · Avance por módulo: [PLAN_ERP.md](../PLAN_ERP.md) · Reglas del repositorio: [AGENTS.md](../../AGENTS.md)
+Fecha: 2026-12-24 · Estándar que los origina: [ESTANDAR_ERP.md](../ESTANDAR_ERP.md) · Avance por módulo: [PLAN_ERP.md](../PLAN_ERP.md) · Reglas del repositorio: [AGENTS.md](../../AGENTS.md)
 
-Hay **38 planes de trabajo** (PT-01 a PT-38), con **141 partes** en total según la tabla. Los porcentajes de este párrafo son del corte del 2026-12-19, sobre 111 partes. **15 PT están terminados en `main`** y 72 de las 111 partes están cerradas formalmente (64.86 %, redondeado a 65 %). El avance técnico construido se mide por separado en [ESTADO.md](../ESTADO.md): backend 92 % y frontend 91 %; no equivale a aceptación formal. Los paquetes pendientes de aplicación están en [SQL_PENDIENTES.md](../SQL_PENDIENTES.md).
+Hay **38 planes de trabajo** (PT-01 a PT-38), con **141 partes** en total según la tabla. **15 PT están terminados** y 72 de las 141 partes están cerradas formalmente (51 %). En el corte del 2026-12-19 eran 72 de 111 (65 %): desde entonces se agregaron partes nuevas y ninguna se cerró. El avance técnico de ese corte se mide por separado en [ESTADO.md](../ESTADO.md): backend 92 % y frontend 91 %; no equivale a aceptación formal. Los paquetes pendientes de aplicación están en [SQL_PENDIENTES.md](../SQL_PENDIENTES.md).
 
 Cada PT es un archivo. Cada parte de un PT es el trabajo de una sesión: se programa, se prueba y se valida sola, con su propio commit.
 
@@ -53,15 +53,37 @@ Reportes automáticos, Gmail, avisos y trabajo de contador. Por decisión del ne
 | 5 | Aplicar PT-33 | Se activa la contabilidad; después, PT-35.2 (comparativo) | **Sí** |
 | 6 | PT-34.2 → 34.3 → 34.4 | Más documentos, bandeja de correos y avisos al cliente | **Sí** |
 | 7 | PT-35.3 → 35.4 → 35.5 → 36.3 | Reportes programados, paquete al contador y resumen diario | **Sí** |
-| 8 | PT-37.2 → 37.3 → 37.4 → 36.2 | Extracto bancario, activos, asientos fijos y calendario tributario | **Sí** |
+| 8 | PT-37.4 → 37.3 → 36.2 → 37.2 | Asientos fijos, activos, calendario tributario y extracto bancario | **Sí** |
 | 9 | PT-38.2 → 38.3 | Vistas guardadas e importación desde Excel | **Sí** |
 | — | PT-37.6 y 34.5 | SIRE (falta un archivo real) y lectura de Gmail (falta decisión) | 37.6 no, 34.5 sí |
 
 Construidos el 2026-12-23: los pasos 1 a 4 y el 7 completos, y el comparativo del paso 5. El 2026-12-24: PT-34.2 y 34.3, del paso 6. Los que usan Supabase esperan que se aplique su SQL.
 
-El SQL de los pasos 6 a 9 se escribe y prueba en el repositorio, y se aplica en paquetes cuando el responsable lo autorice.
+El SQL de los pasos 6 a 9 se escribe y prueba en el repositorio, y se aplica en paquetes cuando el responsable lo autorice. El 2026-12-24 el responsable decidió aplicarlo otro día: no detiene la programación de lo que sigue.
 
-Dentro de cada fase, una parte solo se empieza si las de su línea «Depende de» ya están ✅.
+## Revisión de los PT del 2026-12-24
+
+Se comparó cada archivo con la tabla de abajo, y las migraciones y archivos que cita con el código. Las 141 partes coinciden con la tabla. Todas las abiertas dicen cuándo se dan por hechas y de qué dependen.
+
+| Situación | Partes | Cuáles |
+| --------- | -----: | ------ |
+| ✅ Cerradas | 72 | 15 PT completos y partes de otros 10 |
+| 🟨 En curso: código hecho o a medias, sin cerrar | 54 | Falta aplicar SQL, probar con una persona o que confirme el contador o el proveedor |
+| ⬜ Por programar | 8 | 34.4, 36.2, 37.2, 37.3, 37.4, 37.6, 38.2 y 38.3 |
+| ⬜ Esperan al proveedor de facturación | 1 | 14.1 |
+| ⏸ Esperan una decisión o al responsable | 6 | 18.2, 19.1, 19.2, 19.3, 26.4 y 34.5 |
+
+De las 54 en curso, tres tienen además código pendiente conocido, anotado en su PT: 36.1, 37.1 y 38.1.
+
+**Orden recomendado para lo que falta programar:**
+
+1. Completar 38.1, 36.1 y 37.1. No necesitan Supabase.
+2. PT-37.4 → 37.3 → 36.2: contabilidad del mes. No esperan archivos de nadie para programarse.
+3. PT-38.2 → 38.3: vistas guardadas e importación. La 38.3 crea el lector de Excel que usa la 37.2.
+4. PT-34.4: avisos al cliente. Conviene tener antes Gmail conectado y los textos aprobados.
+5. PT-37.2 y 37.6: cuando lleguen el extracto de cada banco y el archivo de SIRE.
+
+Dentro de cada fase, una parte solo se empieza si las de su línea «Depende de» ya están ✅. En la Fase 6 se avanza también cuando la dependencia está construida y probada en el repositorio, aunque su cierre espere el SQL o una aceptación.
 
 ## Todos los PT
 
